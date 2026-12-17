@@ -1,0 +1,27 @@
+# Dependencies & Build Artifacts
+node_modules/
+dist/
+build/
+.vite/
+.wrangler/
+.dev.vars
+.env
+.env.local
+.env.*.local
+
+# Python
+ml-pipeline/.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+ml-pipeline/data/*.tif
+ml-pipeline/data/*.tiff
+ml-pipeline/data/*.zip
+ml-pipeline/data/*raw*.csv
+ml-pipeline/data/gem_active_faults_full.geojson
+
+# OS & Editors
+.DS_Store
+Thumbs.db
+*.log
+*.tsbuildinfo

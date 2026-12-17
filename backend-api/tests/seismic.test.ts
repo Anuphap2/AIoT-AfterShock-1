@@ -1,0 +1,271 @@
+import { describe, expect, it } from 'vitest';
+import { assignClusterAndRole, deduplicateIncoming } from '../src/services/dedup';
+import { parseEmscGeoJson, parseTmdRssXml, parseUsgsGeoJson } from '../src/services/fetcher';
+import { runHybridPrediction, vs30Grid } from '../src/services/mlInference';
+import {
+  DEFAULT_RJ_PARAMS,
+  allen2012Mmi,
+  bayesianUpdateA,
+  computeForecastWindows,
+  computeRiskRadii,
+  haversineKm,
+  lookupVs30AndBasin,
+  poissonAtLeastOne,
+  rjExpectedCount,
+  solveRiskRadiusKm,
+} from '../src/services/seismic';
+import type { RawQuakeEvent, SequenceRecord } from '../src/types';
+
+describe('Seismological Formulas (USGS Standards)', () => {
+  it('Reasenberg-Jones integral is continuous at p = 1 and obeys monotonicity', () => {
+    const pNear = rjExpectedCount(6.5, 4.0, 0, 7, { a: -1.67, b: 0.91, p: 1.000001, c: 0.05, sigma_a: 0.45 });
+    const pExact = rjExpectedCount(6.5, 4.0, 0, 7, { a: -1.67, b: 0.91, p: 1.0, c: 0.05, sigma_a: 0.45 });
+    expect(Math.abs(pNear - pExact)).toBeLessThan(1e-3);
+
+    const windows = computeForecastWindows(6.5, 0, DEFAULT_RJ_PARAMS.crustal);
+    const [w24, w72, w7, w30] = windows;
+    // Monotonic in time
+    expect(w24.probabilities.m4).toBeLessThanOrEqual(w72.probabilities.m4);
+    expect(w72.probabilities.m4).toBeLessThanOrEqual(w7.probabilities.m4);
+    expect(w7.probabilities.m4).toBeLessThanOrEqual(w30.probabilities.m4);
+    // Monotonic in magnitude
+    expect(w7.probabilities.m5).toBeLessThanOrEqual(w7.probabilities.m4);
+    expect(w7.probabilities.m4).toBeLessThanOrEqual(w7.probabilities.m3);
+    // Analytical closed-form check: M6.5, M>=5.0, [0, 7]d, RJ89 California prior (a=-1.67) -> N≈2.57, P≈0.9237
+    expect(w7.expectedCounts.m5).toBeCloseTo(2.57, 1);
+    expect(w7.probabilities.m5).toBeCloseTo(0.924, 2);
+    // Global subduction prior (Page et al. 2016, a=-2.15) yields lower ~55-70% for M>=5.0
+    const sub7 = computeForecastWindows(6.5, 0, DEFAULT_RJ_PARAMS.subduction)[2];
+    expect(sub7.probabilities.m5).toBeGreaterThan(0.45);
+    expect(sub7.probabilities.m5).toBeLessThan(0.8);
+  });
+
+  it('Bayesian Updating increases posterior a for active sequences and decreases for quiet ones', () => {
+    const prior = DEFAULT_RJ_PARAMS.crustal;
+    const active = bayesianUpdateA(6.3, 3.5, 1.0, 45, prior);
+    const quiet = bayesianUpdateA(6.3, 3.5, 1.0, 0, prior);
+    expect(active.posteriorA).toBeGreaterThan(prior.a);
+    expect(quiet.posteriorA).toBeLessThan(prior.a);
+    expect(active.credibleInterval90[0]).toBeLessThan(active.credibleInterval90[1]);
+  });
+
+  it('Allen et al. (2012) IPE & Binary Search match reference values and depth attenuation', () => {
+    // M6.0, d=10km reference checks
+    const epiMmi = allen2012Mmi(6.0, 10, 0);
+    expect(epiMmi).toBeGreaterThan(6.8);
+    expect(epiMmi).toBeLessThan(7.6);
+
+    const mmi100 = allen2012Mmi(6.0, Math.sqrt(100 * 100 + 10 * 10), 0);
+    expect(mmi100).toBeGreaterThan(3.9);
+    expect(mmi100).toBeLessThan(4.6);
+
+    // Very deep earthquake (150km) must have 0 km red zone (MMI VI)
+    const deepRadii = computeRiskRadii(6.0, 150, 0);
+    expect(deepRadii.highRiskMmi6Km).toBe(0);
+
+    // Binary search invert accuracy +-0.01 MMI
+    const r45 = solveRiskRadiusKm(6.3, 10, 4.5, 0);
+    const inverted = allen2012Mmi(6.3, Math.sqrt(r45 * r45 + 100), 0);
+    expect(Math.abs(inverted - 4.5)).toBeLessThan(0.01);
+  });
+
+  it('Bangkok Soft-Soil Basin lookup applies low Vs30 and +0.25 MMI basin offset', () => {
+    const bkk = lookupVs30AndBasin(vs30Grid, 13.7563, 100.5018);
+    expect(bkk.inBangkokBasin).toBe(true);
+    expect(bkk.basinOffsetMmi).toBeCloseTo(0.25, 2);
+    expect(bkk.vs30).toBeLessThan(240);
+
+    const cm = lookupVs30AndBasin(vs30Grid, 18.7883, 98.9853);
+    expect(cm.inBangkokBasin).toBe(false);
+    expect(cm.basinOffsetMmi).toBe(0);
+  });
+});
+
+describe('Deduplication, Feed Parsers, and Sequence Escalation', () => {
+  it('merges USGS and EMSC duplicates within 60s and 50km while preserving source priority', () => {
+    const baseTime = 1743140000000;
+    const raw: RawQuakeEvent[] = [
+      {
+        id: 'emsc_1',
+        source: 'EMSC',
+        mag: 6.2,
+        magType: 'Mw',
+        lat: 19.72,
+        lon: 99.75,
+        depth: 10,
+        place: 'Northern Thailand',
+        timeMs: baseTime + 15_000,
+        updatedMs: baseTime + 20_000,
+      },
+      {
+        id: 'usgs_1',
+        source: 'USGS',
+        mag: 6.3,
+        magType: 'mww',
+        lat: 19.75,
+        lon: 99.72,
+        depth: 7,
+        place: 'Mae Lao, Chiang Rai',
+        timeMs: baseTime,
+        updatedMs: baseTime + 10_000,
+      },
+      {
+        id: 'tmd_far',
+        source: 'TMD',
+        mag: 3.1,
+        magType: 'ML',
+        lat: 14.2,
+        lon: 99.1,
+        depth: 4,
+        place: 'Kanchanaburi',
+        timeMs: baseTime + 20_000,
+        updatedMs: baseTime + 25_000,
+      },
+    ];
+
+    const deduped = deduplicateIncoming(raw);
+    expect(deduped).toHaveLength(2);
+    const mergedEv = deduped.find((e) => e.id === 'usgs_1');
+    expect(mergedEv).toBeDefined();
+    expect(mergedEv?.mergedSources).toContain('USGS');
+    expect(mergedEv?.mergedSources).toContain('EMSC');
+  });
+
+  it('escalates sequence when a larger quake arrives later and marks ambiguous sizes unclassified', () => {
+    const t0 = 1743140000000;
+    const seq: SequenceRecord = {
+      clusterId: 'seq_1',
+      mainshockId: 'ev_1',
+      mainMag: 6.0,
+      lat: 19.75,
+      lon: 99.72,
+      depth: 8,
+      tectonicRegime: 'crustal',
+      watchUntilMs: t0 + 14 * 86_400_000,
+      updatedMs: t0,
+      escalationHistory: [],
+    };
+
+    const larger = assignClusterAndRole(
+      {
+        id: 'ev_2',
+        source: 'USGS',
+        mergedSources: ['USGS'],
+        mag: 6.8,
+        magType: 'mww',
+        lat: 19.78,
+        lon: 99.74,
+        depth: 10,
+        place: 'Mae Lao',
+        timeMs: t0 + 3_600_000,
+        updatedMs: t0 + 3_600_000,
+        clusterId: null,
+        role: 'unclassified',
+        isProvisional: true,
+      },
+      [seq]
+    );
+    expect(larger.role).toBe('mainshock');
+    expect(larger.reclassifyClusterToForeshock).toBe(true);
+    expect(larger.escalatedSequence?.escalationHistory).toHaveLength(1);
+
+    const ambiguous = assignClusterAndRole(
+      {
+        id: 'ev_3',
+        source: 'USGS',
+        mergedSources: ['USGS'],
+        mag: 6.05,
+        magType: 'Mw',
+        lat: 19.76,
+        lon: 99.73,
+        depth: 8,
+        place: 'Mae Lao',
+        timeMs: t0 + 7_200_000,
+        updatedMs: t0 + 7_200_000,
+        clusterId: null,
+        role: 'unclassified',
+        isProvisional: true,
+      },
+      [seq]
+    );
+    expect(ambiguous.role).toBe('unclassified');
+  });
+
+  it('parses USGS GeoJSON, EMSC JSON, and TMD XML cleanly', () => {
+    const usgs = parseUsgsGeoJson({
+      features: [
+        {
+          id: 'us7000',
+          properties: { mag: 5.1, magType: 'mb', place: 'Myanmar', time: 1743140000000 },
+          geometry: { coordinates: [96.1, 21.9, 10] },
+        },
+        {
+          id: 'outside',
+          properties: { mag: 5.5, magType: 'mw', place: 'Chile', time: 1743140000000 },
+          geometry: { coordinates: [-71.0, -33.0, 20] },
+        },
+      ],
+    });
+    expect(usgs).toHaveLength(1);
+    expect(usgs[0].magType).toBe('mb');
+
+    const emsc = parseEmscGeoJson({
+      features: [
+        {
+          id: '12345',
+          properties: {
+            mag: 3.4,
+            magtype: 'ML',
+            flynn_region: 'THAILAND',
+            time: '2026-03-01T12:00:00Z',
+            depth: 5,
+          },
+          geometry: { coordinates: [99.7, 19.7, -5] },
+        },
+      ],
+    });
+    expect(emsc).toHaveLength(1);
+    expect(emsc[0].depth).toBe(5);
+
+    const tmdXml = `<?xml version="1.0" encoding="UTF-8"?>
+      <rss><channel><item>
+        <title>อ.แม่ลาว จ.เชียงราย (M3.2)</title>
+        <link>https://earthquake.tmd.go.th/inside-info.html?earthquake=1</link>
+        <geo:lat>19.75</geo:lat>
+        <geo:long>99.72</geo:long>
+        <tmd:depth>4</tmd:depth>
+        <tmd:magnitude>3.2</tmd:magnitude>
+        <tmd:time>2026-03-01 12:30:00 UTC</tmd:time>
+      </item></channel></rss>`;
+    const tmd = parseTmdRssXml(tmdXml);
+    expect(tmd).toHaveLength(1);
+    expect(tmd[0].source).toBe('TMD');
+    expect(tmd[0].mag).toBeCloseTo(3.2, 2);
+  });
+});
+
+describe('Hybrid ML + Physics Inference Performance (Cloudflare Worker Budget)', () => {
+  it('completes prediction in well under 10 ms CPU budget with bounded probabilities', () => {
+    const res = runHybridPrediction({
+      mode: 'simulation',
+      id: 'sim_maelao',
+      mag: 6.3,
+      magType: 'Mw',
+      lat: 19.75,
+      lon: 99.72,
+      depth: 7.4,
+      place: 'Mae Lao, Chiang Rai',
+      timeMs: Date.now() - 3_600_000,
+      observedAftershocksCount: 6,
+      userLat: 13.7563,
+      userLon: 100.5018,
+    });
+
+    expect(res.mlComparison.inferenceMs).toBeLessThan(10);
+    expect(res.mlComparison.hybridProb24hM4).toBeGreaterThan(0);
+    expect(res.mlComparison.hybridProb24hM4).toBeLessThan(1);
+    expect(res.siteImpact.inBangkokBasin).toBe(true);
+    expect(haversineKm(19.75, 99.72, 13.7563, 100.5018)).toBeGreaterThan(650);
+    expect(poissonAtLeastOne(0)).toBe(0);
+  });
+});

@@ -1,0 +1,188 @@
+{
+  "selectedModel": "RandomForest",
+  "splitMethod": "Chronological Time-Based Split (70% Train / 15% Val / 15% Test)",
+  "targetDefinition": "At least 1 aftershock M >= 4.0 in (6h, 30h] following mainshock M >= 4.8",
+  "dataset": {
+    "totalCatalogEvents": 30187,
+    "totalSequences": 4231,
+    "trainCount": 2961,
+    "valCount": 635,
+    "testCount": 635,
+    "trainDateRange": [
+      "2019-01-01",
+      "2024-08-05"
+    ],
+    "testDateRange": [
+      "2025-11-10",
+      "2026-12-16"
+    ]
+  },
+  "models": {
+    "RJ89_Baseline": {
+      "brier_score": 0.1445,
+      "log_loss": 0.4941,
+      "roc_auc": 0.6651,
+      "precision": 0.5116,
+      "recall": 0.1964,
+      "f1": 0.2839,
+      "false_alarm_rate": 0.0402,
+      "mae_count": 0.9302,
+      "rmse_count": 3.6099,
+      "calibration_bins": [
+        {
+          "bin": "0.0-0.2",
+          "count": 488,
+          "mean_pred": 0.1052,
+          "obs_rate": 0.127
+        },
+        {
+          "bin": "0.2-0.4",
+          "count": 95,
+          "mean_pred": 0.2869,
+          "obs_rate": 0.2842
+        },
+        {
+          "bin": "0.4-0.6",
+          "count": 22,
+          "mean_pred": 0.5111,
+          "obs_rate": 0.3636
+        },
+        {
+          "bin": "0.6-0.8",
+          "count": 13,
+          "mean_pred": 0.7227,
+          "obs_rate": 0.3846
+        },
+        {
+          "bin": "0.8-1.0",
+          "count": 17,
+          "mean_pred": 0.9604,
+          "obs_rate": 0.5882
+        }
+      ]
+    },
+    "Bayesian_RJ89": {
+      "brier_score": 0.1001,
+      "log_loss": 0.3342,
+      "roc_auc": 0.8382,
+      "precision": 0.8421,
+      "recall": 0.2857,
+      "f1": 0.4267,
+      "false_alarm_rate": 0.0115,
+      "mae_count": 0.8926,
+      "rmse_count": 4.6298,
+      "calibration_bins": [
+        {
+          "bin": "0.0-0.2",
+          "count": 524,
+          "mean_pred": 0.0831,
+          "obs_rate": 0.084
+        },
+        {
+          "bin": "0.2-0.4",
+          "count": 63,
+          "mean_pred": 0.2756,
+          "obs_rate": 0.4603
+        },
+        {
+          "bin": "0.4-0.6",
+          "count": 19,
+          "mean_pred": 0.5055,
+          "obs_rate": 0.6316
+        },
+        {
+          "bin": "0.6-0.8",
+          "count": 12,
+          "mean_pred": 0.6815,
+          "obs_rate": 0.8333
+        },
+        {
+          "bin": "0.8-1.0",
+          "count": 17,
+          "mean_pred": 0.9172,
+          "obs_rate": 1.0
+        }
+      ]
+    },
+    "RandomForest": {
+      "brier_score": 0.0882,
+      "log_loss": 0.2998,
+      "roc_auc": 0.8692,
+      "precision": 0.8909,
+      "recall": 0.4375,
+      "f1": 0.5868,
+      "false_alarm_rate": 0.0115,
+      "mae_count": 0.9148,
+      "rmse_count": 5.4344,
+      "calibration_bins": [
+        {
+          "bin": "0.0-0.2",
+          "count": 508,
+          "mean_pred": 0.0649,
+          "obs_rate": 0.0728
+        },
+        {
+          "bin": "0.2-0.4",
+          "count": 54,
+          "mean_pred": 0.2778,
+          "obs_rate": 0.3333
+        },
+        {
+          "bin": "0.4-0.6",
+          "count": 34,
+          "mean_pred": 0.5022,
+          "obs_rate": 0.6471
+        },
+        {
+          "bin": "0.6-0.8",
+          "count": 19,
+          "mean_pred": 0.672,
+          "obs_rate": 0.7895
+        },
+        {
+          "bin": "0.8-1.0",
+          "count": 20,
+          "mean_pred": 0.9436,
+          "obs_rate": 1.0
+        }
+      ]
+    },
+    "XGBoost": {
+      "brier_score": 0.0916,
+      "log_loss": 0.3103,
+      "roc_auc": 0.8778,
+      "precision": 0.8889,
+      "recall": 0.3571,
+      "f1": 0.5096,
+      "false_alarm_rate": 0.0096,
+      "mae_count": 0.9749,
+      "rmse_count": 5.6221,
+      "calibration_bins": [
+        {
+          "bin": "0.0-0.2",
+          "count": 517,
+          "mean_pred": 0.0805,
+          "obs_rate": 0.0716
+        },
+        {
+          "bin": "0.2-0.4",
+          "count": 57,
+          "mean_pred": 0.2888,
+          "obs_rate": 0.4386
+        },
+        {
+          "bin": "0.4-0.6",
+          "count": 33,
+          "mean_pred": 0.5051,
+          "obs_rate": 0.697
+        },
+        {
+          "bin": "0.6-0.8",
+          "count": 28,
+          "mean_pred": 0.7158,
+          "obs_rate": 0.9643
+        }
+      ]
+    }
+  }
+}

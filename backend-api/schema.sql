@@ -1,0 +1,50 @@
+-- ASEAN Earthquake & Aftershock Risk Assessment (Cloudflare D1 / SQLite)
+
+CREATE TABLE IF NOT EXISTS earthquakes (
+  id TEXT PRIMARY KEY,
+  source TEXT NOT NULL,
+  merged_sources TEXT NOT NULL DEFAULT '[]',
+  mag REAL NOT NULL,
+  mag_type TEXT NOT NULL DEFAULT 'unknown',
+  lat REAL NOT NULL,
+  lon REAL NOT NULL,
+  depth REAL NOT NULL,
+  place TEXT NOT NULL,
+  time_ms INTEGER NOT NULL,
+  updated_ms INTEGER NOT NULL,
+  cluster_id TEXT,
+  role TEXT NOT NULL DEFAULT 'unclassified',
+  is_provisional INTEGER NOT NULL DEFAULT 1,
+  detail_url TEXT
+);
+
+CREATE INDEX IF NOT EXISTS idx_earthquakes_time ON earthquakes (time_ms DESC);
+CREATE INDEX IF NOT EXISTS idx_earthquakes_cluster ON earthquakes (cluster_id, time_ms DESC);
+CREATE INDEX IF NOT EXISTS idx_earthquakes_mag ON earthquakes (mag DESC);
+
+CREATE TABLE IF NOT EXISTS sequences (
+  cluster_id TEXT PRIMARY KEY,
+  mainshock_id TEXT NOT NULL,
+  main_mag REAL NOT NULL,
+  lat REAL NOT NULL,
+  lon REAL NOT NULL,
+  depth REAL NOT NULL,
+  tectonic_regime TEXT NOT NULL,
+  watch_until_ms INTEGER NOT NULL,
+  updated_ms INTEGER NOT NULL,
+  escalation_history TEXT NOT NULL DEFAULT '[]'
+);
+
+CREATE INDEX IF NOT EXISTS idx_sequences_watch ON sequences (watch_until_ms DESC);
+
+CREATE TABLE IF NOT EXISTS ingestion_runs (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  ran_at_ms INTEGER NOT NULL,
+  usgs_count INTEGER NOT NULL DEFAULT 0,
+  emsc_count INTEGER NOT NULL DEFAULT 0,
+  tmd_count INTEGER NOT NULL DEFAULT 0,
+  inserted_count INTEGER NOT NULL DEFAULT 0,
+  merged_count INTEGER NOT NULL DEFAULT 0,
+  status TEXT NOT NULL,
+  error_json TEXT
+);

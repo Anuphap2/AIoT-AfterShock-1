@@ -1,0 +1,83 @@
+@import "tailwindcss";
+@plugin "daisyui";
+
+@plugin "daisyui/theme" {
+  name: "observatory-light";
+  default: true;
+  prefersdark: false;
+  color-scheme: light;
+  --color-base-100: #ffffff;
+  --color-base-200: #f3f5f2;
+  --color-base-300: #dde2dc;
+  --color-base-content: #182026;
+  --color-primary: #0f5c63;
+  --color-primary-content: #ffffff;
+  --color-secondary: #334e5c;
+  --color-secondary-content: #ffffff;
+  --color-accent: #b45309;
+  --color-accent-content: #ffffff;
+  --color-neutral: #243038;
+  --color-neutral-content: #f3f5f2;
+  --color-info: #0369a1;
+  --color-info-content: #ffffff;
+  --color-success: #15803d;
+  --color-success-content: #ffffff;
+  --color-warning: #c2410c;
+  --color-warning-content: #ffffff;
+  --color-error: #b91c1c;
+  --color-error-content: #ffffff;
+  --radius-selector: 0.375rem;
+  --radius-field: 0.375rem;
+  --radius-box: 0.5rem;
+  --border: 1px;
+}
+
+@plugin "daisyui/theme" {
+  name: "observatory-dark";
+  default: false;
+  prefersdark: true;
+  color-scheme: dark;
+  --color-base-100: #161d23;
+  --color-base-200: #0f1418;
+  --color-base-300: #27323b;
+  --color-base-content: #e6ecef;
+  --color-primary: #2aa1a8;
+  --color-primary-content: #091316;
+  --color-secondary: #648292;
+  --color-secondary-content: #ffffff;
+  --color-accent: #e07a1d;
+  --color-accent-content: #0f1418;
+  --color-neutral: #202a32;
+  --color-neutral-content: #e6ecef;
+  --color-info: #38bdf8;
+  --color-info-content: #0b1922;
+  --color-success: #22c55e;
+  --color-success-content: #091c10;
+  --color-warning: #f59e0b;
+  --color-warning-content: #1a1204;
+  --color-error: #ef4444;
+  --color-error-content: #ffffff;
+  --radius-selector: 0.375rem;
+  --radius-field: 0.375rem;
+  --radius-box: 0.5rem;
+  --border: 1px;
+}
+
+:root {
+  font-family: "IBM Plex Sans Thai", system-ui, -apple-system, sans-serif;
+}
+
+.font-data {
+  font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.leaflet-container {
+  font-family: "IBM Plex Sans Thai", system-ui, sans-serif;
+  z-index: 10;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
