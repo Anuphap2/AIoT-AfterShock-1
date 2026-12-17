@@ -74,7 +74,28 @@
 
 .leaflet-container {
   font-family: "IBM Plex Sans Thai", system-ui, sans-serif;
+  background: #e8eef1;
   z-index: 10;
+}
+
+.leaflet-container img.leaflet-tile {
+  max-width: none !important;
+  max-height: none !important;
+}
+
+.custom-user-pin,
+.custom-epicenter-pin {
+  background: transparent;
+  border: none;
+}
+
+.map-picking-mode .leaflet-container,
+.map-picking-mode .leaflet-grab {
+  cursor: crosshair !important;
+}
+
+.map-picking-mode .leaflet-interactive {
+  pointer-events: none !important;
 }
 
 :focus-visible {

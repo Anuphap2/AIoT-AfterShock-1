@@ -17,24 +17,24 @@ import type { SimulatedAftershock } from '../lib/aftershockSim';
 import { formatClockMMSS, formatThaiDuration } from '../lib/timeFormat';
 import type { PredictionResult, StoredQuake } from '../types';
 
-type BaseLayerKey = 'osm' | 'esri' | 'opentopo';
+type BaseLayerKey = 'esri' | 'esri-street' | 'osm';
 type MapClickMode = 'browse' | 'pick-user' | 'pick-epicenter';
 
 const TILE_LAYERS: Record<BaseLayerKey, { label: string; url: string; attribution: string }> = {
-  osm: {
-    label: 'แผนที่มาตรฐาน',
-    url: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
-    attribution: '&copy; OpenStreetMap contributors',
-  },
   esri: {
     label: 'แผนที่ภูมิประเทศ',
     url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}',
     attribution: 'Tiles &copy; Esri',
   },
-  opentopo: {
-    label: 'แผนที่ความสูง (Topo)',
-    url: 'https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png',
-    attribution: '&copy; OpenTopoMap (CC-BY-SA)',
+  'esri-street': {
+    label: 'แผนที่ถนนและเมือง',
+    url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
+    attribution: 'Tiles &copy; Esri',
+  },
+  osm: {
+    label: 'OpenStreetMap',
+    url: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+    attribution: '&copy; OpenStreetMap contributors',
   },
 };
 
@@ -52,14 +52,14 @@ function pointTowardUser(
 function makeUserPinIcon(label: string) {
   return L.divIcon({
     className: 'custom-user-pin',
-    iconSize: [0, 0],
-    iconAnchor: [0, 0],
+    iconSize: [180, 44],
+    iconAnchor: [90, 36],
     html: `
-      <div style="transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;pointer-events:auto;cursor:grab;">
-        <div style="background:#0f5c63;color:#ffffff;font-family:'IBM Plex Sans Thai',sans-serif;font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;border:2px solid #ffffff;box-shadow:0 2px 8px rgba(0,0,0,0.28);white-space:nowrap;">
+      <div style="width:180px;display:flex;flex-direction:column;align-items:center;pointer-events:auto;cursor:grab;">
+        <div style="background:#0f5c63;color:#ffffff;font-family:'IBM Plex Sans Thai',sans-serif;font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;border:2px solid #ffffff;box-shadow:0 2px 8px rgba(0,0,0,0.3);white-space:nowrap;">
           คุณอยู่ที่นี่ (${label})
         </div>
-        <div style="width:14px;height:14px;border-radius:999px;background:#0f5c63;border:3px solid #ffffff;box-shadow:0 2px 6px rgba(0,0,0,0.35);margin-top:2px;"></div>
+        <div style="width:14px;height:14px;border-radius:999px;background:#0f5c63;border:3px solid #ffffff;box-shadow:0 0 0 3px rgba(15,92,99,0.32),0 2px 6px rgba(0,0,0,0.35);margin-top:2px;"></div>
       </div>
     `,
   });
@@ -68,12 +68,12 @@ function makeUserPinIcon(label: string) {
 function makeEpicenterPinIcon(magText: string) {
   return L.divIcon({
     className: 'custom-epicenter-pin',
-    iconSize: [0, 0],
-    iconAnchor: [0, 0],
+    iconSize: [140, 46],
+    iconAnchor: [70, 12],
     html: `
-      <div style="transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;pointer-events:none;">
-        <div style="width:18px;height:18px;border-radius:999px;background:#b91c1c;border:3px solid #ffffff;box-shadow:0 0 0 4px rgba(185,28,28,0.28);"></div>
-        <div style="margin-top:3px;background:#991b1b;color:#ffffff;font-family:'IBM Plex Sans Thai',sans-serif;font-size:10px;font-weight:700;padding:1px 6px;border-radius:4px;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,0.25);">
+      <div style="width:140px;display:flex;flex-direction:column;align-items:center;pointer-events:none;">
+        <div style="width:18px;height:18px;border-radius:999px;background:#b91c1c;border:3px solid #ffffff;box-shadow:0 0 0 4px rgba(185,28,28,0.3);"></div>
+        <div style="margin-top:3px;background:#991b1b;color:#ffffff;font-family:'IBM Plex Sans Thai',sans-serif;font-size:10px;font-weight:700;padding:2px 7px;border-radius:4px;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,0.28);">
           ศูนย์กลาง ${magText}
         </div>
       </div>
@@ -116,7 +116,12 @@ export function SeismicMap({
   const waveLayerRef = useRef<L.LayerGroup | null>(null);
   const quakesLayerRef = useRef<L.LayerGroup | null>(null);
   const simAsLayerRef = useRef<L.LayerGroup | null>(null);
+  const userLayerRef = useRef<L.LayerGroup | null>(null);
   const userMarkerRef = useRef<L.Marker | null>(null);
+  const userHaloRef = useRef<L.Circle | null>(null);
+  const hoverLayerRef = useRef<L.LayerGroup | null>(null);
+  const hoverRingRef = useRef<L.Circle | null>(null);
+  const hoverDotRef = useRef<L.CircleMarker | null>(null);
   const tileErrorCountRef = useRef(0);
 
   const pWaveCircleRef = useRef<L.Circle | null>(null);
@@ -124,19 +129,21 @@ export function SeismicMap({
   const asWaveCircleRef = useRef<L.Circle | null>(null);
   const asOriginMarkerRef = useRef<L.CircleMarker | null>(null);
 
-  const [baseLayer, setBaseLayer] = useState<BaseLayerKey>('osm');
+  const [baseLayer, setBaseLayer] = useState<BaseLayerKey>('esri');
   const [fallbackNotice, setFallbackNotice] = useState<string | null>(null);
   const [showFaults, setShowFaults] = useState(true);
   const [faultCount, setFaultCount] = useState<number>(0);
   const [clickMode, setClickMode] = useState<MapClickMode>('browse');
+  const [hoverCoords, setHoverCoords] = useState<[number, number] | null>(null);
 
-  // Keep latest callbacks & click mode accessible inside Leaflet click listener
   const clickModeRef = useRef<MapClickMode>('browse');
   clickModeRef.current = clickMode;
   const onChangeUserRef = useRef(onChangeUserLocation);
   onChangeUserRef.current = onChangeUserLocation;
   const onPickSimRef = useRef(onPickSimEpicenter);
   onPickSimRef.current = onPickSimEpicenter;
+  const aftershockZoneKmRef = useRef(prediction?.radii.aftershockZoneKm ?? 35);
+  aftershockZoneKmRef.current = prediction?.radii.aftershockZoneKm ?? 35;
 
   // Wave simulation animation state
   const [wavePlaying, setWavePlaying] = useState(false);
@@ -151,18 +158,30 @@ export function SeismicMap({
     ? `${prediction.mode}_${prediction.event.id}_${prediction.event.mag}_${prediction.event.lat}_${prediction.event.lon}_${prediction.event.depth}_${userLat}_${userLon}`
     : '';
 
-  // Exit epicenter-pick mode automatically if leaving simulation mode
   useEffect(() => {
     if (!isSimMode && clickMode === 'pick-epicenter') {
       setClickMode('browse');
     }
   }, [isSimMode, clickMode]);
 
+  // Clear hover target ring whenever exiting pick mode
+  useEffect(() => {
+    if (clickMode === 'browse') {
+      hoverLayerRef.current?.clearLayers();
+      hoverRingRef.current = null;
+      hoverDotRef.current = null;
+      setHoverCoords(null);
+    }
+    // Re-sync Leaflet tile viewport whenever banner height changes
+    window.setTimeout(() => mapRef.current?.invalidateSize(), 50);
+  }, [clickMode, isSimMode, fallbackNotice]);
+
   // Initialize Leaflet map once
   useEffect(() => {
-    if (!containerRef.current || mapRef.current) return;
+    const el = containerRef.current;
+    if (!el || mapRef.current) return;
 
-    const map = L.map(containerRef.current, {
+    const map = L.map(el, {
       center: [15.5, 101.0],
       zoom: 5,
       minZoom: 4,
@@ -174,6 +193,62 @@ export function SeismicMap({
     waveLayerRef.current = L.layerGroup().addTo(map);
     quakesLayerRef.current = L.layerGroup().addTo(map);
     simAsLayerRef.current = L.layerGroup().addTo(map);
+    userLayerRef.current = L.layerGroup().addTo(map);
+    hoverLayerRef.current = L.layerGroup().addTo(map);
+
+    map.on('mousemove', (e: L.LeafletMouseEvent) => {
+      const mode = clickModeRef.current;
+      const hLayer = hoverLayerRef.current;
+      if (mode === 'browse' || !hLayer) return;
+
+      const lat = Number(e.latlng.lat.toFixed(4));
+      const lon = Number(e.latlng.lng.toFixed(4));
+      setHoverCoords([lat, lon]);
+
+      const isUserPick = mode === 'pick-user';
+      const color = isUserPick ? '#0f5c63' : '#dc2626';
+      const fillColor = isUserPick ? '#14b8a6' : '#ef4444';
+      const radiusM = isUserPick ? 28_000 : Math.max(20, aftershockZoneKmRef.current) * 1000;
+
+      if (!hoverRingRef.current) {
+        hoverRingRef.current = L.circle([lat, lon], {
+          radius: radiusM,
+          color,
+          weight: 2.2,
+          dashArray: '6 5',
+          fillColor,
+          fillOpacity: 0.16,
+          interactive: false,
+        }).addTo(hLayer);
+      } else {
+        hoverRingRef.current.setLatLng([lat, lon]);
+        hoverRingRef.current.setRadius(radiusM);
+        hoverRingRef.current.setStyle({ color, fillColor });
+      }
+
+      if (!hoverDotRef.current) {
+        hoverDotRef.current = L.circleMarker([lat, lon], {
+          radius: 7,
+          color: '#ffffff',
+          weight: 2.5,
+          fillColor: color,
+          fillOpacity: 0.95,
+          interactive: false,
+        }).addTo(hLayer);
+      } else {
+        hoverDotRef.current.setLatLng([lat, lon]);
+        hoverDotRef.current.setStyle({ fillColor: color });
+      }
+    });
+
+    map.on('mouseout', () => {
+      if (clickModeRef.current !== 'browse') {
+        hoverLayerRef.current?.clearLayers();
+        hoverRingRef.current = null;
+        hoverDotRef.current = null;
+        setHoverCoords(null);
+      }
+    });
 
     map.on('click', (e: L.LeafletMouseEvent) => {
       const lat = Number(e.latlng.lat.toFixed(4));
@@ -186,6 +261,11 @@ export function SeismicMap({
         setClickMode('browse');
       }
     });
+
+    const resizeObs = new ResizeObserver(() => {
+      map.invalidateSize();
+    });
+    resizeObs.observe(el);
 
     mapRef.current = map;
 
@@ -219,13 +299,19 @@ export function SeismicMap({
       .catch(() => {});
 
     return () => {
+      resizeObs.disconnect();
       userMarkerRef.current = null;
+      userHaloRef.current = null;
+      hoverRingRef.current = null;
+      hoverDotRef.current = null;
+      tileRef.current = null;
+      faultsLayerRef.current = null;
       map.remove();
       mapRef.current = null;
     };
   }, []);
 
-  // Switch tile layer with automatic fallback
+  // Switch tile layer with fast automatic fallback
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
@@ -233,18 +319,28 @@ export function SeismicMap({
     tileErrorCountRef.current = 0;
 
     const cfg = TILE_LAYERS[baseLayer];
-    const layer = L.tileLayer(cfg.url, { attribution: cfg.attribution, maxZoom: 18 });
+    const layer = L.tileLayer(cfg.url, {
+      attribution: cfg.attribution,
+      maxZoom: 18,
+      crossOrigin: true,
+    });
 
     layer.on('tileerror', () => {
       tileErrorCountRef.current += 1;
-      if ((baseLayer === 'osm' || baseLayer === 'opentopo') && tileErrorCountRef.current >= 3) {
-        setFallbackNotice('แผนที่หลักโหลดช้า ระบบสลับไปใช้แผนที่ภูมิประเทศสำรองให้แล้ว');
-        setBaseLayer('esri');
+      if (tileErrorCountRef.current >= 3) {
+        if (baseLayer === 'osm') {
+          setFallbackNotice('OpenStreetMap ตอบกลับช้า ระบบสลับไปใช้แผนที่ภูมิประเทศให้อัตโนมัติ');
+          setBaseLayer('esri');
+        } else if (baseLayer === 'esri') {
+          setFallbackNotice('สลับไปใช้แผนที่ถนนสำรองอัตโนมัติ');
+          setBaseLayer('esri-street');
+        }
       }
     });
 
     layer.addTo(map);
     tileRef.current = layer;
+    map.invalidateSize();
   }, [baseLayer]);
 
   // Toggle active faults visibility
@@ -259,7 +355,7 @@ export function SeismicMap({
     }
   }, [showFaults]);
 
-  // Render live earthquake markers (muted slightly in Simulation Mode so simulated scenario stands out)
+  // Render live earthquake markers
   useEffect(() => {
     const group = quakesLayerRef.current;
     if (!group) return;
@@ -284,7 +380,9 @@ export function SeismicMap({
         `<strong>${q.magType} ${q.mag.toFixed(1)}</strong> — ${q.place}<br/>ลึก ${q.depth.toFixed(0)} กม. (คลิกเพื่อดูรายละเอียด)`,
         { direction: 'top' }
       );
-      marker.on('click', () => onSelectQuake(q));
+      marker.on('click', () => {
+        if (clickModeRef.current === 'browse') onSelectQuake(q);
+      });
       marker.addTo(group);
     }
   }, [quakes, selectedQuakeId, isSimMode, onSelectQuake]);
@@ -311,6 +409,7 @@ export function SeismicMap({
         { direction: 'top' }
       );
       marker.on('click', () => {
+        if (clickModeRef.current !== 'browse') return;
         setAsOriginOverride([item.lat, item.lon]);
         setAsElapsedSec(0);
         setAsWaveActive(true);
@@ -319,7 +418,6 @@ export function SeismicMap({
     }
   }, [isSimMode, simulatedAftershocks, activeSimAftershockId]);
 
-  // Trigger wave pulse automatically whenever activeSimAftershockId changes
   useEffect(() => {
     if (!isSimMode || !activeSimAftershockId) return;
     const hit = simulatedAftershocks.find((s) => s.id === activeSimAftershockId);
@@ -330,7 +428,7 @@ export function SeismicMap({
     }
   }, [isSimMode, activeSimAftershockId, simulatedAftershocks]);
 
-  // Render shaking rings, line to user, epicenter marker, & wavefront setup
+  // Render shaking rings, connector line, epicenter marker, & wavefront setup
   useEffect(() => {
     const group = ringsLayerRef.current;
     const waveGroup = waveLayerRef.current;
@@ -380,7 +478,6 @@ export function SeismicMap({
       }).addTo(group);
     }
 
-    // Wells-Coppersmith aftershock zone
     L.circle([lat, lon], {
       radius: aftershockZoneKm * 1000,
       color: '#0f5c63',
@@ -390,7 +487,6 @@ export function SeismicMap({
       interactive: false,
     }).addTo(group);
 
-    // Clear dashed distance connector between epicenter and user pin
     L.polyline(
       [
         [lat, lon],
@@ -400,12 +496,11 @@ export function SeismicMap({
         color: '#0f5c63',
         weight: 1.8,
         dashArray: '5 6',
-        opacity: 0.7,
+        opacity: 0.75,
         interactive: false,
       }
     ).addTo(group);
 
-    // Distinct labeled epicenter pin
     L.marker([lat, lon], {
       icon: makeEpicenterPinIcon(`${magType} ${mag.toFixed(1)}`),
       interactive: false,
@@ -454,7 +549,6 @@ export function SeismicMap({
     }
   }, [simKey]);
 
-  // Trigger aftershock pulse on manual injection when no synthetic aftershock list overrides it
   const injectedCount = prediction?.simulationMeta?.injectedCount ?? 0;
   const prevInjectedRef = useRef(injectedCount);
   useEffect(() => {
@@ -466,7 +560,6 @@ export function SeismicMap({
     prevInjectedRef.current = injectedCount;
   }, [isSimMode, injectedCount, simulatedAftershocks.length]);
 
-  // 60fps requestAnimationFrame wave propagation loop
   useEffect(() => {
     if (!isSimMode || !prediction) return;
     if (!wavePlaying && !asWaveActive) return;
@@ -514,7 +607,6 @@ export function SeismicMap({
     return () => cancelAnimationFrame(rafId);
   }, [isSimMode, prediction, wavePlaying, asWaveActive, waveSpeed]);
 
-  // Sync wavefront circle radii
   useEffect(() => {
     if (!isSimMode || !prediction) return;
     const vp = prediction.siteImpact.vpKmPerSec ?? 6.0;
@@ -568,10 +660,24 @@ export function SeismicMap({
     }
   }, [isSimMode, prediction, simElapsedSec, asWaveActive, asElapsedSec, asOriginOverride, userLat, userLon]);
 
-  // Render unmistakable draggable "คุณอยู่ที่นี่" marker
+  // Render unmistakable draggable "คุณอยู่ที่นี่" pin + visible teal halo ring
   useEffect(() => {
-    const map = mapRef.current;
-    if (!map) return;
+    const group = userLayerRef.current;
+    if (!group) return;
+
+    if (userHaloRef.current) {
+      userHaloRef.current.setLatLng([userLat, userLon]);
+    } else {
+      userHaloRef.current = L.circle([userLat, userLon], {
+        radius: 30_000,
+        color: '#0f5c63',
+        weight: 2,
+        dashArray: '4 4',
+        fillColor: '#14b8a6',
+        fillOpacity: 0.16,
+        interactive: false,
+      }).addTo(group);
+    }
 
     const icon = makeUserPinIcon(locationLabel);
     if (userMarkerRef.current) {
@@ -582,7 +688,11 @@ export function SeismicMap({
         icon,
         draggable: true,
         zIndexOffset: 1000,
-      }).addTo(map);
+      }).addTo(group);
+      marker.on('drag', () => {
+        const pos = marker.getLatLng();
+        userHaloRef.current?.setLatLng(pos);
+      });
       marker.on('dragend', () => {
         const pos = marker.getLatLng();
         onChangeUserRef.current(
@@ -706,17 +816,17 @@ export function SeismicMap({
               setBaseLayer(e.target.value as BaseLayerKey);
             }}
           >
-            <option value="osm">แผนที่มาตรฐาน</option>
             <option value="esri">แผนที่ภูมิประเทศ</option>
-            <option value="opentopo">แผนที่ความสูง</option>
+            <option value="esri-street">แผนที่ถนนและเมือง</option>
+            <option value="osm">OpenStreetMap</option>
           </select>
         </div>
       </div>
 
-      {/* Explicit Pin-Drop Guidance Banner */}
+      {/* Explicit Pin-Drop Guidance Banner with Live Hover Coordinates */}
       {clickMode !== 'browse' && (
         <div
-          className={`px-4 py-2 text-xs font-medium flex items-center justify-between gap-2 border-b border-base-300 ${
+          className={`px-4 py-2 text-xs font-medium flex flex-wrap items-center justify-between gap-2 border-b border-base-300 ${
             clickMode === 'pick-user'
               ? 'bg-primary/12 text-primary'
               : 'bg-error/12 text-error'
@@ -724,16 +834,23 @@ export function SeismicMap({
         >
           <span>
             {clickMode === 'pick-user'
-              ? 'แตะจุดไหนก็ได้บนแผนที่ เพื่อย้ายหมุด “คุณอยู่ที่นี่” (หรือจะจับหมุดลากตรง ๆ ก็ได้)'
-              : 'แตะจุดไหนก็ได้บนแผนที่ เพื่อย้าย “ศูนย์กลางแผ่นดินไหวจำลอง” ไปยังจุดนั้น'}
+              ? 'เลื่อนเมาส์เพื่อดูวงเป้าหมายสีเขียว แล้วคลิกเพื่อย้ายหมุด “คุณอยู่ที่นี่” (หรือจะลากหมุดเดิมตรง ๆ ก็ได้)'
+              : 'เลื่อนเมาส์เพื่อดูวงเป้าหมายสีแดง (เขตรัศมีอาฟเตอร์ช็อก) แล้วคลิกเพื่อวางศูนย์กลางแผ่นดินไหวจำลอง'}
           </span>
-          <button
-            type="button"
-            onClick={() => setClickMode('browse')}
-            className="btn btn-xs btn-ghost"
-          >
-            ยกเลิก
-          </button>
+          <div className="flex items-center gap-2">
+            {hoverCoords && (
+              <span className="badge badge-sm bg-base-100 font-data text-base-content">
+                เป้า: {hoverCoords[0].toFixed(2)}, {hoverCoords[1].toFixed(2)}
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={() => setClickMode('browse')}
+              className="btn btn-xs btn-ghost"
+            >
+              ยกเลิก
+            </button>
+          </div>
         </div>
       )}
 
@@ -852,19 +969,21 @@ export function SeismicMap({
         </div>
       )}
 
+      {/* Outer wrapper owns dynamic cursor & clipping so React NEVER overwrites Leaflet's container classes */}
       <div
-        ref={containerRef}
         className={`relative overflow-hidden isolate w-full h-[380px] sm:h-[460px] ${
-          clickMode !== 'browse' ? 'cursor-crosshair' : ''
+          clickMode !== 'browse' ? 'map-picking-mode' : ''
         }`}
-      />
+      >
+        <div ref={containerRef} className="w-full h-full" />
+      </div>
 
       {/* Plain-Thai Legend */}
       <div className="px-4 py-2.5 border-t border-base-300 bg-base-200/50 flex flex-wrap items-center justify-between gap-2 text-xs text-base-content/80">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
           <span className="inline-flex items-center gap-1.5 font-medium text-primary">
             <span className="w-3 h-3 rounded-full bg-[#0f5c63] border-2 border-white shadow-sm inline-block" />
-            คุณอยู่ที่นี่ (ลากหมุดได้)
+            คุณอยู่ที่นี่ (วงสีเขียว · ลากหมุดได้)
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span className="w-3 h-3 rounded-full bg-[#b91c1c] inline-block" />
