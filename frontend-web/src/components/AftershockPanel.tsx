@@ -1,4 +1,3 @@
-import { hours, timeLabel, watchLabels } from '../lib/checkpoints';
 import {
   CategoryScale,
   Chart as ChartJS,
@@ -9,8 +8,9 @@ import {
   PointElement,
   Tooltip,
 } from 'chart.js';
-import { Activity, AlertTriangle, Clock, Info } from 'lucide-react';
+import { Activity, ChevronDown, Clock, Info } from 'lucide-react';
 import { Line } from 'react-chartjs-2';
+import { hours, timeLabel, watchLabels } from '../lib/checkpoints';
 import { formatWaitHoursThai } from '../lib/timeFormat';
 import type { PredictionResult } from '../types';
 
@@ -19,6 +19,13 @@ ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Tooltip,
 interface AftershockPanelProps {
   prediction: PredictionResult | null;
 }
+
+const WINDOW_THAI: Record<string, string> = {
+  '24h': '24 ชั่วโมง',
+  '72h': '3 วัน',
+  '7d': '7 วัน',
+  '30d': '30 วัน',
+};
 
 function pct(v: number | null): string {
   if (v === null) return '—';
@@ -29,7 +36,7 @@ export function AftershockPanel({ prediction }: AftershockPanelProps) {
   if (!prediction) {
     return (
       <section className="bg-base-100 border border-base-300 rounded-box p-5 text-sm text-base-content/70">
-        เลือกเหตุการณ์จากรายการด้านขวา หรือเปิดโหมดจำลองเหตุการณ์เพื่อดูการประเมินความเสี่ยงอาฟเตอร์ช็อก
+        เลือกแผ่นดินไหวจากรายการด้านบน หรือเปิดโหมดจำลองเพื่อดูแนวโน้มอาฟเตอร์ช็อก
       </section>
     );
   }
@@ -49,7 +56,7 @@ export function AftershockPanel({ prediction }: AftershockPanelProps) {
     labels: decayCurve.map((d) => d.label),
     datasets: [
       {
-        label: 'อัตราคาดหมาย Bayesian Posterior (M ≥ 4.0 / วัน)',
+        label: 'อัตราคาดหมายหลังปรับข้อมูลจริง (M ≥ 4.0 / วัน)',
         data: decayCurve.map((d) => d.posteriorRateM4),
         borderColor: '#0f5c63',
         backgroundColor: 'rgba(15, 92, 99, 0.12)',
@@ -58,7 +65,7 @@ export function AftershockPanel({ prediction }: AftershockPanelProps) {
         pointRadius: 3,
       },
       {
-        label: 'ค่าฐาน Prior RJ89 (ก่อนปรับข้อมูลจริง)',
+        label: 'ค่าฐานก่อนปรับข้อมูลจริง (RJ89)',
         data: decayCurve.map((d) => d.priorRateM4),
         borderColor: '#64748b',
         borderDash: [5, 5],
@@ -93,210 +100,203 @@ export function AftershockPanel({ prediction }: AftershockPanelProps) {
         <div>
           <div className="flex items-center gap-2">
             <Activity className="w-4 h-4 text-primary" />
-            <h2 className="font-semibold text-base">
-              ระบบพยากรณ์ความเสี่ยงอาฟเตอร์ช็อก (Post-Mainshock Forecast)
-            </h2>
+            <h2 className="font-semibold text-base">แนวโน้มอาฟเตอร์ช็อกในวันข้างหน้า</h2>
           </div>
           <p className="text-xs text-base-content/70 mt-0.5">
-            อ้างอิงเหตุการณ์ {event.magType} {event.mag.toFixed(1)} • โครงสร้าง{' '}
-            {event.regime === 'subduction' ? 'เขตมุดตัว (Subduction)' : 'รอยเลื่อนบนบก (Active Crustal)'}
+            ประเมินโอกาสเกิดอาฟเตอร์ช็อกตามช่วงเวลาหลังเหตุ {event.magType} {event.mag.toFixed(1)}
           </p>
         </div>
-        <span className="badge badge-outline font-data text-xs">
-          Worker CPU: {mlComparison.inferenceMs.toFixed(2)} ms
-        </span>
-      </div>
-
-      {prediction.simulationMeta?.escalated && prediction.simulationMeta.escalationNote && (
-        <div className="alert alert-warning text-xs py-2.5">
-          <AlertTriangle className="w-4 h-4 shrink-0" />
-          <span>{prediction.simulationMeta.escalationNote}</span>
-        </div>
-      )}
-
-      <div className="rounded-box bg-base-200/70 p-3 space-y-2 text-xs">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <strong>{mlComparison.checkpointHours ? 'รอบประเมินหลังเหตุหลัก' : 'ใช้สถิติ Bayesian เท่านั้น'}</strong>
-          <div className="flex flex-wrap gap-1 font-data">
-            {hours.map(h => (
-              <span key={h} className={`badge badge-sm ${mlComparison.checkpointHours === h ? 'badge-primary' : 'badge-ghost'}`}>
-                {timeLabel(h)}
-              </span>
-            ))}
-          </div>
-        </div>
-        {!mlComparison.checkpointHours && !mlComparison.stale && (
-          <p className="text-base-content/75">ML ใช้กับเหตุหลัก M≥4.8 ในพื้นที่ศึกษา ตั้งแต่ 1 นาที ถึงก่อนครบ 48 ชม.</p>
+        {watch && (
+          <span className="badge badge-outline font-medium text-xs">
+            {watchLabels[watch.level]}
+          </span>
         )}
-        {mlComparison.stale ? <strong className="text-warning">ข้อมูลล่าช้า · รอการซิงก์ก่อนประเมิน ML</strong>
-          : mlComparison.nextCheckpointHours && <p>รอบถัดไปเมื่อครบ {timeLabel(mlComparison.nextCheckpointHours)} หลังเหตุหลัก</p>}
-        <p>ช่วงพยากรณ์ {timeLabel(issueHour)} – {timeLabel(issueHour + 24)} หลังเหตุหลัก
-          {prediction.mode === 'live' && <> · สิ้นสุด {new Date(mlComparison.forecastEndMs).toLocaleString('th-TH')}</>}
-        </p>
-        <p className="text-base-content/75">
-          ประวัติ 2 ปีในรัศมี 100 กม. ถึง {new Date(mlComparison.history.endMs).toLocaleDateString('th-TH')}
-          {' · '}{mlComparison.history.available ? `M≥4.5 จำนวน ${mlComparison.history.count} ครั้ง` : 'ประวัติไม่เพียงพอ'}
-          {mlComparison.history.maxMag > 0 && ` · สูงสุด M${mlComparison.history.maxMag.toFixed(1)}`}
-          {prediction.mode === 'simulation' && ' (อ้างอิงวันสิ้นสุดบัญชี USGS)'}
-        </p>
       </div>
 
-      {watch && <div className="border-l-4 border-primary bg-base-200/50 px-3 py-2 text-xs" aria-live="polite">
-        <strong>{watchLabels[watch.level]} · {mlComparison.modelName}</strong>
-        <p className="mt-1">Random Forest 50 ต้น (depth 6 · เทรน 10 ปี · 9 รอบ) เป็นตัวกำหนดสถานะเฝ้าระวังเพียงตัวเดียว</p>
-        {prediction.mode === 'simulation' && <p>เหตุที่เพิ่มในโหมดจำลองใช้พิกัดเดียวกับเหตุหลัก</p>}
-        <p>เกณฑ์เฝ้าระวัง {pct(watch.low)} · ระดับสูง {watch.high === null ? 'ยังไม่เปิดในรอบนี้' : pct(watch.high)}</p>
-        <p>อัตราตาม Spatial ETAS {watch.rate.toFixed(2)} ครั้ง/วัน ณ รอบประเมิน · ไม่มีเสียงอัตโนมัติ</p>
-      </div>}
-      {/* Key Probabilistic Metrics */}
+      {/* Plain-Thai Key Takeaways */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <div className="bg-base-200/70 border border-base-300 rounded-box p-3">
-          <div className="text-xs text-base-content/70">โอกาส M ≥ 4.0 ใน 24 ชม. ({watch ? 'Random Forest' : 'Bayesian'})</div>
+        <div className="bg-base-200/60 border border-base-300 rounded-box p-3">
+          <div className="text-xs text-base-content/70">โอกาสเกิด M4+ ใน 24 ชม.</div>
           <div className="font-data text-2xl font-bold text-primary mt-0.5">
             {mlComparison.stale ? '—' : pct(watch?.probability ?? mlComparison.bayesianProb24hM4)}
           </div>
-          <div className="font-data text-[11px] text-base-content/70 mt-1">
-            {watch ? 'ใช้กำหนดสถานะเฝ้าระวัง' : 'ผลสถิติของรอบปัจจุบัน'}
+          <div className="text-[11px] text-base-content/70 mt-1">
+            {watch ? 'จากโมเดล Random Forest' : 'จากสถิติพื้นฐาน'}
           </div>
         </div>
 
-        <div className="bg-base-200/70 border border-base-300 rounded-box p-3">
-          <div className="text-xs text-base-content/70">ค่าคาดกลางลูกใหญ่สุด (Båth’s Law)</div>
-          <div className="font-data text-2xl font-bold mt-0.5">
-            M {bathExpectedMaxMag.toFixed(1)}
-          </div>
+        <div className="bg-base-200/60 border border-base-300 rounded-box p-3">
+          <div className="text-xs text-base-content/70">ขนาดลูกใหญ่สุดโดยประมาณ</div>
+          <div className="font-data text-2xl font-bold mt-0.5">M {bathExpectedMaxMag.toFixed(1)}</div>
           <div className="text-[11px] text-base-content/70 mt-1">
             ค่าเฉลี่ยทางสถิติ ไม่ใช่เพดานสูงสุด
           </div>
         </div>
 
-        <div className="bg-base-200/70 border border-base-300 rounded-box p-3">
-          <div className="text-xs text-base-content/70">ช่วงเฝ้าระวังอัตโนมัติ (Watch Window)</div>
+        <div className="bg-base-200/60 border border-base-300 rounded-box p-3">
+          <div className="text-xs text-base-content/70">ช่วงที่ควรติดตามต่อ</div>
           <div className="font-data text-2xl font-bold mt-0.5">{watchWindowDays} วัน</div>
-          <div className="font-data text-[11px] text-base-content/70 mt-1">
-            Bayesian a: {bayesian.priorA.toFixed(2)} → {bayesian.posteriorA.toFixed(2)} (
-            {aShift >= 0 ? `+${aShift.toFixed(2)}` : aShift.toFixed(2)})
+          <div className="text-[11px] text-base-content/70 mt-1">
+            ความถี่จะค่อย ๆ ลดลงตามเวลา
           </div>
         </div>
       </div>
 
-      {/* Probabilistic Aftershock Timing Window */}
+      {/* Simple Multi-Day Table */}
+      <div className="space-y-2">
+        <h3 className="font-semibold text-xs text-base-content/85">
+          โอกาสเกิดอาฟเตอร์ช็อกอย่างน้อย 1 ครั้ง ตามช่วงเวลาข้างหน้า
+        </h3>
+        <div className="overflow-x-auto">
+          <table className="table table-xs sm:table-sm border border-base-300">
+            <thead>
+              <tr className="bg-base-200/70">
+                <th>ช่วงเวลา</th>
+                <th className="text-right">M3+</th>
+                <th className="text-right">M4+</th>
+                <th className="text-right">M5+</th>
+                <th className="text-right whitespace-nowrap">ใหญ่กว่าหลัก</th>
+              </tr>
+            </thead>
+            <tbody className="font-data">
+              {windows.map((w) => (
+                <tr key={w.windowLabel}>
+                  <td className="font-sans font-medium">{WINDOW_THAI[w.windowLabel] ?? w.windowLabel}</td>
+                  <td className="text-right">{pct(w.probabilities.m3)}</td>
+                  <td className="text-right font-semibold text-primary">{pct(w.probabilities.m4)}</td>
+                  <td className="text-right">{pct(w.probabilities.m5)}</td>
+                  <td className="text-right text-warning font-semibold">
+                    {pct(w.probabilities.largerThanMainshock)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
       {aftershockTiming && (
-        <div className="bg-base-200/50 border border-base-300 rounded-box p-3 text-xs space-y-2">
+        <div className="bg-base-200/45 border border-base-300 rounded-box p-3 text-xs space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="font-medium inline-flex items-center gap-1.5">
               <Clock className="w-3.5 h-3.5 text-primary" />
-              Aftershock จะมาช่วงไหน? (ช่วงความน่าจะเป็นตามกฎ Omori-Utsu)
+              ช่วงเวลาที่มีโอกาสเกิดอาฟเตอร์ช็อกบ่อยที่สุด
             </span>
-            <span className="badge badge-sm badge-outline">
-              {aftershockTiming.peakRiskWindowLabel}
-            </span>
+            <span className="badge badge-sm badge-outline">{aftershockTiming.peakRiskWindowLabel}</span>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 font-data">
             <div className="bg-base-100 border border-base-300 rounded px-2.5 py-1.5 flex items-center justify-between">
-              <span className="font-sans text-base-content/70">เวลารอคอยมัธยฐาน (50%) ลูก M ≥ 4.0:</span>
-              <strong className="text-primary">
-                {formatWaitHoursThai(aftershockTiming.medianWaitHoursM4)}
-              </strong>
+              <span className="font-sans text-base-content/75">เวลารอคอยมัธยฐาน (M4+):</span>
+              <strong className="text-primary">{formatWaitHoursThai(aftershockTiming.medianWaitHoursM4)}</strong>
             </div>
             <div className="bg-base-100 border border-base-300 rounded px-2.5 py-1.5 flex items-center justify-between">
-              <span className="font-sans text-base-content/70">เวลารอคอยมัธยฐาน (50%) ลูก M ≥ 3.0:</span>
+              <span className="font-sans text-base-content/75">เวลารอคอยมัธยฐาน (M3+):</span>
               <strong>{formatWaitHoursThai(aftershockTiming.medianWaitHoursM3)}</strong>
             </div>
           </div>
-          <p className="text-[11px] text-base-content/70 leading-relaxed">
-            {aftershockTiming.scientificNote}
-          </p>
         </div>
       )}
 
-      {/* Model Transparency Comparison */}
-      <div className="bg-base-200/40 border border-base-300 rounded-box p-3 text-xs">
-        <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
-          <span className="font-medium">
-            เปรียบเทียบความน่าจะเป็น 24 ชม. (M ≥ 4.0) ระหว่างสูตรสถิติและโมเดล
-          </span>
-          <span className="font-data text-base-content/70">
-            พบ M≥3.5 {bayesian.observedAftershocksCount} ครั้ง ({timeLabel(issueHour)})
-          </span>
-        </div>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 font-data">
-          <div className="bg-base-100 border border-base-300 rounded px-2.5 py-1.5">
-            <div className="text-[11px] text-base-content/65 font-sans">RJ89 Prior</div>
-            <div className="font-semibold">{pct(mlComparison.rjPriorProb24hM4)}</div>
-          </div>
-          <div className="bg-base-100 border border-base-300 rounded px-2.5 py-1.5">
-            <div className="text-[11px] text-base-content/65 font-sans">Bayesian RJ89</div>
-            <div className="font-semibold">{pct(mlComparison.bayesianProb24hM4)}</div>
-          </div>
-          <div className="bg-base-100 border border-base-300 rounded px-2.5 py-1.5">
-            <div className="text-[11px] text-base-content/65 font-sans">RF เดิม (4 รอบ)</div>
-            <div className="font-semibold">{pct(mlComparison.rfProb24hM4)}</div>
-          </div>
-          <div className="bg-primary/10 border border-primary/30 rounded px-2.5 py-1.5">
-            <div className="text-[11px] text-primary font-sans font-medium">{watch ? 'Random Forest (หลัก)' : 'Bayesian'}</div>
-            <div className="font-semibold text-primary">{pct(watch?.probability ?? mlComparison.bayesianProb24hM4)}</div>
-          </div>
-        </div>
-      </div>
+      {/* Progressive Disclosure: Scientific & Model Details */}
+      <details className="group border border-base-300 rounded-box bg-base-200/35">
+        <summary className="cursor-pointer select-none px-3.5 py-2.5 text-xs font-medium flex items-center justify-between gap-2 list-none">
+          <span>ดูข้อมูลเชิงวิชาการและกราฟการลดทอน (Random Forest, Bayesian, Omori-Utsu)</span>
+          <ChevronDown className="w-4 h-4 text-base-content/70 transition-transform group-open:rotate-180 shrink-0" />
+        </summary>
 
-      <h3 className="font-semibold text-xs">ผล Bayesian ตามช่วงเวลา นับจากรอบประเมิน</h3>
-      <div className="overflow-x-auto">
-        <table className="table table-xs sm:table-sm border border-base-300">
-          <thead>
-            <tr className="bg-base-200/70">
-              <th>กรอบเวลา</th>
-              <th className="text-right">M ≥ 3.0</th>
-              <th className="text-right">M ≥ 4.0</th>
-              <th className="text-right">M ≥ 5.0</th>
-              <th className="text-right">ใหญ่กว่าลูกหลัก (M ≥ {event.mag.toFixed(1)})</th>
-            </tr>
-          </thead>
-          <tbody className="font-data">
-            {windows.map((w) => (
-              <tr key={w.windowLabel}>
-                <td className="font-sans font-medium">{w.windowLabel}</td>
-                <td className="text-right">
-                  {pct(w.probabilities.m3)}
-                  <span className="text-[10px] text-base-content/60 block">
-                    E[N]={w.expectedCounts.m3}
-                  </span>
-                </td>
-                <td className="text-right font-semibold">
-                  {pct(w.probabilities.m4)}
-                  <span className="text-[10px] text-base-content/60 block font-normal">
-                    E[N]={w.expectedCounts.m4}
-                  </span>
-                </td>
-                <td className="text-right">
-                  {pct(w.probabilities.m5)}
-                  <span className="text-[10px] text-base-content/60 block">
-                    E[N]={w.expectedCounts.m5}
-                  </span>
-                </td>
-                <td className="text-right text-warning font-semibold">
-                  {pct(w.probabilities.largerThanMainshock)}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+        <div className="px-3.5 pb-4 pt-2 border-t border-base-300/80 space-y-3.5 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-base-content/75">
+              โครงสร้างธรณีวิทยา:{' '}
+              <strong className="text-base-content">
+                {event.regime === 'subduction' ? 'เขตมุดตัว (Subduction)' : 'รอยเลื่อนบนบก (Active Crustal)'}
+              </strong>
+            </span>
+            <span className="badge badge-outline font-data text-[11px]">
+              Worker CPU: {mlComparison.inferenceMs.toFixed(2)} ms
+            </span>
+          </div>
 
-      {/* Omori-Utsu Decay Chart */}
-      <div>
-        <h3 className="text-xs font-medium text-base-content/80 mb-2">
-          กราฟการลดทอนอัตราการเกิดอาฟเตอร์ช็อกตามเวลา (Modified Omori-Utsu Decay Curve)
-        </h3>
-        <div className="h-52 w-full">
-          <Line data={chartData} options={chartOptions} />
+          <div className="space-y-1.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <strong className="text-base-content">รอบประเมินหลังเหตุหลัก (9 รอบ)</strong>
+              <div className="flex flex-wrap gap-1 font-data">
+                {hours.map((h) => (
+                  <span
+                    key={h}
+                    className={`badge badge-xs ${
+                      mlComparison.checkpointHours === h ? 'badge-primary' : 'badge-ghost'
+                    }`}
+                  >
+                    {timeLabel(h)}
+                  </span>
+                ))}
+              </div>
+            </div>
+            <p className="text-base-content/75">
+              ช่วงพยากรณ์ {timeLabel(issueHour)} – {timeLabel(issueHour + 24)} หลังเหตุหลัก
+              {prediction.mode === 'live' && ` (สิ้นสุด ${new Date(mlComparison.forecastEndMs).toLocaleString('th-TH')})`}
+            </p>
+            <p className="text-base-content/75">
+              ประวัติพื้นที่ 2 ปีในรัศมี 100 กม.:{' '}
+              {mlComparison.history.available
+                ? `M≥4.5 จำนวน ${mlComparison.history.count} ครั้ง`
+                : 'ข้อมูลย้อนหลังไม่เพียงพอ'}
+              {mlComparison.history.maxMag > 0 && ` สูงสุด M${mlComparison.history.maxMag.toFixed(1)}`}
+            </p>
+            {watch && (
+              <p className="text-base-content/75">
+                เกณฑ์เฝ้าเงียบ {pct(watch.low)}, เกณฑ์ระดับสูง{' '}
+                {watch.high === null ? 'ปิดในรอบนี้' : pct(watch.high)}, อัตรา Spatial ETAS{' '}
+                {watch.rate.toFixed(2)} ครั้ง/วัน
+              </p>
+            )}
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 font-data">
+            <div className="bg-base-100 border border-base-300 rounded px-2.5 py-1.5">
+              <div className="text-[11px] text-base-content/65 font-sans">RJ89 Prior</div>
+              <div className="font-semibold">{pct(mlComparison.rjPriorProb24hM4)}</div>
+            </div>
+            <div className="bg-base-100 border border-base-300 rounded px-2.5 py-1.5">
+              <div className="text-[11px] text-base-content/65 font-sans">Bayesian RJ89</div>
+              <div className="font-semibold">{pct(mlComparison.bayesianProb24hM4)}</div>
+            </div>
+            <div className="bg-base-100 border border-base-300 rounded px-2.5 py-1.5">
+              <div className="text-[11px] text-base-content/65 font-sans">RF เดิม (4 รอบ)</div>
+              <div className="font-semibold">{pct(mlComparison.rfProb24hM4)}</div>
+            </div>
+            <div className="bg-primary/10 border border-primary/30 rounded px-2.5 py-1.5">
+              <div className="text-[11px] text-primary font-sans font-medium">
+                {watch ? 'Random Forest (หลัก)' : 'Bayesian'}
+              </div>
+              <div className="font-semibold text-primary">
+                {pct(watch?.probability ?? mlComparison.bayesianProb24hM4)}
+              </div>
+            </div>
+          </div>
+
+          <p className="font-data text-[11px] text-base-content/70">
+            Bayesian a: {bayesian.priorA.toFixed(2)} → {bayesian.posteriorA.toFixed(2)} (
+            {aShift >= 0 ? `+${aShift.toFixed(2)}` : aShift.toFixed(2)}) · พบลูก M≥3.5 แล้ว{' '}
+            {bayesian.observedAftershocksCount} ครั้ง
+          </p>
+
+          <div>
+            <h4 className="font-medium text-base-content/85 mb-2">
+              กราฟอัตราการเกิดอาฟเตอร์ช็อกตามเวลา (Modified Omori-Utsu)
+            </h4>
+            <div className="h-48 w-full bg-base-100 rounded p-2 border border-base-300">
+              <Line data={chartData} options={chartOptions} />
+            </div>
+          </div>
         </div>
-      </div>
+      </details>
 
       <p className="text-[11px] text-base-content/65 flex items-start gap-1.5 leading-relaxed">
         <Info className="w-3.5 h-3.5 shrink-0 mt-0.5" />
         <span>
-          {prediction.disclaimer} ระบบไม่สร้างเวลานับถอยหลังสำหรับอาฟเตอร์ช็อกที่ยังไม่เกิดขึ้นจริง
+          ข้อมูลนี้เป็นการประเมินความน่าจะเป็นหลังเกิดแผ่นดินไหวหลัก ไม่สามารถระบุวันเวลาเกิดอาฟเตอร์ช็อกล่วงหน้าได้
         </span>
       </p>
     </section>

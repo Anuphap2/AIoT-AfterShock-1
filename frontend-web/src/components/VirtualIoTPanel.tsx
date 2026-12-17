@@ -106,26 +106,26 @@ export function VirtualIoTPanel({
           <div className="flex items-center gap-2">
             <Cpu className="w-4 h-4 text-primary" />
             <h2 className="font-semibold text-base">
-              โหนดแจ้งเตือน IoT จำลอง (ESP32 HTTP Polling Node)
+              จำลองกล่องแจ้งเตือนแผ่นดินไหว (ESP32)
             </h2>
           </div>
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={playTestTone}
-              className="btn btn-xs btn-outline min-h-8"
-              title="ทดสอบเสียง Buzzer ตามระดับความรุนแรงปัจจุบัน"
+              className="btn btn-sm btn-outline min-h-[38px]"
+              title="กดเพื่อลองฟังเสียงเตือนของอุปกรณ์"
             >
               {audioMuted ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
-              ทดสอบเสียง Buzzer
+              ลองฟังเสียงเตือน
             </button>
             <button
               type="button"
               onClick={onRefreshIoT}
-              className="btn btn-xs btn-primary min-h-8"
+              className="btn btn-sm btn-primary min-h-[38px]"
             >
               <RefreshCw className="w-3.5 h-3.5" />
-              ดึงสถานะใหม่
+              เช็กสถานะล่าสุด
             </button>
           </div>
         </div>

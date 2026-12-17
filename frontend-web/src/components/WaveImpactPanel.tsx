@@ -1,4 +1,5 @@
-import { Compass, Layers, RadioTower, ShieldAlert, Waves } from 'lucide-react';
+import { ChevronDown, Compass, Layers, RadioTower, ShieldAlert, Waves } from 'lucide-react';
+import { describeShaking } from '../lib/humanize';
 import { formatRangeThaiDuration, formatThaiDuration } from '../lib/timeFormat';
 import type { PredictionResult } from '../types';
 
@@ -6,206 +7,202 @@ interface WaveImpactPanelProps {
   prediction: PredictionResult | null;
 }
 
-const LEVEL_STYLE = {
-  0: { badge: 'badge-success', text: 'ปกติ (NORMAL)', border: 'border-success/40' },
-  1: { badge: 'badge-accent', text: 'รับรู้แรงสั่น (WATCH)', border: 'border-accent/40' },
-  2: { badge: 'badge-warning', text: 'เตือนภัยแรงสั่น (ALERT)', border: 'border-warning/40' },
-  3: { badge: 'badge-error', text: 'เสี่ยงเสียหายสูง (CRITICAL)', border: 'border-error/50' },
+const LEVEL_BADGE = {
+  0: 'badge-success',
+  1: 'badge-accent',
+  2: 'badge-warning',
+  3: 'badge-error',
 } as const;
 
 export function WaveImpactPanel({ prediction }: WaveImpactPanelProps) {
   if (!prediction) return null;
 
   const { siteImpact, radii, event, aftershockTiming } = prediction;
-  const lvl = LEVEL_STYLE[siteImpact.alertLevel];
+  const shaking = describeShaking(siteImpact.estimatedMmi);
 
   return (
-    <section className={`bg-base-100 border ${lvl.border} rounded-box p-4 sm:p-5 space-y-4`}>
+    <section className="bg-base-100 border border-base-300 rounded-box p-4 sm:p-5 space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-2 border-b border-base-300 pb-3">
         <div>
           <div className="flex items-center gap-2">
             <Compass className="w-4 h-4 text-primary" />
-            <h2 className="font-semibold text-base">
-              ประเมินแรงสั่นสะเทือนและเวลาคลื่น ณ ตำแหน่งผู้ใช้ (เหตุการณ์ที่ตรวจพบแล้ว)
-            </h2>
+            <h2 className="font-semibold text-base">แรงสั่นสะเทือนและเวลาคลื่นถึงจุดที่คุณอยู่</h2>
           </div>
           <p className="text-xs text-base-content/70 mt-0.5">
-            คำนวณด้วยสมการ Allen et al. (2012) Global IPE ร่วมกับตาราง Vs30 และผลขยายแอ่งดินอ่อน
+            ประมาณการจากระยะทาง ความลึก และลักษณะชั้นดิน ณ ตำแหน่งที่คุณเลือก
           </p>
         </div>
-        <span className={`badge ${lvl.badge} font-semibold`}>{lvl.text}</span>
+        <span className={`badge ${LEVEL_BADGE[siteImpact.alertLevel]} font-medium`}>
+          {shaking.headline}
+        </span>
       </div>
 
-      {/* Site Amplification & Distance Readouts */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-        <div className="bg-base-200/70 border border-base-300 rounded-box p-2.5">
-          <div className="text-[11px] text-base-content/70">ระยะผิวโลก / ระยะตรง</div>
-          <div className="font-data font-bold text-base mt-0.5">
-            {siteImpact.epicentralDistKm} กม.
-          </div>
-          <div className="font-data text-[11px] text-base-content/70">
-            R_hyp = {siteImpact.hypocentralDistKm} กม.
+      {/* Simple 3-Metric Everyday Summary */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div className="bg-base-200/60 border border-base-300 rounded-box p-3">
+          <div className="text-xs text-base-content/70">ระยะห่างจากศูนย์กลาง</div>
+          <div className="font-data text-2xl font-bold mt-0.5">{siteImpact.epicentralDistKm} กม.</div>
+          <div className="text-[11px] text-base-content/70 mt-1">
+            ความลึกศูนย์กลาง {event.depth.toFixed(0)} กม.
           </div>
         </div>
 
-        <div className="bg-base-200/70 border border-base-300 rounded-box p-2.5">
-          <div className="text-[11px] text-base-content/70">แรงสั่นคาดการณ์ (ช่วงประมาณ)</div>
-          <div className="font-data font-bold text-base mt-0.5">{siteImpact.mmiRangeLabel}</div>
-          <div className="font-data text-[11px] text-base-content/70">
-            ค่ากลาง {siteImpact.estimatedMmi.toFixed(2)} MMI
+        <div className="bg-base-200/60 border border-base-300 rounded-box p-3">
+          <div className="text-xs text-base-content/70">ระดับแรงสั่นโดยประมาณ</div>
+          <div className="font-data text-2xl font-bold mt-0.5">{siteImpact.mmiRangeLabel}</div>
+          <div className="text-[11px] text-base-content/70 mt-1">
+            ค่ากลาง {siteImpact.estimatedMmi.toFixed(1)} ตามมาตรวัด MMI
           </div>
         </div>
 
-        <div className="bg-base-200/70 border border-base-300 rounded-box p-2.5">
-          <div className="text-[11px] text-base-content/70">ความเร็วคลื่นชั้นดิน Vs30</div>
-          <div className="font-data font-bold text-base mt-0.5">{siteImpact.vs30} m/s</div>
-          <div className="text-[11px] text-base-content/70 truncate" title={siteImpact.siteClass}>
-            {siteImpact.siteClass}
+        <div className="bg-base-200/60 border border-base-300 rounded-box p-3">
+          <div className="text-xs text-base-content/70">เวลาคลื่นสั่นหลัก (คลื่น S)</div>
+          <div className="font-data text-2xl font-bold text-error mt-0.5">
+            {formatThaiDuration(siteImpact.sWaveSec)}
           </div>
-        </div>
-
-        <div className="bg-base-200/70 border border-base-300 rounded-box p-2.5">
-          <div className="text-[11px] text-base-content/70">การขยายสัญญาณชั้นดิน</div>
-          <div className="font-data font-bold text-base mt-0.5">
-            +{(siteImpact.siteAmpMmi + siteImpact.basinOffsetMmi).toFixed(2)} MMI
-          </div>
-          <div className="text-[11px] text-base-content/70">
-            {siteImpact.inBangkokBasin ? 'รวมแอ่งดินอ่อน กทม. (+0.25)' : 'ชั้นดินปกติตาม Vs30'}
+          <div className="text-[11px] text-base-content/70 mt-1">
+            คลื่นนำหน้า (P) ใช้เวลา {formatThaiDuration(siteImpact.pWaveSec)}
           </div>
         </div>
       </div>
 
       {siteImpact.inBangkokBasin && (
-        <div className="px-3 py-2 rounded-box bg-accent/10 border border-accent/30 text-xs flex items-start gap-2">
+        <div className="px-3 py-2.5 rounded-box bg-accent/10 border border-accent/35 text-xs flex items-start gap-2">
           <Layers className="w-4 h-4 text-accent shrink-0 mt-0.5" />
           <span>
-            พิกัดผู้ใช้อยู่ในเขต <strong>แอ่งดินอ่อนกรุงเทพฯ–ปริมณฑล</strong> ระบบบวกชดเชย Basin Effect{' '}
+            ตำแหน่งของคุณอยู่ใน <strong>แอ่งดินอ่อนกรุงเทพฯ และปริมณฑล</strong> ระบบบวกผลขยายแรงสั่นเพิ่ม{' '}
             <span className="font-data font-semibold">+{siteImpact.basinOffsetMmi.toFixed(2)} MMI</span>{' '}
-            เพื่อสะท้อนการขยายแรงสั่นของคลื่นพื้นผิวต่ออาคารสูง
+            ซึ่งมีผลชัดเจนกับผู้ที่อยู่บนอาคารสูง
           </span>
         </div>
       )}
 
-      {/* Wave Travel Time Section */}
-      <div className="border border-base-300 rounded-box p-3 space-y-2">
-        <div className="flex items-center justify-between text-xs font-medium">
-          <span className="inline-flex items-center gap-1.5">
-            <RadioTower className="w-3.5 h-3.5 text-primary" />
-            เวลาเดินทางคลื่นแผ่นดินไหวโดยประมาณ (จากจุดกำเนิดถึงพิกัดผู้ใช้)
-          </span>
-          <span className="font-data text-base-content/70">
-            พลังงาน: {event.energyJoules.toExponential(2)} J
+      {siteImpact.blindZone ? (
+        <div className="px-3 py-2.5 rounded-box bg-error/10 border border-error/40 text-xs text-error flex items-start gap-2">
+          <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5" />
+          <span>
+            <strong>อยู่ใกล้ศูนย์กลางมาก:</strong> แรงสั่นอาจมาถึงก่อนการแจ้งเตือนออนไลน์ หากรู้สึกสั่นให้หมอบ หาที่กำบัง และยึดจับทันที
           </span>
         </div>
+      ) : (
+        <p className="text-xs text-base-content/75">
+          {siteImpact.remainingSSec > 0 ? (
+            <>
+              ในสถานการณ์นี้คลื่นสั่นหลักเหลือเวลาประมาณ{' '}
+              <strong className="font-data text-base-content">{siteImpact.remainingSSec} วินาที</strong>{' '}
+              (ค่าประมาณทางฟิสิกส์ ไม่ใช่เวลาเตือนที่รับประกัน)
+            </>
+          ) : (
+            <>
+              คลื่นจากเหตุการณ์นี้ผ่านตำแหน่งของคุณไปแล้ว (เกิดเหตุมาแล้ว{' '}
+              <span className="font-data">{formatThaiDuration(Math.round(siteImpact.elapsedSec))}</span>)
+            </>
+          )}
+        </p>
+      )}
 
-        <div className="grid grid-cols-3 gap-2 font-data text-center">
-          <div className="bg-base-200/60 rounded p-2">
-            <div className="text-[11px] text-base-content/70 font-sans">คลื่น P ถึงจุดเรา</div>
-            <div className="font-semibold text-sm">{formatThaiDuration(siteImpact.pWaveSec)}</div>
-            <div className="text-[10px] text-base-content/60">({siteImpact.pWaveSec} วิ)</div>
-          </div>
-          <div className="bg-base-200/60 rounded p-2">
-            <div className="text-[11px] text-base-content/70 font-sans">คลื่น S (แรงสั่นหลัก)</div>
-            <div className="font-semibold text-sm text-error">
-              {formatThaiDuration(siteImpact.sWaveSec)}
-            </div>
-            <div className="text-[10px] text-base-content/60">({siteImpact.sWaveSec} วิ)</div>
-          </div>
-          <div className="bg-base-200/60 rounded p-2">
-            <div className="text-[11px] text-base-content/70 font-sans">ส่วนต่าง S − P</div>
-            <div className="font-semibold text-sm">{formatThaiDuration(siteImpact.sMinusPSec)}</div>
-            <div className="text-[10px] text-base-content/60">({siteImpact.sMinusPSec} วิ)</div>
-          </div>
-        </div>
+      {/* Progressive Disclosure: Engineering & Geophysical Parameters */}
+      <details className="group border border-base-300 rounded-box bg-base-200/35">
+        <summary className="cursor-pointer select-none px-3.5 py-2.5 text-xs font-medium flex items-center justify-between gap-2 list-none">
+          <span>ดูค่าทางธรณีวิทยา (Allen IPE, Vs30, รัศมีรอยแตก, ช่วงคลื่นอาฟเตอร์ช็อก)</span>
+          <ChevronDown className="w-4 h-4 text-base-content/70 transition-transform group-open:rotate-180 shrink-0" />
+        </summary>
 
-        {aftershockTiming && (
-          <div className="mt-2 pt-2 border-t border-base-300/80 text-xs space-y-1">
-            <div className="font-medium inline-flex items-center gap-1.5 text-accent">
-              <Waves className="w-3.5 h-3.5" />
-              หากเกิด Aftershock ในเขตอาฟเตอร์ช็อก คลื่นจะถึงจุดเราภายใน:
+        <div className="px-3.5 pb-4 pt-2 border-t border-base-300/80 space-y-3 text-xs">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 font-data">
+            <div className="bg-base-100 border border-base-300 rounded p-2">
+              <div className="text-[11px] text-base-content/70 font-sans">ระยะตรง (R_hyp)</div>
+              <div className="font-semibold mt-0.5">{siteImpact.hypocentralDistKm} กม.</div>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 font-data text-[11px]">
-              <div className="bg-base-200/50 rounded px-2.5 py-1.5 flex justify-between">
-                <span className="font-sans text-base-content/75">คลื่น P ถึงจุดเรา:</span>
-                <strong>
-                  {formatRangeThaiDuration(
-                    aftershockTiming.conditionalWaveArrival.minPSec,
-                    aftershockTiming.conditionalWaveArrival.maxPSec
-                  )}
-                </strong>
-              </div>
-              <div className="bg-base-200/50 rounded px-2.5 py-1.5 flex justify-between">
-                <span className="font-sans text-base-content/75">คลื่น S ถึงจุดเรา:</span>
-                <strong className="text-error">
-                  {formatRangeThaiDuration(
-                    aftershockTiming.conditionalWaveArrival.minSSec,
-                    aftershockTiming.conditionalWaveArrival.maxSSec
-                  )}
-                </strong>
+            <div className="bg-base-100 border border-base-300 rounded p-2">
+              <div className="text-[11px] text-base-content/70 font-sans">ชั้นดิน Vs30</div>
+              <div className="font-semibold mt-0.5">{siteImpact.vs30} m/s</div>
+              <div className="text-[10px] text-base-content/65 font-sans truncate" title={siteImpact.siteClass}>
+                {siteImpact.siteClass}
               </div>
             </div>
-            <p className="text-[11px] text-base-content/65">
-              คำนวณจากระยะขอบเขตอาฟเตอร์ช็อกใกล้สุดถึงศูนย์กลาง (
-              <span className="font-data">
-                {aftershockTiming.conditionalWaveArrival.minEpiDistKm}–{siteImpact.epicentralDistKm} กม.
-              </span>
-              )
-            </p>
+            <div className="bg-base-100 border border-base-300 rounded p-2">
+              <div className="text-[11px] text-base-content/70 font-sans">ผลขยายชั้นดิน</div>
+              <div className="font-semibold mt-0.5">
+                +{(siteImpact.siteAmpMmi + siteImpact.basinOffsetMmi).toFixed(2)} MMI
+              </div>
+            </div>
+            <div className="bg-base-100 border border-base-300 rounded p-2">
+              <div className="text-[11px] text-base-content/70 font-sans">พลังงานแผ่นดินไหว</div>
+              <div className="font-semibold mt-0.5">{event.energyJoules.toExponential(2)} J</div>
+            </div>
           </div>
-        )}
 
-        {siteImpact.blindZone ? (
-          <div className="text-xs text-error flex items-start gap-1.5 pt-1">
-            <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5" />
-            <span>
-              <strong>เขตอับสัญญาณเตือน (Blind Zone):</strong> อยู่ใกล้จุดกำเนิดมาก คลื่น S อาจมาถึงก่อนระบบส่งสัญญาณแจ้งเตือน หากรู้สึกถึงแรงสั่นให้หมอบ หาที่กำบัง และยึดจับทันที
-            </span>
+          <div className="bg-base-100 border border-base-300 rounded p-2.5 space-y-2">
+            <div className="font-medium inline-flex items-center gap-1.5">
+              <RadioTower className="w-3.5 h-3.5 text-primary" />
+              เวลาคลื่น P, คลื่น S และส่วนต่างเวลา
+            </div>
+            <div className="grid grid-cols-3 gap-2 font-data text-center">
+              <div className="bg-base-200/60 rounded p-2">
+                <div className="text-[11px] text-base-content/70 font-sans">คลื่น P</div>
+                <div className="font-semibold">{formatThaiDuration(siteImpact.pWaveSec)}</div>
+              </div>
+              <div className="bg-base-200/60 rounded p-2">
+                <div className="text-[11px] text-base-content/70 font-sans">คลื่น S</div>
+                <div className="font-semibold text-error">{formatThaiDuration(siteImpact.sWaveSec)}</div>
+              </div>
+              <div className="bg-base-200/60 rounded p-2">
+                <div className="text-[11px] text-base-content/70 font-sans">ส่วนต่าง S − P</div>
+                <div className="font-semibold">{formatThaiDuration(siteImpact.sMinusPSec)}</div>
+              </div>
+            </div>
           </div>
-        ) : (
-          <div className="text-[11px] text-base-content/70 pt-1">
-            {siteImpact.remainingSSec > 0 ? (
-              <span>
-                เวลาโดยประมาณก่อนคลื่น S ถึงในสถานการณ์นี้:{' '}
-                <strong className="font-data text-base-content">
-                  {siteImpact.remainingSSec} วินาที
-                </strong>{' '}
-                (ค่าประมาณจากแบบจำลองความเร็วคงที่ ไม่ใช่การรับประกันเวลาเตือน)
-              </span>
-            ) : (
-              <span>
-                คลื่น S จากเหตุการณ์นี้เดินทางผ่านพิกัดผู้ใช้ไปแล้ว (ผ่านเหตุการณ์มาแล้ว{' '}
-                <span className="font-data">{Math.round(siteImpact.elapsedSec)}</span> วินาที)
-              </span>
-            )}
-          </div>
-        )}
-      </div>
 
-      {/* Dual-Layer Risk Radius Summary */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
-        <div className="border border-base-300 rounded px-2.5 py-2">
-          <div className="text-base-content/70">ความยาวรอยแตก (RLD)</div>
-          <div className="font-data font-semibold mt-0.5">{radii.ruptureLengthKm} กม.</div>
-        </div>
-        <div className="border border-base-300 rounded px-2.5 py-2">
-          <div className="text-base-content/70">รัศมีเขตอาฟเตอร์ช็อก</div>
-          <div className="font-data font-semibold mt-0.5 text-primary">
-            {radii.aftershockZoneKm} กม.
+          {aftershockTiming && (
+            <div className="bg-base-100 border border-base-300 rounded p-2.5 space-y-1.5">
+              <div className="font-medium inline-flex items-center gap-1.5 text-accent">
+                <Waves className="w-3.5 h-3.5" />
+                หากเกิดอาฟเตอร์ช็อกในเขตรัศมี คลื่นจะถึงจุดคุณภายใน
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 font-data text-[11px]">
+                <div className="bg-base-200/50 rounded px-2.5 py-1.5 flex justify-between">
+                  <span className="font-sans text-base-content/75">คลื่น P:</span>
+                  <strong>
+                    {formatRangeThaiDuration(
+                      aftershockTiming.conditionalWaveArrival.minPSec,
+                      aftershockTiming.conditionalWaveArrival.maxPSec
+                    )}
+                  </strong>
+                </div>
+                <div className="bg-base-200/50 rounded px-2.5 py-1.5 flex justify-between">
+                  <span className="font-sans text-base-content/75">คลื่น S:</span>
+                  <strong className="text-error">
+                    {formatRangeThaiDuration(
+                      aftershockTiming.conditionalWaveArrival.minSSec,
+                      aftershockTiming.conditionalWaveArrival.maxSSec
+                    )}
+                  </strong>
+                </div>
+              </div>
+            </div>
+          )}
+
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 font-data">
+            <div className="bg-base-100 border border-base-300 rounded p-2">
+              <div className="text-[11px] text-base-content/70 font-sans">ความยาวรอยแตก</div>
+              <div className="font-semibold mt-0.5">{radii.ruptureLengthKm} กม.</div>
+            </div>
+            <div className="bg-base-100 border border-base-300 rounded p-2">
+              <div className="text-[11px] text-base-content/70 font-sans">รัศมีอาฟเตอร์ช็อก</div>
+              <div className="font-semibold mt-0.5 text-primary">{radii.aftershockZoneKm} กม.</div>
+            </div>
+            <div className="bg-base-100 border border-base-300 rounded p-2">
+              <div className="text-[11px] text-base-content/70 font-sans">รัศมีสั่นแรง (MMI VI+)</div>
+              <div className="font-semibold mt-0.5 text-error">{radii.highRiskMmi6Km} กม.</div>
+            </div>
+            <div className="bg-base-100 border border-base-300 rounded p-2">
+              <div className="text-[11px] text-base-content/70 font-sans">รัศมีรับรู้ได้ (MMI III+)</div>
+              <div className="font-semibold mt-0.5">{radii.feltMmi3Km} กม.</div>
+            </div>
           </div>
         </div>
-        <div className="border border-base-300 rounded px-2.5 py-2">
-          <div className="text-base-content/70">โซนแดง (MMI VI+)</div>
-          <div className="font-data font-semibold mt-0.5 text-error">
-            {radii.highRiskMmi6Km} กม.
-          </div>
-        </div>
-        <div className="border border-base-300 rounded px-2.5 py-2">
-          <div className="text-base-content/70">โซนส้ม (MMI IV–V)</div>
-          <div className="font-data font-semibold mt-0.5 text-warning">
-            {radii.moderateRiskMmi45Km} กม.
-          </div>
-        </div>
-      </div>
+      </details>
     </section>
   );
 }

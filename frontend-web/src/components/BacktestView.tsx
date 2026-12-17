@@ -10,7 +10,7 @@ import {
   PointElement,
   Tooltip,
 } from 'chart.js';
-import { BarChart3, CheckCircle2 } from 'lucide-react';
+import { BarChart3, CheckCircle2, ChevronDown } from 'lucide-react';
 import { Bar, Line } from 'react-chartjs-2';
 import type { BacktestMetrics } from '../types';
 
@@ -89,22 +89,26 @@ export function BacktestView({ metrics }: BacktestViewProps) {
   return (
     <div className="space-y-4">
       {metrics.primaryReport && <WatchResults report={metrics.primaryReport}/>}
-      <section className="bg-base-100 border border-base-300 rounded-box p-5 space-y-4">
-        <div className="flex flex-wrap items-start justify-between gap-2 border-b border-base-300 pb-3">
+      <details className="group bg-base-100 border border-base-300 rounded-box">
+        <summary className="cursor-pointer select-none px-5 py-4 flex flex-wrap items-center justify-between gap-2 list-none">
+          <div className="flex items-center gap-2">
+            <BarChart3 className="w-4 h-4 text-primary" />
+            <span className="font-semibold text-sm sm:text-base">
+              ดูผลเปรียบเทียบกับโมเดลรุ่นเดิม (RJ89, Bayesian และ Hybrid 4 รอบ)
+            </span>
+          </div>
+          <ChevronDown className="w-4 h-4 text-base-content/70 transition-transform group-open:rotate-180" />
+        </summary>
+        <section className="px-5 pb-5 pt-2 border-t border-base-300 space-y-4">
+        <div className="flex flex-wrap items-start justify-between gap-2 pb-2">
           <div>
-            <div className="flex items-center gap-2">
-              <BarChart3 className="w-4 h-4 text-primary" />
-              <h2 className="font-semibold text-base">
-                แบบจำลองเดิมสำหรับเปรียบเทียบ
-              </h2>
-            </div>
-            <p className="text-xs text-base-content/75 mt-1">
-              {metrics.splitMethod} • เป้าหมาย: {metrics.targetDefinition}
+            <p className="text-xs text-base-content/75">
+              {metrics.splitMethod} — เป้าหมาย: {metrics.targetDefinition}
             </p>
           </div>
-          <span className="badge badge-primary gap-1 font-data">
+          <span className="badge badge-outline gap-1 font-data text-xs">
             <CheckCircle2 className="w-3.5 h-3.5" />
-            Exported via m2cgen: {metrics.selectedModel}
+            Legacy baseline: {metrics.selectedModel}
           </span>
         </div>
 
@@ -224,7 +228,7 @@ export function BacktestView({ metrics }: BacktestViewProps) {
         </p>
       </section>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 px-5 pb-5">
         <section className="bg-base-100 border border-base-300 rounded-box p-4">
           <h3 className="text-sm font-semibold mb-3">เปรียบเทียบ Brier Score และ F1 บน Held-Out Test Set</h3>
           <div className="h-60">
@@ -257,6 +261,7 @@ export function BacktestView({ metrics }: BacktestViewProps) {
           </div>
         </section>
       </div>
+      </details>
     </div>
   );
 }

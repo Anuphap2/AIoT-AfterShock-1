@@ -1,10 +1,12 @@
 import {
   Activity,
   BarChart3,
+  ChevronDown,
   Cpu,
   FlaskConical,
   LocateFixed,
   Map as MapIcon,
+  MapPin,
   Moon,
   RefreshCw,
   Sun,
@@ -12,6 +14,7 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AftershockPanel } from './components/AftershockPanel';
 import { BacktestView } from './components/BacktestView';
+import { HumanStatusHero } from './components/HumanStatusHero';
 import { QuakeFeed } from './components/QuakeFeed';
 import { SeismicMap } from './components/SeismicMap';
 import { SimulationBar } from './components/SimulationBar';
@@ -38,10 +41,13 @@ import type {
 type ActiveTab = 'monitor' | 'iot' | 'backtest';
 
 const QUICK_CITIES = [
-  { name: 'กรุงเทพฯ (ดินอ่อน)', lat: 13.7563, lon: 100.5018 },
+  { name: 'กรุงเทพฯ', lat: 13.7563, lon: 100.5018 },
   { name: 'เชียงใหม่', lat: 18.7883, lon: 98.9853 },
   { name: 'เชียงราย', lat: 19.9105, lon: 99.8406 },
+  { name: 'แม่ฮ่องสอน', lat: 19.302, lon: 97.9654 },
+  { name: 'ขอนแก่น', lat: 16.4419, lon: 102.836 },
   { name: 'ภูเก็ต', lat: 7.8804, lon: 98.3923 },
+  { name: 'หาดใหญ่', lat: 7.0086, lon: 100.4747 },
 ];
 
 export default function App() {
@@ -51,6 +57,8 @@ export default function App() {
 
   const [userLat, setUserLat] = useState(13.7563);
   const [userLon, setUserLon] = useState(100.5018);
+  const [locationLabel, setLocationLabel] = useState('กรุงเทพฯ');
+  const [showCustomCoords, setShowCustomCoords] = useState(false);
 
   const [quakesData, setQuakesData] = useState<QuakesResponse | null>(null);
   const [selectedQuake, setSelectedQuake] = useState<StoredQuake | null>(null);
@@ -82,22 +90,21 @@ export default function App() {
       const data = await fetchQuakes(168, 2.0);
       setQuakesData(data);
       if (data.events.length > 0 && !selectedQuake) {
-        // Auto-select largest recent event for immediate forecast view
         const top = [...data.events].sort((a, b) => b.mag - a.mag)[0];
         setSelectedQuake(top);
       }
     } catch (err) {
       setErrorBanner(
         err instanceof Error
-          ? `เชื่อมต่อ API ไม่สำเร็จ: ${err.message}`
-          : 'ไม่สามารถเชื่อมต่อ Backend API ได้'
+          ? `เชื่อมต่อข้อมูลไม่สำเร็จ: ${err.message}`
+          : 'ไม่สามารถเชื่อมต่อระบบข้อมูลแผ่นดินไหวได้ในขณะนี้'
       );
     } finally {
       setLoadingFeed(false);
     }
   }, [selectedQuake]);
 
-  const refresh = () => setRevision(r => r + 1);
+  const refresh = () => setRevision((r) => r + 1);
 
   useEffect(() => {
     void loadQuakes();
@@ -122,8 +129,12 @@ export default function App() {
     if (mode !== 'live' || activeTab !== 'iot' || !selectedQuake) return;
     const controller = new AbortController();
     fetchIoTStatus(userLat, userLon, selectedQuake.id, controller.signal)
-      .then(data => { if (!controller.signal.aborted) setIotStatus(data); })
-      .catch(() => { if (!controller.signal.aborted) setIotStatus(null); });
+      .then((data) => {
+        if (!controller.signal.aborted) setIotStatus(data);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setIotStatus(null);
+      });
     return () => controller.abort();
   }, [mode, activeTab, selectedQuake, userLat, userLon, revision]);
 
@@ -131,7 +142,6 @@ export default function App() {
     setIotStatus(null);
   }, [mode, selectedQuake, userLat, userLon, activeTab]);
 
-  // Recompute live prediction whenever selected live quake or user coordinates change
   useEffect(() => {
     if (mode !== 'live' || !selectedQuake || activeTab !== 'monitor') return;
     let cancelled = false;
@@ -180,7 +190,6 @@ export default function App() {
     [simValues, userLat, userLon]
   );
 
-  // Recompute simulation when user clicks map or moves city while in simulation mode
   useEffect(() => {
     if (mode === 'simulation') {
       void executeSimulation();
@@ -195,7 +204,7 @@ export default function App() {
       await loadQuakes();
       refresh();
     } catch (err) {
-      setErrorBanner(err instanceof Error ? err.message : 'ซิงก์ข้อมูลภายนอกไม่สำเร็จ');
+      setErrorBanner(err instanceof Error ? err.message : 'อัปเดตข้อมูลล่าสุดไม่สำเร็จ');
     } finally {
       setSyncing(false);
     }
@@ -203,16 +212,17 @@ export default function App() {
 
   const handleUseBrowserGps = () => {
     if (!navigator.geolocation) {
-      setErrorBanner('เบราว์เซอร์ไม่รองรับการดึงพิกัด GPS');
+      setErrorBanner('อุปกรณ์นี้ไม่รองรับการอ่านพิกัด GPS กรุณาเลือกจังหวัดจากรายการ');
       return;
     }
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         setUserLat(Number(pos.coords.latitude.toFixed(4)));
         setUserLon(Number(pos.coords.longitude.toFixed(4)));
+        setLocationLabel('ตำแหน่งปัจจุบัน (GPS)');
       },
       () => {
-        setErrorBanner('ไม่สามารถอ่านพิกัด GPS ได้ กรุณากรอกตัวเลขหรือคลิกเลือกจุดบนแผนที่');
+        setErrorBanner('ยังไม่ได้รับสิทธิ์อ่าน GPS กรุณาเลือกจังหวัดหรือแตะจุดบนแผนที่แทน');
       }
     );
   };
@@ -226,125 +236,118 @@ export default function App() {
     if (nextMode === 'simulation') setActiveTab('monitor');
   };
 
+  const selectCity = (cityName: string) => {
+    const city = QUICK_CITIES.find((c) => c.name === cityName);
+    if (!city) return;
+    setUserLat(city.lat);
+    setUserLon(city.lon);
+    setLocationLabel(city.name);
+  };
+
   return (
-    <div className="min-h-screen flex flex-col">
-      {/* Top Observatory Bar */}
-      <header className="bg-base-100 border-b border-base-300 z-30">
-        <div className="max-w-[1440px] mx-auto px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-box bg-primary text-primary-content flex items-center justify-center shrink-0">
+    <div className="min-h-screen flex flex-col bg-base-200/50">
+      {/* Clean Civic Observatory Header (non-sticky on mobile so content gets full viewport) */}
+      <header className="bg-base-100 border-b border-base-300 lg:sticky lg:top-0 z-30">
+        <div className="max-w-[1360px] mx-auto px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-box bg-primary text-primary-content flex items-center justify-center shrink-0">
               <Activity className="w-5 h-5" />
             </div>
             <div>
-              <h1 className="font-bold text-sm sm:text-base leading-tight">
-                ระบบติดตามแผ่นดินไหวและประเมินความเสี่ยงอาฟเตอร์ช็อกอาเซียน
+              <h1 className="font-bold text-base sm:text-lg leading-tight text-base-content">
+                เช็กแผ่นดินไหวและอาฟเตอร์ช็อก
               </h1>
-              <p className="text-[11px] text-base-content/70">
-                Hybrid AIoT: USGS + EMSC + TMD • XGBoost + Spatial ETAS • Ensemble
+              <p className="text-xs text-base-content/70">
+                ดูแรงสั่น ณ จุดที่คุณอยู่ และโอกาสเกิดอาฟเตอร์ช็อกในไทยและอาเซียน
               </p>
             </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            {/* Live vs Simulation Mode Switch */}
-            <div className="join border border-base-300 rounded-box">
-              <button
-                type="button"
-                onClick={() => toggleMode('live')}
-                className={`btn btn-sm join-item min-h-[40px] ${
-                  mode === 'live' ? 'btn-primary' : 'btn-ghost'
-                }`}
-              >
-                ข้อมูลจริง (Live)
-              </button>
-              <button
-                type="button"
-                onClick={() => toggleMode('simulation')}
-                className={`btn btn-sm join-item min-h-[40px] ${
-                  mode === 'simulation' ? 'btn-accent' : 'btn-ghost'
-                }`}
-              >
-                <FlaskConical className="w-3.5 h-3.5" />
-                โหมดจำลอง
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={() => toggleMode(mode === 'live' ? 'simulation' : 'live')}
+              className={`btn btn-sm min-h-[44px] ${
+                mode === 'simulation' ? 'btn-accent' : 'btn-outline'
+              }`}
+            >
+              <FlaskConical className="w-4 h-4" />
+              {mode === 'simulation' ? 'กลับไปดูข้อมูลจริง' : 'ทดลองจำลองเหตุการณ์'}
+            </button>
 
             <button
               type="button"
               onClick={handleManualSync}
               disabled={syncing}
-              className="btn btn-sm btn-outline min-h-[40px]"
-              title="ดึงข้อมูลสดจาก USGS, EMSC และกรมอุตุนิยมวิทยาลงฐานข้อมูล D1"
+              className="btn btn-sm btn-ghost border border-base-300 min-h-[44px]"
+              title="ดึงรายงานล่าสุดจาก USGS, EMSC และกรมอุตุนิยมวิทยา"
             >
-              <RefreshCw className={`w-3.5 h-3.5 ${syncing ? 'animate-spin' : ''}`} />
-              ซิงก์ข้อมูลสด
+              <RefreshCw className={`w-4 h-4 ${syncing ? 'animate-spin' : ''}`} />
+              <span className="hidden sm:inline">อัปเดตข้อมูล</span>
             </button>
 
             <button
               type="button"
-              aria-label="สลับโหมดสว่าง/มืด"
+              aria-label="สลับโหมดสว่างและโหมดมืด"
               onClick={() =>
                 setTheme((t) => (t === 'observatory-light' ? 'observatory-dark' : 'observatory-light'))
               }
-              className="btn btn-sm btn-ghost border border-base-300 min-h-[40px] min-w-[40px]"
+              className="btn btn-sm btn-ghost border border-base-300 min-h-[44px] min-w-[44px]"
             >
               {theme === 'observatory-light' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
             </button>
           </div>
         </div>
 
-        {/* Navigation Tabs + Quick User Location Bar */}
-        <div className="max-w-[1440px] mx-auto px-3 sm:px-5 py-2 border-t border-base-300/70 bg-base-200/40 flex flex-wrap items-center justify-between gap-2">
+        {/* Navigation + Simple Location Picker */}
+        <div className="max-w-[1360px] mx-auto px-3 sm:px-6 py-2 border-t border-base-300/70 bg-base-200/40 flex flex-wrap items-center justify-between gap-2.5">
           <nav className="flex flex-wrap items-center gap-1.5" aria-label="เมนูหลัก">
             <button
               type="button"
               onClick={() => setActiveTab('monitor')}
-              className={`btn btn-sm min-h-[40px] ${
-                activeTab === 'monitor' ? 'btn-neutral' : 'btn-ghost'
+              className={`btn btn-sm min-h-[44px] ${
+                activeTab === 'monitor' ? 'btn-primary' : 'btn-ghost'
               }`}
             >
               <MapIcon className="w-4 h-4" />
-              แผนที่และพยากรณ์อาฟเตอร์ช็อก
+              สถานการณ์ตอนนี้
             </button>
             <button
               type="button"
               onClick={() => setActiveTab('iot')}
-              className={`btn btn-sm min-h-[40px] ${
-                activeTab === 'iot' ? 'btn-neutral' : 'btn-ghost'
+              className={`btn btn-sm min-h-[44px] ${
+                activeTab === 'iot' ? 'btn-primary' : 'btn-ghost'
               }`}
             >
               <Cpu className="w-4 h-4" />
-              โหนด IoT จำลอง (ESP32)
+              อุปกรณ์เตือน IoT
             </button>
             <button
               type="button"
               onClick={() => setActiveTab('backtest')}
-              className={`btn btn-sm min-h-[40px] ${
-                activeTab === 'backtest' ? 'btn-neutral' : 'btn-ghost'
+              className={`btn btn-sm min-h-[44px] ${
+                activeTab === 'backtest' ? 'btn-primary' : 'btn-ghost'
               }`}
             >
               <BarChart3 className="w-4 h-4" />
-              ผลทดสอบย้อนหลัง (Back-test)
+              ความแม่นยำระบบ
             </button>
           </nav>
 
-          {/* User Location Controls (Direct numeric input + quick cities + GPS) */}
-          <div className="flex flex-wrap items-center gap-1.5 text-xs">
-            <span className="text-base-content/75 font-medium">พิกัดของคุณ:</span>
+          {/* Everyday User Location Bar */}
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <span className="inline-flex items-center gap-1 text-base-content/75 font-medium whitespace-nowrap">
+              <MapPin className="w-3.5 h-3.5 text-primary" />
+              ฉันอยู่ที่:
+            </span>
             <select
-              aria-label="เลือกเมืองตัวอย่าง"
-              className="select select-xs select-bordered min-h-8"
-              value=""
-              onChange={(e) => {
-                const city = QUICK_CITIES.find((c) => c.name === e.target.value);
-                if (city) {
-                  setUserLat(city.lat);
-                  setUserLon(city.lon);
-                }
-              }}
+              aria-label="เลือกจังหวัดของคุณ"
+              className="select select-sm select-bordered w-auto min-w-[132px] min-h-[38px]"
+              value={QUICK_CITIES.some((c) => c.name === locationLabel) ? locationLabel : ''}
+              onChange={(e) => selectCity(e.target.value)}
             >
               <option value="" disabled>
-                เลือกจังหวัดด่วน...
+                {locationLabel}
               </option>
               {QUICK_CITIES.map((c) => (
                 <option key={c.name} value={c.name}>
@@ -353,39 +356,64 @@ export default function App() {
               ))}
             </select>
 
-            <input
-              type="number"
-              step="0.01"
-              aria-label="ละติจูดผู้ใช้"
-              value={userLat}
-              onChange={(e) => setUserLat(Number(e.target.value))}
-              className="input input-xs input-bordered font-data w-24 min-h-8"
-              title="ละติจูดผู้ใช้งาน"
-            />
-            <input
-              type="number"
-              step="0.01"
-              aria-label="ลองจิจูดผู้ใช้"
-              value={userLon}
-              onChange={(e) => setUserLon(Number(e.target.value))}
-              className="input input-xs input-bordered font-data w-24 min-h-8"
-              title="ลองจิจูดผู้ใช้งาน"
-            />
             <button
               type="button"
               onClick={handleUseBrowserGps}
-              className="btn btn-xs btn-outline min-h-8"
-              title="ใช้พิกัด GPS จากอุปกรณ์"
+              className="btn btn-sm btn-outline min-h-[38px]"
+              title="ใช้ตำแหน่งปัจจุบันจาก GPS"
             >
               <LocateFixed className="w-3.5 h-3.5" />
-              GPS
+              ใช้ตำแหน่งฉัน
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setShowCustomCoords((v) => !v)}
+              aria-expanded={showCustomCoords}
+              className="btn btn-sm btn-ghost min-h-[38px] text-base-content/75"
+            >
+              ระบุพิกัดเอง
+              <ChevronDown className={`w-3.5 h-3.5 transition-transform ${showCustomCoords ? 'rotate-180' : ''}`} />
             </button>
           </div>
         </div>
+
+        {/* Optional Coordinate Inputs (hidden by default for everyday users) */}
+        {showCustomCoords && (
+          <div className="max-w-[1360px] mx-auto px-3 sm:px-6 py-2.5 border-t border-base-300/70 bg-base-100 flex flex-wrap items-center gap-3 text-xs">
+            <span className="text-base-content/75">กรอกพิกัดตัวเลข หรือคลิกเลือกตำแหน่งบนแผนที่ได้เลย:</span>
+            <label className="inline-flex items-center gap-1.5">
+              <span>ละติจูด</span>
+              <input
+                type="number"
+                step="0.01"
+                value={userLat}
+                onChange={(e) => {
+                  setUserLat(Number(e.target.value));
+                  setLocationLabel('พิกัดที่กำหนดเอง');
+                }}
+                className="input input-xs input-bordered font-data w-24 min-h-8"
+              />
+            </label>
+            <label className="inline-flex items-center gap-1.5">
+              <span>ลองจิจูด</span>
+              <input
+                type="number"
+                step="0.01"
+                value={userLon}
+                onChange={(e) => {
+                  setUserLon(Number(e.target.value));
+                  setLocationLabel('พิกัดที่กำหนดเอง');
+                }}
+                className="input input-xs input-bordered font-data w-24 min-h-8"
+              />
+            </label>
+          </div>
+        )}
       </header>
 
       {/* Main Content */}
-      <main className="max-w-[1440px] w-full mx-auto px-3 sm:px-5 py-4 space-y-4 flex-1">
+      <main className="max-w-[1360px] w-full mx-auto px-3 sm:px-6 py-5 space-y-5 flex-1">
         {errorBanner && (
           <div className="alert alert-error text-xs py-2.5">
             <span>{errorBanner}</span>
@@ -393,17 +421,24 @@ export default function App() {
         )}
 
         {activeTab !== 'backtest' && mode === 'simulation' && (
-              <SimulationBar
-                values={simValues}
-                validationErrors={simValidation.errors}
-                busy={busyPred}
-                onChange={setSimValues}
-                onRun={executeSimulation}
-              />
+          <SimulationBar
+            values={simValues}
+            validationErrors={simValidation.errors}
+            busy={busyPred}
+            onChange={setSimValues}
+            onRun={executeSimulation}
+          />
         )}
+
         {activeTab === 'monitor' && (
           <>
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+            <HumanStatusHero
+              prediction={prediction}
+              locationLabel={locationLabel}
+              busy={busyPred}
+            />
+
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
               <div className="lg:col-span-8">
                 <SeismicMap
                   quakes={quakesData?.events ?? []}
@@ -418,6 +453,7 @@ export default function App() {
                   onChangeUserLocation={(lat, lon) => {
                     setUserLat(lat);
                     setUserLon(lon);
+                    setLocationLabel('ตำแหน่งที่เลือกบนแผนที่');
                   }}
                 />
               </div>
@@ -426,6 +462,8 @@ export default function App() {
                   data={quakesData}
                   loading={loadingFeed}
                   selectedId={mode === 'live' ? selectedQuake?.id ?? null : null}
+                  userLat={userLat}
+                  userLon={userLon}
                   onSelect={(q) => {
                     toggleMode('live');
                     setSelectedQuake(q);
@@ -434,7 +472,7 @@ export default function App() {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 items-start">
+            <div className="grid grid-cols-1 xl:grid-cols-2 gap-5 items-start">
               <AftershockPanel prediction={prediction} />
               <WaveImpactPanel prediction={prediction} />
             </div>
@@ -455,8 +493,13 @@ export default function App() {
         {activeTab === 'backtest' && <BacktestView metrics={backtest} />}
       </main>
 
-      <footer className="border-t border-base-300 bg-base-100 py-3 px-4 text-center text-xs text-base-content/65">
-        ข้อมูลแผ่นดินไหวจาก USGS, EMSC และกรมอุตุนิยมวิทยา (TMD) • แนวรอยเลื่อนจาก GEM Global Active Faults และกรมทรัพยากรธรณี (DMR 16 รอยเลื่อนไทย) • เพื่อการศึกษาและประเมินความเสี่ยงหลังเกิดเหตุเท่านั้น
+      <footer className="border-t border-base-300 bg-base-100 py-4 px-4 text-center text-xs text-base-content/70 space-y-1">
+        <p>
+          ข้อมูลแผ่นดินไหวจากข้อมูลเปิดของ USGS, EMSC และกรมอุตุนิยมวิทยา (TMD) ร่วมกับแนวรอยเลื่อนจาก GEM และกรมทรัพยากรธรณี (DMR)
+        </p>
+        <p className="text-base-content/60">
+          ใช้สำหรับติดตามและประเมินความเสี่ยงหลังเกิดเหตุเท่านั้น ไม่ใช่ระบบทำนายแผ่นดินไหวล่วงหน้า โปรดยึดประกาศจากหน่วยงานทางการเป็นหลัก
+        </p>
       </footer>
     </div>
   );
