@@ -99,8 +99,25 @@ export interface PredictionResult {
   windows: WindowForecast[];
   decayCurve: DecayPoint[];
   mlComparison: {
+    watch: {
+      minute: number;
+      level: 'MONITOR' | 'WATCH' | 'ELEVATED';
+      probability: number;
+      ensemble: number | null;
+      low: number;
+      high: number | null;
+      rate: number;
+      direct: number;
+    } | null;
     modelName: string;
-    mlProb24hM4: number;
+    mlProb24hM4: number | null;
+    rfProb24hM4: number | null;
+    checkpointHours: number | null;
+    nextCheckpointHours: number | null;
+    forecastStartMs: number;
+    forecastEndMs: number;
+    history: { count: number; maxMag: number; startMs: number; endMs: number; available: boolean };
+    stale: boolean;
     bayesianProb24hM4: number;
     hybridProb24hM4: number;
     rjPriorProb24hM4: number;
@@ -147,8 +164,8 @@ export interface PredictionResult {
 
 export interface IoTStatusPayload {
   level: 0 | 1 | 2 | 3;
-  label: 'NORMAL' | 'WATCH' | 'ALERT' | 'CRITICAL';
-  led: 'GREEN' | 'YELLOW' | 'ORANGE' | 'RED';
+  label: 'STALE' | 'NORMAL' | 'WATCH' | 'ALERT' | 'CRITICAL';
+  led: null | 'GREEN' | 'YELLOW' | 'ORANGE' | 'RED';
   buzzer: number;
   eventId: string | null;
   place?: string;
@@ -156,11 +173,58 @@ export interface IoTStatusPayload {
   magType: string;
   distKm: number;
   mmi: number;
-  asProb24hM4: number;
+  asProb24hM4: number | null;
+  ensembleProb24hM4: number | null;
+  watchLevel: 'MONITOR' | 'WATCH' | 'ELEVATED' | null;
+  checkpointHours: number | null;
+  stale: boolean;
   updatedMs: number;
 }
 
+export type Counts = { tn: number; tp: number; fp: number; fn: number };
+
+export interface Coverage {
+  confusion: Counts;
+  missed: number;
+  covered: number;
+  events: number;
+  watched: number;
+  watchedNoHit: number;
+  beforeFirst: number;
+}
+
+export interface WatchReport {
+  start: string;
+  endExclusive: string;
+  n: number;
+  validationN: number;
+  validation: Coverage;
+  delays: Record<number, Coverage>;
+  elevated: Coverage;
+  efficient: Coverage;
+  rounds: Array<{ minute: number; low: number; high: number; watch: Counts; elevated: Counts; brier: number }>;
+}
+
+interface PrimaryResults {
+  delays: Record<number, Coverage>;
+  elevated: Coverage;
+  rounds: Array<{ minute: number; watch: Counts; elevated: Counts; brier: number; ece?: number }>;
+}
+export interface PrimaryReport {
+  start: string;
+  endExclusive: string;
+  n: number;
+  minutes?: number[];
+  trainingYears?: number;
+  low: number[];
+  high: number[];
+  fixed: Record<'rf' | 'xgb' | 'lgb', PrimaryResults>;
+  walk: Record<'rf' | 'xgb' | 'lgb', PrimaryResults>;
+}
+
 export interface BacktestMetrics {
+  primaryReport: PrimaryReport;
+  watchReport: WatchReport;
   selectedModel: string;
   splitMethod: string;
   targetDefinition: string;
@@ -173,9 +237,14 @@ export interface BacktestMetrics {
     trainDateRange: [string, string];
     testDateRange: [string, string];
   };
+  byHour: Record<string, BacktestMetrics['models']>;
   models: Record<
     string,
     {
+      threshold: number;
+      accuracy: number;
+      no_event_accuracy: number;
+      confusion: { tp: number; fp: number; fn: number; tn: number };
       brier_score: number;
       log_loss: number;
       roc_auc: number;
@@ -209,4 +278,5 @@ export interface SimulationFormValues {
   elapsedSec: number;
   observationHours: number;
   injectedAftershocks: number[];
+  injectedHours: number[];
 }

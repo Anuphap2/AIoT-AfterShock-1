@@ -1,8 +1,11 @@
+import { recordReceipts } from './services/receipts';
+import { catalogEnd, historyStart, HOUR, localHistory, observationWindow, type HistoryRow } from './services/forecastContext';
+import { haversineKm, computeSiteImpact } from './services/seismic';
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
 import { assignClusterAndRole, deduplicateIncoming, isDuplicateEvent } from './services/dedup';
 import { fetchAllFeeds } from './services/fetcher';
-import { backtestMetrics, modelParams, runHybridPrediction } from './services/mlInference';
+import { backtestMetrics, modelParams, runHybridPrediction, vs30Grid } from './services/mlInference';
 import type { QuakeSource, SequenceRecord, StoredQuake, TectonicRegime } from './types';
 
 const app = new Hono<{ Bindings: Env }>();
@@ -115,13 +118,14 @@ export async function runIngestionCycle(env: Env): Promise<{
 }> {
   const nowMs = Date.now();
   const fetched = await fetchAllFeeds();
+  await recordReceipts(env.DB, fetched, nowMs);
   const dedupedBatch = deduplicateIncoming(fetched.events);
 
-  // Load recent existing quakes (last 48h) and active sequences for cross-cycle dedup & clustering
+  // Cover the full source batch so an older EMSC/TMD item cannot reopen a sequence.
   const recentRows = await env.DB.prepare(
-    'SELECT * FROM earthquakes WHERE time_ms >= ? ORDER BY time_ms DESC LIMIT 400'
+    'SELECT * FROM earthquakes WHERE time_ms >= ? ORDER BY time_ms DESC'
   )
-    .bind(nowMs - 48 * 3_600_000)
+    .bind((dedupedBatch[0]?.timeMs ?? nowMs) - 60_000)
     .all<QuakeRow>();
   const existingRecent = (recentRows.results ?? []).map(rowToQuake);
 
@@ -139,7 +143,7 @@ export async function runIngestionCycle(env: Env): Promise<{
     const dup = existingRecent.find((ex) => ex.id === ev.id || isDuplicateEvent(ex, ev));
     if (dup) {
       const unionSources = Array.from(new Set([...dup.mergedSources, ...ev.mergedSources]));
-      if (unionSources.length !== dup.mergedSources.length || ev.updatedMs > dup.updatedMs) {
+      if (unionSources.length !== dup.mergedSources.length || (ev.sourceUpdatedMs ?? 0) > dup.updatedMs) {
         await env.DB.prepare(
           'UPDATE earthquakes SET merged_sources = ?, updated_ms = ? WHERE id = ?'
         )
@@ -272,6 +276,18 @@ export async function runIngestionCycle(env: Env): Promise<{
   return { inserted, merged, counts: fetched.counts, errors: fetched.errors };
 }
 
+app.get('/api/latency', async c => {
+  const polls = await c.env.DB.prepare(
+    'SELECT *, completed_ms - started_ms AS fetch_ms FROM feed_polls ORDER BY source'
+  ).all();
+  const receipts = await c.env.DB.prepare(
+    `SELECT source, source_id, origin_ms, first_received_ms, published_ms, source_updated_ms,
+            first_received_ms - origin_ms AS origin_to_receipt_ms
+     FROM feed_receipts ORDER BY first_received_ms DESC, origin_ms DESC LIMIT 100`
+  ).all();
+  return c.json({ polls: polls.results, receipts: receipts.results });
+});
+
 app.get('/api/health', async (c) => {
   const countRow = await c.env.DB.prepare('SELECT COUNT(*) as total FROM earthquakes').first<{
     total: number;
@@ -357,7 +373,7 @@ app.get('/api/quakes', async (c) => {
 
   return c.json({
     events,
-    stale: !lastRun || Date.now() - lastRun.ran_at_ms > 20 * 60_000 || lastRun.status === 'fallback_cached',
+    stale: !lastRun || Date.now() - lastRun.ran_at_ms > 3 * 60_000 || lastRun.status === 'fallback_cached',
     lastSyncedMs: lastRun?.ran_at_ms ?? null,
     mcEstimated: modelParams.mcEstimated,
     cumulativeCounts24h: {
@@ -370,6 +386,42 @@ app.get('/api/quakes', async (c) => {
   });
 });
 
+async function liveForecast(db: D1Database, quake: StoredQuake, userLat: number, userLon: number) {
+  const nowMs = Date.now();
+  const last = await db.prepare(
+    'SELECT ran_at_ms, status FROM ingestion_runs ORDER BY ran_at_ms DESC LIMIT 1'
+  ).first<{ ran_at_ms: number; status: string }>();
+  const stale = !last || nowMs - last.ran_at_ms > 3 * 60_000 || last.status === 'fallback_cached';
+  const age = Math.max(0, (nowMs - quake.timeMs) / HOUR);
+  const eligible = quake.role === 'mainshock' && quake.mag >= 4.8 && !stale;
+  const hours = (eligible ? observationWindow(age) : null) ?? age;
+  const cutoff = Math.min(nowMs, quake.timeMs + hours * HOUR);
+  const start = Math.max(catalogEnd, historyStart(quake.timeMs));
+  const [observations, recent] = await Promise.all([
+    db.prepare(
+      'SELECT mag, lat, lon, depth, time_ms FROM earthquakes WHERE time_ms > ? AND time_ms <= ? AND mag >= 3.5'
+    ).bind(quake.timeMs, cutoff).all<HistoryRow>(),
+    start < quake.timeMs ? db.prepare(
+      'SELECT mag, lat, lon, depth, time_ms FROM earthquakes WHERE time_ms >= ? AND time_ms < ? AND mag >= 4.0 AND lat BETWEEN ? AND ? AND lon BETWEEN ? AND ?'
+    ).bind(start, quake.timeMs, quake.lat - 1, quake.lat + 1, quake.lon - 2, quake.lon + 2)
+      .all<HistoryRow>() : { results: [] },
+  ]);
+  // Match the training radius without rounding or depending on mutable cluster roles.
+  const radius = Math.max(15, 1.5 * 10 ** (-2.44 + 0.59 * quake.mag));
+  const early = observations.results.filter(row =>
+    haversineKm(quake.lat, quake.lon, row.lat, row.lon) <= radius
+  );
+  return runHybridPrediction({
+    ...quake, mode: 'live', nowMs, eligible, stale, userLat, userLon,
+    observationHours: hours,
+    parents: early.map(row => ({ minutes: (row.time_ms - quake.timeMs) / 60_000, mag: row.mag,
+      distanceKm: haversineKm(quake.lat, quake.lon, row.lat, row.lon) })),
+    observedAftershocksCount: early.length,
+    observedMaxAftershockMag: early.reduce((max, row) => Math.max(max, row.mag), 0),
+    history: localHistory(quake.lat, quake.lon, quake.timeMs, recent.results),
+  });
+}
+
 app.get('/api/aftershock/:id', async (c) => {
   const id = c.req.param('id');
   const userLat = Number(c.req.query('userLat') ?? 13.7563);
@@ -380,38 +432,7 @@ app.get('/api/aftershock/:id', async (c) => {
   const row = await c.env.DB.prepare('SELECT * FROM earthquakes WHERE id = ?').bind(id).first<QuakeRow>();
   if (!row) return c.json({ error: 'Earthquake event not found' }, 404);
 
-  const quake = rowToQuake(row);
-  let observedCount = 0;
-  let maxObsMag = 0;
-
-  if (quake.clusterId) {
-    const asRows = await c.env.DB.prepare(
-      'SELECT mag FROM earthquakes WHERE cluster_id = ? AND id != ? AND time_ms > ?'
-    )
-      .bind(quake.clusterId, quake.id, quake.timeMs)
-      .all<{ mag: number }>();
-    const list = asRows.results ?? [];
-    observedCount = list.length;
-    maxObsMag = list.reduce((mx, r) => Math.max(mx, r.mag), 0);
-  }
-
-  const prediction = runHybridPrediction({
-    mode: 'live',
-    id: quake.id,
-    mag: quake.mag,
-    magType: quake.magType,
-    lat: quake.lat,
-    lon: quake.lon,
-    depth: quake.depth,
-    place: quake.place,
-    timeMs: quake.timeMs,
-    observedAftershocksCount: observedCount,
-    observedMaxAftershockMag: maxObsMag,
-    userLat,
-    userLon,
-  });
-
-  return c.json(prediction);
+  return c.json(await liveForecast(c.env.DB, rowToQuake(row), userLat, userLon));
 });
 
 app.post('/api/predict', async (c) => {
@@ -443,7 +464,20 @@ app.post('/api/predict', async (c) => {
     return c.json({ error: 'Wave velocities must satisfy Vp > Vs > 0' }, 400);
   }
 
+  const nowMs = Date.now();
+  const observationHours = body.observationHours === undefined ? undefined : Number(body.observationHours);
+  const timeMs = body.timeMs === undefined ? nowMs - (observationHours ?? 1) * HOUR : Number(body.timeMs);
+  const count = Number(body.observedAftershocksCount ?? 0);
+  const maxMag = Number(body.observedMaxAftershockMag ?? 0);
+  const faultKm = body.distToFaultKm === undefined ? undefined : Number(body.distToFaultKm);
+  if (!Number.isFinite(timeMs) || !Number.isFinite(new Date(timeMs).getTime()) ||
+      (observationHours !== undefined && (!Number.isFinite(observationHours) || observationHours < 0 || observationHours > 720)) ||
+      !Number.isSafeInteger(count) || count < 0 || !Number.isFinite(maxMag) || maxMag < 0 || maxMag > 9.5 ||
+      (faultKm !== undefined && (!Number.isFinite(faultKm) || faultKm < 0))) {
+    return c.json({ error: 'Invalid observation inputs' }, 400);
+  }
   const prediction = runHybridPrediction({
+    nowMs,
     mode: body.mode === 'simulation' ? 'simulation' : 'live',
     id: String(body.id ?? `req_${Date.now()}`),
     mag,
@@ -452,12 +486,12 @@ app.post('/api/predict', async (c) => {
     lon,
     depth,
     place: String(body.place ?? 'Custom Coordinate'),
-    timeMs: Number.isFinite(Number(body.timeMs)) ? Number(body.timeMs) : Date.now() - 3_600_000,
+    timeMs,
     regime: body.regime === 'crustal' || body.regime === 'subduction' ? body.regime : undefined,
-    observedAftershocksCount: Number(body.observedAftershocksCount ?? 0),
-    observedMaxAftershockMag: Number(body.observedMaxAftershockMag ?? 0),
-    observationHours: body.observationHours !== undefined ? Number(body.observationHours) : undefined,
-    distToFaultKm: body.distToFaultKm !== undefined ? Number(body.distToFaultKm) : undefined,
+    observedAftershocksCount: count,
+    observedMaxAftershockMag: maxMag,
+    observationHours,
+    distToFaultKm: faultKm,
     userLat,
     userLon,
     vpKmPerSec: vp,
@@ -500,23 +534,37 @@ app.post('/api/simulate', async (c) => {
     return c.json({ error: 'System latency must be non-negative' }, 400);
   }
 
+  const obsHours = Number(body.observationHours ?? 6);
+  const simElapsedSec = Number(body.elapsedSec ?? 8);
+  if (!Number.isFinite(obsHours) || obsHours < 0 || obsHours > 720 ||
+      !Number.isFinite(simElapsedSec) || simElapsedSec < 0) {
+    return c.json({ error: 'Invalid observation or elapsed time' }, 400);
+  }
   const injected: number[] = Array.isArray(body.injectedAftershocks)
-    ? body.injectedAftershocks.map(Number).filter((m: number) => Number.isFinite(m) && m >= 1.0)
-    : [];
-  const obsHours = Math.max(0.5, Number(body.observationHours ?? 6));
-  const simElapsedSec = Math.max(0, Number(body.elapsedSec ?? 8));
-
-  // Check if an injected event is larger than initial mainshock -> Foreshock Escalation!
-  const maxInjected = injected.reduce((mx, m) => Math.max(mx, m), 0);
+    ? body.injectedAftershocks.map(Number) : [];
+  const times: number[] = Array.isArray(body.injectedHours)
+    ? body.injectedHours.map(Number) : injected.map(() => obsHours);
+  if (times.length !== injected.length || times.some(t => !Number.isFinite(t) || t < 0) ||
+      injected.some(m => !Number.isFinite(m) || m < 1 || m > 9.5)) {
+    return c.json({ error: 'Invalid simulated aftershocks' }, 400);
+  }
+  const selected = injected.map((m, i) => ({ m, time: times[i] }))
+    .filter(e => e.time > 0 && e.time <= obsHours).sort((a,b) => a.time - b.time);
+  let originHour = 0;
   let effectiveMag = mag;
   let escalated = false;
   let escalationNote: string | null = null;
-  if (maxInjected > mag + 0.1) {
-    escalated = true;
-    escalationNote = `ตรวจพบเหตุการณ์จำลองขนาด M${maxInjected.toFixed(1)} ใหญ่กว่าลูกแรก M${mag.toFixed(1)} ระบบปรับสถานะลูกแรกเป็น Foreshock และใช้ M${maxInjected.toFixed(1)} เป็น Mainshock ชั่วคราวใหม่`;
-    effectiveMag = maxInjected;
+  for (const e of selected) {
+    if (e.m > effectiveMag + 0.1) {
+      escalated = true;
+      effectiveMag = e.m;
+      originHour = e.time;
+      escalationNote = `เปลี่ยนเหตุหลักจำลองเป็น M${effectiveMag.toFixed(1)} และเริ่มนับเวลาใหม่`;
+    }
   }
-
+  const age = obsHours - originHour;
+  const hours = (effectiveMag >= 4.8 ? observationWindow(age) : null) ?? age;
+  const early = selected.filter(e => e.m >= 3.5 && e.time > originHour && e.time <= originHour + hours);
   const nowMs = Date.now();
   const prediction = runHybridPrediction({
     mode: 'simulation',
@@ -529,9 +577,12 @@ app.post('/api/simulate', async (c) => {
     place: String(body.place ?? 'Simulated Scenario'),
     timeMs: nowMs - simElapsedSec * 1000,
     regime: body.regime === 'crustal' || body.regime === 'subduction' ? body.regime : undefined,
-    observedAftershocksCount: injected.length,
-    observedMaxAftershockMag: maxInjected,
-    observationHours: obsHours,
+    // The simulator injects aftershocks at the selected epicenter.
+    parents: early.map(e => ({ minutes: (e.time - originHour) * 60, mag: e.m, distanceKm: 0 })),
+    observedAftershocksCount: early.length,
+    observedMaxAftershockMag: early.reduce((max, e) => Math.max(max, e.m), 0),
+    observationHours: hours,
+    history: localHistory(lat, lon, catalogEnd),
     userLat,
     userLon,
     vpKmPerSec: vp,
@@ -543,7 +594,7 @@ app.post('/api/simulate', async (c) => {
   return c.json({
     ...prediction,
     simulationMeta: {
-      injectedCount: injected.length,
+      injectedCount: selected.length,
       escalated,
       escalationNote,
     },
@@ -556,78 +607,45 @@ app.get('/api/iot/status', async (c) => {
   const latLonErr = validateLatLon(lat, lon);
   if (latLonErr) return c.json({ error: latLonErr }, 400);
 
-  // Pick the most impactful recent event (last 72h, M >= 3.5) for compact IoT polling
-  const sinceMs = Date.now() - 72 * 3_600_000;
-  const rows = await c.env.DB.prepare(
-    'SELECT * FROM earthquakes WHERE time_ms >= ? AND mag >= 3.5 ORDER BY mag DESC, time_ms DESC LIMIT 10'
-  )
-    .bind(sinceMs)
-    .all<QuakeRow>();
-
-  const candidates = (rows.results ?? []).map(rowToQuake);
-  if (candidates.length === 0) {
-    return c.json({
-      level: 0,
-      label: 'NORMAL',
-      led: 'GREEN',
-      buzzer: 0,
-      eventId: null,
-      mag: 0,
-      magType: '-',
-      distKm: 0,
-      mmi: 1.0,
-      asProb24hM4: 0,
-      updatedMs: Date.now(),
-    });
-  }
-
-  // Evaluate each candidate at device location and choose highest MMI impact
-  let top = runHybridPrediction({
-    mode: 'live',
-    id: candidates[0].id,
-    mag: candidates[0].mag,
-    magType: candidates[0].magType,
-    lat: candidates[0].lat,
-    lon: candidates[0].lon,
-    depth: candidates[0].depth,
-    place: candidates[0].place,
-    timeMs: candidates[0].timeMs,
-    userLat: lat,
-    userLon: lon,
-  });
-
-  for (let i = 1; i < candidates.length; i++) {
-    const cand = runHybridPrediction({
-      mode: 'live',
-      id: candidates[i].id,
-      mag: candidates[i].mag,
-      magType: candidates[i].magType,
-      lat: candidates[i].lat,
-      lon: candidates[i].lon,
-      depth: candidates[i].depth,
-      place: candidates[i].place,
-      timeMs: candidates[i].timeMs,
-      userLat: lat,
-      userLon: lon,
-    });
-    if (cand.siteImpact.estimatedMmi > top.siteImpact.estimatedMmi) {
-      top = cand;
+  const eventId = c.req.query('eventId');
+  let quake: StoredQuake | undefined;
+  if (eventId) {
+    const row = await c.env.DB.prepare('SELECT * FROM earthquakes WHERE id = ?').bind(eventId).first<QuakeRow>();
+    if (!row) return c.json({ error: 'Earthquake event not found' }, 404);
+    quake = rowToQuake(row);
+  } else {
+    const nowMs = Date.now();
+    const rows = await c.env.DB.prepare(
+      'SELECT * FROM earthquakes WHERE time_ms >= ? AND mag >= 3.5 ORDER BY mag DESC, time_ms DESC LIMIT 10'
+    ).bind(nowMs - 72 * HOUR).all<QuakeRow>();
+    let highest = -1;
+    for (const row of rows.results) {
+      const { estimatedMmi } = computeSiteImpact({
+        eventLat: row.lat, eventLon: row.lon, eventDepthKm: row.depth, eventMag: row.mag,
+        eventTimeMs: row.time_ms, nowMs, userLat: lat, userLon: lon, vs30Grid,
+      });
+      if (estimatedMmi > highest) {
+        highest = estimatedMmi;
+        quake = rowToQuake(row);
+      }
     }
   }
-
+  // Virtual monitor only. Never issue an automatic alarm for a catalog entry.
+  if (!quake) return c.json({ label: 'NO_DATA', eventId: null, buzzer: 0, stale: true });
+  const top = await liveForecast(c.env.DB, quake, lat, lon);
+  const { mlComparison: ml, siteImpact: site } = top;
   const ledMap = ['GREEN', 'YELLOW', 'ORANGE', 'RED'] as const;
   return c.json({
-    level: top.siteImpact.alertLevel,
-    label: top.siteImpact.alertLabel,
-    led: ledMap[top.siteImpact.alertLevel],
-    buzzer: top.siteImpact.alertLevel >= 2 ? top.siteImpact.alertLevel : 0,
-    eventId: top.event.id,
-    place: top.event.place,
-    mag: top.event.mag,
-    magType: top.event.magType,
-    distKm: top.siteImpact.epicentralDistKm,
-    mmi: top.siteImpact.estimatedMmi,
-    asProb24hM4: top.mlComparison.hybridProb24hM4,
+    level: site.alertLevel, label: ml.stale ? 'STALE' : site.alertLabel,
+    led: ml.stale ? null : ledMap[site.alertLevel], buzzer: 0,
+    eventId: quake.id, eventTimeMs: quake.timeMs,
+    place: Array.from(quake.place).slice(0, 32).join(''),
+    mag: top.event.mag, magType: top.event.magType,
+    distKm: site.epicentralDistKm, mmi: site.estimatedMmi,
+    watchLevel: ml.watch?.level ?? null,
+    asProb24hM4: ml.stale ? null : Number((ml.watch?.probability ?? ml.bayesianProb24hM4).toFixed(4)),
+    ensembleProb24hM4: ml.watch?.ensemble != null ? Number(ml.watch.ensemble.toFixed(4)) : null,
+    checkpointHours: ml.checkpointHours, stale: ml.stale,
     updatedMs: Date.now(),
   });
 });

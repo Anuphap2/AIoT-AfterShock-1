@@ -187,7 +187,7 @@ export function bayesianUpdateA(
   }
 
   return {
-    posteriorA: Number(meanA.toFixed(3)),
+    posteriorA: meanA,
     credibleInterval90: [Number(q05.toFixed(3)), Number(q95.toFixed(3))],
   };
 }

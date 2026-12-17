@@ -18,6 +18,9 @@ ml-pipeline/data/*.tif
 ml-pipeline/data/*.tiff
 ml-pipeline/data/*.zip
 ml-pipeline/data/*raw*.csv
+ml-pipeline/data/elevated_wave_cache/
+ml-pipeline/data/elevated_design.npz
+ml-pipeline/data/elevated_base_*.npz
 ml-pipeline/data/gem_active_faults_full.geojson
 
 # OS & Editors

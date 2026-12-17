@@ -1,0 +1,325 @@
+{
+  "start": "2024-12-14",
+  "endExclusive": "2026-12-14",
+  "n": 1120,
+  "validationN": 504,
+  "validation": {
+    "events": 336,
+    "covered": 326,
+    "missed": 10,
+    "confusion": {
+      "tn": 32,
+      "tp": 75,
+      "fp": 389,
+      "fn": 8
+    },
+    "watched": 472,
+    "watchedNoHit": 397,
+    "beforeFirst": 10
+  },
+  "rounds": [
+    {
+      "minute": 5,
+      "low": 0.04229954037796842,
+      "high": 1.0,
+      "efficient": 0.11699520671669088,
+      "watch": {
+        "tn": 179,
+        "tp": 247,
+        "fp": 689,
+        "fn": 5
+      },
+      "elevated": {
+        "tn": 868,
+        "tp": 0,
+        "fp": 0,
+        "fn": 252
+      },
+      "brier": 0.13756877826844827
+    },
+    {
+      "minute": 15,
+      "low": 0.040925217615385506,
+      "high": 0.8300000000000003,
+      "efficient": 0.10593419269757655,
+      "watch": {
+        "tn": 194,
+        "tp": 235,
+        "fp": 688,
+        "fn": 3
+      },
+      "elevated": {
+        "tn": 882,
+        "tp": 18,
+        "fp": 0,
+        "fn": 220
+      },
+      "brier": 0.12627019651597804
+    },
+    {
+      "minute": 30,
+      "low": 0.037963837948566184,
+      "high": 0.8400000000000003,
+      "efficient": 0.0986555053194463,
+      "watch": {
+        "tn": 192,
+        "tp": 228,
+        "fp": 697,
+        "fn": 3
+      },
+      "elevated": {
+        "tn": 889,
+        "tp": 26,
+        "fp": 0,
+        "fn": 205
+      },
+      "brier": 0.11937147876963213
+    },
+    {
+      "minute": 60,
+      "low": 0.03065927618636219,
+      "high": 0.8400000000000003,
+      "efficient": 0.08188266272379417,
+      "watch": {
+        "tn": 195,
+        "tp": 214,
+        "fp": 708,
+        "fn": 3
+      },
+      "elevated": {
+        "tn": 898,
+        "tp": 42,
+        "fp": 5,
+        "fn": 175
+      },
+      "brier": 0.11187596699896764
+    },
+    {
+      "minute": 360,
+      "low": 0.022167146918757367,
+      "high": 0.8000000000000003,
+      "efficient": 0.05180678871980564,
+      "watch": {
+        "tn": 216,
+        "tp": 165,
+        "fp": 736,
+        "fn": 3
+      },
+      "elevated": {
+        "tn": 943,
+        "tp": 52,
+        "fp": 9,
+        "fn": 116
+      },
+      "brier": 0.07957752510129351
+    },
+    {
+      "minute": 720,
+      "low": 0.018827502883932378,
+      "high": 0.7700000000000002,
+      "efficient": 0.04502384394677566,
+      "watch": {
+        "tn": 201,
+        "tp": 145,
+        "fp": 771,
+        "fn": 3
+      },
+      "elevated": {
+        "tn": 967,
+        "tp": 42,
+        "fp": 5,
+        "fn": 106
+      },
+      "brier": 0.07102800354517562
+    },
+    {
+      "minute": 1440,
+      "low": 0.013360376221046574,
+      "high": 0.5,
+      "efficient": 0.02819032595011463,
+      "watch": {
+        "tn": 217,
+        "tp": 121,
+        "fp": 780,
+        "fn": 2
+      },
+      "elevated": {
+        "tn": 987,
+        "tp": 43,
+        "fp": 10,
+        "fn": 80
+      },
+      "brier": 0.06274644979892637
+    }
+  ],
+  "delays": {
+    "0": {
+      "events": 1098,
+      "covered": 1084,
+      "missed": 14,
+      "confusion": {
+        "tn": 98,
+        "tp": 230,
+        "fp": 784,
+        "fn": 8
+      },
+      "watched": 1021,
+      "watchedNoHit": 791,
+      "beforeFirst": 8
+    },
+    "1": {
+      "events": 1098,
+      "covered": 1080,
+      "missed": 18,
+      "confusion": {
+        "tn": 98,
+        "tp": 228,
+        "fp": 784,
+        "fn": 10
+      },
+      "watched": 1021,
+      "watchedNoHit": 793,
+      "beforeFirst": 12
+    },
+    "5": {
+      "events": 1098,
+      "covered": 1065,
+      "missed": 33,
+      "confusion": {
+        "tn": 102,
+        "tp": 222,
+        "fp": 780,
+        "fn": 16
+      },
+      "watched": 1017,
+      "watchedNoHit": 795,
+      "beforeFirst": 27
+    },
+    "10": {
+      "events": 1098,
+      "covered": 1043,
+      "missed": 55,
+      "confusion": {
+        "tn": 102,
+        "tp": 219,
+        "fp": 780,
+        "fn": 19
+      },
+      "watched": 1017,
+      "watchedNoHit": 798,
+      "beforeFirst": 50
+    },
+    "15": {
+      "events": 1098,
+      "covered": 1028,
+      "missed": 70,
+      "confusion": {
+        "tn": 102,
+        "tp": 218,
+        "fp": 780,
+        "fn": 20
+      },
+      "watched": 1017,
+      "watchedNoHit": 799,
+      "beforeFirst": 65
+    },
+    "30": {
+      "events": 1098,
+      "covered": 991,
+      "missed": 107,
+      "confusion": {
+        "tn": 103,
+        "tp": 211,
+        "fp": 779,
+        "fn": 27
+      },
+      "watched": 1016,
+      "watchedNoHit": 805,
+      "beforeFirst": 102
+    },
+    "60": {
+      "events": 1098,
+      "covered": 931,
+      "missed": 167,
+      "confusion": {
+        "tn": 105,
+        "tp": 198,
+        "fp": 777,
+        "fn": 40
+      },
+      "watched": 1013,
+      "watchedNoHit": 815,
+      "beforeFirst": 162
+    }
+  },
+  "elevated": {
+    "events": 1098,
+    "covered": 770,
+    "missed": 328,
+    "confusion": {
+      "tn": 882,
+      "tp": 52,
+      "fp": 0,
+      "fn": 186
+    },
+    "watched": 73,
+    "watchedNoHit": 21,
+    "beforeFirst": 8
+  },
+  "always": {
+    "events": 1098,
+    "covered": 1090,
+    "missed": 8,
+    "confusion": {
+      "tn": 1,
+      "tp": 236,
+      "fp": 881,
+      "fn": 2
+    },
+    "watched": 1119,
+    "watchedNoHit": 883,
+    "beforeFirst": 8
+  },
+  "validationAlways": {
+    "events": 336,
+    "covered": 326,
+    "missed": 10,
+    "confusion": {
+      "tn": 2,
+      "tp": 75,
+      "fp": 419,
+      "fn": 8
+    },
+    "watched": 502,
+    "watchedNoHit": 427,
+    "beforeFirst": 10
+  },
+  "efficientValidation": {
+    "events": 336,
+    "covered": 320,
+    "missed": 16,
+    "confusion": {
+      "tn": 149,
+      "tp": 69,
+      "fp": 272,
+      "fn": 14
+    },
+    "watched": 354,
+    "watchedNoHit": 285,
+    "beforeFirst": 10
+  },
+  "efficient": {
+    "events": 1098,
+    "covered": 1072,
+    "missed": 26,
+    "confusion": {
+      "tn": 344,
+      "tp": 216,
+      "fp": 538,
+      "fn": 22
+    },
+    "watched": 769,
+    "watchedNoHit": 553,
+    "beforeFirst": 8
+  }
+}

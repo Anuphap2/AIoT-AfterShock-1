@@ -1,0 +1,128 @@
+[
+  {
+    "stage": "stack",
+    "start": "2019-12-10",
+    "endExclusive": "2020-12-10",
+    "trainEndExclusive": "2019-12-08",
+    "trainStart": "2009-12-08",
+    "train": 4903,
+    "test": 452
+  },
+  {
+    "stage": "stack",
+    "start": "2020-12-10",
+    "endExclusive": "2021-12-10",
+    "trainEndExclusive": "2020-12-08",
+    "trainStart": "2010-12-08",
+    "train": 4782,
+    "test": 500
+  },
+  {
+    "stage": "stack",
+    "start": "2021-12-10",
+    "endExclusive": "2022-12-10",
+    "trainEndExclusive": "2021-12-08",
+    "trainStart": "2011-12-08",
+    "train": 4785,
+    "test": 541
+  },
+  {
+    "stage": "calibrate",
+    "start": "2022-12-10",
+    "endExclusive": "2023-12-10",
+    "trainEndExclusive": "2022-12-08",
+    "trainStart": "2012-12-08",
+    "train": 4709,
+    "test": 536
+  },
+  {
+    "stage": "validate",
+    "start": "2023-12-12",
+    "endExclusive": "2024-12-12",
+    "trainEndExclusive": "2023-12-10",
+    "trainStart": "2013-12-10",
+    "train": 4843,
+    "test": 504
+  },
+  {
+    "stage": "fixed",
+    "start": "2024-12-14",
+    "endExclusive": "2026-12-14",
+    "trainEndExclusive": "2024-12-12",
+    "trainStart": "2014-12-12",
+    "train": 4892,
+    "test": 1120
+  },
+  {
+    "stage": "walk",
+    "start": "2024-12-14",
+    "endExclusive": "2025-03-14",
+    "trainEndExclusive": "2024-12-12",
+    "trainStart": "2014-12-12",
+    "train": 4892,
+    "test": 122
+  },
+  {
+    "stage": "walk",
+    "start": "2025-03-14",
+    "endExclusive": "2025-06-14",
+    "trainEndExclusive": "2025-03-12",
+    "trainStart": "2015-03-12",
+    "train": 4900,
+    "test": 115
+  },
+  {
+    "stage": "walk",
+    "start": "2025-06-14",
+    "endExclusive": "2025-09-14",
+    "trainEndExclusive": "2025-06-12",
+    "trainStart": "2015-06-12",
+    "train": 4916,
+    "test": 132
+  },
+  {
+    "stage": "walk",
+    "start": "2025-09-14",
+    "endExclusive": "2025-12-14",
+    "trainEndExclusive": "2025-09-12",
+    "trainStart": "2015-09-12",
+    "train": 4949,
+    "test": 165
+  },
+  {
+    "stage": "walk",
+    "start": "2025-12-14",
+    "endExclusive": "2026-03-14",
+    "trainEndExclusive": "2025-12-12",
+    "trainStart": "2015-12-12",
+    "train": 4991,
+    "test": 134
+  },
+  {
+    "stage": "walk",
+    "start": "2026-03-14",
+    "endExclusive": "2026-06-14",
+    "trainEndExclusive": "2026-03-12",
+    "trainStart": "2016-03-12",
+    "train": 5024,
+    "test": 136
+  },
+  {
+    "stage": "walk",
+    "start": "2026-06-14",
+    "endExclusive": "2026-09-14",
+    "trainEndExclusive": "2026-06-12",
+    "trainStart": "2016-06-12",
+    "train": 5047,
+    "test": 183
+  },
+  {
+    "stage": "walk",
+    "start": "2026-09-14",
+    "endExclusive": "2026-12-14",
+    "trainEndExclusive": "2026-09-12",
+    "trainStart": "2016-09-12",
+    "train": 5119,
+    "test": 133
+  }
+]

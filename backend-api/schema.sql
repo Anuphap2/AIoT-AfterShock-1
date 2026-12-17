@@ -48,3 +48,23 @@ CREATE TABLE IF NOT EXISTS ingestion_runs (
   status TEXT NOT NULL,
   error_json TEXT
 );
+
+-- First successful receipt per upstream event. Never replace with the latest poll.
+CREATE TABLE IF NOT EXISTS feed_receipts (
+  source TEXT NOT NULL,
+  source_id TEXT NOT NULL,
+  origin_ms INTEGER NOT NULL,
+  first_received_ms INTEGER NOT NULL,
+  published_ms INTEGER,
+  source_updated_ms INTEGER,
+  PRIMARY KEY (source, source_id)
+);
+CREATE INDEX IF NOT EXISTS idx_receipts_received ON feed_receipts(first_received_ms DESC);
+
+CREATE TABLE IF NOT EXISTS feed_polls (
+  source TEXT PRIMARY KEY,
+  started_ms INTEGER NOT NULL,
+  completed_ms INTEGER NOT NULL,
+  status TEXT NOT NULL,
+  event_count INTEGER NOT NULL
+);

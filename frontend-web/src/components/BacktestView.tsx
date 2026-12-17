@@ -1,3 +1,5 @@
+import { WatchResults } from './WatchResults';
+import { useState } from 'react';
 import {
   BarElement,
   CategoryScale,
@@ -19,6 +21,7 @@ interface BacktestViewProps {
 }
 
 export function BacktestView({ metrics }: BacktestViewProps) {
+  const [hour, setHour] = useState(6);
   if (!metrics) {
     return (
       <div className="bg-base-100 border border-base-300 rounded-box p-6 text-sm text-base-content/70">
@@ -27,27 +30,33 @@ export function BacktestView({ metrics }: BacktestViewProps) {
     );
   }
 
-  const modelNames = Object.keys(metrics.models);
+  const models = metrics.byHour[hour];
+  const modelNames = Object.keys(models);
+  const hybrid = models.Hybrid;
+  const { tp, fp, fn, tn } = hybrid.confusion;
+  const percent = (v: number) => v.toLocaleString('th-TH', {
+    style: 'percent', minimumFractionDigits: 2, maximumFractionDigits: 2,
+  });
   const brierChart = {
     labels: modelNames,
     datasets: [
       {
         label: 'Brier Score (ค่ายิ่งต่ำยิ่งแม่น)',
-        data: modelNames.map((m) => metrics.models[m].brier_score),
+        data: modelNames.map((m) => models[m].brier_score),
         backgroundColor: '#0f5c63',
       },
       {
         label: 'F1 Score (ค่ายิ่งสูงยิ่งดี)',
-        data: modelNames.map((m) => metrics.models[m].f1),
+        data: modelNames.map((m) => models[m].f1),
         backgroundColor: '#b45309',
       },
     ],
   };
 
   // Build calibration curve datasets using common bin labels
-  const selectedBins = metrics.models[metrics.selectedModel]?.calibration_bins ?? [];
-  const rjBins = metrics.models.RJ89_Baseline?.calibration_bins ?? [];
-  const bayesBins = metrics.models.Bayesian_RJ89?.calibration_bins ?? [];
+  const selectedBins = models[metrics.selectedModel]?.calibration_bins ?? [];
+  const rjBins = models.RJ89_Baseline?.calibration_bins ?? [];
+  const bayesBins = models.Bayesian_RJ89?.calibration_bins ?? [];
   const binLabels = selectedBins.map((b) => b.bin);
 
   const calibrationChart = {
@@ -79,13 +88,14 @@ export function BacktestView({ metrics }: BacktestViewProps) {
 
   return (
     <div className="space-y-4">
+      {metrics.primaryReport && <WatchResults report={metrics.primaryReport}/>}
       <section className="bg-base-100 border border-base-300 rounded-box p-5 space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-2 border-b border-base-300 pb-3">
           <div>
             <div className="flex items-center gap-2">
               <BarChart3 className="w-4 h-4 text-primary" />
               <h2 className="font-semibold text-base">
-                ผลการประเมินย้อนหลังแบบ Time-Based Split (Offline Python Back-test)
+                แบบจำลองเดิมสำหรับเปรียบเทียบ
               </h2>
             </div>
             <p className="text-xs text-base-content/75 mt-1">
@@ -98,6 +108,41 @@ export function BacktestView({ metrics }: BacktestViewProps) {
           </span>
         </div>
 
+        <div className="flex flex-wrap gap-2 items-center text-xs">
+          <span>รอบประเมินหลังเหตุหลัก</span>
+          {[1,6,12,24].map(h => <button type="button" key={h} aria-pressed={hour === h}
+            className={`btn btn-sm ${h === hour ? 'btn-primary' : 'btn-outline'}`}
+            onClick={() => setHour(h)}>{h} ชม.</button>)}
+          <span>ตรวจผลช่วงหลังชั่วโมงที่ {hour} ถึง {hour + 24}</span>
+        </div>
+        <div className="space-y-3" aria-live="polite">
+          <div className="text-sm font-semibold">ผล Hybrid เดิม · รอบ {hour} ชม.</div>
+          <p className="text-xs text-base-content/80">
+            ทดสอบ {metrics.dataset.testCount.toLocaleString()} กรณี นับว่าคาดว่าจะพบเหตุเมื่อโอกาสถึง {percent(hybrid.threshold)}
+            {' '}เกณฑ์นี้ใช้วัดผลย้อนหลังเท่านั้น
+          </p>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm">
+            <div className="rounded-box border border-base-300 p-3">
+              ทายถูกทั้งหมด (Accuracy)
+              <div className="font-data text-2xl font-bold">{percent(hybrid.accuracy)}</div>
+              <p className="text-xs">ถูก {tp + tn} จาก {tp + tn + fp + fn} กรณี</p>
+            </div>
+            <div className="rounded-box border border-base-300 p-3">
+              ทายว่ามีเหตุแล้วถูก (Precision)
+              <div className="font-data text-2xl font-bold">{percent(hybrid.precision)}</div>
+              <p className="text-xs">ถูก {tp} จาก {tp + fp} กรณี · เกิน {fp} กรณี</p>
+            </div>
+            <div className="rounded-box border border-warning/60 bg-warning/5 p-3">
+              จับเหตุที่เกิดจริงได้ (Recall)
+              <div className="font-data text-2xl font-bold">{percent(hybrid.recall)}</div>
+              <p className="text-xs">จับได้ {tp} จาก {tp + fn} กรณี · พลาด {fn} กรณี</p>
+            </div>
+          </div>
+          <p className="text-xs text-base-content/80">
+            ถ้าตอบว่าไม่มีเหตุทุกครั้ง จะถูก {percent(hybrid.no_event_accuracy)} เพราะมีกรณีที่ไม่พบเหตุจำนวนมาก
+            จึงควรอ่าน Accuracy คู่กับ Recall เสมอ แต่ละรอบตรวจผลคนละช่วงเวลา
+          </p>
+        </div>
         {/* Dataset Split Summary */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
           <div className="bg-base-200/70 border border-base-300 rounded-box p-3">
@@ -107,13 +152,13 @@ export function BacktestView({ metrics }: BacktestViewProps) {
             </div>
           </div>
           <div className="bg-base-200/70 border border-base-300 rounded-box p-3">
-            <div className="text-base-content/70">ชุด Mainshock อิสระ</div>
+            <div className="text-base-content/70">ลำดับที่ใช้ประเมิน</div>
             <div className="font-data text-lg font-bold mt-0.5">
               {metrics.dataset.totalSequences.toLocaleString()}
             </div>
           </div>
           <div className="bg-base-200/70 border border-base-300 rounded-box p-3">
-            <div className="text-base-content/70">ช่วงฝึกสอน (Train 70%)</div>
+            <div className="text-base-content/70">ชุดฝึกสำหรับทดสอบ</div>
             <div className="font-data font-semibold mt-1">
               {metrics.dataset.trainDateRange[0]} → {metrics.dataset.trainDateRange[1]}
             </div>
@@ -122,7 +167,7 @@ export function BacktestView({ metrics }: BacktestViewProps) {
             </div>
           </div>
           <div className="bg-base-200/70 border border-base-300 rounded-box p-3">
-            <div className="text-base-content/70">ช่วงทดสอบอนาคต (Test 15%)</div>
+            <div className="text-base-content/70">ชุดทดสอบย้อนหลัง</div>
             <div className="font-data font-semibold mt-1">
               {metrics.dataset.testDateRange[0]} → {metrics.dataset.testDateRange[1]}
             </div>
@@ -138,6 +183,7 @@ export function BacktestView({ metrics }: BacktestViewProps) {
             <thead>
               <tr className="bg-base-200/70">
                 <th>แบบจำลอง</th>
+                <th className="text-right">Accuracy ↑</th>
                 <th className="text-right">Brier Score ↓</th>
                 <th className="text-right">Log-Loss ↓</th>
                 <th className="text-right">ROC-AUC ↑</th>
@@ -150,20 +196,21 @@ export function BacktestView({ metrics }: BacktestViewProps) {
             </thead>
             <tbody className="font-data">
               {modelNames.map((name) => {
-                const m = metrics.models[name];
-                const isSelected = name === metrics.selectedModel;
+                const m = models[name];
+                const isSelected = name === 'Hybrid';
                 return (
                   <tr key={name} className={isSelected ? 'bg-primary/10 font-semibold' : ''}>
                     <td className="font-sans">
-                      {name} {isSelected && <span className="badge badge-xs badge-primary ml-1">Active</span>}
+                      {name} {isSelected && <span className="badge badge-xs badge-primary ml-1">เดิม</span>}
                     </td>
+                    <td className="text-right font-semibold">{percent(m.accuracy)}</td>
                     <td className="text-right">{m.brier_score.toFixed(4)}</td>
                     <td className="text-right">{m.log_loss.toFixed(4)}</td>
                     <td className="text-right">{m.roc_auc.toFixed(4)}</td>
-                    <td className="text-right">{m.precision.toFixed(3)}</td>
-                    <td className="text-right">{m.recall.toFixed(3)}</td>
-                    <td className="text-right">{m.f1.toFixed(3)}</td>
-                    <td className="text-right">{m.false_alarm_rate.toFixed(3)}</td>
+                    <td className="text-right">{percent(m.precision)}</td>
+                    <td className="text-right">{percent(m.recall)}</td>
+                    <td className="text-right">{percent(m.f1)}</td>
+                    <td className="text-right">{percent(m.false_alarm_rate)}</td>
                     <td className="text-right">{m.mae_count.toFixed(3)}</td>
                   </tr>
                 );
@@ -171,6 +218,10 @@ export function BacktestView({ metrics }: BacktestViewProps) {
             </tbody>
           </table>
         </div>
+        <p className="text-xs text-base-content/70">
+          Brier, Log-Loss และ ROC-AUC เป็นคะแนนไม่มีหน่วย ส่วน MAE คือค่าคลาดเคลื่อนเฉลี่ยของจำนวนเหตุใน 24 ชม.
+          สำหรับ ML และ Hybrid จำนวนเหตุเป็นค่าประมาณจากสมมติฐานปัวซง
+        </p>
       </section>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">

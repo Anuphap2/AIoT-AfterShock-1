@@ -4,6 +4,7 @@ version = "0.1.0"
 description = "Offline ASEAN earthquake data ingestion, geotechnical prep, time-split backtesting, and m2cgen JS export"
 requires-python = ">=3.11"
 dependencies = [
+    "lightgbm>=4.7.0",
     "m2cgen>=0.10.0",
     "matplotlib>=3.9.0",
     "numpy>=2.0.0",
@@ -14,6 +15,7 @@ dependencies = [
     "scikit-learn>=1.5.0",
     "scipy>=1.14.0",
     "shapely>=2.0.0",
+    "threadpoolctl>=3.8.0",
     "xgboost>=2.1.0",
 ]
 

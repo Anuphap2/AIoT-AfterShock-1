@@ -1,3 +1,4 @@
+import { hours, timeLabel, watchLabels } from '../lib/checkpoints';
 import {
   CategoryScale,
   Chart as ChartJS,
@@ -19,7 +20,8 @@ interface AftershockPanelProps {
   prediction: PredictionResult | null;
 }
 
-function pct(v: number): string {
+function pct(v: number | null): string {
+  if (v === null) return '—';
   return `${(v * 100).toFixed(1)}%`;
 }
 
@@ -81,6 +83,8 @@ export function AftershockPanel({ prediction }: AftershockPanelProps) {
     },
   };
 
+  const watch = mlComparison.watch;
+  const issueHour = mlComparison.checkpointHours ?? bayesian.observationHours;
   const aShift = bayesian.posteriorA - bayesian.priorA;
 
   return (
@@ -110,16 +114,49 @@ export function AftershockPanel({ prediction }: AftershockPanelProps) {
         </div>
       )}
 
+      <div className="rounded-box bg-base-200/70 p-3 space-y-2 text-xs">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <strong>{mlComparison.checkpointHours ? 'รอบประเมินหลังเหตุหลัก' : 'ใช้สถิติ Bayesian เท่านั้น'}</strong>
+          <div className="flex flex-wrap gap-1 font-data">
+            {hours.map(h => (
+              <span key={h} className={`badge badge-sm ${mlComparison.checkpointHours === h ? 'badge-primary' : 'badge-ghost'}`}>
+                {timeLabel(h)}
+              </span>
+            ))}
+          </div>
+        </div>
+        {!mlComparison.checkpointHours && !mlComparison.stale && (
+          <p className="text-base-content/75">ML ใช้กับเหตุหลัก M≥4.8 ในพื้นที่ศึกษา ตั้งแต่ 1 นาที ถึงก่อนครบ 48 ชม.</p>
+        )}
+        {mlComparison.stale ? <strong className="text-warning">ข้อมูลล่าช้า · รอการซิงก์ก่อนประเมิน ML</strong>
+          : mlComparison.nextCheckpointHours && <p>รอบถัดไปเมื่อครบ {timeLabel(mlComparison.nextCheckpointHours)} หลังเหตุหลัก</p>}
+        <p>ช่วงพยากรณ์ {timeLabel(issueHour)} – {timeLabel(issueHour + 24)} หลังเหตุหลัก
+          {prediction.mode === 'live' && <> · สิ้นสุด {new Date(mlComparison.forecastEndMs).toLocaleString('th-TH')}</>}
+        </p>
+        <p className="text-base-content/75">
+          ประวัติ 2 ปีในรัศมี 100 กม. ถึง {new Date(mlComparison.history.endMs).toLocaleDateString('th-TH')}
+          {' · '}{mlComparison.history.available ? `M≥4.5 จำนวน ${mlComparison.history.count} ครั้ง` : 'ประวัติไม่เพียงพอ'}
+          {mlComparison.history.maxMag > 0 && ` · สูงสุด M${mlComparison.history.maxMag.toFixed(1)}`}
+          {prediction.mode === 'simulation' && ' (อ้างอิงวันสิ้นสุดบัญชี USGS)'}
+        </p>
+      </div>
+
+      {watch && <div className="border-l-4 border-primary bg-base-200/50 px-3 py-2 text-xs" aria-live="polite">
+        <strong>{watchLabels[watch.level]} · {mlComparison.modelName}</strong>
+        <p className="mt-1">Random Forest 50 ต้น (depth 6 · เทรน 10 ปี · 9 รอบ) เป็นตัวกำหนดสถานะเฝ้าระวังเพียงตัวเดียว</p>
+        {prediction.mode === 'simulation' && <p>เหตุที่เพิ่มในโหมดจำลองใช้พิกัดเดียวกับเหตุหลัก</p>}
+        <p>เกณฑ์เฝ้าระวัง {pct(watch.low)} · ระดับสูง {watch.high === null ? 'ยังไม่เปิดในรอบนี้' : pct(watch.high)}</p>
+        <p>อัตราตาม Spatial ETAS {watch.rate.toFixed(2)} ครั้ง/วัน ณ รอบประเมิน · ไม่มีเสียงอัตโนมัติ</p>
+      </div>}
       {/* Key Probabilistic Metrics */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div className="bg-base-200/70 border border-base-300 rounded-box p-3">
-          <div className="text-xs text-base-content/70">โอกาส M ≥ 4.0 ใน 24 ชม. (Hybrid)</div>
+          <div className="text-xs text-base-content/70">โอกาส M ≥ 4.0 ใน 24 ชม. ({watch ? 'Random Forest' : 'Bayesian'})</div>
           <div className="font-data text-2xl font-bold text-primary mt-0.5">
-            {pct(mlComparison.hybridProb24hM4)}
+            {mlComparison.stale ? '—' : pct(watch?.probability ?? mlComparison.bayesianProb24hM4)}
           </div>
           <div className="font-data text-[11px] text-base-content/70 mt-1">
-            ช่วงความไม่แน่นอน 90%: {pct(mlComparison.uncertaintyRange24hM4[0])}–
-            {pct(mlComparison.uncertaintyRange24hM4[1])}
+            {watch ? 'ใช้กำหนดสถานะเฝ้าระวัง' : 'ผลสถิติของรอบปัจจุบัน'}
           </div>
         </div>
 
@@ -177,10 +214,10 @@ export function AftershockPanel({ prediction }: AftershockPanelProps) {
       <div className="bg-base-200/40 border border-base-300 rounded-box p-3 text-xs">
         <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
           <span className="font-medium">
-            เปรียบเทียบความน่าจะเป็น 24 ชม. (M ≥ 4.0) ระหว่างสูตรสถิติและโมเดล ML ({mlComparison.modelName})
+            เปรียบเทียบความน่าจะเป็น 24 ชม. (M ≥ 4.0) ระหว่างสูตรสถิติและโมเดล
           </span>
           <span className="font-data text-base-content/70">
-            อาฟเตอร์ช็อกที่สังเกตได้แล้ว: {bayesian.observedAftershocksCount} ครั้ง ({bayesian.observationHours} ชม.)
+            พบ M≥3.5 {bayesian.observedAftershocksCount} ครั้ง ({timeLabel(issueHour)})
           </span>
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 font-data">
@@ -193,17 +230,17 @@ export function AftershockPanel({ prediction }: AftershockPanelProps) {
             <div className="font-semibold">{pct(mlComparison.bayesianProb24hM4)}</div>
           </div>
           <div className="bg-base-100 border border-base-300 rounded px-2.5 py-1.5">
-            <div className="text-[11px] text-base-content/65 font-sans">ML ({mlComparison.modelName})</div>
-            <div className="font-semibold">{pct(mlComparison.mlProb24hM4)}</div>
+            <div className="text-[11px] text-base-content/65 font-sans">RF เดิม (4 รอบ)</div>
+            <div className="font-semibold">{pct(mlComparison.rfProb24hM4)}</div>
           </div>
           <div className="bg-primary/10 border border-primary/30 rounded px-2.5 py-1.5">
-            <div className="text-[11px] text-primary font-sans font-medium">Hybrid Blend</div>
-            <div className="font-semibold text-primary">{pct(mlComparison.hybridProb24hM4)}</div>
+            <div className="text-[11px] text-primary font-sans font-medium">{watch ? 'Random Forest (หลัก)' : 'Bayesian'}</div>
+            <div className="font-semibold text-primary">{pct(watch?.probability ?? mlComparison.bayesianProb24hM4)}</div>
           </div>
         </div>
       </div>
 
-      {/* Multi-Window Probability Table */}
+      <h3 className="font-semibold text-xs">ผล Bayesian ตามช่วงเวลา นับจากรอบประเมิน</h3>
       <div className="overflow-x-auto">
         <table className="table table-xs sm:table-sm border border-base-300">
           <thead>

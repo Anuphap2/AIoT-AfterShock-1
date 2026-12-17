@@ -1,3 +1,4 @@
+import { hours } from './checkpoints';
 import type { SimulationFormValues } from '../types';
 
 export interface ValidationResult {
@@ -42,6 +43,9 @@ export function validateSimulationInputs(
     errors.push('เวลาที่ผ่านไปหลังเกิดเหตุต้องไม่ติดลบ');
   }
 
+  if (!hours.includes(sim.observationHours)) {
+    errors.push('กรุณาเลือกรอบประเมินที่รองรับ');
+  }
   return { valid: errors.length === 0, errors };
 }
 
@@ -69,6 +73,7 @@ export const SIMULATION_PRESETS: Array<{
       elapsedSec: 12,
       observationHours: 6,
       injectedAftershocks: [4.8, 4.3, 4.1, 3.9],
+      injectedHours: [0.2, 0.5, 2, 3],
     },
   },
   {
@@ -87,8 +92,9 @@ export const SIMULATION_PRESETS: Array<{
       vsKmPerSec: 3.5,
       systemLatencySec: 5,
       elapsedSec: 6,
-      observationHours: 4,
+      observationHours: 6,
       injectedAftershocks: [4.4, 4.0],
+      injectedHours: [0.5, 1],
     },
   },
   {
@@ -109,6 +115,7 @@ export const SIMULATION_PRESETS: Array<{
       elapsedSec: 180,
       observationHours: 6,
       injectedAftershocks: [6.4, 5.2, 4.9, 4.6, 4.5, 4.2],
+      injectedHours: [11/60, 0.5, 2, 3, 4, 5],
     },
   },
   {
@@ -129,6 +136,7 @@ export const SIMULATION_PRESETS: Array<{
       elapsedSec: 60,
       observationHours: 6,
       injectedAftershocks: [5.1, 4.7, 4.4],
+      injectedHours: [0.5, 1, 2],
     },
   },
 ];

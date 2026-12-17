@@ -1,3 +1,4 @@
+import { hours, timeLabel } from '../lib/checkpoints';
 import { AlertCircle, FlaskConical, Play, PlusCircle, RotateCcw } from 'lucide-react';
 import { useState } from 'react';
 import { SIMULATION_PRESETS } from '../lib/validation';
@@ -29,6 +30,7 @@ export function SimulationBar({
     if (!Number.isFinite(magVal) || magVal < 1.0 || magVal > 9.5) return;
     const next: SimulationFormValues = {
       ...values,
+      injectedHours: [...values.injectedHours, values.observationHours],
       injectedAftershocks: [...values.injectedAftershocks, Number(magVal.toFixed(1))],
     };
     onChange(next);
@@ -36,7 +38,7 @@ export function SimulationBar({
   };
 
   const handleClearInjected = () => {
-    const next: SimulationFormValues = { ...values, injectedAftershocks: [] };
+    const next: SimulationFormValues = { ...values, injectedAftershocks: [], injectedHours: [] };
     onChange(next);
     onRun(next);
   };
@@ -167,6 +169,28 @@ export function SimulationBar({
             คำนวณจำลอง
           </button>
         </div>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-3 text-xs">
+        <span className="font-semibold">เวลาหลังเหตุหลัก</span>
+        <div className="flex flex-wrap gap-1" role="group" aria-label="รอบประเมินอาฟเตอร์ช็อก">
+          {hours.map(hour => (
+            <button key={hour} type="button" disabled={busy}
+              aria-pressed={hour === values.observationHours}
+              className={`btn btn-sm ${hour === values.observationHours ? 'btn-primary' : 'btn-outline'}`}
+              onClick={() => {
+                const next = { ...values, observationHours: hour };
+                onChange(next);
+                onRun(next);
+              }}>
+              {timeLabel(hour)}
+            </button>
+          ))}
+        </div>
+        <span className="text-base-content/70">
+          ใช้เหตุที่ป้อนถึงรอบนี้ {values.injectedHours.filter(t => t <= values.observationHours).length} ครั้ง
+          · เวลาเดินทางคลื่นจำลองแยกจากรอบประเมิน
+        </span>
       </div>
 
       {/* Bayesian & Escalation Live Injection Strip */}

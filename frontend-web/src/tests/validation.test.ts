@@ -1,3 +1,4 @@
+import { hours, timeLabel } from '../lib/checkpoints';
 import { describe, expect, it } from 'vitest';
 import { formatClockMMSS, formatThaiDuration, formatWaitHoursThai } from '../lib/timeFormat';
 import { SIMULATION_PRESETS, validateSimulationInputs } from '../lib/validation';
@@ -20,6 +21,13 @@ describe('Simulation Form Input Validation', () => {
     );
     expect(bad.valid).toBe(false);
     expect(bad.errors.length).toBeGreaterThanOrEqual(4);
+  });
+
+  it('accepts nine rounds with exact minute labels', () => {
+    expect(hours.map(timeLabel)).toEqual(['1 นาที','3 นาที','5 นาที','15 นาที','30 นาที','1 ชม.','6 ชม.','12 ชม.','24 ชม.']);
+    for (const observationHours of hours) {
+      expect(validateSimulationInputs({ ...SIMULATION_PRESETS[0].values, observationHours }, 13, 100).valid).toBe(true);
+    }
   });
 
   it('formats wave arrival durations in Thai minutes/seconds and Omori waiting times cleanly', () => {

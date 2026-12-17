@@ -3,6 +3,8 @@ export type QuakeRole = 'mainshock' | 'aftershock' | 'foreshock' | 'unclassified
 export type TectonicRegime = 'crustal' | 'subduction';
 
 export interface RawQuakeEvent {
+  publishedMs?: number;
+  sourceUpdatedMs?: number;
   id: string;
   source: QuakeSource;
   mag: number;
@@ -154,8 +156,25 @@ export interface PredictionResult {
   windows: WindowForecast[];
   decayCurve: DecayPoint[];
   mlComparison: {
+    watch: {
+      minute: number;
+      level: 'MONITOR' | 'WATCH' | 'ELEVATED';
+      probability: number;
+      ensemble: number | null;
+      low: number;
+      high: number | null;
+      rate: number;
+      direct: number;
+    } | null;
     modelName: string;
-    mlProb24hM4: number;
+    mlProb24hM4: number | null;
+    rfProb24hM4: number | null;
+    checkpointHours: number | null;
+    nextCheckpointHours: number | null;
+    forecastStartMs: number;
+    forecastEndMs: number;
+    history: { count: number; maxMag: number; startMs: number; endMs: number; available: boolean };
+    stale: boolean;
     bayesianProb24hM4: number;
     hybridProb24hM4: number;
     rjPriorProb24hM4: number;

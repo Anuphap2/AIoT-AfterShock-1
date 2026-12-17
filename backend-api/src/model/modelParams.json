@@ -7,25 +7,30 @@
     "vs30",
     "is_subduction",
     "bangkok_basin_flag",
-    "early_as_count_6h",
-    "early_max_as_mag_6h",
+    "early_as_count",
+    "early_max_as_mag",
     "rj_prior_prob_24h",
-    "bayesian_prob_24h"
+    "bayesian_prob_24h",
+    "previous_m45_count",
+    "previous_m45_max"
   ],
+  "observationWindows": [
+    1,
+    6,
+    12,
+    24
+  ],
+  "historyYears": 2,
+  "minHistoryMag": 4.5,
+  "historyRadiusKm": 100,
   "mcEstimated": 4.5,
-  "aseanFittedOmori": {
-    "p": 0.9,
-    "c": 0.045
-  },
   "regimes": {
     "crustal": {
       "a": -1.67,
       "b": 0.91,
       "p": 1.08,
       "c": 0.05,
-      "sigma_a": 0.45,
-      "p_asean_empirical": 0.9,
-      "c_asean_empirical": 0.045
+      "sigma_a": 0.45
     },
     "subduction": {
       "a": -2.15,
@@ -35,26 +40,23 @@
       "sigma_a": 0.45
     }
   },
+  "trainingSummary": {
+    "totalCatalogEvents": 27700,
+    "totalSequences": 1120,
+    "trainCount": 1120,
+    "testCount": 0,
+    "valCount": 0,
+    "trainDateRange": [
+      "2024-12-14",
+      "2026-12-12"
+    ],
+    "testDateRange": []
+  },
   "bangkokBasin": {
     "latMin": 13.45,
     "latMax": 14.15,
     "lonMin": 100.25,
     "lonMax": 100.85,
     "mmiOffset": 0.25
-  },
-  "trainingSummary": {
-    "totalCatalogEvents": 30187,
-    "totalSequences": 4231,
-    "trainCount": 2961,
-    "valCount": 635,
-    "testCount": 635,
-    "trainDateRange": [
-      "2019-01-01",
-      "2024-08-05"
-    ],
-    "testDateRange": [
-      "2025-11-10",
-      "2026-12-16"
-    ]
   }
 }

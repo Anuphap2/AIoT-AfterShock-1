@@ -1,0 +1,163 @@
+{
+  "start": "2024-12-14",
+  "endExclusive": "2026-12-14",
+  "origins": 1120,
+  "positive_sequences": 238,
+  "unique_children": 1098,
+  "allowed_misses": {
+    "sequences": 11,
+    "children": 54
+  },
+  "first_enabled_min": 15,
+  "time_limit": {
+    "first_available_min": 15,
+    "unreachable_sequences": 14,
+    "unreachable_children": 50
+  },
+  "time_only": [
+    {
+      "first_available_min": 5,
+      "unreachable_sequences": 2,
+      "unreachable_children": 8
+    },
+    {
+      "first_available_min": 10,
+      "unreachable_sequences": 10,
+      "unreachable_children": 27
+    },
+    {
+      "first_available_min": 15,
+      "unreachable_sequences": 14,
+      "unreachable_children": 50
+    },
+    {
+      "first_available_min": 16,
+      "unreachable_sequences": 14,
+      "unreachable_children": 52
+    },
+    {
+      "first_available_min": 20,
+      "unreachable_sequences": 15,
+      "unreachable_children": 65
+    }
+  ],
+  "xgb_reasons": {
+    "below_high_cutoff": 164,
+    "timely": 60,
+    "no_active_round_before_child": 14
+  },
+  "no_model_high_in_time": {
+    "sequences": 160,
+    "children": 290
+  },
+  "models": {
+    "baseline": {
+      "confusion": {
+        "tn": 882,
+        "tp": 51,
+        "fp": 0,
+        "fn": 187
+      },
+      "missed_children": 339
+    },
+    "depth": {
+      "confusion": {
+        "tn": 880,
+        "tp": 57,
+        "fp": 2,
+        "fn": 181
+      },
+      "missed_children": 332
+    },
+    "spatial": {
+      "confusion": {
+        "tn": 876,
+        "tp": 66,
+        "fp": 6,
+        "fn": 172
+      },
+      "missed_children": 314
+    },
+    "logistic": {
+      "confusion": {
+        "tn": 873,
+        "tp": 67,
+        "fp": 9,
+        "fn": 171
+      },
+      "missed_children": 306
+    },
+    "xgb": {
+      "confusion": {
+        "tn": 877,
+        "tp": 60,
+        "fp": 5,
+        "fn": 178
+      },
+      "missed_children": 574
+    },
+    "lgb": {
+      "confusion": {
+        "tn": 877,
+        "tp": 58,
+        "fp": 5,
+        "fn": 180
+      },
+      "missed_children": 506
+    },
+    "regional_logistic": {
+      "confusion": {
+        "tn": 871,
+        "tp": 66,
+        "fp": 11,
+        "fn": 172
+      },
+      "missed_children": 306
+    },
+    "regional_xgb": {
+      "confusion": {
+        "tn": 877,
+        "tp": 55,
+        "fp": 5,
+        "fn": 183
+      },
+      "missed_children": 619
+    },
+    "regional_lgb": {
+      "confusion": {
+        "tn": 876,
+        "tp": 58,
+        "fp": 6,
+        "fn": 180
+      },
+      "missed_children": 629
+    },
+    "mean": {
+      "confusion": {
+        "tn": 875,
+        "tp": 61,
+        "fp": 7,
+        "fn": 177
+      },
+      "missed_children": 407
+    },
+    "rf_compact": {
+      "confusion": {
+        "tn": 880,
+        "tp": 57,
+        "fp": 2,
+        "fn": 181
+      },
+      "missed_children": 568
+    },
+    "rf_full": {
+      "confusion": {
+        "tn": 877,
+        "tp": 57,
+        "fp": 5,
+        "fn": 181
+      },
+      "missed_children": 441
+    }
+  }
+}

@@ -9,7 +9,7 @@ import {
   RefreshCw,
   Sun,
 } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AftershockPanel } from './components/AftershockPanel';
 import { BacktestView } from './components/BacktestView';
 import { QuakeFeed } from './components/QuakeFeed';
@@ -55,6 +55,8 @@ export default function App() {
   const [quakesData, setQuakesData] = useState<QuakesResponse | null>(null);
   const [selectedQuake, setSelectedQuake] = useState<StoredQuake | null>(null);
   const [prediction, setPrediction] = useState<PredictionResult | null>(null);
+  const simulationRun = useRef(0);
+  const [revision, setRevision] = useState(0);
   const [iotStatus, setIotStatus] = useState<IoTStatusPayload | null>(null);
   const [backtest, setBacktest] = useState<BacktestMetrics | null>(null);
 
@@ -95,14 +97,7 @@ export default function App() {
     }
   }, [selectedQuake]);
 
-  const loadIoT = useCallback(async () => {
-    try {
-      const res = await fetchIoTStatus(userLat, userLon);
-      setIotStatus(res);
-    } catch {
-      // handled gracefully in panel
-    }
-  }, [userLat, userLon]);
+  const refresh = () => setRevision(r => r + 1);
 
   useEffect(() => {
     void loadQuakes();
@@ -112,12 +107,33 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    void loadIoT();
-  }, [loadIoT]);
+    if (mode !== 'live') return;
+    const interval = window.setInterval(refresh, 15_000);
+    const feed = window.setInterval(() => void loadQuakes(), 60_000);
+    window.addEventListener('focus', refresh);
+    return () => {
+      window.clearInterval(interval);
+      window.clearInterval(feed);
+      window.removeEventListener('focus', refresh);
+    };
+  }, [mode, activeTab, loadQuakes]);
+
+  useEffect(() => {
+    if (mode !== 'live' || activeTab !== 'iot' || !selectedQuake) return;
+    const controller = new AbortController();
+    fetchIoTStatus(userLat, userLon, selectedQuake.id, controller.signal)
+      .then(data => { if (!controller.signal.aborted) setIotStatus(data); })
+      .catch(() => { if (!controller.signal.aborted) setIotStatus(null); });
+    return () => controller.abort();
+  }, [mode, activeTab, selectedQuake, userLat, userLon, revision]);
+
+  useEffect(() => {
+    setIotStatus(null);
+  }, [mode, selectedQuake, userLat, userLon, activeTab]);
 
   // Recompute live prediction whenever selected live quake or user coordinates change
   useEffect(() => {
-    if (mode !== 'live' || !selectedQuake) return;
+    if (mode !== 'live' || !selectedQuake || activeTab !== 'monitor') return;
     let cancelled = false;
     setBusyPred(true);
     fetchEventPrediction(selectedQuake.id, userLat, userLon)
@@ -126,6 +142,7 @@ export default function App() {
       })
       .catch((err) => {
         if (!cancelled) {
+          setPrediction(null);
           setErrorBanner(err instanceof Error ? err.message : 'คำนวณความเสี่ยงไม่สำเร็จ');
         }
       })
@@ -135,22 +152,29 @@ export default function App() {
     return () => {
       cancelled = true;
     };
-  }, [mode, selectedQuake, userLat, userLon]);
+  }, [mode, selectedQuake, userLat, userLon, activeTab, revision]);
 
   const executeSimulation = useCallback(
     async (override?: SimulationFormValues) => {
+      const run = ++simulationRun.current;
       const target = override ?? simValues;
       const check = validateSimulationInputs(target, userLat, userLon);
-      if (!check.valid) return;
+      if (!check.valid) {
+        setPrediction(null);
+        setBusyPred(false);
+        return;
+      }
       setBusyPred(true);
       setErrorBanner(null);
       try {
         const res = await runSimulation(target, userLat, userLon);
-        setPrediction(res);
+        if (run === simulationRun.current) setPrediction(res);
       } catch (err) {
+        if (run !== simulationRun.current) return;
+        setPrediction(null);
         setErrorBanner(err instanceof Error ? err.message : 'จำลองเหตุการณ์ไม่สำเร็จ');
       } finally {
-        setBusyPred(false);
+        if (run === simulationRun.current) setBusyPred(false);
       }
     },
     [simValues, userLat, userLon]
@@ -169,7 +193,7 @@ export default function App() {
     try {
       await triggerManualSync();
       await loadQuakes();
-      await loadIoT();
+      refresh();
     } catch (err) {
       setErrorBanner(err instanceof Error ? err.message : 'ซิงก์ข้อมูลภายนอกไม่สำเร็จ');
     } finally {
@@ -194,11 +218,12 @@ export default function App() {
   };
 
   const toggleMode = (nextMode: 'live' | 'simulation') => {
+    if (mode === nextMode) return;
+    simulationRun.current++;
+    setBusyPred(false);
+    setPrediction(null);
     setMode(nextMode);
-    if (nextMode === 'simulation') {
-      setActiveTab('monitor');
-      void executeSimulation();
-    }
+    if (nextMode === 'simulation') setActiveTab('monitor');
   };
 
   return (
@@ -215,7 +240,7 @@ export default function App() {
                 ระบบติดตามแผ่นดินไหวและประเมินความเสี่ยงอาฟเตอร์ช็อกอาเซียน
               </h1>
               <p className="text-[11px] text-base-content/70">
-                Hybrid AIoT: USGS + EMSC + TMD • Bayesian RJ89 &amp; Physics-Informed ML
+                Hybrid AIoT: USGS + EMSC + TMD • XGBoost + Spatial ETAS • Ensemble
               </p>
             </div>
           </div>
@@ -367,9 +392,7 @@ export default function App() {
           </div>
         )}
 
-        {activeTab === 'monitor' && (
-          <>
-            {mode === 'simulation' && (
+        {activeTab !== 'backtest' && mode === 'simulation' && (
               <SimulationBar
                 values={simValues}
                 validationErrors={simValidation.errors}
@@ -377,8 +400,9 @@ export default function App() {
                 onChange={setSimValues}
                 onRun={executeSimulation}
               />
-            )}
-
+        )}
+        {activeTab === 'monitor' && (
+          <>
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
               <div className="lg:col-span-8">
                 <SeismicMap
@@ -388,7 +412,7 @@ export default function App() {
                   userLat={userLat}
                   userLon={userLon}
                   onSelectQuake={(q) => {
-                    setMode('live');
+                    toggleMode('live');
                     setSelectedQuake(q);
                   }}
                   onChangeUserLocation={(lat, lon) => {
@@ -403,7 +427,7 @@ export default function App() {
                   loading={loadingFeed}
                   selectedId={mode === 'live' ? selectedQuake?.id ?? null : null}
                   onSelect={(q) => {
-                    setMode('live');
+                    toggleMode('live');
                     setSelectedQuake(q);
                   }}
                 />
@@ -424,7 +448,7 @@ export default function App() {
             mode={mode}
             userLat={userLat}
             userLon={userLon}
-            onRefreshIoT={() => void loadIoT()}
+            onRefreshIoT={mode === 'simulation' ? () => void executeSimulation() : refresh}
           />
         )}
 

@@ -63,6 +63,7 @@ export function parseUsgsGeoJson(payload: { features?: UsgsFeature[] }): RawQuak
       depth: Number.isFinite(depth) ? depth : 10,
       place: String(props.place || 'ASEAN Region'),
       timeMs,
+      sourceUpdatedMs: props.updated ?? undefined,
       updatedMs: Number.isFinite(Number(props.updated)) ? Number(props.updated) : Date.now(),
       detailUrl: props.url ?? undefined,
     });
@@ -111,6 +112,7 @@ export function parseEmscGeoJson(payload: { features?: EmscFeature[] }): RawQuak
       depth: Number.isFinite(depth) ? depth : 10,
       place: String(props.flynn_region || 'ASEAN Region'),
       timeMs,
+      sourceUpdatedMs: props.lastupdate && Number.isFinite(updatedMs) ? updatedMs : undefined,
       updatedMs: Number.isFinite(updatedMs) ? updatedMs : Date.now(),
       detailUrl: `https://www.emsc-csem.org/Earthquake_information/earthquake.php?id=${encodeURIComponent(String(unid))}`,
     });
@@ -184,6 +186,7 @@ export function parseTmdRssXml(xml: string): RawQuakeEvent[] {
       depth,
       place: cleanPlace,
       timeMs,
+      publishedMs: pubDate && Number.isFinite(Date.parse(pubDate)) ? Date.parse(pubDate) : undefined,
       updatedMs: Date.now(),
       detailUrl: link,
     });
@@ -192,6 +195,7 @@ export function parseTmdRssXml(xml: string): RawQuakeEvent[] {
 }
 
 export interface FetchAllResult {
+  completed: Record<'usgs' | 'emsc' | 'tmd', number>;
   events: RawQuakeEvent[];
   counts: { usgs: number; emsc: number; tmd: number };
   errors: Record<string, string>;
@@ -216,10 +220,14 @@ export async function fetchAllFeeds(): Promise<FetchAllResult> {
   const counts = { usgs: 0, emsc: 0, tmd: 0 };
   const events: RawQuakeEvent[] = [];
 
+  const completed = { usgs: 0, emsc: 0, tmd: 0 };
+  const timed = (source: keyof typeof completed, url: string, accept: string) =>
+    fetchTextWithTimeout(url, accept).finally(() => { completed[source] = Date.now(); });
+
   const [usgsRes, emscRes, tmdRes] = await Promise.allSettled([
-    fetchTextWithTimeout(USGS_FEED_URL, 'application/json'),
-    fetchTextWithTimeout(EMSC_FEED_URL, 'application/json'),
-    fetchTextWithTimeout(TMD_RSS_URL, 'application/xml, text/xml'),
+    timed('usgs', USGS_FEED_URL, 'application/json'),
+    timed('emsc', EMSC_FEED_URL, 'application/json'),
+    timed('tmd', TMD_RSS_URL, 'application/xml, text/xml'),
   ]);
 
   if (usgsRes.status === 'fulfilled') {
@@ -260,5 +268,5 @@ export async function fetchAllFeeds(): Promise<FetchAllResult> {
     errors.tmd = tmdRes.reason instanceof Error ? tmdRes.reason.message : String(tmdRes.reason);
   }
 
-  return { events, counts, errors };
+  return { events, counts, errors, completed };
 }

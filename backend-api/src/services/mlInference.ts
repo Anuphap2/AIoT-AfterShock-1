@@ -1,3 +1,7 @@
+import { primaryModelName, watchForecast, type Parent } from './watch';
+import primaryReport from '../model/primary_report.json';
+import watchReport from '../model/watch_report.json';
+import { catalogEnd, checkpoints, HOUR, localHistory, nearestFaultKm } from './forecastContext';
 import { predictAftershockProb } from '../model/aftershock_model.js';
 import backtestMetricsJson from '../model/backtest_metrics.json';
 import modelParamsJson from '../model/modelParams.json';
@@ -22,7 +26,7 @@ import type { Vs30GridData } from './seismic';
 
 export const vs30Grid = vs30GridJson as Vs30GridData;
 export const modelParams = modelParamsJson;
-export const backtestMetrics = backtestMetricsJson;
+export const backtestMetrics = { ...backtestMetricsJson, watchReport, primaryReport };
 
 export interface PredictInput {
   mode: 'live' | 'simulation';
@@ -45,6 +49,10 @@ export interface PredictInput {
   vsKmPerSec?: number;
   systemLatencySec?: number;
   nowMs?: number;
+  history?: ReturnType<typeof localHistory>;
+  stale?: boolean;
+  eligible?: boolean;
+  parents?: Parent[];
 }
 
 export function runHybridPrediction(input: PredictInput): PredictionResult {
@@ -63,8 +71,12 @@ export function runHybridPrediction(input: PredictInput): PredictionResult {
       }
     : DEFAULT_RJ_PARAMS[regime];
 
-  const obsHours = Math.max(0, input.observationHours ?? Math.max(0.25, (nowMs - input.timeMs) / 3_600_000));
-  const obsDays = Math.min(30, obsHours / 24);
+  const obsHours = Math.max(0, input.observationHours ?? (nowMs - input.timeMs) / HOUR);
+  const obsDays = obsHours / 24;
+  const { prior, ...history } = input.history ?? localHistory(input.lat, input.lon, Math.min(input.timeMs, catalogEnd));
+  const eligible = input.eligible !== false && !input.stale && input.mag >= 4.8 && history.available
+    && input.lat >= -11 && input.lat <= 29 && input.lon >= 92 && input.lon <= 141;
+  const forecastStartMs = input.mode === 'simulation' ? nowMs : input.timeMs + obsHours * HOUR;
   const obsCount = Math.max(0, Math.floor(input.observedAftershocksCount ?? 0));
   const mcUsed = Number(modelParams.mcEstimated ?? 3.5);
   const bayesMc = Math.min(3.5, mcUsed);
@@ -84,8 +96,10 @@ export function runHybridPrediction(input: PredictInput): PredictionResult {
   const bayesProb24 = poissonAtLeastOne(bayesN24);
 
   const epiSite = lookupVs30AndBasin(vs30Grid, input.lat, input.lon);
-  const distToFaultKm = input.distToFaultKm ?? 15.0;
-  const maxObsMag = input.observedMaxAftershockMag ?? (obsCount > 0 ? Math.max(3.5, input.mag - 1.5) : 0);
+  const distToFaultKm = input.distToFaultKm ?? nearestFaultKm(input.lat, input.lon);
+  const maxObsMag = obsCount > 0 ? input.observedMaxAftershockMag ?? 0 : 0;
+  const checkpointHours = eligible && checkpoints.includes(obsHours) && (!obsCount || maxObsMag >= 3.5)
+    ? obsHours : null;
 
   // Feature order matches ml-pipeline/3_train_export.py FEATURE_COLUMNS
   const featureVector = [
@@ -99,11 +113,17 @@ export function runHybridPrediction(input: PredictInput): PredictionResult {
     maxObsMag,
     priorProb24,
     bayesProb24,
+    history.count,
+    history.maxMag,
   ];
 
-  const mlProb24 = Number(predictAftershockProb(featureVector));
+  // Aggregate-only callers cannot invent times of observed parents.
+  const watch = checkpointHours !== null && (obsCount === 0 || input.parents?.length === obsCount)
+    ? watchForecast(featureVector, checkpointHours, input.parents ?? [], prior) : null;
+  const mlProb24 = checkpointHours !== null && modelParams.observationWindows.includes(checkpointHours)
+    ? predictAftershockProb(featureVector, checkpointHours) : null;
   // Physics-informed blend: 60% Bayesian RJ89 + 40% ML model
-  const hybridProb24 = Math.min(0.995, Math.max(0.001, 0.6 * bayesProb24 + 0.4 * mlProb24));
+  const hybridProb24 = mlProb24 === null ? bayesProb24 : Math.min(0.995, Math.max(0.001, 0.6 * bayesProb24 + 0.4 * mlProb24));
 
   // Uncertainty interval from 90% credible interval of Bayesian parameter `a`
   const lowA = bayes.credibleInterval90[0];
@@ -176,14 +196,22 @@ export function runHybridPrediction(input: PredictInput): PredictionResult {
     windows,
     decayCurve,
     mlComparison: {
-      modelName: String(modelParams.selectedModel ?? 'RandomForest'),
-      mlProb24hM4: Number(mlProb24.toFixed(4)),
+      watch,
+      modelName: primaryModelName,
+      mlProb24hM4: watch?.probability ?? null,
+      rfProb24hM4: mlProb24 === null ? null : Number(mlProb24.toFixed(4)),
+      checkpointHours,
+      nextCheckpointHours: eligible ? checkpoints.find(h => h > obsHours) ?? null : null,
+      forecastStartMs,
+      forecastEndMs: forecastStartMs + 24 * HOUR,
+      history,
+      stale: input.stale ?? false,
       bayesianProb24hM4: Number(bayesProb24.toFixed(4)),
       hybridProb24hM4: Number(hybridProb24.toFixed(4)),
       rjPriorProb24hM4: Number(priorProb24.toFixed(4)),
       uncertaintyRange24hM4: [
-        Number(Math.min(probLow, hybridProb24).toFixed(4)),
-        Number(Math.max(probHigh, hybridProb24).toFixed(4)),
+        Number(probLow.toFixed(4)),
+        Number(probHigh.toFixed(4)),
       ],
       inferenceMs,
     },

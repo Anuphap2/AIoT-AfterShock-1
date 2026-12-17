@@ -61,8 +61,8 @@ export function runSimulation(
   });
 }
 
-export function fetchIoTStatus(lat: number, lon: number): Promise<IoTStatusPayload> {
-  return apiJson<IoTStatusPayload>(`/api/iot/status?lat=${lat}&lon=${lon}`);
+export function fetchIoTStatus(lat: number, lon: number, id: string, signal?: AbortSignal): Promise<IoTStatusPayload> {
+  return apiJson<IoTStatusPayload>(`/api/iot/status?lat=${lat}&lon=${lon}&eventId=${encodeURIComponent(id)}`, { signal });
 }
 
 export function fetchBacktestMetrics(): Promise<BacktestMetrics> {
