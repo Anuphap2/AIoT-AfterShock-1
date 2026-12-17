@@ -19,6 +19,16 @@ const LED_CLASSES = {
   RED: 'bg-[#b91c1c] ring-[#b91c1c]/40 animate-pulse',
 } as const;
 
+const ALERT_REASON_THAI: Record<string, string> = {
+  SHAKE_CRITICAL: 'เหตุสดแรงสั่นวิกฤต (MMI ≥ 5 หรือ M ≥ 6.5 ใกล้ตัว) — สั่งเสียงเตือนครั้งเดียว',
+  SHAKE_ALERT: 'เหตุสดแรงสั่นระดับเตือนภัย (MMI ≥ 4 หรือ M ≥ 5.5 ใกล้ตัว) — สั่งเสียงเตือนครั้งเดียว',
+  AFTERSHOCK_ELEVATED: 'อาฟเตอร์ช็อกความเสี่ยงระดับสูงใกล้พิกัด — สั่งเสียงเตือนครั้งเดียว',
+  WATCH_SILENT: 'โหมดเฝ้าระวังเงียบ (WATCH) — แสดงไฟ/หน้าจอโดยไม่เปิดเสียง',
+  HISTORICAL_SILENT: 'เหตุการณ์เกิน 30 นาทีแล้ว — ปิดเสียงอัตโนมัติป้องกันเตือนซ้ำเหตุเก่า',
+  STALE_OR_NO_DATA: 'ข้อมูลล่าช้าหรือไม่มีข้อมูล — เข้าโหมด fail-safe',
+  NORMAL: 'ระดับปกติ — ไม่มีคำสั่งเสียงเตือน',
+};
+
 export function VirtualIoTPanel({
   iotStatus,
   prediction,
@@ -34,7 +44,16 @@ export function VirtualIoTPanel({
       level: prediction.siteImpact.alertLevel,
       label: prediction.siteImpact.alertLabel,
       led: (['GREEN', 'YELLOW', 'ORANGE', 'RED'] as const)[prediction.siteImpact.alertLevel],
-      buzzer: 0,
+      buzzer: prediction.siteImpact.estimatedMmi >= 5.0 ? 3
+        : prediction.siteImpact.estimatedMmi >= 4.0 || prediction.mlComparison.watch?.level === 'ELEVATED' ? 2 : 0,
+      alertId: prediction.siteImpact.estimatedMmi >= 4.0 ? `shake:${prediction.event.id}`
+        : prediction.mlComparison.watch?.level === 'ELEVATED' ? `elevated:${prediction.event.id}` : null,
+      shouldAlert: prediction.siteImpact.estimatedMmi >= 4.0 || prediction.mlComparison.watch?.level === 'ELEVATED',
+      alertReason: prediction.siteImpact.estimatedMmi >= 5.0 ? 'SHAKE_CRITICAL'
+        : prediction.siteImpact.estimatedMmi >= 4.0 ? 'SHAKE_ALERT'
+        : prediction.mlComparison.watch?.level === 'ELEVATED' ? 'AFTERSHOCK_ELEVATED'
+        : prediction.mlComparison.watch?.level === 'WATCH' ? 'WATCH_SILENT' : 'NORMAL',
+      fresh: true,
       eventId: prediction.event.id,
       place: prediction.event.place,
       mag: prediction.event.mag,
@@ -134,8 +153,19 @@ export function VirtualIoTPanel({
             <span>หลัก · Random Forest (50 ต้น · 10 ปี) <b className="font-data">{((effectivePayload.asProb24hM4 ?? 0) * 100).toFixed(1)}%</b></span>
             {effectivePayload.checkpointHours != null && <span className="text-xs text-base-content/70 font-data">รอบ {timeLabel(effectivePayload.checkpointHours)}</span>}
           </div>}
+          <div className="rounded-box border border-base-300 bg-base-200/50 p-3 text-xs space-y-1">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <strong className={effectivePayload.shouldAlert ? 'text-error' : 'text-base-content'}>
+                Alert Engine: {effectivePayload.shouldAlert ? `สั่งแจ้งเตือนครั้งเดียว (Buzzer L${effectivePayload.buzzer})` : 'เงียบ (ไม่สั่งเสียง)'}
+              </strong>
+              {effectivePayload.alertId && <span className="badge badge-outline font-data text-[11px]">id: {effectivePayload.alertId}</span>}
+            </div>
+            <p className="text-base-content/75">
+              {ALERT_REASON_THAI[effectivePayload.alertReason ?? 'NORMAL'] ?? effectivePayload.alertReason}
+            </p>
+          </div>
           <strong>อาฟเตอร์ช็อก · {effectivePayload.watchLevel ? watchLabels[effectivePayload.watchLevel] : 'รอข้อมูล ML'}</strong>
-          <p className="text-xs text-base-content/70">สถานะเฝ้าระวังใช้ Random Forest + Spatial ETAS เท่านั้น ไฟด้านล่างแสดงแรงสั่นโดยประมาณของเหตุที่เกิดแล้ว แยกจากสถานะเฝ้าระวัง</p>
+          <p className="text-xs text-base-content/70">ESP32 จำ `lastAlertId` เพื่อส่งเสียงเตือนเพียงครั้งเดียวต่อเหตุสด ไม่ดังวนทุก 15 วินาที และปิดเสียงอัตโนมัติเมื่อข้อมูลล่าช้าหรือเป็นเหตุเก่า</p>
         </div>
         {/* 4-Level LED Indicators */}
         <div className="grid grid-cols-4 gap-2 text-center text-xs">

@@ -1,3 +1,10 @@
+import {
+  buildElevatedAlert,
+  buildIngestionAlerts,
+  evaluateIoTAlert,
+  recordAlertEvents,
+  type IngestionAlertCandidate,
+} from './services/alertEngine';
 import { recordReceipts } from './services/receipts';
 import { catalogEnd, historyStart, HOUR, localHistory, observationWindow, type HistoryRow } from './services/forecastContext';
 import { haversineKm, computeSiteImpact } from './services/seismic';
@@ -113,6 +120,7 @@ function rowToSequence(row: SequenceRow): SequenceRecord {
 export async function runIngestionCycle(env: Env): Promise<{
   inserted: number;
   merged: number;
+  alertsCreated: number;
   counts: { usgs: number; emsc: number; tmd: number };
   errors: Record<string, string>;
 }> {
@@ -138,6 +146,7 @@ export async function runIngestionCycle(env: Env): Promise<{
 
   let inserted = 0;
   let merged = 0;
+  const alertCandidates: IngestionAlertCandidate[] = [];
 
   for (const ev of dedupedBatch) {
     const dup = existingRecent.find((ex) => ex.id === ev.id || isDuplicateEvent(ex, ev));
@@ -160,6 +169,8 @@ export async function runIngestionCycle(env: Env): Promise<{
     ev.role = decision.role;
 
     if (decision.reclassifyClusterToForeshock && decision.escalatedSequence) {
+      const prevSeq = activeSequences.find((s) => s.clusterId === decision.escalatedSequence!.clusterId);
+      alertCandidates.push({ event: ev, escalated: true, previousMainMag: prevSeq?.mainMag });
       await env.DB.prepare(
         "UPDATE earthquakes SET role = 'foreshock' WHERE cluster_id = ? AND time_ms < ?"
       )
@@ -237,7 +248,18 @@ export async function runIngestionCycle(env: Env): Promise<{
       .run();
 
     existingRecent.push(ev);
+    if (!decision.reclassifyClusterToForeshock) {
+      alertCandidates.push({ event: ev, escalated: false });
+    }
     inserted++;
+  }
+
+  let alertsCreated = 0;
+  try {
+    const newAlerts = buildIngestionAlerts(alertCandidates, nowMs);
+    alertsCreated = await recordAlertEvents(env.DB, newAlerts);
+  } catch (err) {
+    logJson('error', { message: 'alert_record_failed', error: err instanceof Error ? err.message : String(err) });
   }
 
   const status =
@@ -270,11 +292,94 @@ export async function runIngestionCycle(env: Env): Promise<{
     counts: fetched.counts,
     inserted,
     merged,
+    alertsCreated,
     errors: fetched.errors,
   });
 
-  return { inserted, merged, counts: fetched.counts, errors: fetched.errors };
+  return { inserted, merged, alertsCreated, counts: fetched.counts, errors: fetched.errors };
 }
+
+interface AlertRow {
+  alert_key: string;
+  event_id: string;
+  cluster_id: string | null;
+  alert_type: string;
+  severity: number;
+  title: string;
+  summary: string;
+  mag: number;
+  mag_type: string;
+  lat: number;
+  lon: number;
+  depth: number;
+  place: string;
+  origin_ms: number;
+  created_ms: number;
+  expires_ms: number;
+  dispatched_channels: string;
+}
+
+app.get('/api/alerts', async (c) => {
+  const activeOnly = c.req.query('activeOnly') === '1' || c.req.query('activeOnly') === 'true';
+  const limit = Math.min(100, Math.max(1, Number(c.req.query('limit') ?? 25)));
+  const latRaw = c.req.query('lat');
+  const lonRaw = c.req.query('lon');
+  const hasSite = latRaw !== undefined && lonRaw !== undefined;
+  const userLat = hasSite ? Number(latRaw) : null;
+  const userLon = hasSite ? Number(lonRaw) : null;
+  if (hasSite) {
+    const err = validateLatLon(userLat!, userLon!);
+    if (err) return c.json({ error: err }, 400);
+  }
+
+  const nowMs = Date.now();
+  const sql = activeOnly
+    ? 'SELECT * FROM alert_events WHERE expires_ms >= ? ORDER BY severity DESC, origin_ms DESC LIMIT ?'
+    : 'SELECT * FROM alert_events ORDER BY created_ms DESC LIMIT ?';
+  const rows = activeOnly
+    ? await c.env.DB.prepare(sql).bind(nowMs, limit).all<AlertRow>()
+    : await c.env.DB.prepare(sql).bind(limit).all<AlertRow>();
+
+  const alerts = rows.results.map((r) => {
+    const site = hasSite
+      ? computeSiteImpact({
+          eventLat: r.lat,
+          eventLon: r.lon,
+          eventDepthKm: r.depth,
+          eventMag: r.mag,
+          eventTimeMs: r.origin_ms,
+          nowMs,
+          userLat: userLat!,
+          userLon: userLon!,
+          vs30Grid,
+        })
+      : null;
+    return {
+      alertKey: r.alert_key,
+      eventId: r.event_id,
+      clusterId: r.cluster_id,
+      alertType: r.alert_type,
+      severity: r.severity,
+      active: r.expires_ms >= nowMs,
+      title: r.title,
+      summary: r.summary,
+      mag: r.mag,
+      magType: r.mag_type,
+      lat: r.lat,
+      lon: r.lon,
+      depth: r.depth,
+      place: r.place,
+      originMs: r.origin_ms,
+      createdMs: r.created_ms,
+      expiresMs: r.expires_ms,
+      distKm: site ? site.epicentralDistKm : null,
+      estimatedMmi: site ? site.estimatedMmi : null,
+      dispatchedChannels: JSON.parse(r.dispatched_channels || '[]') as string[],
+    };
+  });
+
+  return c.json({ alerts, activeCount: alerts.filter((a) => a.active).length, nowMs });
+});
 
 app.get('/api/latency', async c => {
   const polls = await c.env.DB.prepare(
@@ -630,14 +735,46 @@ app.get('/api/iot/status', async (c) => {
       }
     }
   }
-  // Virtual monitor only. Never issue an automatic alarm for a catalog entry.
-  if (!quake) return c.json({ label: 'NO_DATA', eventId: null, buzzer: 0, stale: true });
+  if (!quake) {
+    return c.json({
+      label: 'NO_DATA',
+      eventId: null,
+      alertId: null,
+      shouldAlert: false,
+      alertReason: 'STALE_OR_NO_DATA',
+      buzzer: 0,
+      fresh: false,
+      stale: true,
+    });
+  }
+  const nowMs = Date.now();
   const top = await liveForecast(c.env.DB, quake, lat, lon);
   const { mlComparison: ml, siteImpact: site } = top;
+  const elevatedAlert = buildElevatedAlert(top, nowMs);
+  if (elevatedAlert) {
+    try {
+      await recordAlertEvents(c.env.DB, [elevatedAlert]);
+    } catch {
+      // Non-fatal in mock/read-only DB contexts
+    }
+  }
+  const decision = evaluateIoTAlert({
+    event: quake,
+    estimatedMmi: site.estimatedMmi,
+    epicentralDistKm: site.epicentralDistKm,
+    watchLevel: ml.watch?.level ?? null,
+    stale: ml.stale,
+    nowMs,
+  });
   const ledMap = ['GREEN', 'YELLOW', 'ORANGE', 'RED'] as const;
   return c.json({
     level: site.alertLevel, label: ml.stale ? 'STALE' : site.alertLabel,
-    led: ml.stale ? null : ledMap[site.alertLevel], buzzer: 0,
+    led: ml.stale ? null : ledMap[site.alertLevel],
+    buzzer: decision.buzzer,
+    alertId: decision.alertId,
+    shouldAlert: decision.shouldAlert,
+    alertReason: decision.alertReason,
+    fresh: decision.fresh,
     eventId: quake.id, eventTimeMs: quake.timeMs,
     place: Array.from(quake.place).slice(0, 32).join(''),
     mag: top.event.mag, magType: top.event.magType,
@@ -646,7 +783,7 @@ app.get('/api/iot/status', async (c) => {
     asProb24hM4: ml.stale ? null : Number((ml.watch?.probability ?? ml.bayesianProb24hM4).toFixed(4)),
     ensembleProb24hM4: ml.watch?.ensemble != null ? Number(ml.watch.ensemble.toFixed(4)) : null,
     checkpointHours: ml.checkpointHours, stale: ml.stale,
-    updatedMs: Date.now(),
+    updatedMs: nowMs,
   });
 });
 

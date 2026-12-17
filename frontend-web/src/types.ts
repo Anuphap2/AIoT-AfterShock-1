@@ -167,6 +167,10 @@ export interface IoTStatusPayload {
   label: 'STALE' | 'NORMAL' | 'WATCH' | 'ALERT' | 'CRITICAL';
   led: null | 'GREEN' | 'YELLOW' | 'ORANGE' | 'RED';
   buzzer: number;
+  alertId?: string | null;
+  shouldAlert?: boolean;
+  alertReason?: string;
+  fresh?: boolean;
   eventId: string | null;
   place?: string;
   mag: number;

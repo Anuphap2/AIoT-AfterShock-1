@@ -1,7 +1,11 @@
 /*
  * ASEAN Earthquake & Aftershock AIoT Alert Node (ESP32 / ESP8266)
  * Polls Cloudflare Workers REST API (/api/iot/status) over HTTPS every 15 seconds.
- * No dedicated MQTT broker required; fits within Cloudflare Free tier.
+ *
+ * Level-1 Safety Hardening:
+ *   - One-shot deduplicated buzzer via alertId (never re-buzzes every 15s on same event)
+ *   - Fail-safe stale/offline indicator (never shows GREEN when feed is stale or offline)
+ *   - Physical mute button support (active-low GPIO 13)
  *
  * Dependencies (Arduino Library Manager):
  *   - ArduinoJson (v7+)
@@ -26,18 +30,51 @@ const int PIN_LED_GREEN   = 25;
 const int PIN_LED_YELLOW  = 26;
 const int PIN_LED_RED     = 27;
 const int PIN_BUZZER      = 14;
+const int PIN_BTN_MUTE    = 13;        // Active-low tactile button to silence alarm
 
 unsigned long lastPollMs = 0;
+String lastAlertId = "";
+bool muted = false;
 
-void setAlertOutputs(int level, int buzzerMode) {
+void setStaleFailSafe() {
+  // Never display GREEN safe state when upstream data is stale or unreachable.
+  digitalWrite(PIN_LED_GREEN, LOW);
+  digitalWrite(PIN_LED_YELLOW, HIGH);
+  digitalWrite(PIN_LED_RED, LOW);
+  noTone(PIN_BUZZER);
+}
+
+void playOneShotTone(int buzzerMode) {
+  if (muted || buzzerMode <= 0) {
+    noTone(PIN_BUZZER);
+    return;
+  }
+  if (buzzerMode >= 3) {
+    // Critical 3-pulse warning pattern
+    for (int i = 0; i < 3; i++) {
+      tone(PIN_BUZZER, 1100, 350);
+      delay(450);
+    }
+  } else {
+    // Alert 2-pulse warning pattern
+    for (int i = 0; i < 2; i++) {
+      tone(PIN_BUZZER, 780, 220);
+      delay(300);
+    }
+  }
+  noTone(PIN_BUZZER);
+}
+
+void setAlertOutputs(int level, bool shouldAlert, const String& alertId, int buzzerMode) {
   digitalWrite(PIN_LED_GREEN,  level == 0 ? HIGH : LOW);
   digitalWrite(PIN_LED_YELLOW, (level == 1 || level == 2) ? HIGH : LOW);
   digitalWrite(PIN_LED_RED,    (level >= 2) ? HIGH : LOW);
 
-  if (buzzerMode >= 3) {
-    tone(PIN_BUZZER, 1000, 600);
-  } else if (buzzerMode == 2) {
-    tone(PIN_BUZZER, 700, 250);
+  if (shouldAlert && alertId.length() > 0 && alertId != lastAlertId) {
+    lastAlertId = alertId;
+    muted = false;
+    Serial.printf("[ALERT] Firing one-shot buzzer=%d for alertId=%s\n", buzzerMode, alertId.c_str());
+    playOneShotTone(buzzerMode);
   } else {
     noTone(PIN_BUZZER);
   }
@@ -45,7 +82,8 @@ void setAlertOutputs(int level, int buzzerMode) {
 
 void pollAftershockStatus() {
   if (WiFi.status() != WL_CONNECTED) {
-    Serial.println("[WARN] WiFi disconnected; keeping safe fallback state.");
+    Serial.println("[WARN] WiFi disconnected; entering stale fail-safe.");
+    setStaleFailSafe();
     return;
   }
 
@@ -59,6 +97,7 @@ void pollAftershockStatus() {
 
   if (!http.begin(client, url)) {
     Serial.println("[ERR] HTTP begin failed");
+    setStaleFailSafe();
     return;
   }
 
@@ -66,6 +105,7 @@ void pollAftershockStatus() {
   if (code != HTTP_CODE_OK) {
     Serial.printf("[ERR] HTTP %d\n", code);
     http.end();
+    setStaleFailSafe();
     return;
   }
 
@@ -76,21 +116,33 @@ void pollAftershockStatus() {
   DeserializationError err = deserializeJson(doc, payload);
   if (err) {
     Serial.printf("[ERR] JSON parse failed: %s\n", err.c_str());
+    setStaleFailSafe();
     return;
   }
 
-  int level        = doc["level"] | 0;
-  int buzzer       = doc["buzzer"] | 0;
-  const char* lbl  = doc["label"] | "NORMAL";
-  float mag        = doc["mag"] | 0.0f;
-  float mmi        = doc["mmi"] | 1.0f;
-  float distKm     = doc["distKm"] | 0.0f;
-  float asProb24h  = doc["asProb24hM4"] | 0.0f;
+  bool stale         = doc["stale"] | true;
+  const char* lbl    = doc["label"] | "STALE";
+  if (stale || doc["eventId"].isNull()) {
+    Serial.printf("[AIOT] Feed stale or empty (%s); LEDs in fail-safe, buzzer off.\n", lbl);
+    setStaleFailSafe();
+    return;
+  }
 
-  Serial.printf("[AIOT] Status=%s (L%d) | M%.1f | Dist=%.1fkm | MMI=%.2f | AS24h=%.1f%%\n",
-                lbl, level, mag, distKm, mmi, asProb24h * 100.0f);
+  int level          = doc["level"] | 0;
+  int buzzer         = doc["buzzer"] | 0;
+  bool shouldAlert   = doc["shouldAlert"] | false;
+  String alertId     = doc["alertId"].is<const char*>() ? String(doc["alertId"].as<const char*>()) : "";
+  const char* reason = doc["alertReason"] | "NORMAL";
+  const char* watch  = doc["watchLevel"].is<const char*>() ? doc["watchLevel"].as<const char*>() : "NONE";
+  float mag          = doc["mag"] | 0.0f;
+  float mmi          = doc["mmi"] | 1.0f;
+  float distKm       = doc["distKm"] | 0.0f;
+  float asProb24h    = doc["asProb24hM4"] | 0.0f;
 
-  setAlertOutputs(level, buzzer);
+  Serial.printf("[AIOT] %s(L%d) Watch=%s Reason=%s | M%.1f Dist=%.1fkm MMI=%.2f AS24h=%.1f%% AlertId=%s\n",
+                lbl, level, watch, reason, mag, distKm, mmi, asProb24h * 100.0f, alertId.c_str());
+
+  setAlertOutputs(level, shouldAlert, alertId, buzzer);
 }
 
 void setup() {
@@ -99,8 +151,9 @@ void setup() {
   pinMode(PIN_LED_YELLOW, OUTPUT);
   pinMode(PIN_LED_RED, OUTPUT);
   pinMode(PIN_BUZZER, OUTPUT);
+  pinMode(PIN_BTN_MUTE, INPUT_PULLUP);
 
-  setAlertOutputs(0, 0);
+  setStaleFailSafe();
 
   WiFi.begin(WIFI_SSID, WIFI_PASS);
   Serial.print("Connecting to WiFi");
@@ -113,6 +166,10 @@ void setup() {
 }
 
 void loop() {
+  if (digitalRead(PIN_BTN_MUTE) == LOW) {
+    muted = true;
+    noTone(PIN_BUZZER);
+  }
   unsigned long now = millis();
   if (now - lastPollMs >= POLL_INTERVAL_MS) {
     lastPollMs = now;

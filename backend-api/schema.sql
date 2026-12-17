@@ -68,3 +68,26 @@ CREATE TABLE IF NOT EXISTS feed_polls (
   status TEXT NOT NULL,
   event_count INTEGER NOT NULL
 );
+
+-- Deduplicated alert log ready for ESP32, web UI, and future external push adapters.
+CREATE TABLE IF NOT EXISTS alert_events (
+  alert_key TEXT PRIMARY KEY,
+  event_id TEXT NOT NULL,
+  cluster_id TEXT,
+  alert_type TEXT NOT NULL,
+  severity INTEGER NOT NULL,
+  title TEXT NOT NULL,
+  summary TEXT NOT NULL,
+  mag REAL NOT NULL,
+  mag_type TEXT NOT NULL,
+  lat REAL NOT NULL,
+  lon REAL NOT NULL,
+  depth REAL NOT NULL,
+  place TEXT NOT NULL,
+  origin_ms INTEGER NOT NULL,
+  created_ms INTEGER NOT NULL,
+  expires_ms INTEGER NOT NULL,
+  dispatched_channels TEXT NOT NULL DEFAULT '[]'
+);
+CREATE INDEX IF NOT EXISTS idx_alert_events_created ON alert_events (created_ms DESC);
+CREATE INDEX IF NOT EXISTS idx_alert_events_expires ON alert_events (expires_ms DESC);

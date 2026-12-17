@@ -144,37 +144,43 @@ def unpack_and_predict(blob: str, round_idx: int, x: np.ndarray) -> np.ndarray:
     return out
 
 
-ELEVATED_VAL_MISS = 0.08
+ELEVATED_MIN_PREC = 0.70
+ELEVATED_MIN_PROB = 0.25
 
 
 def select_thresholds(val_series, val_scores: np.ndarray, val_labels: np.ndarray):
     """Select WATCH (low) and ELEVATED (high) cutoffs strictly on validation.
 
-    Both tiers enforce strict out-of-time miss control so neither WATCH nor ELEVATED
-    exceeds the <=5% miss target on held-out sequences, while keeping high > low
-    across all 9 checkpoints to reduce unnecessary alerts in the elevated tier.
+    - WATCH (low): silent safety tier targeting <=5% miss on sequences and events.
+    - ELEVATED (high): actionable alert tier requiring >=70% precision on validation
+      (min 10 alerts, probability >=25%) to prevent alert fatigue in real notifications.
     """
     opp = w.opportunities(val_series, delay=0, checkpoints=MINUTES)
 
-    def search_quantile(max_miss: float, floor: np.ndarray | None = None):
-        candidates = []
-        for q in np.arange(0, 0.90, 0.005):
-            cut = np.quantile(val_scores, q, axis=0)
-            if q == 0:
-                cut[:] = 0.0
-            if floor is not None:
-                cut = np.maximum(floor, cut)
-            flags = val_scores >= cut
-            res = w.coverage(opp, flags)
-            cm = res["confusion"]
-            loss = max(res["missed"] / res["events"], cm["fn"] / (cm["tp"] + cm["fn"]))
-            obj = (max(0.0, loss - max_miss), res["watchedNoHit"], int((flags & ~val_labels).sum()))
-            candidates.append((obj, cut))
-        return min(candidates, key=lambda r: r[0])[1]
+    candidates = []
+    for q in np.arange(0, 0.90, 0.005):
+        cut = np.quantile(val_scores, q, axis=0)
+        if q == 0:
+            cut[:] = 0.0
+        flags = val_scores >= cut
+        res = w.coverage(opp, flags)
+        cm = res["confusion"]
+        loss = max(res["missed"] / res["events"], cm["fn"] / (cm["tp"] + cm["fn"]))
+        obj = (max(0.0, loss - w.MAX_MISS), res["watchedNoHit"], int((flags & ~val_labels).sum()))
+        candidates.append((obj, cut))
+    low = min(candidates, key=lambda r: r[0])[1]
 
-    low = search_quantile(w.MAX_MISS)
-    high = search_quantile(ELEVATED_VAL_MISS, floor=low)
-    return low, high
+    high = []
+    for j, minimum in enumerate(low):
+        options = []
+        for threshold in np.arange(ELEVATED_MIN_PROB, 1.0, 0.01):
+            alert = val_scores[:, j] >= threshold
+            tp = int((alert & val_labels[:, j]).sum())
+            fp = int((alert & ~val_labels[:, j]).sum())
+            if tp + fp >= 10 and tp >= ELEVATED_MIN_PREC * (tp + fp):
+                options.append((tp, -fp, float(threshold)))
+        high.append(max(float(minimum), max(options)[2] if options else 1.0))
+    return low, np.array(high, dtype=float)
 
 
 def compute_ece(prob: np.ndarray, truth: np.ndarray) -> float:

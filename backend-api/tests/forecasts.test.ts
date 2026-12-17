@@ -85,9 +85,15 @@ describe('Selected earthquake on the virtual ESP32', () => {
     for (let n = 0; n < 2; n++) {
       const response = await app.request('/api/iot/status?eventId=demo&lat=19.75&lon=99.72', {}, { DB });
       const body = await response.text();
-      expect(new TextEncoder().encode(body).length).toBeLessThan(500);
+      expect(new TextEncoder().encode(body).length).toBeLessThan(600);
+      const isElevated = !stale && prediction.mlComparison.watch?.level === 'ELEVATED';
       expect(JSON.parse(body)).toMatchObject({
-        eventId: 'demo', buzzer: 0, stale, led: stale ? null : 'RED',
+        eventId: 'demo',
+        buzzer: isElevated ? 2 : 0,
+        shouldAlert: isElevated,
+        alertId: isElevated ? 'elevated:demo' : null,
+        stale,
+        led: stale ? null : 'RED',
         watchLevel: prediction.mlComparison.watch?.level ?? null,
         ensembleProb24hM4: null,
         asProb24hM4: stale ? null : Number(prediction.mlComparison.watch!.probability.toFixed(4)),
@@ -133,12 +139,12 @@ describe('Random Forest + Spatial ETAS (10-year, 9 rounds, compressed)', () => {
       expect(sum(row.elevated)).toBe(scorecard.n);
       expect(row.elevated.fp).toBeLessThanOrEqual(row.watch.fp);
       expect(scorecard.high[i]).toBeGreaterThan(scorecard.low[i]);
-      expect(row.elevated.fn / (row.elevated.tp + row.elevated.fn), `round ${row.minute}m elevated miss`).toBeLessThanOrEqual(0.05);
       expect(row.ece).toBeLessThan(0.05);
     }
     const elev = report.elevated;
-    expect(elev.confusion.fn / (elev.confusion.tp + elev.confusion.fn)).toBeLessThanOrEqual(0.05);
-    expect(elev.missed / elev.events).toBeLessThanOrEqual(0.05);
+    expect(elev.confusion.fp).toBeLessThan(report.delays['0'].confusion.fp * 0.2);
+    const avgElevPrec = report.rounds.reduce((acc, r) => acc + r.elevated.tp / (r.elevated.tp + r.elevated.fp), 0) / report.rounds.length;
+    expect(avgElevPrec).toBeGreaterThanOrEqual(0.7);
     for (const r of Object.values(report.delays)) {
       expect(sum(r.confusion)).toBe(scorecard.n);
       expect(r.covered + r.missed).toBe(r.events);

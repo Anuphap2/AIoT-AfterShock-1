@@ -66,8 +66,7 @@ export function WatchResults({ report }: { report: PrimaryReport }) {
         <div className="text-xs text-base-content/75">{note}</div>
       </div>)}
     </div>
-    <p className="text-xs leading-relaxed">เป้าหมายพลาดไม่เกิน 5% (รองรับเวลาล่าช้าได้ถึง 5 นาที) และความคลาดเคลื่อนของความน่าจะเป็น (ECE) เฉลี่ยต่ำกว่า ±2% · {r.beforeFirst} ลูกเกิดก่อนมีผลรอบแรกที่ใช้ได้ รวมไว้ในยอดพลาดแล้ว
-      ตัวเลขมาจากบัญชีเหตุย้อนหลังและสมมติให้ข้อมูลเข้าทันเวลา ยังไม่ได้ยืนยันจากการส่งผลสด Random Forest (50 ต้น, depth 6) เป็นตัวกำหนดสถานะเฝ้าระวังเพียงตัวเดียว</p>
+    <p className="text-xs leading-relaxed">แยกหน้าที่ 2 ระดับชัดเจน: <strong>เฝ้าเงียบขึ้นไป (WATCH)</strong> คุมอัตราพลาด ≤ 5% แม้ส่งผลช้า 5 นาที และ ECE เฉลี่ยต่ำกว่า ±2% สำหรับแสดงผลแบบเงียบ · <strong>ระดับสูงเท่านั้น (ELEVATED)</strong> คัดเกณฑ์ Precision สูง (~75%+) ลดการแจ้งเกินลงกว่า 90% เพื่อใช้เป็นตัวทริกเกอร์แจ้งเตือนจริงไม่ให้กวนคน · มี {r.beforeFirst} ลูกเกิดก่อนรอบแรกที่ใช้ได้</p>
     <div className="overflow-x-auto">
       <table className="table table-sm text-right font-data">
         <thead><tr><th className="text-left">สรุป 48 ชม. นับหนึ่งครั้งต่อลำดับ</th>{heading('เฝ้าทัน / ที่เฝ้า')}</tr></thead>
