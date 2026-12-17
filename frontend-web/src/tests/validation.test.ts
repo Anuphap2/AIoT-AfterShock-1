@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { formatClockMMSS, formatThaiDuration, formatWaitHoursThai } from '../lib/timeFormat';
 import { SIMULATION_PRESETS, validateSimulationInputs } from '../lib/validation';
 
 describe('Simulation Form Input Validation', () => {
@@ -19,5 +20,14 @@ describe('Simulation Form Input Validation', () => {
     );
     expect(bad.valid).toBe(false);
     expect(bad.errors.length).toBeGreaterThanOrEqual(4);
+  });
+
+  it('formats wave arrival durations in Thai minutes/seconds and Omori waiting times cleanly', () => {
+    expect(formatThaiDuration(45.2)).toBe('45.2 วินาที');
+    expect(formatThaiDuration(287)).toBe('4 นาที 47 วินาที');
+    expect(formatClockMMSS(287)).toBe('04:47');
+    expect(formatWaitHoursThai(0.5)).toBe('~30 นาที');
+    expect(formatWaitHoursThai(4.2)).toBe('~4.2 ชั่วโมง');
+    expect(formatWaitHoursThai(null)).toContain('< 50%');
   });
 });

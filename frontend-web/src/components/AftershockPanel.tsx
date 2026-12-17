@@ -8,8 +8,9 @@ import {
   PointElement,
   Tooltip,
 } from 'chart.js';
-import { Activity, AlertTriangle, Info } from 'lucide-react';
+import { Activity, AlertTriangle, Clock, Info } from 'lucide-react';
 import { Line } from 'react-chartjs-2';
+import { formatWaitHoursThai } from '../lib/timeFormat';
 import type { PredictionResult } from '../types';
 
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Tooltip, Legend, Filler);
@@ -31,8 +32,16 @@ export function AftershockPanel({ prediction }: AftershockPanelProps) {
     );
   }
 
-  const { bayesian, mlComparison, windows, decayCurve, bathExpectedMaxMag, watchWindowDays, event } =
-    prediction;
+  const {
+    bayesian,
+    mlComparison,
+    windows,
+    decayCurve,
+    bathExpectedMaxMag,
+    watchWindowDays,
+    aftershockTiming,
+    event,
+  } = prediction;
 
   const chartData = {
     labels: decayCurve.map((d) => d.label),
@@ -133,6 +142,36 @@ export function AftershockPanel({ prediction }: AftershockPanelProps) {
           </div>
         </div>
       </div>
+
+      {/* Probabilistic Aftershock Timing Window */}
+      {aftershockTiming && (
+        <div className="bg-base-200/50 border border-base-300 rounded-box p-3 text-xs space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="font-medium inline-flex items-center gap-1.5">
+              <Clock className="w-3.5 h-3.5 text-primary" />
+              Aftershock จะมาช่วงไหน? (ช่วงความน่าจะเป็นตามกฎ Omori-Utsu)
+            </span>
+            <span className="badge badge-sm badge-outline">
+              {aftershockTiming.peakRiskWindowLabel}
+            </span>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 font-data">
+            <div className="bg-base-100 border border-base-300 rounded px-2.5 py-1.5 flex items-center justify-between">
+              <span className="font-sans text-base-content/70">เวลารอคอยมัธยฐาน (50%) ลูก M ≥ 4.0:</span>
+              <strong className="text-primary">
+                {formatWaitHoursThai(aftershockTiming.medianWaitHoursM4)}
+              </strong>
+            </div>
+            <div className="bg-base-100 border border-base-300 rounded px-2.5 py-1.5 flex items-center justify-between">
+              <span className="font-sans text-base-content/70">เวลารอคอยมัธยฐาน (50%) ลูก M ≥ 3.0:</span>
+              <strong>{formatWaitHoursThai(aftershockTiming.medianWaitHoursM3)}</strong>
+            </div>
+          </div>
+          <p className="text-[11px] text-base-content/70 leading-relaxed">
+            {aftershockTiming.scientificNote}
+          </p>
+        </div>
+      )}
 
       {/* Model Transparency Comparison */}
       <div className="bg-base-200/40 border border-base-300 rounded-box p-3 text-xs">

@@ -1,4 +1,5 @@
 import type {
+  AftershockTimingEstimate,
   DecayPoint,
   RJParams,
   RiskRadii,
@@ -188,6 +189,96 @@ export function bayesianUpdateA(
   return {
     posteriorA: Number(meanA.toFixed(3)),
     credibleInterval90: [Number(q05.toFixed(3)), Number(q95.toFixed(3))],
+  };
+}
+
+/**
+ * Closed-form inverse Omori-Utsu integral: hours from startDay until cumulative
+ * expected count reaches ln(2) (50% median waiting time for >= 1 event of M >= minMag).
+ * Returns null if 50% threshold is not reached within 30 days (720h).
+ */
+export function medianWaitingHoursOmori(
+  mainMag: number,
+  minMag: number,
+  startDay: number,
+  params: RJParams
+): number | null {
+  const t1 = Math.max(0, startDay);
+  const targetN = Math.LN2;
+  const k = 10 ** (params.a + params.b * (mainMag - minMag));
+  if (k <= 0) return null;
+
+  const { p, c } = params;
+  let t2: number;
+  if (Math.abs(p - 1.0) < 1e-6) {
+    const ratio = Math.exp(targetN / k);
+    t2 = (t1 + c) * ratio - c;
+  } else {
+    const base = Math.pow(t1 + c, 1 - p);
+    const rhs = base + ((1 - p) * targetN) / k;
+    if (rhs <= 0) return null;
+    t2 = Math.pow(rhs, 1 / (1 - p)) - c;
+  }
+
+  const deltaHours = (t2 - t1) * 24;
+  if (!Number.isFinite(deltaHours) || deltaHours < 0 || deltaHours > 720) {
+    return null;
+  }
+  return Number(Math.max(0.05, deltaHours).toFixed(2));
+}
+
+export function computeAftershockTiming(args: {
+  mainMag: number;
+  startDay: number;
+  posteriorParams: RJParams;
+  epicentralDistKm: number;
+  depthKm: number;
+  aftershockZoneKm: number;
+  vpKmPerSec: number;
+  vsKmPerSec: number;
+}): AftershockTimingEstimate {
+  const {
+    mainMag,
+    startDay,
+    posteriorParams,
+    epicentralDistKm,
+    depthKm,
+    aftershockZoneKm,
+    vpKmPerSec,
+    vsKmPerSec,
+  } = args;
+
+  const medianWaitHoursM4 = medianWaitingHoursOmori(mainMag, 4.0, startDay, posteriorParams);
+  const medianWaitHoursM3 = medianWaitingHoursOmori(mainMag, 3.0, startDay, posteriorParams);
+
+  const elapsedHours = startDay * 24;
+  let peakRiskWindowLabel = '1–6 ชั่วโมงแรกหลัง Mainshock (อัตราเกิดสูงสุด)';
+  if (elapsedHours >= 24) {
+    peakRiskWindowLabel = 'ช่วงเฝ้าระวังต่อเนื่อง (อัตราเกิดลดลงแบบ Power-Law)';
+  } else if (elapsedHours >= 6) {
+    peakRiskWindowLabel = '6–24 ชั่วโมงแรกหลัง Mainshock (ยังอยู่ในช่วงเฝ้าระวังสูง)';
+  }
+
+  // Conditional travel time if an aftershock occurs anywhere inside the Wells-Coppersmith zone
+  const minEpiDistKm = Math.max(0, epicentralDistKm - aftershockZoneKm);
+  const maxEpiDistKm = epicentralDistKm + aftershockZoneKm;
+  const minHyp = hypocentralKm(minEpiDistKm, depthKm);
+  const centerHyp = hypocentralKm(epicentralDistKm, depthKm);
+
+  return {
+    peakRiskWindowLabel,
+    medianWaitHoursM4,
+    medianWaitHoursM3,
+    conditionalWaveArrival: {
+      minEpiDistKm: Number(minEpiDistKm.toFixed(1)),
+      maxEpiDistKm: Number(maxEpiDistKm.toFixed(1)),
+      minPSec: Number((minHyp / vpKmPerSec).toFixed(1)),
+      maxPSec: Number((centerHyp / vpKmPerSec).toFixed(1)),
+      minSSec: Number((minHyp / vsKmPerSec).toFixed(1)),
+      maxSSec: Number((centerHyp / vsKmPerSec).toFixed(1)),
+    },
+    scientificNote:
+      'ทางธรณีฟิสิกส์ไม่สามารถระบุนาทีที่อาฟเตอร์ช็อกจะเกิดล่วงหน้าได้แน่นอน ค่าที่แสดงคือช่วงเวลารอคอยเชิงความน่าจะเป็น (ค่ามัธยฐาน 50% ตามกฎ Omori-Utsu) และเวลาเดินทางคลื่นหากเกิดเหตุในเขตอาฟเตอร์ช็อก',
   };
 }
 
@@ -424,6 +515,8 @@ export function computeSiteImpact(args: {
     pWaveSec,
     sWaveSec,
     sMinusPSec,
+    vpKmPerSec: vp,
+    vsKmPerSec: vs,
     elapsedSec,
     remainingSSec,
     blindZone,

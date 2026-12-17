@@ -1,0 +1,94 @@
+name: CI/CD — Test & Deploy to Cloudflare
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: cloudflare-deploy-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Typecheck, Unit Tests & Build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install & Test Backend API
+        working-directory: backend-api
+        run: |
+          npm ci
+          npm run types
+          npm run typecheck
+          npm test
+
+      - name: Install, Test & Build Frontend Web
+        working-directory: frontend-web
+        env:
+          VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL || 'https://asean-aftershock-api.syncspace-api.workers.dev' }}
+        run: |
+          npm ci
+          npm test
+          npm run build
+
+  deploy:
+    name: Deploy Backend & Frontend to Cloudflare
+    needs: test
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Check Cloudflare API Token
+        id: cf_check
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          if [ -z "$CF_TOKEN" ]; then
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            {
+              echo "### Cloudflare Auto-Deploy Skipped (Secret Not Configured Yet)"
+              echo "Add repository secret \`CLOUDFLARE_API_TOKEN\` (Cloudflare Workers Scripts:Edit + D1:Edit permissions) under **Settings -> Secrets and variables -> Actions** to enable automatic deploy on every push to \`main\`."
+            } >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Install Backend Dependencies & Deploy Worker + D1 Schema
+        if: steps.cf_check.outputs.configured == 'true'
+        working-directory: backend-api
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || 'ba5ac2693d712afb5d9d9f2af839a76e' }}
+        run: |
+          npm ci
+          npx wrangler d1 execute asean-aftershock-db --remote --file=./schema.sql --yes
+          npx wrangler deploy
+
+      - name: Build & Deploy Frontend Static Assets to Cloudflare
+        if: steps.cf_check.outputs.configured == 'true'
+        working-directory: frontend-web
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || 'ba5ac2693d712afb5d9d9f2af839a76e' }}
+          VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL || 'https://asean-aftershock-api.syncspace-api.workers.dev' }}
+        run: |
+          npm ci
+          npm run build
+          ../backend-api/node_modules/.bin/wrangler deploy

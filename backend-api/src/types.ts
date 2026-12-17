@@ -100,11 +100,28 @@ export interface SiteImpact {
   pWaveSec: number;
   sWaveSec: number;
   sMinusPSec: number;
+  vpKmPerSec: number;
+  vsKmPerSec: number;
   elapsedSec: number;
   remainingSSec: number;
   blindZone: boolean;
   alertLevel: 0 | 1 | 2 | 3;
   alertLabel: 'NORMAL' | 'WATCH' | 'ALERT' | 'CRITICAL';
+}
+
+export interface AftershockTimingEstimate {
+  peakRiskWindowLabel: string;
+  medianWaitHoursM4: number | null;
+  medianWaitHoursM3: number | null;
+  conditionalWaveArrival: {
+    minEpiDistKm: number;
+    maxEpiDistKm: number;
+    minPSec: number;
+    maxPSec: number;
+    minSSec: number;
+    maxSSec: number;
+  };
+  scientificNote: string;
 }
 
 export interface PredictionResult {
@@ -133,6 +150,7 @@ export interface PredictionResult {
   bathExpectedMaxMag: number;
   bathNote: string;
   watchWindowDays: number;
+  aftershockTiming: AftershockTimingEstimate;
   windows: WindowForecast[];
   decayCurve: DecayPoint[];
   mlComparison: {

@@ -1,6 +1,7 @@
 import L from 'leaflet';
-import { Layers, MapPin, ShieldAlert } from 'lucide-react';
+import { Layers, MapPin, Pause, Play, RotateCcw, ShieldAlert, Waves } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { formatClockMMSS, formatThaiDuration } from '../lib/timeFormat';
 import type { PredictionResult, StoredQuake } from '../types';
 
 type BaseLayerKey = 'osm' | 'esri' | 'opentopo';
@@ -22,6 +23,18 @@ const TILE_LAYERS: Record<BaseLayerKey, { label: string; url: string; attributio
     attribution: '&copy; OpenTopoMap (CC-BY-SA)',
   },
 };
+
+/** Move point along bearing toward user by distanceKm (clamped inside aftershock zone) */
+function pointTowardUser(
+  lat1: number,
+  lon1: number,
+  lat2: number,
+  lon2: number,
+  fraction: number
+): [number, number] {
+  const f = Math.max(0, Math.min(0.85, fraction));
+  return [lat1 + (lat2 - lat1) * f, lon1 + (lon2 - lon1) * f];
+}
 
 interface SeismicMapProps {
   quakes: StoredQuake[];
@@ -47,14 +60,33 @@ export function SeismicMap({
   const tileRef = useRef<L.TileLayer | null>(null);
   const faultsLayerRef = useRef<L.GeoJSON | null>(null);
   const ringsLayerRef = useRef<L.LayerGroup | null>(null);
+  const waveLayerRef = useRef<L.LayerGroup | null>(null);
   const quakesLayerRef = useRef<L.LayerGroup | null>(null);
   const userMarkerRef = useRef<L.CircleMarker | null>(null);
   const tileErrorCountRef = useRef(0);
+
+  // Wavefront circle refs for smooth 60fps updates without recreating layers
+  const pWaveCircleRef = useRef<L.Circle | null>(null);
+  const sWaveCircleRef = useRef<L.Circle | null>(null);
+  const asWaveCircleRef = useRef<L.Circle | null>(null);
+  const asOriginMarkerRef = useRef<L.CircleMarker | null>(null);
 
   const [baseLayer, setBaseLayer] = useState<BaseLayerKey>('osm');
   const [fallbackNotice, setFallbackNotice] = useState<string | null>(null);
   const [showFaults, setShowFaults] = useState(true);
   const [faultCount, setFaultCount] = useState<number>(0);
+
+  // Wave simulation animation state
+  const [wavePlaying, setWavePlaying] = useState(false);
+  const [waveSpeed, setWaveSpeed] = useState<1 | 5 | 15>(15);
+  const [simElapsedSec, setSimElapsedSec] = useState(0);
+  const [asWaveActive, setAsWaveActive] = useState(false);
+  const [asElapsedSec, setAsElapsedSec] = useState(0);
+
+  const isSimMode = prediction?.mode === 'simulation';
+  const simKey = prediction
+    ? `${prediction.mode}_${prediction.event.id}_${prediction.event.mag}_${prediction.event.lat}_${prediction.event.lon}_${prediction.event.depth}_${userLat}_${userLon}`
+    : '';
 
   // Initialize Leaflet map once
   useEffect(() => {
@@ -69,6 +101,7 @@ export function SeismicMap({
     });
 
     ringsLayerRef.current = L.layerGroup().addTo(map);
+    waveLayerRef.current = L.layerGroup().addTo(map);
     quakesLayerRef.current = L.layerGroup().addTo(map);
 
     map.on('click', (e: L.LeafletMouseEvent) => {
@@ -77,7 +110,6 @@ export function SeismicMap({
 
     mapRef.current = map;
 
-    // Load GEM + DMR 16 Active Faults GeoJSON
     fetch('/data/faults.geojson')
       .then((res) => (res.ok ? res.json() : null))
       .then((geojson) => {
@@ -96,17 +128,16 @@ export function SeismicMap({
             const extra = isDmr
               ? `กรมทรัพยากรธรณี (DMR) • ${p.provinces ?? ''} • ${p.slip_type ?? ''}`
               : `GEM Global Active Faults • ${p.slip_type ?? 'Unknown'}`;
-            fLayer.bindTooltip(`<strong>${title}</strong><br/><span style="font-size:11px">${extra}</span>`, {
-              sticky: true,
-            });
+            fLayer.bindTooltip(
+              `<strong>${title}</strong><br/><span style="font-size:11px">${extra}</span>`,
+              { sticky: true }
+            );
           },
         }).addTo(mapRef.current);
         faultsLayerRef.current = layer;
         setFaultCount(Array.isArray(geojson.features) ? geojson.features.length : 0);
       })
-      .catch(() => {
-        // Non-blocking if faults file unavailable
-      });
+      .catch(() => {});
 
     return () => {
       map.remove();
@@ -114,7 +145,7 @@ export function SeismicMap({
     };
   }, []);
 
-  // Switch tile layer with automatic 403/error fallback to Esri World Topo
+  // Switch tile layer with automatic 403/error fallback
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
@@ -133,7 +164,9 @@ export function SeismicMap({
     layer.on('tileerror', () => {
       tileErrorCountRef.current += 1;
       if (baseLayer === 'osm' && tileErrorCountRef.current >= 3) {
-        setFallbackNotice('OpenStreetMap ตอบกลับช้าหรือติดข้อจำกัด Tile — สลับไปยัง Esri World Topo อัตโนมัติ');
+        setFallbackNotice(
+          'OpenStreetMap ตอบกลับช้าหรือติดข้อจำกัด Tile — สลับไปยัง Esri World Topo อัตโนมัติ'
+        );
         setBaseLayer('esri');
       } else if (baseLayer === 'opentopo' && tileErrorCountRef.current >= 3) {
         setFallbackNotice('OpenTopoMap โหลดไม่สำเร็จ — สลับไปยัง Esri World Topo อัตโนมัติ');
@@ -186,12 +219,20 @@ export function SeismicMap({
     }
   }, [quakes, selectedQuakeId, onSelectQuake]);
 
-  // Render prediction shaking rings & Wells-Coppersmith aftershock zone
+  // Render static shaking rings, geodesic line to user, & setup wavefront circles
   useEffect(() => {
     const group = ringsLayerRef.current;
+    const waveGroup = waveLayerRef.current;
     const map = mapRef.current;
-    if (!group || !map) return;
+    if (!group || !waveGroup || !map) return;
+
     group.clearLayers();
+    waveGroup.clearLayers();
+    pWaveCircleRef.current = null;
+    sWaveCircleRef.current = null;
+    asWaveCircleRef.current = null;
+    asOriginMarkerRef.current = null;
+
     if (!prediction) return;
 
     const { lat, lon, mag, magType, place } = prediction.event;
@@ -201,27 +242,27 @@ export function SeismicMap({
       L.circle([lat, lon], {
         radius: feltMmi3Km * 1000,
         color: '#ca8a04',
-        weight: 1.5,
+        weight: 1.4,
         fillColor: '#eab308',
-        fillOpacity: 0.08,
+        fillOpacity: 0.06,
       }).addTo(group);
     }
     if (moderateRiskMmi45Km > 0) {
       L.circle([lat, lon], {
         radius: moderateRiskMmi45Km * 1000,
         color: '#c2410c',
-        weight: 1.8,
+        weight: 1.7,
         fillColor: '#f97316',
-        fillOpacity: 0.14,
+        fillOpacity: 0.12,
       }).addTo(group);
     }
     if (highRiskMmi6Km > 0) {
       L.circle([lat, lon], {
         radius: highRiskMmi6Km * 1000,
         color: '#b91c1c',
-        weight: 2.2,
+        weight: 2.1,
         fillColor: '#dc2626',
-        fillOpacity: 0.22,
+        fillOpacity: 0.18,
       }).addTo(group);
     }
 
@@ -234,7 +275,21 @@ export function SeismicMap({
       fill: false,
     }).addTo(group);
 
-    // Highlight active epicenter (especially in simulation mode)
+    // Line from epicenter to user pin so wave arrival target is obvious
+    L.polyline(
+      [
+        [lat, lon],
+        [userLat, userLon],
+      ],
+      {
+        color: '#334155',
+        weight: 1.5,
+        dashArray: '4 6',
+        opacity: 0.75,
+      }
+    ).addTo(group);
+
+    // Highlight active epicenter
     L.circleMarker([lat, lon], {
       radius: 8,
       color: '#ffffff',
@@ -245,8 +300,168 @@ export function SeismicMap({
       .bindTooltip(`ศูนย์กลาง: ${magType} ${mag.toFixed(1)} — ${place}`, { direction: 'top' })
       .addTo(group);
 
-    map.flyTo([lat, lon], mag >= 6.5 ? 6 : 7, { duration: 0.6 });
-  }, [prediction]);
+    // Create animated P-wave & S-wave circles for Simulation Mode
+    if (prediction.mode === 'simulation') {
+      pWaveCircleRef.current = L.circle([lat, lon], {
+        radius: 0,
+        color: '#0284c7',
+        weight: 2.5,
+        dashArray: '8 5',
+        fillColor: '#38bdf8',
+        fillOpacity: 0.05,
+        interactive: false,
+      }).addTo(waveGroup);
+
+      sWaveCircleRef.current = L.circle([lat, lon], {
+        radius: 0,
+        color: '#dc2626',
+        weight: 3.2,
+        fillColor: '#ef4444',
+        fillOpacity: 0.1,
+        interactive: false,
+      }).addTo(waveGroup);
+
+      // Fit both epicenter and user pin cleanly so user sees the wave travel all the way to them
+      const bounds = L.latLngBounds([
+        [lat, lon],
+        [userLat, userLon],
+      ]);
+      map.fitBounds(bounds.pad(0.28), { maxZoom: 8, animate: true });
+      setSimElapsedSec(0);
+      setAsWaveActive(false);
+      setAsElapsedSec(0);
+      setWavePlaying(true);
+    } else {
+      setWavePlaying(false);
+      setSimElapsedSec(0);
+      setAsWaveActive(false);
+      map.flyTo([lat, lon], mag >= 6.5 ? 6 : 7, { duration: 0.6 });
+    }
+  }, [simKey]);
+
+  // Trigger aftershock wave pulse when user injects an aftershock in Simulation Mode
+  const injectedCount = prediction?.simulationMeta?.injectedCount ?? 0;
+  const prevInjectedRef = useRef(injectedCount);
+  useEffect(() => {
+    if (isSimMode && injectedCount > prevInjectedRef.current) {
+      setAsWaveActive(true);
+      setAsElapsedSec(0);
+    }
+    prevInjectedRef.current = injectedCount;
+  }, [isSimMode, injectedCount]);
+
+  // 60fps requestAnimationFrame wave propagation loop
+  useEffect(() => {
+    if (!isSimMode || !prediction) return;
+    if (!wavePlaying && !asWaveActive) return;
+
+    const vp = prediction.siteImpact.vpKmPerSec ?? 6.0;
+    const vs = prediction.siteImpact.vsKmPerSec ?? 3.5;
+    const depth = prediction.event.depth;
+    const maxMainSec = Math.max(prediction.siteImpact.sWaveSec * 1.15, 25);
+    const maxAsSec = Math.max(
+      (prediction.aftershockTiming?.conditionalWaveArrival.minSSec ?? prediction.siteImpact.sWaveSec) * 1.2,
+      20
+    );
+
+    let rafId = 0;
+    let lastTs = performance.now();
+
+    const step = (now: number) => {
+      const dtReal = Math.min(0.1, (now - lastTs) / 1000);
+      lastTs = now;
+      const dtSim = dtReal * waveSpeed;
+
+      if (wavePlaying) {
+        setSimElapsedSec((prev) => {
+          const next = prev + dtSim;
+          if (next >= maxMainSec) {
+            setWavePlaying(false);
+            return maxMainSec;
+          }
+          return next;
+        });
+      }
+
+      if (asWaveActive) {
+        setAsElapsedSec((prev) => {
+          const next = prev + dtSim;
+          if (next >= maxAsSec) {
+            setAsWaveActive(false);
+            return maxAsSec;
+          }
+          return next;
+        });
+      }
+
+      rafId = requestAnimationFrame(step);
+    };
+
+    rafId = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(rafId);
+  }, [isSimMode, prediction, wavePlaying, asWaveActive, waveSpeed]);
+
+  // Sync Leaflet wavefront circle radii with current simElapsedSec & asElapsedSec
+  useEffect(() => {
+    if (!isSimMode || !prediction) return;
+    const vp = prediction.siteImpact.vpKmPerSec ?? 6.0;
+    const vs = prediction.siteImpact.vsKmPerSec ?? 3.5;
+    const depth = prediction.event.depth;
+
+    const pDistHyp = vp * simElapsedSec;
+    const sDistHyp = vs * simElapsedSec;
+    const pRadiusM = pDistHyp > depth ? Math.sqrt(pDistHyp * pDistHyp - depth * depth) * 1000 : 0;
+    const sRadiusM = sDistHyp > depth ? Math.sqrt(sDistHyp * sDistHyp - depth * depth) * 1000 : 0;
+
+    pWaveCircleRef.current?.setRadius(pRadiusM);
+    sWaveCircleRef.current?.setRadius(sRadiusM);
+
+    // Aftershock simulated wave originating on closest edge of Wells-Coppersmith zone
+    const waveGroup = waveLayerRef.current;
+    if (asWaveActive && waveGroup) {
+      const epiDist = Math.max(1, prediction.siteImpact.epicentralDistKm);
+      const frac = Math.min(0.75, prediction.radii.aftershockZoneKm / epiDist);
+      const [asLat, asLon] = pointTowardUser(
+        prediction.event.lat,
+        prediction.event.lon,
+        userLat,
+        userLon,
+        frac
+      );
+
+      if (!asWaveCircleRef.current) {
+        asWaveCircleRef.current = L.circle([asLat, asLon], {
+          radius: 0,
+          color: '#d97706',
+          weight: 2.8,
+          dashArray: '5 4',
+          fillColor: '#f59e0b',
+          fillOpacity: 0.14,
+          interactive: false,
+        }).addTo(waveGroup);
+      }
+      if (!asOriginMarkerRef.current) {
+        asOriginMarkerRef.current = L.circleMarker([asLat, asLon], {
+          radius: 5.5,
+          color: '#ffffff',
+          weight: 2,
+          fillColor: '#d97706',
+          fillOpacity: 1,
+        })
+          .bindTooltip('จุดกำเนิดคลื่น Aftershock จำลอง (ขอบเขตอาฟเตอร์ช็อกใกล้ผู้ใช้)', {
+            direction: 'top',
+          })
+          .addTo(waveGroup);
+      }
+      const asHyp = vs * asElapsedSec;
+      const asRadiusM = asHyp > depth ? Math.sqrt(asHyp * asHyp - depth * depth) * 1000 : 0;
+      asWaveCircleRef.current.setLatLng([asLat, asLon]);
+      asWaveCircleRef.current.setRadius(asRadiusM);
+      asOriginMarkerRef.current.setLatLng([asLat, asLon]);
+    } else if (!asWaveActive && asWaveCircleRef.current) {
+      asWaveCircleRef.current.setRadius(0);
+    }
+  }, [isSimMode, prediction, simElapsedSec, asWaveActive, asElapsedSec, userLat, userLon]);
 
   // Render user/device pin
   useEffect(() => {
@@ -267,6 +482,15 @@ export function SeismicMap({
         .addTo(map);
     }
   }, [userLat, userLon]);
+
+  const pArrival = prediction?.siteImpact.pWaveSec ?? 0;
+  const sArrival = prediction?.siteImpact.sWaveSec ?? 0;
+  const pRem = Math.max(0, pArrival - simElapsedSec);
+  const sRem = Math.max(0, sArrival - simElapsedSec);
+  const sProgress = sArrival > 0 ? Math.min(100, (simElapsedSec / sArrival) * 100) : 100;
+
+  const asMinS = prediction?.aftershockTiming?.conditionalWaveArrival.minSSec ?? sArrival;
+  const asRem = Math.max(0, asMinS - asElapsedSec);
 
   return (
     <div className="bg-base-100 border border-base-300 rounded-box overflow-hidden flex flex-col">
@@ -304,6 +528,117 @@ export function SeismicMap({
         </div>
       </div>
 
+      {/* Live Wave Propagation Animation Control & Countdown Bar (Simulation Mode) */}
+      {isSimMode && prediction && (
+        <div className="px-4 py-2.5 bg-base-200/80 border-b border-base-300 space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => {
+                  if (!wavePlaying && simElapsedSec >= sArrival * 1.1) {
+                    setSimElapsedSec(0);
+                  }
+                  setWavePlaying((p) => !p);
+                }}
+                className="btn btn-xs btn-primary min-h-8"
+              >
+                {wavePlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
+                {wavePlaying ? 'หยุดคลื่น' : 'เล่นคลื่นจำลอง'}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setSimElapsedSec(0);
+                  setWavePlaying(true);
+                }}
+                className="btn btn-xs btn-outline min-h-8"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                เริ่มใหม่
+              </button>
+
+              <div className="join border border-base-300 rounded">
+                {([1, 5, 15] as const).map((spd) => (
+                  <button
+                    key={spd}
+                    type="button"
+                    onClick={() => setWaveSpeed(spd)}
+                    className={`btn btn-xs join-item min-h-8 font-data ${
+                      waveSpeed === spd ? 'btn-neutral' : 'btn-ghost'
+                    }`}
+                    title={spd === 1 ? 'ความเร็วเวลาจริง (1 วินาที = 1 วินาที)' : `เร่งความเร็ว ${spd} เท่า`}
+                  >
+                    {spd}×
+                  </button>
+                ))}
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setAsElapsedSec(0);
+                  setAsWaveActive(true);
+                }}
+                className="btn btn-xs btn-accent btn-outline min-h-8"
+              >
+                <Waves className="w-3.5 h-3.5" />
+                ปล่อยคลื่น Aftershock จำลอง
+              </button>
+            </div>
+
+            <div className="font-data text-xs text-base-content/80">
+              เวลาจำลอง t = <strong>{formatClockMMSS(simElapsedSec)}</strong>
+            </div>
+          </div>
+
+          {/* Live Minute/Second Arrival Readouts */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+            <div className="bg-base-100 border border-[#0284c7]/40 rounded px-2.5 py-1.5 flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5">
+                <span className="w-2.5 h-2.5 rounded-full bg-[#0284c7] inline-block" />
+                คลื่น P ถึงจุดเรา
+              </span>
+              <span className="font-data font-semibold text-[#0284c7]">
+                {pRem > 0 ? `อีก ${formatThaiDuration(pRem)}` : 'ถึงจุดเราแล้ว'}
+              </span>
+            </div>
+
+            <div className="bg-base-100 border border-[#dc2626]/40 rounded px-2.5 py-1.5 flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5">
+                <span className="w-2.5 h-2.5 rounded-full bg-[#dc2626] inline-block" />
+                คลื่น S (แรงสั่นหลัก)
+              </span>
+              <span className="font-data font-semibold text-error">
+                {sRem > 0 ? `อีก ${formatThaiDuration(sRem)}` : 'คลื่น S ถึงจุดเราแล้ว!'}
+              </span>
+            </div>
+
+            <div className="bg-base-100 border border-[#d97706]/40 rounded px-2.5 py-1.5 flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5">
+                <span className="w-2.5 h-2.5 rounded-full bg-[#d97706] inline-block" />
+                คลื่น Aftershock (ถ้าเกิดขอบเขตใกล้สุด)
+              </span>
+              <span className="font-data font-semibold text-accent">
+                {asWaveActive
+                  ? asRem > 0
+                    ? `อีก ${formatThaiDuration(asRem)}`
+                    : 'ถึงจุดเราแล้ว'
+                  : formatThaiDuration(asMinS)}
+              </span>
+            </div>
+          </div>
+
+          <progress
+            className="progress progress-error w-full h-1.5"
+            value={sProgress}
+            max={100}
+            aria-label="ความคืบหน้าคลื่น S ถึงตำแหน่งผู้ใช้"
+          />
+        </div>
+      )}
+
       {fallbackNotice && (
         <div className="px-4 py-1.5 bg-warning/15 text-warning text-xs flex items-center gap-2 border-b border-base-300">
           <ShieldAlert className="w-3.5 h-3.5 shrink-0" />
@@ -327,9 +662,21 @@ export function SeismicMap({
             <span className="w-3 h-3 rounded-full bg-[#ca8a04] inline-block" />
             MMI III (รับรู้ได้)
           </span>
+          {isSimMode && (
+            <>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="w-3.5 border-t-2 border-dashed border-[#0284c7] inline-block" />
+                คลื่น P
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="w-3.5 border-t-2 border-[#dc2626] inline-block" />
+                คลื่น S
+              </span>
+            </>
+          )}
           <span className="inline-flex items-center gap-1.5">
             <span className="w-3.5 border-t-2 border-dashed border-[#0f5c63] inline-block" />
-            เขตอาฟเตอร์ช็อก (Wells-Coppersmith)
+            เขตอาฟเตอร์ช็อก
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span className="w-3.5 border-t-2 border-[#b91c1c] inline-block" />

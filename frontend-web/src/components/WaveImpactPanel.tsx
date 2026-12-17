@@ -1,4 +1,5 @@
-import { Compass, Layers, RadioTower, ShieldAlert } from 'lucide-react';
+import { Compass, Layers, RadioTower, ShieldAlert, Waves } from 'lucide-react';
+import { formatRangeThaiDuration, formatThaiDuration } from '../lib/timeFormat';
 import type { PredictionResult } from '../types';
 
 interface WaveImpactPanelProps {
@@ -15,7 +16,7 @@ const LEVEL_STYLE = {
 export function WaveImpactPanel({ prediction }: WaveImpactPanelProps) {
   if (!prediction) return null;
 
-  const { siteImpact, radii, event } = prediction;
+  const { siteImpact, radii, event, aftershockTiming } = prediction;
   const lvl = LEVEL_STYLE[siteImpact.alertLevel];
 
   return (
@@ -99,18 +100,59 @@ export function WaveImpactPanel({ prediction }: WaveImpactPanelProps) {
 
         <div className="grid grid-cols-3 gap-2 font-data text-center">
           <div className="bg-base-200/60 rounded p-2">
-            <div className="text-[11px] text-base-content/70 font-sans">คลื่น P ถึงผู้ใช้</div>
-            <div className="font-semibold text-sm">{siteImpact.pWaveSec} วินาที</div>
+            <div className="text-[11px] text-base-content/70 font-sans">คลื่น P ถึงจุดเรา</div>
+            <div className="font-semibold text-sm">{formatThaiDuration(siteImpact.pWaveSec)}</div>
+            <div className="text-[10px] text-base-content/60">({siteImpact.pWaveSec} วิ)</div>
           </div>
           <div className="bg-base-200/60 rounded p-2">
-            <div className="text-[11px] text-base-content/70 font-sans">คลื่น S ถึงผู้ใช้</div>
-            <div className="font-semibold text-sm">{siteImpact.sWaveSec} วินาที</div>
+            <div className="text-[11px] text-base-content/70 font-sans">คลื่น S (แรงสั่นหลัก)</div>
+            <div className="font-semibold text-sm text-error">
+              {formatThaiDuration(siteImpact.sWaveSec)}
+            </div>
+            <div className="text-[10px] text-base-content/60">({siteImpact.sWaveSec} วิ)</div>
           </div>
           <div className="bg-base-200/60 rounded p-2">
             <div className="text-[11px] text-base-content/70 font-sans">ส่วนต่าง S − P</div>
-            <div className="font-semibold text-sm">{siteImpact.sMinusPSec} วินาที</div>
+            <div className="font-semibold text-sm">{formatThaiDuration(siteImpact.sMinusPSec)}</div>
+            <div className="text-[10px] text-base-content/60">({siteImpact.sMinusPSec} วิ)</div>
           </div>
         </div>
+
+        {aftershockTiming && (
+          <div className="mt-2 pt-2 border-t border-base-300/80 text-xs space-y-1">
+            <div className="font-medium inline-flex items-center gap-1.5 text-accent">
+              <Waves className="w-3.5 h-3.5" />
+              หากเกิด Aftershock ในเขตอาฟเตอร์ช็อก คลื่นจะถึงจุดเราภายใน:
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 font-data text-[11px]">
+              <div className="bg-base-200/50 rounded px-2.5 py-1.5 flex justify-between">
+                <span className="font-sans text-base-content/75">คลื่น P ถึงจุดเรา:</span>
+                <strong>
+                  {formatRangeThaiDuration(
+                    aftershockTiming.conditionalWaveArrival.minPSec,
+                    aftershockTiming.conditionalWaveArrival.maxPSec
+                  )}
+                </strong>
+              </div>
+              <div className="bg-base-200/50 rounded px-2.5 py-1.5 flex justify-between">
+                <span className="font-sans text-base-content/75">คลื่น S ถึงจุดเรา:</span>
+                <strong className="text-error">
+                  {formatRangeThaiDuration(
+                    aftershockTiming.conditionalWaveArrival.minSSec,
+                    aftershockTiming.conditionalWaveArrival.maxSSec
+                  )}
+                </strong>
+              </div>
+            </div>
+            <p className="text-[11px] text-base-content/65">
+              คำนวณจากระยะขอบเขตอาฟเตอร์ช็อกใกล้สุดถึงศูนย์กลาง (
+              <span className="font-data">
+                {aftershockTiming.conditionalWaveArrival.minEpiDistKm}–{siteImpact.epicentralDistKm} กม.
+              </span>
+              )
+            </p>
+          </div>
+        )}
 
         {siteImpact.blindZone ? (
           <div className="text-xs text-error flex items-start gap-1.5 pt-1">

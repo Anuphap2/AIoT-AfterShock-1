@@ -8,6 +8,7 @@ import {
   bayesianUpdateA,
   buildDecayCurve,
   classifyRegime,
+  computeAftershockTiming,
   computeForecastWindows,
   computeRiskRadii,
   computeSiteImpact,
@@ -131,6 +132,16 @@ export function runHybridPrediction(input: PredictInput): PredictionResult {
 
   // Ground shaking radii around epicenter using regional site offset
   const radii = computeRiskRadii(input.mag, input.depth, epiSite.siteAmpMmi + epiSite.basinOffsetMmi);
+  const aftershockTiming = computeAftershockTiming({
+    mainMag: input.mag,
+    startDay,
+    posteriorParams,
+    epicentralDistKm: siteImpact.epicentralDistKm,
+    depthKm: input.depth,
+    aftershockZoneKm: radii.aftershockZoneKm,
+    vpKmPerSec: siteImpact.vpKmPerSec,
+    vsKmPerSec: siteImpact.vsKmPerSec,
+  });
   const inferenceMs = Number((performance.now() - tStart).toFixed(3));
 
   return {
@@ -161,6 +172,7 @@ export function runHybridPrediction(input: PredictInput): PredictionResult {
     bathNote:
       'ค่าเฉลี่ยตามกฎ Båth (Mm − 1.2) ไม่ใช่เพดานสูงสุด มีโอกาสรายกรณีที่ลูกตามมาจะมีขนาดใหญ่กว่าแผ่นดินไหวหลักชั่วคราว',
     watchWindowDays,
+    aftershockTiming,
     windows,
     decayCurve,
     mlComparison: {

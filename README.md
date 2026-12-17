@@ -90,10 +90,15 @@ npm run db:init:remote
 npm run deploy
 ```
 
-### Frontend (Cloudflare Pages)
-1. เชื่อม GitHub Repository นี้ใน Cloudflare Pages
-2. ตั้งค่า Build:
-   - **Root directory:** `frontend-web`
-   - **Build command:** `npm run build`
-   - **Build output directory:** `dist`
-3. เพิ่ม Environment Variable `VITE_API_BASE_URL=https://asean-aftershock-api.<your-subdomain>.workers.dev`
+### Frontend (Cloudflare Pages / Workers Static Assets)
+```bash
+cd frontend-web
+VITE_API_BASE_URL=https://asean-aftershock-api.syncspace-api.workers.dev npm run build
+../backend-api/node_modules/.bin/wrangler deploy
+```
+
+### CI/CD อัตโนมัติด้วย GitHub Actions (`.github/workflows/deploy-cloudflare.yml`)
+- ทุกครั้งที่ `push` หรือเปิด Pull Request เข้า `main` ระบบจะรัน `typecheck`, `vitest` (Backend + Frontend) และ `vite build` อัตโนมัติ
+- หากต้องการให้ GitHub Actions Deploy ขึ้น Cloudflare อัตโนมัติทุกครั้งที่ Push ขึ้น `main`:
+  1. สร้าง Cloudflare API Token ที่สิทธิ์ **Edit Cloudflare Workers** + **D1 Edit**
+  2. เพิ่ม Secret ชื่อ `CLOUDFLARE_API_TOKEN` ใน GitHub Repository → **Settings → Secrets and variables → Actions**

@@ -10,6 +10,7 @@ import {
   computeRiskRadii,
   haversineKm,
   lookupVs30AndBasin,
+  medianWaitingHoursOmori,
   poissonAtLeastOne,
   rjExpectedCount,
   solveRiskRadiusKm,
@@ -78,6 +79,17 @@ describe('Seismological Formulas (USGS Standards)', () => {
     const cm = lookupVs30AndBasin(vs30Grid, 18.7883, 98.9853);
     expect(cm.inBangkokBasin).toBe(false);
     expect(cm.basinOffsetMmi).toBe(0);
+  });
+
+  it('inverse Omori-Utsu median waiting time satisfies P(T <= median) = 50%', () => {
+    const params = DEFAULT_RJ_PARAMS.crustal;
+    const waitHours = medianWaitingHoursOmori(6.5, 4.0, 0.25, params);
+    expect(waitHours).not.toBeNull();
+    const expectedN = rjExpectedCount(6.5, 4.0, 0.25, 0.25 + (waitHours ?? 0) / 24, params);
+    expect(poissonAtLeastOne(expectedN)).toBeCloseTo(0.5, 2);
+
+    // Small M3.5 quake should return null (50% threshold for M>=4.0 not reached within 30d)
+    expect(medianWaitingHoursOmori(3.5, 4.0, 0.25, params)).toBeNull();
   });
 });
 

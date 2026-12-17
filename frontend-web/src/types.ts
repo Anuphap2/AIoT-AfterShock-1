@@ -82,6 +82,20 @@ export interface PredictionResult {
   bathExpectedMaxMag: number;
   bathNote: string;
   watchWindowDays: number;
+  aftershockTiming?: {
+    peakRiskWindowLabel: string;
+    medianWaitHoursM4: number | null;
+    medianWaitHoursM3: number | null;
+    conditionalWaveArrival: {
+      minEpiDistKm: number;
+      maxEpiDistKm: number;
+      minPSec: number;
+      maxPSec: number;
+      minSSec: number;
+      maxSSec: number;
+    };
+    scientificNote: string;
+  };
   windows: WindowForecast[];
   decayCurve: DecayPoint[];
   mlComparison: {
@@ -116,6 +130,8 @@ export interface PredictionResult {
     pWaveSec: number;
     sWaveSec: number;
     sMinusPSec: number;
+    vpKmPerSec?: number;
+    vsKmPerSec?: number;
     elapsedSec: number;
     remainingSSec: number;
     blindZone: boolean;
