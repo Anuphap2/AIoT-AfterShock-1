@@ -28,6 +28,8 @@ import {
   runSimulation,
   triggerManualSync,
 } from './lib/api';
+import { generateSyntheticAftershocks, type SimulatedAftershock } from './lib/aftershockSim';
+import { hours } from './lib/checkpoints';
 import { SIMULATION_PRESETS, validateSimulationInputs } from './lib/validation';
 import type {
   BacktestMetrics,
@@ -69,6 +71,9 @@ export default function App() {
   const [backtest, setBacktest] = useState<BacktestMetrics | null>(null);
 
   const [simValues, setSimValues] = useState<SimulationFormValues>(SIMULATION_PRESETS[0].values);
+  const [simulatedAftershocks, setSimulatedAftershocks] = useState<SimulatedAftershock[]>([]);
+  const [activeSimAftershockId, setActiveSimAftershockId] = useState<string | null>(null);
+  const [timelinePlaying, setTimelinePlaying] = useState(false);
   const [loadingFeed, setLoadingFeed] = useState(false);
   const [syncing, setSyncing] = useState(false);
   const [busyPred, setBusyPred] = useState(false);
@@ -230,11 +235,113 @@ export default function App() {
   const toggleMode = (nextMode: 'live' | 'simulation') => {
     if (mode === nextMode) return;
     simulationRun.current++;
+    setTimelinePlaying(false);
     setBusyPred(false);
     setPrediction(null);
     setMode(nextMode);
     if (nextMode === 'simulation') setActiveTab('monitor');
   };
+
+  const handleGenerateAftershocks = () => {
+    setTimelinePlaying(false);
+    const zoneKm =
+      prediction?.mode === 'simulation'
+        ? prediction.radii.aftershockZoneKm
+        : Math.max(15, 1.5 * 10 ** (-2.44 + 0.59 * simValues.mag));
+    const exp24 =
+      prediction?.mode === 'simulation'
+        ? prediction.windows[0]?.expectedCounts.m4 ?? 2.0
+        : 2.0;
+    const list = generateSyntheticAftershocks({
+      mainLat: simValues.lat,
+      mainLon: simValues.lon,
+      mainMag: simValues.mag,
+      aftershockZoneKm: zoneKm,
+      expectedCount24hM4: exp24,
+      userLat,
+      userLon,
+    });
+    const obsHour = simValues.observationHours < 6 ? 6 : simValues.observationHours;
+    const next: SimulationFormValues = {
+      ...simValues,
+      observationHours: obsHour,
+      injectedAftershocks: list.map((s) => s.mag),
+      injectedHours: list.map((s) => s.hoursAfterMainshock),
+    };
+    setSimulatedAftershocks(list);
+    const visible = list.filter((s) => s.hoursAfterMainshock <= obsHour);
+    setActiveSimAftershockId(visible.length > 0 ? visible[visible.length - 1].id : null);
+    setSimValues(next);
+    void executeSimulation(next);
+  };
+
+  const handleClearAftershocks = () => {
+    setTimelinePlaying(false);
+    setSimulatedAftershocks([]);
+    setActiveSimAftershockId(null);
+    const next: SimulationFormValues = {
+      ...simValues,
+      injectedAftershocks: [],
+      injectedHours: [],
+    };
+    setSimValues(next);
+    if (mode === 'simulation') void executeSimulation(next);
+  };
+
+  const handlePickSimEpicenter = (lat: number, lon: number) => {
+    setTimelinePlaying(false);
+    setSimulatedAftershocks([]);
+    setActiveSimAftershockId(null);
+    const next: SimulationFormValues = {
+      ...simValues,
+      lat,
+      lon,
+      place: `จุดจำลอง (${lat.toFixed(2)}, ${lon.toFixed(2)})`,
+      injectedAftershocks: [],
+      injectedHours: [],
+    };
+    setSimValues(next);
+    void executeSimulation(next);
+  };
+
+  const handleToggleTimeline = () => {
+    if (timelinePlaying) {
+      setTimelinePlaying(false);
+      return;
+    }
+    if (simulatedAftershocks.length === 0) return;
+    const idx = hours.indexOf(simValues.observationHours);
+    if (idx < 0 || idx >= hours.length - 1) {
+      const next = { ...simValues, observationHours: hours[0] };
+      setSimValues(next);
+      void executeSimulation(next);
+    }
+    setTimelinePlaying(true);
+  };
+
+  useEffect(() => {
+    if (!timelinePlaying || mode !== 'simulation' || simulatedAftershocks.length === 0) return;
+    const timer = window.setTimeout(() => {
+      const idx = hours.indexOf(simValues.observationHours);
+      const nextIdx = idx + 1;
+      if (nextIdx >= hours.length) {
+        setTimelinePlaying(false);
+        return;
+      }
+      const nextHour = hours[nextIdx];
+      const next = { ...simValues, observationHours: nextHour };
+      setSimValues(next);
+      const visible = simulatedAftershocks.filter((s) => s.hoursAfterMainshock <= nextHour);
+      if (visible.length > 0) setActiveSimAftershockId(visible[visible.length - 1].id);
+      void executeSimulation(next);
+    }, 1600);
+    return () => window.clearTimeout(timer);
+  }, [timelinePlaying, mode, simValues, simulatedAftershocks, executeSimulation]);
+
+  const visibleSimulatedAftershocks = useMemo(
+    () => simulatedAftershocks.filter((s) => s.hoursAfterMainshock <= simValues.observationHours),
+    [simulatedAftershocks, simValues.observationHours]
+  );
 
   const selectCity = (cityName: string) => {
     const city = QUICK_CITIES.find((c) => c.name === cityName);
@@ -425,8 +532,15 @@ export default function App() {
             values={simValues}
             validationErrors={simValidation.errors}
             busy={busyPred}
+            simulatedAftershocks={simulatedAftershocks}
+            activeSimAftershockId={activeSimAftershockId}
+            timelinePlaying={timelinePlaying}
             onChange={setSimValues}
             onRun={executeSimulation}
+            onGenerateAftershocks={handleGenerateAftershocks}
+            onToggleTimeline={handleToggleTimeline}
+            onSelectSimAftershock={(item) => setActiveSimAftershockId(item.id)}
+            onClearAftershocks={handleClearAftershocks}
           />
         )}
 
@@ -446,15 +560,19 @@ export default function App() {
                   prediction={prediction}
                   userLat={userLat}
                   userLon={userLon}
+                  locationLabel={locationLabel}
+                  simulatedAftershocks={visibleSimulatedAftershocks}
+                  activeSimAftershockId={activeSimAftershockId}
                   onSelectQuake={(q) => {
                     toggleMode('live');
                     setSelectedQuake(q);
                   }}
-                  onChangeUserLocation={(lat, lon) => {
+                  onChangeUserLocation={(lat, lon, label) => {
                     setUserLat(lat);
                     setUserLon(lon);
-                    setLocationLabel('ตำแหน่งที่เลือกบนแผนที่');
+                    setLocationLabel(label ?? 'จุดที่เลือกบนแผนที่');
                   }}
+                  onPickSimEpicenter={handlePickSimEpicenter}
                 />
               </div>
               <div className="lg:col-span-4">

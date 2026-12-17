@@ -1,3 +1,4 @@
+import { generateSyntheticAftershocks } from '../lib/aftershockSim';
 import { hours, timeLabel } from '../lib/checkpoints';
 import { describeAftershockChance, describeMagnitude, describeShaking, formatRelativeThaiTime } from '../lib/humanize';
 import { describe, expect, it } from 'vitest';
@@ -53,5 +54,30 @@ describe('Simulation Form Input Validation', () => {
     expect(formatRelativeThaiTime(now - 30_000, now)).toBe('เมื่อสักครู่');
     expect(formatRelativeThaiTime(now - 12 * 60_000, now)).toBe('12 นาทีที่แล้ว');
     expect(formatRelativeThaiTime(now - 3 * 3_600_000, now)).toBe('3 ชม. ที่แล้ว');
+  });
+
+  it('generates reproducible synthetic aftershocks sorted in time inside the aftershock zone', () => {
+    const seq = generateSyntheticAftershocks({
+      mainLat: 19.75,
+      mainLon: 99.72,
+      mainMag: 6.3,
+      aftershockZoneKm: 35,
+      expectedCount24hM4: 2.5,
+      userLat: 13.7563,
+      userLon: 100.5018,
+      seed: 42,
+    });
+    expect(seq.length).toBeGreaterThanOrEqual(4);
+    expect(seq.length).toBeLessThanOrEqual(18);
+    for (let i = 0; i < seq.length; i++) {
+      expect(seq[i].hoursAfterMainshock).toBeGreaterThan(0);
+      expect(seq[i].hoursAfterMainshock).toBeLessThanOrEqual(48);
+      expect(seq[i].mag).toBeGreaterThanOrEqual(3.5);
+      expect(seq[i].mag).toBeLessThanOrEqual(6.0);
+      expect(seq[i].distFromMainKm).toBeLessThanOrEqual(35.1);
+      if (i > 0) {
+        expect(seq[i].hoursAfterMainshock).toBeGreaterThanOrEqual(seq[i - 1].hoursAfterMainshock);
+      }
+    }
   });
 });
