@@ -16,7 +16,7 @@
 // --- User Configuration ---
 const char* WIFI_SSID     = "YOUR_WIFI_SSID";
 const char* WIFI_PASS     = "YOUR_WIFI_PASSWORD";
-const char* API_BASE_URL  = "https://asean-aftershock-api.YOUR_SUBDOMAIN.workers.dev";
+const char* API_BASE_URL  = "https://asean-aftershock-api.syncspace-api.workers.dev";
 const float DEVICE_LAT    = 13.7563;   // Default: Bangkok soft-soil basin
 const float DEVICE_LON    = 100.5018;
 const unsigned long POLL_INTERVAL_MS = 15000;
