@@ -9,7 +9,25 @@
   - Feed Latency & SLA: https://asean-aftershock-api.syncspace-api.workers.dev/api/latency
   - IoT Polling Endpoint: https://asean-aftershock-api.syncspace-api.workers.dev/api/iot/status?lat=13.7563&lon=100.5018
 
-> **ขอบเขตทางวิทยาศาสตร์และข้อจำกัดด้านชีวิต:** ระบบทำหน้าที่ประเมินความเสี่ยงหลังเกิดแผ่นดินไหวหลัก (**Post-Mainshock Forecasting**) และคำนวณแรงสั่นสะเทือน/เวลาเดินทางของคลื่นสำหรับเหตุที่ตรวจพบแล้วเท่านั้น **ไม่ใช่ระบบทำนายวัน–เวลาแผ่นดินไหวล่วงหน้า และไม่ใช่ระบบเตือนภัยก่อนคลื่น S มาถึง (EEW)** เนื่องจากการดึงข้อมูลผ่าน HTTP Cron (ทุก 1 นาที) + เวลาประกาศจากหน่วยงานต้นทาง (1–10+ นาที) ช้ากว่าเวลาคลื่น S ในระยะใกล้
+> **ขอบเขตทางวิทยาศาสตร์และคำเรียกที่เหมาะสม:** ระบบปัจจุบันมีความสามารถใน 3 ด้านแรก ได้แก่ **Earthquake Monitoring** (รับ Catalog และติดตามเหตุ), **Aftershock Forecasting** (ต้นแบบหลังเหตุหลัก), และ **Seismic Impact Estimation** (ประเมิน MMI/Vs30/เวลาเดินทางคลื่นเชิงทฤษฎี) — **ไม่ใช่ระบบ True Earthquake Early Warning (EEW)** ที่ตรวจจับคลื่น P จากสถานีจริงและแจ้งก่อนคลื่น S มาถึง
+
+## สถานะความสามารถของระบบ (ตามหลักฐานที่มีจริง)
+
+| หมวดความสามารถ | สถานะ | ขอบเขตและข้อจำกัดที่ตรวจพบ |
+| :--- | :--- | :--- |
+| **Earthquake Monitoring** | มีแล้ว (Prototype) | `USGS / EMSC / TMD` ผ่าน Cron ทุก 60 วินาที (เสถียร ~99% ใน 811 รอบแรก); ตัวอย่างสด `EMSC` (`n=7`) เป็น **observed live-ingestion latency เบื้องต้น** (`p50=489.4s`, `p95=807.6s` — ยังไม่ถือเป็น SLA ถาวร), `TMD` (`n=1`, `insufficient_sample`), `USGS` (`n=0`, `no_data`) |
+| **Aftershock Forecasting** | ต้นแบบที่มีหลักฐานสนับสนุน | `LogReg-55 + Spatial ETAS + b-positive` (`WATCH` เงียบ, `ELEVATED` + Latch `48 ชม.` `126/48/112`, Recall `52.9%`, Precision `72.4%`) — ไม่ใช่ระบบเตือนภัยชีวิต 80%/80% ทุกขนาด |
+| **Seismic Impact Estimation** | มีแล้ว (1D Uncalibrated) | `Allen (2012)` MMI + `Vs30` + กรอบแอ่งดินอ่อนกรุงเทพฯ + ตาราง `AK135` 1D (`VALIDATED` เทียบ TauP ในโดเมน แต่ยังไม่เทียบสถานีตรวจวัดจริงในไทย/อาเซียน) |
+| **True EEW** | **ยังไม่มี / ยังไม่ผ่านการพิสูจน์** | ข้อมูล Catalog สาธารณะช้ากว่าคลื่น S ระดับนาที จึงไม่สามารถอ้างเป็นการเตือนก่อนคลื่น S ในเหตุจริงได้ |
+
+**ระยะทางและการเคลื่อนไหว (แยก 4 ระดับ):**
+
+| ระดับ | สถานะ | หมายเหตุ |
+| :--- | :--- | :--- |
+| 1. **Hypocentral Distance** | มีแล้ว | คำนวณระยะแนวราบและแนวตรงถึงตำแหน่งผู้ใช้ (`haversineKm`, `hypocentralKm`) |
+| 2. **Theoretical Wave Travel Time (`AK135` 1D)** | `VALIDATED` เทียบ TauP (ในโดเมนเท่านั้น) | `0–6,000 กม. × 0–700 กม.` — ยังไม่เทียบกับเวลาถึงสถานีจริงในประเทศไทย |
+| 3. **Aftershock Migration** | **Research Only** | วิเคราะห์ย้อนหลัง `456` sequences (`2009–2026`) พบ **`NO_CONSISTENT_RADIAL_MIGRATION`** — ยังไม่อนุมัติเข้า ML |
+| 4. **Rupture Propagation / Ground Deformation** | **ยังไม่มีข้อมูล** | ต้องอาศัย `finite-fault models`, `GNSS`, `InSAR` (Focal Mechanism/MT ไม่ได้บอกทิศทางการฉีกขาดโดยตรง) |
 
 ## โครงสร้างโปรเจกต์ (Monorepo)
 
@@ -23,9 +41,11 @@ AIoT-AfterShock-1/
 │   ├── eval_elevated_latch.py  # ทำซ้ำผลทดสอบ ELEVATED Latch 48 ชม. (126/48/112) จากโมเดลและเกณฑ์เดียวกัน
 │   ├── eval_shadow_candidate.py # ตรวจเชิงสถิติ Phase 1 (Bootstrap 95% CI, McNemar, รายเหตุการณ์) สำหรับ +0.05
 │   ├── exp_moment_tensor.py    # งานวิจัย Offline: ทดลอง Optional USGS Moment Tensor สำหรับ M≥5.6
+│   ├── validate_ak135_taup.py  # งานวิจัย Offline: ตรวจเทียบ AK135 กับ ObsPy TauP (obspy==1.5.2, Python 3.12 แยก)
+│   ├── exp_aftershock_migration.py # งานวิจัย Offline: วิเคราะห์ Aftershock Migration เชิงพรรณนา (2009–2026)
 │   ├── train_watch.py          # โครงสร้างรอบพยากรณ์และการคำนวณ coverage()
 │   ├── tests/                  # pytest (22 tests รวมตรวจ parity elevated_latch_report.json ↔ primary_report.json)
-│   └── output/                 # primary_model.json, primary_report.json, elevated_latch_report.json, shadow_candidate_report.json, moment_tensor_report.json, travel_time_ak135.json
+│   └── output/                 # primary_model.json, primary_report.json, elevated_latch_report.json, shadow_candidate_report.json, moment_tensor_report.json, travel_time_ak135.json, ak135_taup_*, operational_reliability_report.json, aftershock_migration_*
 ├── backend-api/                # [TypeScript] Cloudflare Workers + Hono + D1 (SQLite) + Cron (* * * * *)
 │   ├── schema.sql              # ตาราง earthquakes, sequences, ingestion_runs, feed_receipts, feed_polls, alert_events, elevated_latches, alert_acks
 │   ├── migrations/             # 0001_alert_revisions_latches_acks.sql (พร้อม idempotent PRAGMA check ใน CI)
@@ -101,10 +121,36 @@ AIoT-AfterShock-1/
 | `M4.8–5.2` | 861 | 54 / 121 (44.6%) | **32** | 62.8% |
 | `M5.3–5.5` | 137 | 23 / 52 (44.2%) | 4 | 85.2% |
 | `M5.6–6.0` | 85 | 25 / 41 (61.0%) | 5 | 83.3% |
-| `M6.1–6.5` | 24 | **15 / 15 (100.0%)** | 3 | 83.3% |
-| `M6.6+` | 13 | **9 / 9 (100.0%)** | 4 | 69.2% |
+| `M6.1–6.5` | 24 | 15 / 15 (100.0%)* | 3 | 83.3% |
+| `M6.6+` | 13 | 9 / 9 (100.0%)* | 4 | 69.2% |
 
-> **ข้อสังเกตสำคัญ:** เสียงดังฟรี 32 จาก 48 ครั้ง (**67%**) มาจากเหตุเล็ก `M4.8–5.2` ผลตรวจเชิงสถิติ Phase 1 (`ml-pipeline/eval_shadow_candidate.py` → `ml-pipeline/output/shadow_candidate_report.json`) พบว่า **`M4.8–5.2 (+0.05)`** ลดดังฟรีได้ `48 → 43` (McNemar exact `p = 0.0625`, ยังไม่ถึง `p < 0.05`) และคง `M6.1+` ไว้ `24/24` **แต่** ทำให้เหตุตื้น `M4.9–5.0 (ลึก 10 กม.)` **เตือนช้าลงเกือบ 6 ชม.** (พลาดลูก `M4.5–4.7` เพิ่ม 5 ลูก และมีเหตุช้าสุด `+719 นาที`) จึง **คง Baseline `126 / 48 / 112` ไว้ใน Production และยังไม่เปลี่ยนเกณฑ์** ส่วน `crustal/subduction` split ทำให้ `M6.1+` หลุดเหลือ `23/24`, `LR-65` ไม่ต่างอย่างมีนัยสำคัญ (`AUC 0.8858` เท่ากัน), และ **Optional USGS Moment Tensor** สำหรับ `M ≥ 5.6` (`exp_moment_tensor.py` → `moment_tensor_report.json`, coverage `91.8%` ใน test) **อยู่ในสถานะ `Research Only`** เพราะ 95% CI คร่อมศูนย์ทั้งหมด, `0/1,022` แสดง `creation-time` ย้อนหลัง, และ `EvMiss` เพิ่มเล็กน้อย (`29 → 30–33/846`)
+> **\*ข้อจำกัดขนาดตัวอย่าง (`M6.1+`):** โมเดลตรวจพบทั้ง 24 positive sequences ในชุดทดสอบ (`M6.1–6.5`: พลาดลูกหลง `5/97` หรือ `5.15%`, `FP=3`; `M6.6+`: พลาดลูกหลง `0/657`, `FP=4`) **แต่จำนวนตัวอย่าง `n = 24` น้อยเกินกว่าจะรับประกัน Recall 100% ในเหตุการณ์อนาคต**
+>
+> **ข้อสรุปเชิงวิจัยจากชุดทดลอง:** เสียงดังฟรี 32 จาก 48 ครั้ง (**67%**) มาจากเหตุเล็ก `M4.8–5.2` ผลตรวจเชิงสถิติ Phase 1 (`ml-pipeline/eval_shadow_candidate.py` → `ml-pipeline/output/shadow_candidate_report.json`) พบว่า **`M4.8–5.2 (+0.05)`** ลดดังฟรีได้ `48 → 43` (McNemar exact `p = 0.0625`) และคง `M6.1+` ไว้ `24/24` **แต่** ทำให้เหตุตื้น `M4.9–5.0 (ลึก 10 กม.)` เตือนช้าลงเกือบ 6 ชม. (สูงสุด `+719 นาที`) จึง **คง Baseline `126 / 48 / 112` ไว้ใน Production** — **Current model-family and feature experiments have shown limited marginal gains (`XGB/HGB/ET`, `LR-65`, `crustal/subduction split`, และ `Optional USGS Moment Tensor` ที่ `95% CI` คร่อมศูนย์ทั้งหมด). Data coverage (e.g., local `M1.5–3.5`) and feature availability are plausible bottlenecks that require further investigation** (ยังไม่ถือเป็นข้อพิสูจน์ว่าการเพิ่ม `M1.5–3.5` จะลด FP ได้จริงจนกว่าจะทดสอบ)
+
+### 4. งานวิจัยเชิงพรรณนา Aftershock Migration (Research Only — 2009–2026)
+
+วิเคราะห์ย้อนหลังจาก USGS catalog **`62,585` เหตุ** (`2007–2026`, `456` sequences ที่เข้าเกณฑ์ `48 ชม., M≥4.0, N≥5`) เทียบ Permutation Null Model (`B = 200` รอบ, expected false positive ที่ `p < 0.05` = `5.0%`) ด้วยสคริปต์ `ml-pipeline/exp_aftershock_migration.py` (**ไม่เพิ่มเข้า ML และไม่แก้ Production**):
+
+| ชุดข้อมูล / กลุ่ม | Seqs | Med `ρ_radial` `[95% CI]` | Excess Drift (กม.) `[95% CI]` | ข้อสังเกต |
+| :--- | :---: | :---: | :---: | :--- |
+| **Primary (`48h, M≥4.0`)** | 456 | `+0.038` `[0.000, +0.086]` | `+0.65` `[+0.23, +1.05]` | `95% CI` แตะศูนย์ → **`NO_CONSISTENT_RADIAL_MIGRATION`** |
+| Completeness (`48h, M≥4.5`) | 309 | `+0.030` `[0.000, +0.100]` | `+0.81` `[+0.36, +1.30]` | แนวโน้มอ่อนลงเล็กน้อย |
+| `TRAIN` (`2009–2023`) / `VAL` / `TEST` (`2024–2026`) | 353 / 18 / 85 | `+0.056` / `+0.038` / **`−0.033`** | `+0.63` / `+0.58` / `+0.73` | สัญญาณบวกใน `TRAIN` **ไม่เกิดซ้ำใน `TEST`** |
+| `Crustal` / `Subduction` | 111 / 345 | `+0.091` / `+0.025` | `+0.72` / `+0.63` | `95% CI` คร่อมศูนย์ทั้งคู่ (ยึดค่า JSON: Crustal `[−0.007, +0.175]`) |
+| `M4.8–5.9` / `M6.0–6.9` / **`M7.0+`** | 311 / 105 / 40 | `+0.014` / `+0.067` / **`+0.099`** | `+0.20` / `+1.00` / **`+3.25`** | `M7.0+` เป็นสมมติฐานที่ยังต้องตรวจ finite-fault & STAI |
+| Clean Depth (ตัด `10/33/35 กม.`) | 138 | `ρ_depth = −0.010` `[−0.083, +0.036]` | — | `sig 2-sided = 5.1%` (เท่ากับสุ่ม `5.0%`) |
+
+- **คุณภาพข้อมูล Catalog:** ค่าความลึกค่าเริ่มต้น `35.0 กม.` ลดลงจาก `23.7%` (`2007–2012`) เหลือ `4.6%` (`2013–2018`) และ `6.6%` (`2019–2026`) ส่วน `10.0 กม.` เพิ่มเป็น **`31.8%`** (`2019–2026`) และไฟล์ CSV ไม่มีคอลัมน์ `horizontalError` / `depthError`
+- รายงานเต็ม/CSV/กราฟ: `ml-pipeline/output/aftershock_migration_report.json`, `aftershock_migration_sequences.csv`, `aftershock_migration_summary.md`, `aftershock_migration_plots.png`
+
+## แผนงานวิจัยต่อยอด (Research Roadmap)
+
+| Workstream | ความสำคัญ | งานหลัก |
+| :--- | :---: | :--- |
+| **A — Aftershock Science** | Priority 1 | ตรวจความครอบคลุมและประโยชน์จริงของข้อมูล `M1.5–3.5` ในไทย/อาเซียน, ตรวจ Spatial ETAS / `b-value` ราย sequence และ calibration แยกภูมิภาค; ศึกษา finite-fault สำหรับ `M7.0+` |
+| **B — Seismic Physics** | Priority 2 | เทียบเวลาคลื่น `AK135` กับสถานีตรวจวัดจริงในไทย/อาเซียน, ประเมิน MMI/`Vs30`, และพิจารณาแก้ 6 lower-mantle knots + `410/660 กม.` + out-of-domain guard แยกต่างหาก |
+| **C — Operational Reliability** | Priority 1 | สะสม `feed_receipts` ต่อเนื่อง (ปัจจุบัน `EMSC n=7` เป็นค่าเบื้องต้นเท่านั้น, `TMD n=1`, `USGS n=0`), เก็บ `mt_observations` จนมีเหตุสดที่พบช่วง **`mt_detection_interval = [last_mt_not_found_at, first_mt_seen_at]`** (ยังไม่คำนวณ median MT availability latency), และเพิ่มประวัติ uptime รายแหล่งแทนการทับใน `feed_polls` |
 
 ## กฎเสียงเตือน IoT และฮาร์ดแวร์ ESP32
 
@@ -120,7 +166,7 @@ AIoT-AfterShock-1/
 - **Latency & Device Ack (`GET /api/latency`, `POST /api/iot/ack`):**
   - แยกชัดระหว่าง **`sourceLatencyP50Sec / sourceLatencyP95Sec`** (`origin → Worker receipt`, 7 วัน สูงสุด 2,000 แถว) กับ **`downstreamLatencyP95Sec`** (`Worker → ESP32`, จาก `alert_acks.delivery_lag_ms`) พร้อม `publishP50Sec` และ `publishToReceiptP50Sec`
   - **การจำแนกประชากร Latency (`classifyReceipt`):** ใช้ `trackingStartBySource` (`MIN(first_received_ms)` ต่อแหล่ง) แทนการใช้แค่ `origin_to_receipt <= 2 ชม.` เพื่อแยก **`live_ingestion`**, **`deploy_backfill`**, **`historical_update`** และ **`invalid_clock`** (กันข้อมูลก่อน deploy หลุดเข้า `p95Sec`) และซ่อน `p95Sec` (`null`, `slaStatus: 'insufficient_sample'`) เมื่อตัวอย่างน้อยกว่า `minP95Samples = 5`
-  - **Prospective Moment Tensor Logging (`GET /api/mt/observations`, ตาราง `mt_observations`):** เก็บประวัติแบบ **append-only** สำหรับเหตุ `M ≥ 5.6` ใน 48 ชม. ล่าสุด (บันทึกทั้ง `mt_found`, `mt_not_found`, `fetch_error` และ `no_usgs_id` เพื่อกัน selection bias; แยก `origin_time_ms`, `first_seen_at_ms`, `checked_at_ms`, `first_mt_seen_at_ms`, `mt_update_time_ms`; เช็กซ้ำทุก 5 นาทีเมื่อยังไม่พบ / 30 นาทีเมื่อพบแล้ว; ไม่แก้โมเดลหรือการแจ้งเตือนใด ๆ) — rollback: `DROP TABLE IF EXISTS mt_observations;`
+  - **Prospective Moment Tensor Logging (`GET /api/mt/observations`, ตาราง `mt_observations`):** เก็บประวัติแบบ **append-only** สำหรับเหตุ `M ≥ 5.6` ใน 48 ชม. ล่าสุด (บันทึกทั้ง `mt_found`, `mt_not_found`, `fetch_error` และ `no_usgs_id` เพื่อกัน selection bias; แยก `origin_time_ms`, `first_seen_at_ms`, `checked_at_ms`, `first_mt_seen_at_ms`, `mt_update_time_ms`; เช็กซ้ำทุก 5 นาทีเมื่อยังไม่พบ / 30 นาทีเมื่อพบแล้ว; ไม่แก้โมเดลหรือการแจ้งเตือนใด ๆ) — *หมายเหตุระเบียบวิธี: `first_mt_seen_at_ms` ไม่เท่ากับเวลาที่เผยแพร่จริง จึงต้องรายงานเป็นช่วง `mt_detection_interval = [last_mt_not_found_at, first_mt_seen_at]` และยังไม่คำนวณ median MT availability latency จนกว่าจะมีเหตุสดใหม่ที่มี `mt_not_found` ก่อนพบจริง* — rollback: `DROP TABLE IF EXISTS mt_observations;`
   - `POST /api/iot/ack` ใช้ `INSERT OR IGNORE` + Unique Index `idx_alert_acks_unique(device_id, alert_id, ack_status)` กันบันทึกซ้ำตอน retry, รองรับ `ackStatus` (`received` / `accepted` / `buzzer_fired` / `muted`), คำนวณ **`downstreamLatencyP95Sec`** จากแถว `ack_status = 'received'` เท่านั้น และรองรับ Bearer token แบบ optional ผ่าน secret `IOT_DEVICE_TOKEN` *(แนะนำให้ตั้งค่าทั้งบน Cloudflare Worker และบอร์ดก่อนใช้งานภาคสนาม)*
 - **Firmware (`firmware/esp32_alert_node/esp32_alert_node.ino`):**
   - ฝัง `ISRG Root X2` CA PEM + NTP (`configTime`) ไม่ปิดการตรวจ TLS

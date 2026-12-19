@@ -1,0 +1,572 @@
+{
+  "task": "Aftershock Migration \u2014 Descriptive Retrospective Analysis",
+  "status": "RESEARCH_ONLY_NO_PRODUCTION_CHANGES",
+  "catalogQuality": {
+    "totalEvents": 62585,
+    "source": "['USGS']",
+    "dateStartUtc": "2007-01-01 00:37:06.570000+00:00",
+    "dateEndUtc": "2026-12-16 11:51:36.872000+00:00",
+    "m40Count": 61260,
+    "m45Count": 30415,
+    "fixedDepth10Pct": 23.19,
+    "fixedDepth33Pct": 0.03,
+    "fixedDepth35Pct": 10.76,
+    "hasPerEventLocationErrorColumns": false,
+    "fixedDepth35PctByEra": {
+      "2007-2012": 23.68,
+      "2013-2018": 4.56,
+      "2019-2026": 6.59
+    },
+    "fixedDepth10PctByEra": {
+      "2007-2012": 16.27,
+      "2013-2018": 16.4,
+      "2019-2026": 31.83
+    }
+  },
+  "methodology": {
+    "primaryWindowHours": 48.0,
+    "extendedWindowHours": 72.0,
+    "minEventsPerSequence": 5,
+    "spatialZone": "Wells-Coppersmith (1994) aftershock zone radius R_wc = max(15, 1.5 * 10^(-2.44 + 0.59 * M)) km",
+    "permutationNullRuns": 200,
+    "fixedDepthsExcluded": [
+      10.0,
+      33.0,
+      35.0
+    ],
+    "temporalSplits": {
+      "TRAIN": "< 2023-12-12",
+      "VAL": "2023-12-12 .. 2024-12-12",
+      "TEST": "2024-12-14 .. 2026-12-14"
+    }
+  },
+  "summary": {
+    "primary_48h_m40": {
+      "n_sequences": 456,
+      "median_n_events": 9.0,
+      "median_rho_radial": 0.0379,
+      "mean_rho_radial": 0.0364,
+      "ci95_median_rho_radial": [
+        0.0,
+        0.0857
+      ],
+      "frac_rho_radial_pos": 0.5417,
+      "median_slope_r_km_per_dec": 0.316,
+      "frac_sig_outward_p05": 0.0899,
+      "frac_sig_two_sided_p05": 0.0592,
+      "mean_drift_km": 7.035,
+      "mean_null_drift_km": 6.385,
+      "mean_excess_drift_km": 0.649,
+      "ci95_mean_excess_drift_km": [
+        0.234,
+        1.051
+      ],
+      "frac_sig_drift_p05": 0.068,
+      "n_depth_clean_seqs": 138,
+      "median_rho_depth_clean": -0.0098,
+      "ci95_median_rho_depth_clean": [
+        -0.0825,
+        0.0357
+      ],
+      "frac_sig_depth_clean_p05": 0.0507
+    },
+    "primary_48h_m40_n10plus": {
+      "n_sequences": 213,
+      "median_n_events": 19.0,
+      "median_rho_radial": 0.0574,
+      "mean_rho_radial": 0.0783,
+      "ci95_median_rho_radial": [
+        0.0211,
+        0.1152
+      ],
+      "frac_rho_radial_pos": 0.6009,
+      "median_slope_r_km_per_dec": 0.563,
+      "frac_sig_outward_p05": 0.1596,
+      "frac_sig_two_sided_p05": 0.0986,
+      "mean_drift_km": 6.646,
+      "mean_null_drift_km": 5.269,
+      "mean_excess_drift_km": 1.376,
+      "ci95_mean_excess_drift_km": [
+        0.775,
+        1.959
+      ],
+      "frac_sig_drift_p05": 0.1221,
+      "n_depth_clean_seqs": 85,
+      "median_rho_depth_clean": -0.016,
+      "ci95_median_rho_depth_clean": [
+        -0.0737,
+        0.0303
+      ],
+      "frac_sig_depth_clean_p05": 0.0588
+    },
+    "sensitivity_72h_m40": {
+      "n_sequences": 494,
+      "median_n_events": 9.0,
+      "median_rho_radial": 0.0408,
+      "mean_rho_radial": 0.0274,
+      "ci95_median_rho_radial": [
+        0.0,
+        0.0857
+      ],
+      "frac_rho_radial_pos": 0.5364,
+      "median_slope_r_km_per_dec": 0.528,
+      "frac_sig_outward_p05": 0.085,
+      "frac_sig_two_sided_p05": 0.0668,
+      "mean_drift_km": 7.058,
+      "mean_null_drift_km": 6.265,
+      "mean_excess_drift_km": 0.793,
+      "ci95_mean_excess_drift_km": [
+        0.458,
+        1.123
+      ],
+      "frac_sig_drift_p05": 0.0972,
+      "n_depth_clean_seqs": 148,
+      "median_rho_depth_clean": -0.0152,
+      "ci95_median_rho_depth_clean": [
+        -0.084,
+        0.0714
+      ],
+      "frac_sig_depth_clean_p05": 0.0878
+    },
+    "sensitivity_48h_m45": {
+      "n_sequences": 309,
+      "median_n_events": 9.0,
+      "median_rho_radial": 0.0296,
+      "mean_rho_radial": 0.0458,
+      "ci95_median_rho_radial": [
+        0.0,
+        0.1
+      ],
+      "frac_rho_radial_pos": 0.5405,
+      "median_slope_r_km_per_dec": 0.247,
+      "frac_sig_outward_p05": 0.1036,
+      "frac_sig_two_sided_p05": 0.0777,
+      "mean_drift_km": 7.357,
+      "mean_null_drift_km": 6.551,
+      "mean_excess_drift_km": 0.806,
+      "ci95_mean_excess_drift_km": [
+        0.363,
+        1.301
+      ],
+      "frac_sig_drift_p05": 0.0647,
+      "n_depth_clean_seqs": 88,
+      "median_rho_depth_clean": -0.0876,
+      "ci95_median_rho_depth_clean": [
+        -0.1407,
+        0.0329
+      ],
+      "frac_sig_depth_clean_p05": 0.0568
+    },
+    "sensitivity_48h_m45_n10plus": {
+      "n_sequences": 142,
+      "median_n_events": 18.0,
+      "median_rho_radial": 0.0291,
+      "mean_rho_radial": 0.0621,
+      "ci95_median_rho_radial": [
+        -0.0005,
+        0.1065
+      ],
+      "frac_rho_radial_pos": 0.5845,
+      "median_slope_r_km_per_dec": 0.181,
+      "frac_sig_outward_p05": 0.169,
+      "frac_sig_two_sided_p05": 0.1127,
+      "mean_drift_km": 6.629,
+      "mean_null_drift_km": 5.624,
+      "mean_excess_drift_km": 1.005,
+      "ci95_mean_excess_drift_km": [
+        0.356,
+        1.665
+      ],
+      "frac_sig_drift_p05": 0.1127,
+      "n_depth_clean_seqs": 58,
+      "median_rho_depth_clean": -0.1143,
+      "ci95_median_rho_depth_clean": [
+        -0.167,
+        -0.0014
+      ],
+      "frac_sig_depth_clean_p05": 0.069
+    }
+  },
+  "timeBinProfile_72h": {
+    "0-1h": {
+      "m40_n_events": 1197,
+      "m40_median_r_km": 11.94,
+      "m40_mean_r_km": 17.89,
+      "m40_median_r_norm": 0.4286,
+      "m45_n_events": 936,
+      "m45_median_r_km": 12.0,
+      "m45_median_r_norm": 0.4197
+    },
+    "1-6h": {
+      "m40_n_events": 2293,
+      "m40_median_r_km": 12.77,
+      "m40_mean_r_km": 21.33,
+      "m40_median_r_norm": 0.4327,
+      "m45_n_events": 1496,
+      "m45_median_r_km": 12.47,
+      "m45_median_r_norm": 0.4272
+    },
+    "6-24h": {
+      "m40_n_events": 3261,
+      "m40_median_r_km": 12.84,
+      "m40_mean_r_km": 21.91,
+      "m40_median_r_norm": 0.4561,
+      "m45_n_events": 2027,
+      "m45_median_r_km": 12.44,
+      "m45_median_r_norm": 0.4521
+    },
+    "24-48h": {
+      "m40_n_events": 1718,
+      "m40_median_r_km": 12.91,
+      "m40_mean_r_km": 23.84,
+      "m40_median_r_norm": 0.4603,
+      "m45_n_events": 984,
+      "m45_median_r_km": 12.33,
+      "m45_median_r_norm": 0.4599
+    },
+    "48-72h": {
+      "m40_n_events": 905,
+      "m40_median_r_km": 13.0,
+      "m40_mean_r_km": 28.13,
+      "m40_median_r_norm": 0.4913,
+      "m45_n_events": 559,
+      "m45_median_r_km": 12.82,
+      "m45_median_r_norm": 0.5041
+    }
+  },
+  "bySplit_48h_m40": {
+    "TRAIN": {
+      "n_sequences": 353,
+      "median_n_events": 9.0,
+      "median_rho_radial": 0.0559,
+      "mean_rho_radial": 0.0426,
+      "ci95_median_rho_radial": [
+        0.0131,
+        0.0912
+      ],
+      "frac_rho_radial_pos": 0.5666,
+      "median_slope_r_km_per_dec": 0.526,
+      "frac_sig_outward_p05": 0.0907,
+      "frac_sig_two_sided_p05": 0.0652,
+      "mean_drift_km": 7.062,
+      "mean_null_drift_km": 6.43,
+      "mean_excess_drift_km": 0.632,
+      "ci95_mean_excess_drift_km": [
+        0.202,
+        1.059
+      ],
+      "frac_sig_drift_p05": 0.0652,
+      "n_depth_clean_seqs": 111,
+      "median_rho_depth_clean": -0.0096,
+      "ci95_median_rho_depth_clean": [
+        -0.0902,
+        0.0359
+      ],
+      "frac_sig_depth_clean_p05": 0.036
+    },
+    "VAL": {
+      "n_sequences": 18,
+      "median_n_events": 13.5,
+      "median_rho_radial": 0.0379,
+      "mean_rho_radial": 0.0372,
+      "ci95_median_rho_radial": [
+        -0.1638,
+        0.1482
+      ],
+      "frac_rho_radial_pos": 0.5,
+      "median_slope_r_km_per_dec": -0.081,
+      "frac_sig_outward_p05": 0.1111,
+      "frac_sig_two_sided_p05": 0.0,
+      "mean_drift_km": 5.627,
+      "mean_null_drift_km": 5.043,
+      "mean_excess_drift_km": 0.584,
+      "ci95_mean_excess_drift_km": [
+        -0.774,
+        1.983
+      ],
+      "frac_sig_drift_p05": 0.0556,
+      "n_depth_clean_seqs": 12,
+      "median_rho_depth_clean": -0.0181,
+      "ci95_median_rho_depth_clean": [
+        -0.2785,
+        0.0435
+      ],
+      "frac_sig_depth_clean_p05": 0.0
+    },
+    "TEST": {
+      "n_sequences": 85,
+      "median_n_events": 9.0,
+      "median_rho_radial": -0.0333,
+      "mean_rho_radial": 0.0108,
+      "ci95_median_rho_radial": [
+        -0.1,
+        0.1152
+      ],
+      "frac_rho_radial_pos": 0.4471,
+      "median_slope_r_km_per_dec": 0.017,
+      "frac_sig_outward_p05": 0.0824,
+      "frac_sig_two_sided_p05": 0.0471,
+      "mean_drift_km": 7.219,
+      "mean_null_drift_km": 6.484,
+      "mean_excess_drift_km": 0.734,
+      "ci95_mean_excess_drift_km": [
+        -0.303,
+        1.808
+      ],
+      "frac_sig_drift_p05": 0.0824,
+      "n_depth_clean_seqs": 15,
+      "median_rho_depth_clean": 0.1,
+      "ci95_median_rho_depth_clean": [
+        -0.5686,
+        0.2143
+      ],
+      "frac_sig_depth_clean_p05": 0.2
+    }
+  },
+  "byRegime_48h_m40": {
+    "crustal": {
+      "n_sequences": 111,
+      "median_n_events": 10.0,
+      "median_rho_radial": 0.0912,
+      "mean_rho_radial": 0.0652,
+      "ci95_median_rho_radial": [
+        -0.007,
+        0.1751
+      ],
+      "frac_rho_radial_pos": 0.5946,
+      "median_slope_r_km_per_dec": 0.569,
+      "frac_sig_outward_p05": 0.1171,
+      "frac_sig_two_sided_p05": 0.0631,
+      "mean_drift_km": 5.975,
+      "mean_null_drift_km": 5.251,
+      "mean_excess_drift_km": 0.724,
+      "ci95_mean_excess_drift_km": [
+        -0.082,
+        1.657
+      ],
+      "frac_sig_drift_p05": 0.0721,
+      "n_depth_clean_seqs": 33,
+      "median_rho_depth_clean": 0.0301,
+      "ci95_median_rho_depth_clean": [
+        -0.1,
+        0.0879
+      ],
+      "frac_sig_depth_clean_p05": 0.0
+    },
+    "subduction": {
+      "n_sequences": 345,
+      "median_n_events": 9.0,
+      "median_rho_radial": 0.0247,
+      "mean_rho_radial": 0.0272,
+      "ci95_median_rho_radial": [
+        -0.0107,
+        0.0714
+      ],
+      "frac_rho_radial_pos": 0.5246,
+      "median_slope_r_km_per_dec": 0.253,
+      "frac_sig_outward_p05": 0.0812,
+      "frac_sig_two_sided_p05": 0.058,
+      "mean_drift_km": 7.376,
+      "mean_null_drift_km": 6.75,
+      "mean_excess_drift_km": 0.625,
+      "ci95_mean_excess_drift_km": [
+        0.214,
+        1.036
+      ],
+      "frac_sig_drift_p05": 0.0667,
+      "n_depth_clean_seqs": 105,
+      "median_rho_depth_clean": -0.0167,
+      "ci95_median_rho_depth_clean": [
+        -0.1,
+        0.0303
+      ],
+      "frac_sig_depth_clean_p05": 0.0667
+    }
+  },
+  "byMagBin_48h_m40": {
+    "M4.8-5.9": {
+      "n_sequences": 311,
+      "median_n_events": 8.0,
+      "median_rho_radial": 0.014,
+      "mean_rho_radial": 0.0195,
+      "ci95_median_rho_radial": [
+        -0.0238,
+        0.0851
+      ],
+      "frac_rho_radial_pos": 0.5145,
+      "median_slope_r_km_per_dec": 0.153,
+      "frac_sig_outward_p05": 0.0579,
+      "frac_sig_two_sided_p05": 0.0257,
+      "mean_drift_km": 5.426,
+      "mean_null_drift_km": 5.229,
+      "mean_excess_drift_km": 0.197,
+      "ci95_mean_excess_drift_km": [
+        -0.082,
+        0.495
+      ],
+      "frac_sig_drift_p05": 0.0547,
+      "n_depth_clean_seqs": 75,
+      "median_rho_depth_clean": -0.0023,
+      "ci95_median_rho_depth_clean": [
+        -0.1,
+        0.1
+      ],
+      "frac_sig_depth_clean_p05": 0.0533
+    },
+    "M6.0-6.9": {
+      "n_sequences": 105,
+      "median_n_events": 11.0,
+      "median_rho_radial": 0.0667,
+      "mean_rho_radial": 0.071,
+      "ci95_median_rho_radial": [
+        -0.0441,
+        0.1529
+      ],
+      "frac_rho_radial_pos": 0.5524,
+      "median_slope_r_km_per_dec": 0.704,
+      "frac_sig_outward_p05": 0.1333,
+      "frac_sig_two_sided_p05": 0.1048,
+      "mean_drift_km": 8.251,
+      "mean_null_drift_km": 7.251,
+      "mean_excess_drift_km": 1.0,
+      "ci95_mean_excess_drift_km": [
+        0.124,
+        1.917
+      ],
+      "frac_sig_drift_p05": 0.0857,
+      "n_depth_clean_seqs": 37,
+      "median_rho_depth_clean": -0.0167,
+      "ci95_median_rho_depth_clean": [
+        -0.1175,
+        0.0526
+      ],
+      "frac_sig_depth_clean_p05": 0.0
+    },
+    "M7.0+": {
+      "n_sequences": 40,
+      "median_n_events": 24.5,
+      "median_rho_radial": 0.0994,
+      "mean_rho_radial": 0.0772,
+      "ci95_median_rho_radial": [
+        0.0204,
+        0.1737
+      ],
+      "frac_rho_radial_pos": 0.725,
+      "median_slope_r_km_per_dec": 3.548,
+      "frac_sig_outward_p05": 0.225,
+      "frac_sig_two_sided_p05": 0.2,
+      "mean_drift_km": 16.351,
+      "mean_null_drift_km": 13.105,
+      "mean_excess_drift_km": 3.246,
+      "ci95_mean_excess_drift_km": [
+        0.301,
+        6.28
+      ],
+      "frac_sig_drift_p05": 0.125,
+      "n_depth_clean_seqs": 26,
+      "median_rho_depth_clean": -0.0249,
+      "ci95_median_rho_depth_clean": [
+        -0.1235,
+        0.1428
+      ],
+      "frac_sig_depth_clean_p05": 0.1154
+    }
+  },
+  "byEra_48h_m40": {
+    "2009-2012": {
+      "n_sequences": 93,
+      "median_n_events": 9.0,
+      "median_rho_radial": 0.0475,
+      "mean_rho_radial": 0.016,
+      "ci95_median_rho_radial": [
+        -0.0184,
+        0.1333
+      ],
+      "frac_rho_radial_pos": 0.5806,
+      "median_slope_r_km_per_dec": 0.13,
+      "frac_sig_outward_p05": 0.0645,
+      "frac_sig_two_sided_p05": 0.0323,
+      "mean_drift_km": 7.83,
+      "mean_null_drift_km": 7.179,
+      "mean_excess_drift_km": 0.651,
+      "ci95_mean_excess_drift_km": [
+        -0.539,
+        1.75
+      ],
+      "frac_sig_drift_p05": 0.0645,
+      "n_depth_clean_seqs": 24,
+      "median_rho_depth_clean": -0.0958,
+      "ci95_median_rho_depth_clean": [
+        -0.1786,
+        -0.0167
+      ],
+      "frac_sig_depth_clean_p05": 0.0417
+    },
+    "2013-2018": {
+      "n_sequences": 109,
+      "median_n_events": 9.0,
+      "median_rho_radial": 0.0357,
+      "mean_rho_radial": 0.0568,
+      "ci95_median_rho_radial": [
+        -0.0238,
+        0.1273
+      ],
+      "frac_rho_radial_pos": 0.5596,
+      "median_slope_r_km_per_dec": 0.534,
+      "frac_sig_outward_p05": 0.1101,
+      "frac_sig_two_sided_p05": 0.0826,
+      "mean_drift_km": 6.716,
+      "mean_null_drift_km": 6.427,
+      "mean_excess_drift_km": 0.288,
+      "ci95_mean_excess_drift_km": [
+        -0.381,
+        1.067
+      ],
+      "frac_sig_drift_p05": 0.0275,
+      "n_depth_clean_seqs": 38,
+      "median_rho_depth_clean": 0.033,
+      "ci95_median_rho_depth_clean": [
+        -0.1087,
+        0.1549
+      ],
+      "frac_sig_depth_clean_p05": 0.0526
+    },
+    "2019-2026": {
+      "n_sequences": 254,
+      "median_n_events": 9.0,
+      "median_rho_radial": 0.0367,
+      "mean_rho_radial": 0.0352,
+      "ci95_median_rho_radial": [
+        -0.0217,
+        0.1
+      ],
+      "frac_rho_radial_pos": 0.5197,
+      "median_slope_r_km_per_dec": 0.288,
+      "frac_sig_outward_p05": 0.0906,
+      "frac_sig_two_sided_p05": 0.0591,
+      "mean_drift_km": 6.88,
+      "mean_null_drift_km": 6.077,
+      "mean_excess_drift_km": 0.803,
+      "ci95_mean_excess_drift_km": [
+        0.346,
+        1.33
+      ],
+      "frac_sig_drift_p05": 0.0866,
+      "n_depth_clean_seqs": 76,
+      "median_rho_depth_clean": -0.0086,
+      "ci95_median_rho_depth_clean": [
+        -0.0848,
+        0.0787
+      ],
+      "frac_sig_depth_clean_p05": 0.0526
+    }
+  },
+  "radialFindingCode": "NO_CONSISTENT_RADIAL_MIGRATION",
+  "limitations": [
+    "No per-event horizontalError or depthError columns exist in the local USGS CSV; apparent migration can include location-uncertainty scatter.",
+    "USGS fixed placeholder depth 35.0 km dropped sharply starting 2013 (15-38% in 2007-2012 vs 3-6% in 2013-2018); 10.0 km default remains ~11-29%.",
+    "Outward radial drift in M>=4.0 catalogs can be partly caused by short-term aftershock incompleteness (STAI) immediately after the mainshock coda.",
+    "Wells-Coppersmith circular disk selection can include overlapping neighboring seismicity in subduction clusters.",
+    "Descriptive migration does NOT prove fault-rupture propagation or predictiveness for ML forecasting."
+  ]
+}
