@@ -189,7 +189,7 @@ async function getLatencySnapshot(db: D1Database, nowMs: number): Promise<{
     const ackRes = await db
       .prepare(
         `SELECT delivery_lag_ms FROM alert_acks
-         WHERE server_received_ms >= ? AND delivery_lag_ms IS NOT NULL
+         WHERE server_received_ms >= ? AND ack_status = 'received' AND delivery_lag_ms IS NOT NULL
          ORDER BY server_received_ms DESC LIMIT 500`
       )
       .bind(sinceMs)
@@ -647,6 +647,7 @@ app.get('/api/latency', async c => {
       .filter((ms) => Number.isFinite(ms) && ms >= 0 && ms <= 600_000)
       .sort((a, b) => a - b);
     const delLags = ackRows
+      .filter((r) => (r.ack_status ?? 'received') === 'received')
       .map((r) => Number(r.delivery_lag_ms))
       .filter((ms) => Number.isFinite(ms) && ms >= 0 && ms <= 600_000)
       .sort((a, b) => a - b);

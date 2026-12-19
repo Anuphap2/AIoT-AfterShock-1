@@ -75,9 +75,56 @@ bool timeSynced = false;
 String lastAlertId = "";
 bool muted = false;
 
+// Pending ACK retry slot persisted in NVS so a failed POST retries cleanly
+// WITHOUT ever re-firing the buzzer (lastAlertId stays persisted).
+String pendingAckId = "";
+String pendingAckEvent = "";
+String pendingAckStatus = "";
+bool pendingAckBuzzer = false;
+long long pendingAckDevMs = 0;
+long long pendingAckSrvMs = 0;
+
 void persistLastAlertId(const String& alertId) {
   lastAlertId = alertId;
   prefs.putString("lastAlertId", alertId);
+}
+
+void savePendingAck(
+  const String& alertId,
+  const String& eventId,
+  const String& ackStatus,
+  bool buzzerFired,
+  long long devMs,
+  long long srvMs
+) {
+  pendingAckId = alertId;
+  pendingAckEvent = eventId;
+  pendingAckStatus = ackStatus;
+  pendingAckBuzzer = buzzerFired;
+  pendingAckDevMs = devMs;
+  pendingAckSrvMs = srvMs;
+  prefs.putString("pAckId", alertId);
+  prefs.putString("pAckEv", eventId);
+  prefs.putString("pAckSt", ackStatus);
+  prefs.putBool("pAckBz", buzzerFired);
+  prefs.putLong64("pAckDm", devMs);
+  prefs.putLong64("pAckSm", srvMs);
+}
+
+void clearPendingAck() {
+  pendingAckId = "";
+  pendingAckEvent = "";
+  pendingAckStatus = "";
+  pendingAckBuzzer = false;
+  pendingAckDevMs = 0;
+  pendingAckSrvMs = 0;
+  prefs.putString("pAckId", "");
+}
+
+long long currentUnixMs() {
+  time_t nowSec = time(nullptr);
+  if (nowSec < 1700000000) return 0LL;
+  return (long long)nowSec * 1000LL;
 }
 
 void ensureTimeSynced() {
@@ -156,14 +203,15 @@ void playOneShotTone(int buzzerMode) {
   noTone(PIN_BUZZER);
 }
 
-void sendAlertAck(
+bool sendAlertAck(
   const String& alertId,
   const String& eventId,
   const char* ackStatus,
   bool buzzerFired,
+  long long deviceReceivedMs,
   long long serverSentMs
 ) {
-  if (WiFi.status() != WL_CONNECTED || alertId.length() == 0) return;
+  if (WiFi.status() != WL_CONNECTED || alertId.length() == 0) return false;
 
   WiFiClientSecure client;
 #if USE_INSECURE_TLS
@@ -177,7 +225,7 @@ void sendAlertAck(
   http.setTimeout(5000);
   if (!http.begin(client, url)) {
     Serial.println("[ACK] HTTP begin failed");
-    return;
+    return false;
   }
   http.addHeader("Content-Type", "application/json");
   if (strlen(DEVICE_TOKEN) > 0) {
@@ -193,9 +241,8 @@ void sendAlertAck(
   if (serverSentMs > 0) {
     ackDoc["serverSentMs"] = serverSentMs;
   }
-  time_t nowSec = time(nullptr);
-  if (nowSec >= 1700000000) {
-    ackDoc["deviceReceivedMs"] = (long long)nowSec * 1000LL;
+  if (deviceReceivedMs > 0) {
+    ackDoc["deviceReceivedMs"] = deviceReceivedMs;
   }
 
   String body;
@@ -203,6 +250,35 @@ void sendAlertAck(
   int code = http.POST(body);
   http.end();
   Serial.printf("[ACK] status=%s alertId=%s http=%d\n", ackStatus, alertId.c_str(), code);
+  return (code >= 200 && code < 300);
+}
+
+void sendOrQueueAck(
+  const String& alertId,
+  const String& eventId,
+  const char* ackStatus,
+  bool buzzerFired,
+  long long deviceReceivedMs,
+  long long serverSentMs
+) {
+  if (sendAlertAck(alertId, eventId, ackStatus, buzzerFired, deviceReceivedMs, serverSentMs)) {
+    if (pendingAckId == alertId && pendingAckStatus == ackStatus) {
+      clearPendingAck();
+    }
+  } else {
+    savePendingAck(alertId, eventId, String(ackStatus), buzzerFired, deviceReceivedMs, serverSentMs);
+    Serial.printf("[ACK] Queued for retry: status=%s alertId=%s\n", ackStatus, alertId.c_str());
+  }
+}
+
+void retryPendingAck() {
+  if (pendingAckId.length() == 0 || WiFi.status() != WL_CONNECTED) return;
+  if (sendAlertAck(pendingAckId, pendingAckEvent, pendingAckStatus.c_str(),
+                   pendingAckBuzzer, pendingAckDevMs, pendingAckSrvMs)) {
+    Serial.printf("[ACK] Retry succeeded for alertId=%s status=%s\n",
+                  pendingAckId.c_str(), pendingAckStatus.c_str());
+    clearPendingAck();
+  }
 }
 
 void setAlertOutputs(
@@ -212,6 +288,7 @@ void setAlertOutputs(
   const String& eventId,
   const char* deliveryPhase,
   int buzzerMode,
+  long long deviceReceivedMs,
   long long serverSentMs
 ) {
   failSafeActive = false;
@@ -220,16 +297,20 @@ void setAlertOutputs(
   digitalWrite(PIN_LED_RED,    (level >= 2) ? HIGH : LOW);
 
   if (shouldAlert && alertId.length() > 0 && alertId != lastAlertId) {
+    // Stage 1: pure receipt timestamp captured right after HTTP 200 (BEFORE buzzer plays)
     persistLastAlertId(alertId);
+    sendOrQueueAck(alertId, eventId, "received", false, deviceReceivedMs, serverSentMs);
+
+    // Stage 2: play one-shot buzzer, then report final outcome separately
     muted = false;
     Serial.printf("[ALERT] Firing one-shot buzzer=%d for alertId=%s\n", buzzerMode, alertId.c_str());
     playOneShotTone(buzzerMode);
-    sendAlertAck(alertId, eventId, muted ? "muted" : "buzzer_fired", !muted, serverSentMs);
+    sendOrQueueAck(alertId, eventId, muted ? "muted" : "buzzer_fired", !muted, currentUnixMs(), serverSentMs);
   } else {
     noTone(PIN_BUZZER);
     if (strcmp(deliveryPhase, "POST_ARRIVAL") == 0 && alertId.length() > 0 && alertId != lastAlertId) {
       persistLastAlertId(alertId);
-      sendAlertAck(alertId, eventId, "received", false, serverSentMs);
+      sendOrQueueAck(alertId, eventId, "received", false, deviceReceivedMs, serverSentMs);
     }
   }
 }
@@ -275,8 +356,12 @@ void pollAftershockStatus() {
     return;
   }
 
+  // Capture pure receipt timestamp immediately after HTTP 200 BEFORE JSON parse or buzzer.
+  long long deviceReceivedMs = currentUnixMs();
   String payload = http.getString();
   http.end();
+
+  retryPendingAck();
 
   JsonDocument doc;
   DeserializationError err = deserializeJson(doc, payload);
@@ -311,7 +396,7 @@ void pollAftershockStatus() {
   Serial.printf("[AIOT] %s(L%d) Watch=%s Phase=%s Reason=%s | M%.1f Dist=%.1fkm MMI=%.2f AS24h=%.1f%% AlertId=%s\n",
                 lbl, level, watch, phase, reason, mag, distKm, mmi, asProb24h * 100.0f, alertId.c_str());
 
-  setAlertOutputs(level, shouldAlert, alertId, eventId, phase, buzzer, sentMs);
+  setAlertOutputs(level, shouldAlert, alertId, eventId, phase, buzzer, deviceReceivedMs, sentMs);
 }
 
 void setup() {
@@ -326,6 +411,15 @@ void setup() {
 
   prefs.begin("aiot-alert", false);
   lastAlertId = prefs.getString("lastAlertId", "");
+  pendingAckId = prefs.getString("pAckId", "");
+  if (pendingAckId.length() > 0) {
+    pendingAckEvent = prefs.getString("pAckEv", "");
+    pendingAckStatus = prefs.getString("pAckSt", "received");
+    pendingAckBuzzer = prefs.getBool("pAckBz", false);
+    pendingAckDevMs = prefs.getLong64("pAckDm", 0LL);
+    pendingAckSrvMs = prefs.getLong64("pAckSm", 0LL);
+    Serial.printf("[NVS] Restored pendingAckId=%s status=%s\n", pendingAckId.c_str(), pendingAckStatus.c_str());
+  }
   if (lastAlertId.length() > 0) {
     Serial.printf("[NVS] Restored lastAlertId=%s\n", lastAlertId.c_str());
   }

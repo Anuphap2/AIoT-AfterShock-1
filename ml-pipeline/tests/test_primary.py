@@ -46,3 +46,24 @@ def test_dashboard_uses_held_out_10y_rf_metrics_within_5pct_miss():
     ) / len(walk_primary['rounds'])
     assert avg_elev_prec >= 0.70
     assert all(r['ece'] < 0.05 for r in walk_primary['rounds'])
+
+
+def test_elevated_latch_report_matches_primary_and_improves_coverage():
+    primary = json.loads((WORKER / 'primary_report.json').read_text(encoding='utf-8'))
+    latch = json.loads((OUT / 'elevated_latch_report.json').read_text(encoding='utf-8'))
+    assert latch['latchWindowSemantics'] == 'origin_plus_48h'
+    assert latch['n'] == 1120
+    assert latch['high'] == primary['high']
+
+    for mode in ('walk', 'fixed'):
+        u0 = latch[mode]['unlatched']['0']
+        l0 = latch[mode]['latched']['0']
+        assert u0['confusion'] == primary[mode]['rf']['elevated']['confusion']
+        assert l0['confusion']['fp'] == u0['confusion']['fp']
+        assert l0['confusion']['tp'] > u0['confusion']['tp']
+        assert l0['missed'] < u0['missed']
+
+    assert latch['walk']['latched']['0']['confusion'] == dict(tn=834, tp=126, fp=48, fn=112)
+    assert latch['walk']['latched']['0']['missed'] == 162
+    assert latch['fixed']['latched']['0']['confusion']['tp'] == 126
+    assert latch['fixed']['latched']['0']['missed'] == 163

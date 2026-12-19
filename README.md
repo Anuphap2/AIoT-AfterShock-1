@@ -20,9 +20,10 @@ AIoT-AfterShock-1/
 │   ├── 2_prepare_geo.py        # รวม GEM Global Active Faults + 16 รอยเลื่อนไทย (DMR) และ vs30_grid.json
 │   ├── build_travel_time.py    # สร้างตารางเวลาคลื่น P/S 1D AK135 (ระยะ 0–6,000 กม., ความลึกจุดกำเนิด 0–700 กม., ใช้ชั้นความเร็วโลกถึง 2,200 กม.)
 │   ├── export_primary.py       # ฝึกและส่งออก LogReg-55 + Spatial ETAS + b-positive (y48)
+│   ├── eval_elevated_latch.py  # ทำซ้ำผลทดสอบ ELEVATED Latch 48 ชม. (126/48/112) จากโมเดลและเกณฑ์เดียวกัน
 │   ├── train_watch.py          # โครงสร้างรอบพยากรณ์และการคำนวณ coverage()
-│   ├── tests/                  # pytest (21 tests)
-│   └── output/                 # primary_model.json, primary_report.json, primary_samples.json, travel_time_ak135.json
+│   ├── tests/                  # pytest (22 tests รวมตรวจ parity elevated_latch_report.json ↔ primary_report.json)
+│   └── output/                 # primary_model.json, primary_report.json, primary_samples.json, elevated_latch_report.json, travel_time_ak135.json
 ├── backend-api/                # [TypeScript] Cloudflare Workers + Hono + D1 (SQLite) + Cron (* * * * *)
 │   ├── schema.sql              # ตาราง earthquakes, sequences, ingestion_runs, feed_receipts, feed_polls, alert_events, elevated_latches, alert_acks
 │   ├── migrations/             # 0001_alert_revisions_latches_acks.sql (พร้อม idempotent PRAGMA check ใน CI)
@@ -74,6 +75,8 @@ AIoT-AfterShock-1/
 
 ### 3. ผลทดลองปรับเสียงเตือน `ELEVATED` (Walk-Forward, ข้อมูลชุดเดียวกัน)
 
+> **ทำซ้ำได้แล้ว:** ผล Latch ด้านล่างสร้างซ้ำได้จาก `ml-pipeline/eval_elevated_latch.py` และบันทึกไว้ใน `ml-pipeline/output/elevated_latch_report.json` (ตรวจซ้ำใน CI ด้วย `pytest`) โดยกำหนดเวลาสิ้นสุดเป็น **`originMs + 48 ชม.`** (ไม่ใช่ `firstElevatedAtMs + 48 ชม.`) เพื่อให้อยู่ในหน้าต่างเดียวกับเป้าหมาย `y48` ของโมเดล
+
 | แนวทางที่ทดสอบ | ถูก (`TP`) | ดังฟรี (`FP`) | เงียบหลุด (`FN`) | ความแม่นเมื่อดัง | เก็บเหตุได้ | พลาดลูกหลง | ข้อสรุป |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
 | ปัจจุบัน (`LR-55` ไม่ค้างสถานะ) | 103 | 48 | 135 | 68.2% | 43.3% | 219 (19.9%) | ฐานปัจจุบัน |
@@ -103,15 +106,15 @@ AIoT-AfterShock-1/
   - **S-wave Pre-Arrival Gate (Type A vs Type B):**
     - **Type A (`PRE_ARRIVAL`):** ยิง Buzzer (`SHAKE_CRITICAL` = 3 / `SHAKE_ALERT` = 2, `alertId = shake:{id}:s{severity}`) **เฉพาะเมื่อ** `!blindZone && remainingSSec > downstreamLatencySec + 5s` โดย `downstreamLatencySec` วัดเฉพาะช่วงปลายทาง **Worker → ESP32 (`p95` จาก `alert_acks`)** หรือ fallback `20s` (poll 15s + margin 5s) — **ไม่นำ `origin → Worker receipt` มานับซ้ำ** เพราะ `remainingSSec` หักเวลาตั้งแต่เกิดเหตุไปแล้ว
     - **Type B (`POST_ARRIVAL`):** หากคลื่น S มาถึงแล้วหรืออยู่ใน Blind Zone จะรายงาน `alertReason: 'SHAKE_POST_ARRIVAL'`, `preArrivalWarning: false`, `buzzer: 0` (แสดงผลกระทบเหตุการณ์ตรงไปตรงมา ไม่อ้างว่าเตือนก่อนคลื่นถึง)
-  - **Persisted 48h `ELEVATED` Latch (`elevated_latches`):** เมื่อเหตุหลักเข้า `ELEVATED` ครั้งแรกภายใน 48 ชม. จะบันทึกค้างไว้ใน D1 และเก็บ `max_probability` แม้รอบถัดไปคะแนนลดลงมาที่ `WATCH` ก็ไม่ลบสถานะเดิม (`AFTERSHOCK_ELEVATED`, `buzzer: 2` ในรัศมี 300 กม. หรือ `MMI ≥ 3.0`)
+  - **Persisted 48h `ELEVATED` Latch (`elevated_latches`):** เมื่อเหตุหลักเข้า `ELEVATED` ครั้งแรกภายใน 48 ชม. จะบันทึกค้างไว้ใน D1 จนถึง **`originMs + 48 ชม.`** (หน้าต่างเดียวกับ `y48`) และเก็บ `max_probability` แม้รอบถัดไปคะแนนลดลงมาที่ `WATCH` ก็ไม่ลบสถานะเดิม (`AFTERSHOCK_ELEVATED`, `buzzer: 2` ในรัศมี 300 กม. หรือ `MMI ≥ 3.0`)
   - **Event Revision Upsert (`alert_events`):** ใช้ `ON CONFLICT(alert_key) DO UPDATE` แทน `INSERT OR IGNORE` โดยเพิ่ม `revision` เมื่อ `severity`, `|Δmag| ≥ 0.05`, `|Δdepth| ≥ 1 กม.`, `|Δlat| ≥ 0.01°`, `|Δlon| ≥ 0.01°` หรือ `place` เปลี่ยน และใส่ `s{severity}` ใน `alertId` ของการสั่นเพื่อให้อุปกรณ์แจ้งเตือนซ้ำได้เฉพาะตอนยกระดับความรุนแรง (เช่น `2 → 3`)
   - `WATCH` และเหตุเก่า/ข้อมูลค้าง (`stale`) **ไม่ส่งเสียงเตือน**
 - **Latency & Device Ack (`GET /api/latency`, `POST /api/iot/ack`):**
   - แยกชัดระหว่าง **`sourceLatencyP50Sec / sourceLatencyP95Sec`** (`origin → Worker receipt`, 7 วัน สูงสุด 2,000 แถว, กรอง backfill `> 2 ชม.`) กับ **`downstreamLatencyP95Sec`** (`Worker → ESP32`, จาก `alert_acks.delivery_lag_ms`) พร้อม `publishP50Sec` และ `publishToReceiptP50Sec`
-  - `POST /api/iot/ack` รองรับ `ackStatus` (`received` / `accepted` / `buzzer_fired` / `muted`), `deliveryLagMs` และรองรับ Bearer token แบบ optional ผ่าน secret `IOT_DEVICE_TOKEN` (ถ้าตั้งค่าไว้บน Worker จะบังคับตรวจ timing-safe `401`)
+  - `POST /api/iot/ack` รองรับ `ackStatus` (`received` / `accepted` / `buzzer_fired` / `muted`), `deliveryLagMs` (คำนวณ **`downstreamLatencyP95Sec`** จากแถว `ack_status = 'received'` เท่านั้น เพื่อไม่ให้เวลาเล่นเสียง Buzzer ปนกับเวลาส่ง) และรองรับ Bearer token แบบ optional ผ่าน secret `IOT_DEVICE_TOKEN` *(แนะนำให้ตั้งค่าทั้งบน Cloudflare Worker และบอร์ดก่อนใช้งานภาคสนาม)*
 - **Firmware (`firmware/esp32_alert_node/esp32_alert_node.ino`):**
   - ฝัง `ISRG Root X2` CA PEM + NTP (`configTime`) ไม่ปิดการตรวจ TLS
-  - จำ `lastAlertId` ลง NVS (`Preferences`) กันเตือนซ้ำหลังไฟดับ/รีบูต และส่ง **`POST /api/iot/ack`** กลับพร้อม `ackStatus` / `buzzerFired` / `serverSentMs` (รองรับ `DEVICE_TOKEN` แบบ optional)
+  - **Two-stage ACK + Retry:** เก็บ `deviceReceivedMs` ทันทีหลัง `HTTP 200` แล้วส่ง `received` **ก่อน** เล่น Buzzer จากนั้นส่ง `buzzer_fired` / `muted` แยกหลังจบเสียง พร้อมเก็บ `pendingAck` ใน NVS เพื่อลองส่งใหม่รอบถัดไปโดยไม่สั่งเสียงเตือนซ้ำ (`lastAlertId` แยกกัน)
   - `esp_task_wdt` 60 วินาที, WiFi timeout/reconnect, ไฟเหลืองกะพริบเมื่อออฟไลน์/ข้อมูลค้าง, ปุ่ม `MUTE` ตอบสนองระหว่างดัง
   - **สถานะ:** โค้ดยัง **ไม่ได้ compile ใน CI หรือแฟลชทดสอบบนบอร์ด ESP32 จริง**
 

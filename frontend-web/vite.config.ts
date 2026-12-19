@@ -4,6 +4,17 @@ import { defineConfig } from 'vite';
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          leaflet: ['leaflet'],
+          charts: ['chart.js', 'react-chartjs-2'],
+          react: ['react', 'react-dom'],
+        },
+      },
+    },
+  },
   server: {
     port: 5173,
     proxy: {

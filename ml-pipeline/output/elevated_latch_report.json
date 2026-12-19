@@ -1,0 +1,650 @@
+{
+  "model": "LogReg-55 + Spatial ETAS + b-positive",
+  "target": "aftershock_m4_48h_strict",
+  "latchWindowSemantics": "origin_plus_48h",
+  "start": "2024-12-14",
+  "endExclusive": "2026-12-14",
+  "n": 1120,
+  "minutes": [
+    1,
+    3,
+    5,
+    15,
+    30,
+    60,
+    360,
+    720,
+    1440
+  ],
+  "high": [
+    0.5800000000000003,
+    0.6400000000000003,
+    0.5700000000000003,
+    0.5400000000000003,
+    0.4900000000000002,
+    0.5000000000000002,
+    0.5400000000000003,
+    0.44000000000000017,
+    0.29000000000000004
+  ],
+  "fixed": {
+    "unlatched": {
+      "0": {
+        "confusion": {
+          "tn": 835,
+          "tp": 103,
+          "fp": 47,
+          "fn": 135
+        },
+        "precision": 0.6867,
+        "recall": 0.4328,
+        "events": 1098,
+        "covered": 893,
+        "missed": 205,
+        "eventMissRate": 0.1867
+      },
+      "1": {
+        "confusion": {
+          "tn": 835,
+          "tp": 103,
+          "fp": 47,
+          "fn": 135
+        },
+        "precision": 0.6867,
+        "recall": 0.4328,
+        "events": 1098,
+        "covered": 893,
+        "missed": 205,
+        "eventMissRate": 0.1867
+      },
+      "5": {
+        "confusion": {
+          "tn": 835,
+          "tp": 104,
+          "fp": 47,
+          "fn": 134
+        },
+        "precision": 0.6887,
+        "recall": 0.437,
+        "events": 1098,
+        "covered": 888,
+        "missed": 210,
+        "eventMissRate": 0.1913
+      },
+      "10": {
+        "confusion": {
+          "tn": 836,
+          "tp": 100,
+          "fp": 46,
+          "fn": 138
+        },
+        "precision": 0.6849,
+        "recall": 0.4202,
+        "events": 1098,
+        "covered": 877,
+        "missed": 221,
+        "eventMissRate": 0.2013
+      },
+      "15": {
+        "confusion": {
+          "tn": 836,
+          "tp": 100,
+          "fp": 46,
+          "fn": 138
+        },
+        "precision": 0.6849,
+        "recall": 0.4202,
+        "events": 1098,
+        "covered": 864,
+        "missed": 234,
+        "eventMissRate": 0.2131
+      }
+    },
+    "latched": {
+      "0": {
+        "confusion": {
+          "tn": 835,
+          "tp": 126,
+          "fp": 47,
+          "fn": 112
+        },
+        "precision": 0.7283,
+        "recall": 0.5294,
+        "events": 1098,
+        "covered": 935,
+        "missed": 163,
+        "eventMissRate": 0.1485
+      },
+      "1": {
+        "confusion": {
+          "tn": 835,
+          "tp": 126,
+          "fp": 47,
+          "fn": 112
+        },
+        "precision": 0.7283,
+        "recall": 0.5294,
+        "events": 1098,
+        "covered": 934,
+        "missed": 164,
+        "eventMissRate": 0.1494
+      },
+      "5": {
+        "confusion": {
+          "tn": 835,
+          "tp": 126,
+          "fp": 47,
+          "fn": 112
+        },
+        "precision": 0.7283,
+        "recall": 0.5294,
+        "events": 1098,
+        "covered": 928,
+        "missed": 170,
+        "eventMissRate": 0.1548
+      },
+      "10": {
+        "confusion": {
+          "tn": 836,
+          "tp": 123,
+          "fp": 46,
+          "fn": 115
+        },
+        "precision": 0.7278,
+        "recall": 0.5168,
+        "events": 1098,
+        "covered": 916,
+        "missed": 182,
+        "eventMissRate": 0.1658
+      },
+      "15": {
+        "confusion": {
+          "tn": 836,
+          "tp": 123,
+          "fp": 46,
+          "fn": 115
+        },
+        "precision": 0.7278,
+        "recall": 0.5168,
+        "events": 1098,
+        "covered": 902,
+        "missed": 196,
+        "eventMissRate": 0.1785
+      }
+    },
+    "magnitudeBreakdownUnlatched": [
+      {
+        "bin": "M4.8-5.2",
+        "n": 861,
+        "confusion": {
+          "tn": 708,
+          "tp": 41,
+          "fp": 32,
+          "fn": 80
+        },
+        "precision": 0.5616,
+        "recall": 0.3388,
+        "events": 256,
+        "covered": 130,
+        "missed": 126,
+        "eventMissRate": 0.4922
+      },
+      {
+        "bin": "M5.3-5.5",
+        "n": 137,
+        "confusion": {
+          "tn": 81,
+          "tp": 19,
+          "fp": 4,
+          "fn": 33
+        },
+        "precision": 0.8261,
+        "recall": 0.3654,
+        "events": 165,
+        "covered": 102,
+        "missed": 63,
+        "eventMissRate": 0.3818
+      },
+      {
+        "bin": "M5.6-6.0",
+        "n": 85,
+        "confusion": {
+          "tn": 40,
+          "tp": 21,
+          "fp": 4,
+          "fn": 20
+        },
+        "precision": 0.84,
+        "recall": 0.5122,
+        "events": 206,
+        "covered": 171,
+        "missed": 35,
+        "eventMissRate": 0.1699
+      },
+      {
+        "bin": "M6.1-6.5",
+        "n": 24,
+        "confusion": {
+          "tn": 6,
+          "tp": 13,
+          "fp": 3,
+          "fn": 2
+        },
+        "precision": 0.8125,
+        "recall": 0.8667,
+        "events": 97,
+        "covered": 81,
+        "missed": 16,
+        "eventMissRate": 0.1649
+      },
+      {
+        "bin": "M6.6+",
+        "n": 13,
+        "confusion": {
+          "tn": 0,
+          "tp": 9,
+          "fp": 4,
+          "fn": 0
+        },
+        "precision": 0.6923,
+        "recall": 1.0,
+        "events": 657,
+        "covered": 657,
+        "missed": 0,
+        "eventMissRate": 0.0
+      }
+    ],
+    "magnitudeBreakdownLatched": [
+      {
+        "bin": "M4.8-5.2",
+        "n": 861,
+        "confusion": {
+          "tn": 708,
+          "tp": 54,
+          "fp": 32,
+          "fn": 67
+        },
+        "precision": 0.6279,
+        "recall": 0.4463,
+        "events": 256,
+        "covered": 159,
+        "missed": 97,
+        "eventMissRate": 0.3789
+      },
+      {
+        "bin": "M5.3-5.5",
+        "n": 137,
+        "confusion": {
+          "tn": 81,
+          "tp": 22,
+          "fp": 4,
+          "fn": 30
+        },
+        "precision": 0.8462,
+        "recall": 0.4231,
+        "events": 165,
+        "covered": 114,
+        "missed": 51,
+        "eventMissRate": 0.3091
+      },
+      {
+        "bin": "M5.6-6.0",
+        "n": 85,
+        "confusion": {
+          "tn": 40,
+          "tp": 26,
+          "fp": 4,
+          "fn": 15
+        },
+        "precision": 0.8667,
+        "recall": 0.6341,
+        "events": 206,
+        "covered": 181,
+        "missed": 25,
+        "eventMissRate": 0.1214
+      },
+      {
+        "bin": "M6.1-6.5",
+        "n": 24,
+        "confusion": {
+          "tn": 6,
+          "tp": 15,
+          "fp": 3,
+          "fn": 0
+        },
+        "precision": 0.8333,
+        "recall": 1.0,
+        "events": 97,
+        "covered": 92,
+        "missed": 5,
+        "eventMissRate": 0.0515
+      },
+      {
+        "bin": "M6.6+",
+        "n": 13,
+        "confusion": {
+          "tn": 0,
+          "tp": 9,
+          "fp": 4,
+          "fn": 0
+        },
+        "precision": 0.6923,
+        "recall": 1.0,
+        "events": 657,
+        "covered": 657,
+        "missed": 0,
+        "eventMissRate": 0.0
+      }
+    ]
+  },
+  "walk": {
+    "unlatched": {
+      "0": {
+        "confusion": {
+          "tn": 834,
+          "tp": 103,
+          "fp": 48,
+          "fn": 135
+        },
+        "precision": 0.6821,
+        "recall": 0.4328,
+        "events": 1098,
+        "covered": 879,
+        "missed": 219,
+        "eventMissRate": 0.1995
+      },
+      "1": {
+        "confusion": {
+          "tn": 834,
+          "tp": 103,
+          "fp": 48,
+          "fn": 135
+        },
+        "precision": 0.6821,
+        "recall": 0.4328,
+        "events": 1098,
+        "covered": 879,
+        "missed": 219,
+        "eventMissRate": 0.1995
+      },
+      "5": {
+        "confusion": {
+          "tn": 834,
+          "tp": 103,
+          "fp": 48,
+          "fn": 135
+        },
+        "precision": 0.6821,
+        "recall": 0.4328,
+        "events": 1098,
+        "covered": 873,
+        "missed": 225,
+        "eventMissRate": 0.2049
+      },
+      "10": {
+        "confusion": {
+          "tn": 835,
+          "tp": 99,
+          "fp": 47,
+          "fn": 139
+        },
+        "precision": 0.6781,
+        "recall": 0.416,
+        "events": 1098,
+        "covered": 861,
+        "missed": 237,
+        "eventMissRate": 0.2158
+      },
+      "15": {
+        "confusion": {
+          "tn": 835,
+          "tp": 99,
+          "fp": 47,
+          "fn": 139
+        },
+        "precision": 0.6781,
+        "recall": 0.416,
+        "events": 1098,
+        "covered": 849,
+        "missed": 249,
+        "eventMissRate": 0.2268
+      }
+    },
+    "latched": {
+      "0": {
+        "confusion": {
+          "tn": 834,
+          "tp": 126,
+          "fp": 48,
+          "fn": 112
+        },
+        "precision": 0.7241,
+        "recall": 0.5294,
+        "events": 1098,
+        "covered": 936,
+        "missed": 162,
+        "eventMissRate": 0.1475
+      },
+      "1": {
+        "confusion": {
+          "tn": 834,
+          "tp": 126,
+          "fp": 48,
+          "fn": 112
+        },
+        "precision": 0.7241,
+        "recall": 0.5294,
+        "events": 1098,
+        "covered": 935,
+        "missed": 163,
+        "eventMissRate": 0.1485
+      },
+      "5": {
+        "confusion": {
+          "tn": 834,
+          "tp": 126,
+          "fp": 48,
+          "fn": 112
+        },
+        "precision": 0.7241,
+        "recall": 0.5294,
+        "events": 1098,
+        "covered": 929,
+        "missed": 169,
+        "eventMissRate": 0.1539
+      },
+      "10": {
+        "confusion": {
+          "tn": 835,
+          "tp": 123,
+          "fp": 47,
+          "fn": 115
+        },
+        "precision": 0.7235,
+        "recall": 0.5168,
+        "events": 1098,
+        "covered": 916,
+        "missed": 182,
+        "eventMissRate": 0.1658
+      },
+      "15": {
+        "confusion": {
+          "tn": 835,
+          "tp": 123,
+          "fp": 47,
+          "fn": 115
+        },
+        "precision": 0.7235,
+        "recall": 0.5168,
+        "events": 1098,
+        "covered": 902,
+        "missed": 196,
+        "eventMissRate": 0.1785
+      }
+    },
+    "magnitudeBreakdownUnlatched": [
+      {
+        "bin": "M4.8-5.2",
+        "n": 861,
+        "confusion": {
+          "tn": 708,
+          "tp": 41,
+          "fp": 32,
+          "fn": 80
+        },
+        "precision": 0.5616,
+        "recall": 0.3388,
+        "events": 256,
+        "covered": 129,
+        "missed": 127,
+        "eventMissRate": 0.4961
+      },
+      {
+        "bin": "M5.3-5.5",
+        "n": 137,
+        "confusion": {
+          "tn": 81,
+          "tp": 19,
+          "fp": 4,
+          "fn": 33
+        },
+        "precision": 0.8261,
+        "recall": 0.3654,
+        "events": 165,
+        "covered": 94,
+        "missed": 71,
+        "eventMissRate": 0.4303
+      },
+      {
+        "bin": "M5.6-6.0",
+        "n": 85,
+        "confusion": {
+          "tn": 39,
+          "tp": 21,
+          "fp": 5,
+          "fn": 20
+        },
+        "precision": 0.8077,
+        "recall": 0.5122,
+        "events": 206,
+        "covered": 172,
+        "missed": 34,
+        "eventMissRate": 0.165
+      },
+      {
+        "bin": "M6.1-6.5",
+        "n": 24,
+        "confusion": {
+          "tn": 6,
+          "tp": 13,
+          "fp": 3,
+          "fn": 2
+        },
+        "precision": 0.8125,
+        "recall": 0.8667,
+        "events": 97,
+        "covered": 81,
+        "missed": 16,
+        "eventMissRate": 0.1649
+      },
+      {
+        "bin": "M6.6+",
+        "n": 13,
+        "confusion": {
+          "tn": 0,
+          "tp": 9,
+          "fp": 4,
+          "fn": 0
+        },
+        "precision": 0.6923,
+        "recall": 1.0,
+        "events": 657,
+        "covered": 657,
+        "missed": 0,
+        "eventMissRate": 0.0
+      }
+    ],
+    "magnitudeBreakdownLatched": [
+      {
+        "bin": "M4.8-5.2",
+        "n": 861,
+        "confusion": {
+          "tn": 708,
+          "tp": 54,
+          "fp": 32,
+          "fn": 67
+        },
+        "precision": 0.6279,
+        "recall": 0.4463,
+        "events": 256,
+        "covered": 160,
+        "missed": 96,
+        "eventMissRate": 0.375
+      },
+      {
+        "bin": "M5.3-5.5",
+        "n": 137,
+        "confusion": {
+          "tn": 81,
+          "tp": 23,
+          "fp": 4,
+          "fn": 29
+        },
+        "precision": 0.8519,
+        "recall": 0.4423,
+        "events": 165,
+        "covered": 115,
+        "missed": 50,
+        "eventMissRate": 0.303
+      },
+      {
+        "bin": "M5.6-6.0",
+        "n": 85,
+        "confusion": {
+          "tn": 39,
+          "tp": 25,
+          "fp": 5,
+          "fn": 16
+        },
+        "precision": 0.8333,
+        "recall": 0.6098,
+        "events": 206,
+        "covered": 180,
+        "missed": 26,
+        "eventMissRate": 0.1262
+      },
+      {
+        "bin": "M6.1-6.5",
+        "n": 24,
+        "confusion": {
+          "tn": 6,
+          "tp": 15,
+          "fp": 3,
+          "fn": 0
+        },
+        "precision": 0.8333,
+        "recall": 1.0,
+        "events": 97,
+        "covered": 92,
+        "missed": 5,
+        "eventMissRate": 0.0515
+      },
+      {
+        "bin": "M6.6+",
+        "n": 13,
+        "confusion": {
+          "tn": 0,
+          "tp": 9,
+          "fp": 4,
+          "fn": 0
+        },
+        "precision": 0.6923,
+        "recall": 1.0,
+        "events": 657,
+        "covered": 657,
+        "missed": 0,
+        "eventMissRate": 0.0
+      }
+    ]
+  }
+}
