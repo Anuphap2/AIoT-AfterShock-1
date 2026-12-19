@@ -1,0 +1,339 @@
+{
+  "model": "LogReg-55 + Spatial ETAS + b-positive",
+  "candidate": "M4.8-5.2 (+0.05 offset on val high cutoffs)",
+  "validationWindow": "2023-12-12..2024-12-12",
+  "testWindow": "2024-12-14..2026-12-14",
+  "nTest": 1120,
+  "highBase": [
+    0.5800000000000003,
+    0.6400000000000003,
+    0.5700000000000003,
+    0.5400000000000003,
+    0.4900000000000002,
+    0.5000000000000002,
+    0.5400000000000003,
+    0.44000000000000017,
+    0.29000000000000004
+  ],
+  "temporalHoldoutSweep": [
+    {
+      "deltaSmall": 0.0,
+      "val": {
+        "tp": 30,
+        "fp": 12,
+        "fn": 53,
+        "tn": 409,
+        "ev_missed": 56,
+        "ev_total": 336,
+        "precision": 0.7143,
+        "recall": 0.3614
+      },
+      "test": {
+        "tp": 126,
+        "fp": 48,
+        "fn": 112,
+        "tn": 834,
+        "ev_missed": 162,
+        "ev_total": 1098,
+        "precision": 0.7241,
+        "recall": 0.5294
+      }
+    },
+    {
+      "deltaSmall": 0.03,
+      "val": {
+        "tp": 29,
+        "fp": 11,
+        "fn": 54,
+        "tn": 410,
+        "ev_missed": 57,
+        "ev_total": 336,
+        "precision": 0.725,
+        "recall": 0.3494
+      },
+      "test": {
+        "tp": 126,
+        "fp": 44,
+        "fn": 112,
+        "tn": 838,
+        "ev_missed": 165,
+        "ev_total": 1098,
+        "precision": 0.7412,
+        "recall": 0.5294
+      }
+    },
+    {
+      "deltaSmall": 0.05,
+      "val": {
+        "tp": 29,
+        "fp": 9,
+        "fn": 54,
+        "tn": 412,
+        "ev_missed": 57,
+        "ev_total": 336,
+        "precision": 0.7632,
+        "recall": 0.3494
+      },
+      "test": {
+        "tp": 126,
+        "fp": 43,
+        "fn": 112,
+        "tn": 839,
+        "ev_missed": 171,
+        "ev_total": 1098,
+        "precision": 0.7456,
+        "recall": 0.5294
+      }
+    },
+    {
+      "deltaSmall": 0.08,
+      "val": {
+        "tp": 26,
+        "fp": 6,
+        "fn": 57,
+        "tn": 415,
+        "ev_missed": 61,
+        "ev_total": 336,
+        "precision": 0.8125,
+        "recall": 0.3133
+      },
+      "test": {
+        "tp": 122,
+        "fp": 40,
+        "fn": 116,
+        "tn": 842,
+        "ev_missed": 176,
+        "ev_total": 1098,
+        "precision": 0.7531,
+        "recall": 0.5126
+      }
+    },
+    {
+      "deltaSmall": 0.1,
+      "val": {
+        "tp": 26,
+        "fp": 6,
+        "fn": 57,
+        "tn": 415,
+        "ev_missed": 61,
+        "ev_total": 336,
+        "precision": 0.8125,
+        "recall": 0.3133
+      },
+      "test": {
+        "tp": 121,
+        "fp": 38,
+        "fn": 117,
+        "tn": 844,
+        "ev_missed": 178,
+        "ev_total": 1098,
+        "precision": 0.761,
+        "recall": 0.5084
+      }
+    },
+    {
+      "deltaSmall": 0.15,
+      "val": {
+        "tp": 26,
+        "fp": 5,
+        "fn": 57,
+        "tn": 416,
+        "ev_missed": 61,
+        "ev_total": 336,
+        "precision": 0.8387,
+        "recall": 0.3133
+      },
+      "test": {
+        "tp": 117,
+        "fp": 35,
+        "fn": 121,
+        "tn": 847,
+        "ev_missed": 181,
+        "ev_total": 1098,
+        "precision": 0.7697,
+        "recall": 0.4916
+      }
+    }
+  ],
+  "bootstrapAndMcNemar": {
+    "nBootstrap": 2000,
+    "baseline95CI": {
+      "precision": [
+        0.6562,
+        0.7904
+      ],
+      "recall": [
+        0.4646,
+        0.5911
+      ],
+      "fpr": [
+        0.0393,
+        0.0695
+      ]
+    },
+    "candidate95CI": {
+      "precision": [
+        0.6795,
+        0.8118
+      ],
+      "recall": [
+        0.4646,
+        0.5911
+      ],
+      "fpr": [
+        0.0345,
+        0.0636
+      ]
+    },
+    "pairedDelta95CI": {
+      "deltaPrecision": [
+        0.0044,
+        0.042
+      ],
+      "deltaRecall": [
+        0.0,
+        0.0
+      ],
+      "deltaFP": [
+        -10,
+        -1
+      ],
+      "deltaOppMissRate": [
+        0.002,
+        0.0201
+      ]
+    },
+    "mcnemarNegativeFP": {
+      "droppedFP": 5,
+      "addedFP": 0,
+      "exactPValue": 0.0625
+    },
+    "mcnemarPositiveTP": {
+      "droppedTP": 0,
+      "addedTP": 0,
+      "exactPValue": 1.0
+    }
+  },
+  "newlyMissedEventsCount": 9,
+  "newlyMissedEvents": [
+    {
+      "uniqueCode": 6,
+      "mainshockId": "us6000pkyr",
+      "mainMag": 4.9,
+      "mainDepthKm": 10.0,
+      "mainPlace": "",
+      "childMag": 4.7,
+      "childMinutesAfterMain": 121.1,
+      "baselineAlertMin": 1,
+      "candidateAlertMin": 360,
+      "delayMinutes": 359
+    },
+    {
+      "uniqueCode": 107,
+      "mainshockId": "us7000q8ea",
+      "mainMag": 4.9,
+      "mainDepthKm": 10.0,
+      "mainPlace": "",
+      "childMag": 4.6,
+      "childMinutesAfterMain": 156.3,
+      "baselineAlertMin": 1,
+      "candidateAlertMin": 360,
+      "delayMinutes": 359
+    },
+    {
+      "uniqueCode": 816,
+      "mainshockId": "us6000t7rq",
+      "mainMag": 4.9,
+      "mainDepthKm": 10.0,
+      "mainPlace": "",
+      "childMag": 4.5,
+      "childMinutesAfterMain": 14.2,
+      "baselineAlertMin": 5,
+      "candidateAlertMin": 15,
+      "delayMinutes": 10
+    },
+    {
+      "uniqueCode": 6,
+      "mainshockId": "us6000pkyr",
+      "mainMag": 4.9,
+      "mainDepthKm": 10.0,
+      "mainPlace": "",
+      "childMag": 4.5,
+      "childMinutesAfterMain": 93.2,
+      "baselineAlertMin": 1,
+      "candidateAlertMin": 360,
+      "delayMinutes": 359
+    },
+    {
+      "uniqueCode": 107,
+      "mainshockId": "us7000q8ea",
+      "mainMag": 4.9,
+      "mainDepthKm": 10.0,
+      "mainPlace": "",
+      "childMag": 4.5,
+      "childMinutesAfterMain": 125.8,
+      "baselineAlertMin": 1,
+      "candidateAlertMin": 360,
+      "delayMinutes": 359
+    },
+    {
+      "uniqueCode": 6,
+      "mainshockId": "us6000pkyr",
+      "mainMag": 4.9,
+      "mainDepthKm": 10.0,
+      "mainPlace": "",
+      "childMag": 4.4,
+      "childMinutesAfterMain": 133.5,
+      "baselineAlertMin": 1,
+      "candidateAlertMin": 360,
+      "delayMinutes": 359
+    },
+    {
+      "uniqueCode": 107,
+      "mainshockId": "us7000q8ea",
+      "mainMag": 4.9,
+      "mainDepthKm": 10.0,
+      "mainPlace": "",
+      "childMag": 4.2,
+      "childMinutesAfterMain": 277.2,
+      "baselineAlertMin": 1,
+      "candidateAlertMin": 360,
+      "delayMinutes": 359
+    },
+    {
+      "uniqueCode": 107,
+      "mainshockId": "us7000q8ea",
+      "mainMag": 4.9,
+      "mainDepthKm": 10.0,
+      "mainPlace": "",
+      "childMag": 4.1,
+      "childMinutesAfterMain": 312.5,
+      "baselineAlertMin": 1,
+      "candidateAlertMin": 360,
+      "delayMinutes": 359
+    },
+    {
+      "uniqueCode": 135,
+      "mainshockId": "us6000qw06",
+      "mainMag": 5.0,
+      "mainDepthKm": 10.0,
+      "mainPlace": "",
+      "childMag": 4.0,
+      "childMinutesAfterMain": 12.1,
+      "baselineAlertMin": 1,
+      "candidateAlertMin": 15,
+      "delayMinutes": 14
+    }
+  ],
+  "operationalLatencyDelta": {
+    "positiveAlertedByBoth": 135,
+    "delayedSequences": 10,
+    "medianDelayMin": 0.0,
+    "meanDelayMin": 11.5,
+    "maxDelayMin": 719.0,
+    "m48_52_delayedSequences": 10,
+    "m48_52_meanDelayMin": 26.3,
+    "m53plus_delayedSequences": 0,
+    "m53plus_maxDelayMin": 0.0
+  }
+}
