@@ -9,7 +9,6 @@ import {
   Play,
   RotateCcw,
   ShieldAlert,
-  SlidersHorizontal,
   Waves,
   X,
 } from 'lucide-react';
@@ -765,19 +764,33 @@ export function SeismicMap({
   const asRem = Math.max(0, asMinS - asElapsedSec);
 
   return (
-    <div className="surface-card overflow-hidden flex flex-col">
-      {/* Minimal, Calm Map Bar: Only 3 intuitive actions */}
-      <div className="px-3.5 py-2.5 border-b border-base-300 flex flex-wrap items-center justify-between gap-2 relative">
-        <div className="flex flex-wrap items-center gap-2">
+    <div className="obs-panel overflow-hidden flex flex-col">
+      {/* Compact Floating-Feel Map Header Bar */}
+      <div className="px-3.5 py-2 border-b border-base-300 flex flex-wrap items-center justify-between gap-2 relative">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setShowLayersMenu((v) => !v)}
+            aria-expanded={showLayersMenu}
+            className={`btn btn-sm min-h-[38px] ${
+              showLayersMenu || showFaults ? 'btn-primary btn-outline' : 'btn-outline border-base-300'
+            }`}
+          >
+            <Layers className="w-4 h-4" />
+            <span>ชั้นข้อมูล</span>
+          </button>
+
           <button
             type="button"
             onClick={() => onChangeClickMode(clickMode === 'pick-user' ? 'browse' : 'pick-user')}
             className={`btn btn-sm min-h-[38px] ${
-              clickMode === 'pick-user' ? 'btn-primary' : 'btn-outline'
+              clickMode === 'pick-user' ? 'btn-primary' : 'btn-ghost border border-base-300'
             }`}
           >
             <MapPin className="w-4 h-4" />
-            {clickMode === 'pick-user' ? 'กำลังเลือกตำแหน่ง...' : 'ปักตำแหน่งฉัน'}
+            <span className="hidden sm:inline">
+              {clickMode === 'pick-user' ? 'กำลังปักตำแหน่ง...' : 'ปักตำแหน่งฉัน'}
+            </span>
           </button>
 
           {isSimMode && onPickSimEpicenter && (
@@ -785,42 +798,30 @@ export function SeismicMap({
               type="button"
               onClick={() => onChangeClickMode(clickMode === 'pick-epicenter' ? 'browse' : 'pick-epicenter')}
               className={`btn btn-sm min-h-[38px] ${
-                clickMode === 'pick-epicenter' ? 'btn-error' : 'btn-outline'
+                clickMode === 'pick-epicenter' ? 'btn-error' : 'btn-ghost border border-base-300'
               }`}
             >
-              <Crosshair className="w-4 h-4" />
-              {clickMode === 'pick-epicenter' ? 'กำลังย้ายจุดเกิดเหตุ...' : 'ย้ายจุดเกิดเหตุ'}
+              <Crosshair className="w-4 h-4 text-error" />
+              <span className="hidden sm:inline">
+                {clickMode === 'pick-epicenter' ? 'กำลังย้ายจุด...' : 'ย้ายจุดเกิดเหตุ'}
+              </span>
             </button>
           )}
         </div>
 
-        <div className="flex items-center gap-1.5">
-          <button
-            type="button"
-            onClick={handleFitBoth}
-            className="btn btn-sm btn-ghost min-h-[38px]"
-            title="จัดมุมมองให้เห็นทั้งจุดเกิดเหตุและตำแหน่งของคุณ"
-          >
-            <Maximize2 className="w-4 h-4" />
-            <span className="hidden sm:inline">จัดมุมมอง</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setShowLayersMenu((v) => !v)}
-            aria-expanded={showLayersMenu}
-            className={`btn btn-sm min-h-[38px] ${
-              showLayersMenu || showFaults ? 'btn-neutral btn-outline' : 'btn-ghost'
-            }`}
-          >
-            <SlidersHorizontal className="w-4 h-4" />
-            <span className="hidden sm:inline">ชั้นข้อมูล</span>
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={handleFitBoth}
+          className="btn btn-sm btn-ghost border border-base-300 min-h-[38px]"
+          title="จัดมุมมองให้เห็นทั้งจุดเกิดเหตุและตำแหน่งของคุณ"
+        >
+          <Maximize2 className="w-4 h-4" />
+          <span className="hidden sm:inline">จัดมุมมอง</span>
+        </button>
 
         {/* Clean Layer Settings Popover */}
         {showLayersMenu && (
-          <div className="absolute right-3 top-14 z-30 w-64 bg-base-100 border border-base-300 rounded-box shadow-lg p-3.5 space-y-3 text-xs">
+          <div className="absolute left-3 top-14 z-30 w-64 obs-float p-3.5 space-y-3 text-xs">
             <div className="flex items-center justify-between">
               <span className="font-semibold text-base-content">ตั้งค่าแผนที่</span>
               <button
@@ -911,103 +912,6 @@ export function SeismicMap({
         </div>
       )}
 
-      {/* Compact Wave Playback Bar (Simulation Mode Only) */}
-      {isSimMode && prediction && (
-        <div className="px-4 py-2.5 bg-base-200/70 border-b border-base-300 space-y-2">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => {
-                  if (!wavePlaying && simElapsedSec >= sArrival * 1.1) setSimElapsedSec(0);
-                  setWavePlaying((p) => !p);
-                }}
-                className="btn btn-xs btn-primary min-h-[32px]"
-              >
-                {wavePlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
-                {wavePlaying ? 'หยุด' : 'เล่นคลื่น'}
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setSimElapsedSec(0);
-                  setWavePlaying(true);
-                }}
-                className="btn btn-xs btn-outline min-h-[32px]"
-              >
-                <RotateCcw className="w-3.5 h-3.5" />
-                เริ่มใหม่
-              </button>
-
-              <div className="join border border-base-300 rounded">
-                {([1, 5, 15] as const).map((spd) => (
-                  <button
-                    key={spd}
-                    type="button"
-                    onClick={() => setWaveSpeed(spd)}
-                    className={`btn btn-xs join-item min-h-[32px] font-data ${
-                      waveSpeed === spd ? 'btn-neutral' : 'btn-ghost'
-                    }`}
-                  >
-                    {spd}×
-                  </button>
-                ))}
-              </div>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setAsOriginOverride(null);
-                  setAsElapsedSec(0);
-                  setAsWaveActive(true);
-                }}
-                className="btn btn-xs btn-accent min-h-[32px]"
-              >
-                <Waves className="w-3.5 h-3.5" />
-                ปล่อยคลื่นอาฟเตอร์ช็อก
-              </button>
-            </div>
-
-            <div className="font-data text-xs text-base-content/80">
-              t = <strong>{formatClockMMSS(simElapsedSec)}</strong>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
-            <div className="bg-base-100 border border-base-300 rounded px-2.5 py-1.5 flex items-center justify-between">
-              <span className="text-base-content/75">คลื่นนำหน้า (P)</span>
-              <span className="font-data font-semibold text-info">
-                {pRem > 0 ? `อีก ${formatThaiDuration(pRem)}` : 'ถึงแล้ว'}
-              </span>
-            </div>
-            <div className="bg-base-100 border border-base-300 rounded px-2.5 py-1.5 flex items-center justify-between">
-              <span className="text-base-content/75">แรงสั่นหลัก (S)</span>
-              <span className="font-data font-semibold text-error">
-                {sRem > 0 ? `อีก ${formatThaiDuration(sRem)}` : 'ถึงแล้ว'}
-              </span>
-            </div>
-            <div className="bg-base-100 border border-base-300 rounded px-2.5 py-1.5 flex items-center justify-between">
-              <span className="text-base-content/75">คลื่นอาฟเตอร์ช็อก</span>
-              <span className="font-data font-semibold text-accent">
-                {asWaveActive
-                  ? asRem > 0
-                    ? `อีก ${formatThaiDuration(asRem)}`
-                    : 'ถึงแล้ว'
-                  : formatThaiDuration(asMinS)}
-              </span>
-            </div>
-          </div>
-
-          <progress
-            className="progress progress-error w-full h-1.5"
-            value={sProgress}
-            max={100}
-            aria-label="ความคืบหน้าคลื่นแรงสั่นหลัก"
-          />
-        </div>
-      )}
-
       {fallbackNotice && (
         <div className="px-4 py-1.5 bg-warning/15 text-warning text-xs flex items-center gap-2 border-b border-base-300">
           <ShieldAlert className="w-3.5 h-3.5 shrink-0" />
@@ -1015,49 +919,71 @@ export function SeismicMap({
         </div>
       )}
 
-      {/* Outer wrapper owns dynamic cursor & clipping so React NEVER overwrites Leaflet's container classes */}
+      {/* Map Canvas — height matches desktop mockup & mobile 44dvh */}
       <div
-        className={`relative overflow-hidden isolate w-full h-[340px] sm:h-[430px] lg:h-[510px] ${
-          clickMode !== 'browse' ? 'map-picking-mode' : ''
-        }`}
+        className={`relative overflow-hidden isolate w-full ${
+          isSimMode ? 'h-[42dvh] min-h-[320px] lg:h-[clamp(380px,49vh,560px)]' : 'h-[44dvh] min-h-[340px] lg:h-[clamp(420px,56vh,720px)]'
+        } ${clickMode !== 'browse' ? 'map-picking-mode' : ''}`}
       >
         <div ref={containerRef} className="w-full h-full" />
         {tilesLoading && (
           <div
-            className="absolute inset-0 z-20 pointer-events-none flex flex-col items-center justify-center gap-2 bg-base-200/70 backdrop-blur-[2px] transition-opacity duration-300"
+            className="absolute inset-0 z-20 pointer-events-none flex flex-col items-center justify-center gap-2 bg-base-200/75 transition-opacity duration-300"
             aria-label="กำลังโหลดแผนที่"
           >
-            <div className="w-10 h-10 rounded-full border-2 border-primary/25 border-t-primary animate-spin" />
-            <span className="text-xs font-medium text-base-content/70 bg-base-100/90 px-3 py-1 rounded-full border border-base-300 shadow-sm">
-              กำลังโหลดแผนที่ภูมิศาสตร์...
+            <div className="w-9 h-9 rounded-full border-2 border-primary/25 border-t-primary animate-spin" />
+            <span className="text-xs font-medium text-secondary-ink bg-base-100 px-3 py-1 rounded-full border border-base-300">
+              กำลังโหลดแผนที่...
             </span>
           </div>
         )}
       </div>
 
-      {/* Simple 4-item Everyday Legend */}
-      <div className="px-4 py-2.5 border-t border-base-300 bg-base-200/40 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-base-content/75">
-        <span className="inline-flex items-center gap-1.5 font-medium text-primary">
-          <span className="w-3 h-3 rounded-full bg-[#0f5c63] border-2 border-white shadow-sm inline-block" />
-          คุณอยู่ที่นี่ (ลากหมุดได้)
-        </span>
-        <span className="inline-flex items-center gap-1.5">
-          <span className="w-3 h-3 rounded-full bg-[#b91c1c] inline-block" />
-          จุดเกิดเหตุ / สั่นแรง
-        </span>
-        <span className="inline-flex items-center gap-1.5">
-          <span className="w-3 h-3 rounded-full bg-[#ca8a04] inline-block" />
-          สั่นเบา ๆ
-        </span>
-        <span className="inline-flex items-center gap-1.5">
-          <span className="w-3.5 border-t-2 border-dashed border-[#0f5c63] inline-block" />
-          เขตอาฟเตอร์ช็อก
-        </span>
-        {isSimMode && simulatedAftershocks.length > 0 && (
-          <span className="inline-flex items-center gap-1.5 font-medium text-accent">
-            <span className="w-3 h-3 rounded-full bg-[#f59e0b] border border-white inline-block" />
-            อาฟเตอร์ช็อกจำลอง ({simulatedAftershocks.length})
-          </span>
+      {/* Integrated Legend matching Observatory mockups */}
+      <div className="px-3.5 py-2 border-t border-base-300 bg-base-200/35 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-secondary-ink">
+        {isSimMode ? (
+          <>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="w-2.5 h-2.5 rounded-full bg-[#ea580c] inline-block" />
+              จุดศูนย์กลาง (จำลอง)
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="w-2.5 h-2.5 rounded-full bg-[#f59e0b] inline-block" />
+              อาฟเตอร์ช็อก ({simulatedAftershocks.length})
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="w-4 border-t-2 border-dashed border-[#0284c7] inline-block" />
+              คลื่น P (เร็วกว่า)
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="w-4 border-t-2 border-dashed border-[#dc2626] inline-block" />
+              คลื่น S (แรงกว่า)
+            </span>
+          </>
+        ) : (
+          <>
+            <span className="font-semibold text-base-content">ขนาด (M)</span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="w-2.5 h-2.5 rounded-full bg-[#ea580c] inline-block" />
+              ≥ 5.0
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="w-2.5 h-2.5 rounded-full bg-[#f59e0b] inline-block" />
+              4.0 – 4.9
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="w-2.5 h-2.5 rounded-full bg-[#eab308] inline-block" />
+              3.0 – 3.9
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="w-2.5 h-2.5 rounded-full bg-[#84a98c] inline-block" />
+              &lt; 3.0
+            </span>
+            <span className="inline-flex items-center gap-1.5 ml-auto text-primary font-medium">
+              <span className="w-2.5 h-2.5 rounded-full bg-primary inline-block" />
+              คุณอยู่ที่นี่ (ลากได้)
+            </span>
+          </>
         )}
         {showFaults && (
           <span className="inline-flex items-center gap-1.5">
@@ -1066,6 +992,94 @@ export function SeismicMap({
           </span>
         )}
       </div>
+
+      {/* Wave Playback Bar cleanly docked at bottom in Simulation Mode */}
+      {isSimMode && prediction && (
+        <div className="px-3.5 py-2.5 border-t border-base-300 bg-base-100 space-y-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                if (!wavePlaying && simElapsedSec >= sArrival * 1.1) setSimElapsedSec(0);
+                setWavePlaying((p) => !p);
+              }}
+              aria-label={wavePlaying ? 'หยุดคลื่น' : 'เล่นคลื่น'}
+              className="btn btn-sm btn-circle btn-primary min-h-[36px] w-9"
+            >
+              {wavePlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4 ml-0.5" />}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setSimElapsedSec(0);
+                setWavePlaying(true);
+              }}
+              aria-label="เริ่มคลื่นใหม่"
+              className="btn btn-sm btn-ghost border border-base-300 min-h-[36px] px-2.5"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+            </button>
+
+            <div className="join border border-base-300 rounded-lg">
+              {([1, 5, 15] as const).map((spd) => (
+                <button
+                  key={spd}
+                  type="button"
+                  onClick={() => setWaveSpeed(spd)}
+                  className={`btn btn-xs join-item min-h-[34px] font-data border-0 ${
+                    waveSpeed === spd ? 'btn-neutral' : 'btn-ghost'
+                  }`}
+                >
+                  {spd}×
+                </button>
+              ))}
+            </div>
+
+            <div className="flex-1 min-w-[140px] flex items-center gap-2">
+              <span className="font-data text-xs font-semibold text-base-content shrink-0 tabular-nums">
+                t = {formatClockMMSS(simElapsedSec)}
+              </span>
+              <progress
+                className="progress progress-primary flex-1 h-2"
+                value={sProgress}
+                max={100}
+                aria-label="ความคืบหน้าคลื่นแรงสั่นหลัก"
+              />
+            </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                setAsOriginOverride(null);
+                setAsElapsedSec(0);
+                setAsWaveActive(true);
+              }}
+              className="btn btn-xs btn-outline border-accent/50 text-base-content min-h-[34px]"
+            >
+              <Waves className="w-3.5 h-3.5 text-accent" />
+              คลื่นอาฟเตอร์ช็อก
+            </button>
+          </div>
+
+          <div className="grid grid-cols-3 gap-2 text-[11px] font-data">
+            <div className="flex items-center justify-between bg-base-200/60 rounded px-2 py-1">
+              <span className="font-sans text-secondary-ink">คลื่น P</span>
+              <strong className="text-info">{pRem > 0 ? formatThaiDuration(pRem) : 'ถึงแล้ว'}</strong>
+            </div>
+            <div className="flex items-center justify-between bg-base-200/60 rounded px-2 py-1">
+              <span className="font-sans text-secondary-ink">คลื่น S</span>
+              <strong className="tone-critical-text">{sRem > 0 ? formatThaiDuration(sRem) : 'ถึงแล้ว'}</strong>
+            </div>
+            <div className="flex items-center justify-between bg-base-200/60 rounded px-2 py-1">
+              <span className="font-sans text-secondary-ink">อาฟเตอร์ช็อก</span>
+              <strong className="tone-alert-text">
+                {asWaveActive ? (asRem > 0 ? formatThaiDuration(asRem) : 'ถึงแล้ว') : formatThaiDuration(asMinS)}
+              </strong>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -1,21 +1,18 @@
 import {
+  Activity,
   AlertTriangle,
   CheckCircle2,
-  Clock,
-  FlaskConical,
+  List,
+  Map as MapIcon,
   MapPin,
-  Radio,
   ShieldAlert,
-  Waves,
 } from 'lucide-react';
 import {
   describeAftershockChance,
   describeMagnitude,
   describeShaking,
-  formatRelativeThaiTime,
   primaryAftershockProb,
 } from '../lib/humanize';
-import { formatThaiDuration } from '../lib/timeFormat';
 import type { PredictionResult } from '../types';
 
 interface HumanStatusHeroProps {
@@ -24,32 +21,33 @@ interface HumanStatusHeroProps {
   locationLabel: string;
   busy: boolean;
   onChangeLocationClick: () => void;
-  onSwitchToSimulation?: () => void;
+  onMobileViewChange?: (view: 'list' | 'map') => void;
+  mobileView?: 'list' | 'map';
 }
 
-const TONE_SURFACE = {
-  safe: 'border-success/30 bg-gradient-to-br from-success/[0.06] via-base-100 to-base-100',
-  watch: 'border-accent/35 bg-gradient-to-br from-accent/[0.07] via-base-100 to-base-100',
-  alert: 'border-warning/45 bg-gradient-to-br from-warning/[0.08] via-base-100 to-base-100',
-  critical: 'border-error/50 bg-gradient-to-br from-error/[0.09] via-base-100 to-base-100',
+const TONE_BORDER = {
+  safe: 'tone-safe-border',
+  watch: 'tone-watch-border',
+  alert: 'tone-alert-border',
+  critical: 'tone-critical-border',
+} as const;
+
+const TONE_TEXT = {
+  safe: 'tone-safe-text',
+  watch: 'tone-watch-text',
+  alert: 'tone-alert-text',
+  critical: 'tone-critical-text',
 } as const;
 
 const TONE_ICON_BG = {
-  safe: 'bg-success text-success-content shadow-sm',
-  watch: 'bg-accent text-accent-content shadow-sm',
-  alert: 'bg-warning text-warning-content shadow-sm',
-  critical: 'bg-error text-error-content shadow-sm',
-} as const;
-
-const TONE_BADGE = {
-  safe: 'badge-success',
-  watch: 'badge-accent',
-  alert: 'badge-warning',
-  critical: 'badge-error',
+  safe: 'bg-success/12 tone-safe-text',
+  watch: 'bg-warning/12 tone-watch-text',
+  alert: 'bg-warning/15 tone-alert-text',
+  critical: 'bg-error/12 tone-critical-text',
 } as const;
 
 const TONE_BAR = {
-  safe: 'bg-success',
+  safe: 'bg-primary',
   watch: 'bg-accent',
   alert: 'bg-warning',
   critical: 'bg-error',
@@ -61,22 +59,31 @@ export function HumanStatusHero({
   locationLabel,
   busy,
   onChangeLocationClick,
-  onSwitchToSimulation,
+  onMobileViewChange,
+  mobileView,
 }: HumanStatusHeroProps) {
   if (!prediction) {
     if (busy) {
       return (
-        <section className="surface-card p-4 sm:p-5" aria-busy="true" aria-label="กำลังประเมินผลกระทบ">
-          <div className="flex flex-col lg:flex-row lg:items-center gap-4">
-            <div className="flex items-start gap-3.5 flex-1">
-              <div className="w-11 h-11 rounded-full skeleton-shimmer shrink-0" />
-              <div className="space-y-2.5 flex-1 max-w-xl">
-                <div className="h-3 w-36 rounded skeleton-shimmer" />
-                <div className="h-6 w-3/4 rounded skeleton-shimmer" />
-                <div className="h-4 w-full rounded skeleton-shimmer" />
+        <section
+          className="obs-panel p-4 sm:p-5"
+          aria-busy="true"
+          aria-label="กำลังประเมินผลกระทบ"
+        >
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
+            <div className="lg:col-span-8 flex items-center gap-4">
+              <div className="w-12 h-12 rounded-full skeleton-shimmer shrink-0" />
+              <div className="space-y-2 flex-1 max-w-md">
+                <div className="h-3.5 w-36 rounded skeleton-shimmer" />
+                <div className="h-7 w-3/4 rounded skeleton-shimmer" />
+                <div className="h-4 w-2/3 rounded skeleton-shimmer" />
               </div>
             </div>
-            <div className="h-20 lg:w-64 rounded-xl skeleton-shimmer shrink-0" />
+            <div className="lg:col-span-4 space-y-2">
+              <div className="h-3.5 w-40 rounded skeleton-shimmer" />
+              <div className="h-8 w-24 rounded skeleton-shimmer" />
+              <div className="h-2.5 w-full rounded-full skeleton-shimmer" />
+            </div>
           </div>
         </section>
       );
@@ -85,39 +92,32 @@ export function HumanStatusHero({
     const isSim = mode === 'simulation';
 
     return (
-      <section className="surface-card px-4 py-3.5 sm:px-5 sm:py-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3 min-w-0">
-          <div
-            className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 ${
-              isSim ? 'bg-accent/15 text-accent' : 'bg-primary/12 text-primary'
-            }`}
-          >
-            {isSim ? <FlaskConical className="w-4 h-4" /> : <Radio className="w-4 h-4" />}
+      <section className="obs-panel px-4 py-4 sm:px-6 sm:py-5 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3.5 min-w-0">
+          <div className="w-11 h-11 rounded-full bg-primary/10 text-primary flex items-center justify-center shrink-0">
+            <Activity className="w-5 h-5" />
           </div>
-          <p className="text-sm text-base-content/80 leading-snug">
-            {isSim ? (
-              <>เลือกเหตุการณ์จำลองด้านบน หรือคลิกวางจุดเกิดเหตุบนแผนที่ เพื่อคำนวณแรงสั่นสะเทือนที่ {locationLabel}</>
-            ) : (
-              <>
-                เลือกเหตุแผ่นดินไหวจากรายการ
-                <span className="hidden lg:inline">ด้านขวา</span>
-                <span className="lg:hidden">ด้านล่าง</span>
-                เพื่อเช็กผลกระทบและโอกาสอาฟเตอร์ช็อกที่ {locationLabel}
-              </>
-            )}
-          </p>
+          <div className="min-w-0">
+            <h2 className="text-base sm:text-lg font-bold text-base-content leading-snug">
+              {isSim
+                ? `เลือกสถานการณ์จำลอง เพื่อดูผลประเมินที่ ${locationLabel}`
+                : `เลือกเหตุเพื่อดูแรงสั่นที่ ${locationLabel}`}
+            </h2>
+            <p className="text-xs sm:text-sm text-secondary-ink">
+              {isSim
+                ? 'เลือกสถานการณ์ด้านบน หรือคลิก “ปักจุดเอง” เพื่อวางจุดเกิดเหตุบนแผนที่'
+                : 'เลือกเหตุแผ่นดินไหวจากรายการเพื่อดูระดับการสั่น (MMI) และโอกาสอาฟเตอร์ช็อก'}
+            </p>
+          </div>
         </div>
-
-        {!isSim && onSwitchToSimulation && (
-          <button
-            type="button"
-            onClick={onSwitchToSimulation}
-            className="btn btn-sm btn-ghost text-accent border border-accent/30 hover:bg-accent/10 min-h-[36px] shrink-0"
-          >
-            <FlaskConical className="w-3.5 h-3.5" />
-            ลองจำลองเหตุ
-          </button>
-        )}
+        <button
+          type="button"
+          onClick={onChangeLocationClick}
+          className="btn btn-sm btn-outline border-base-300 min-h-[40px] gap-1.5"
+        >
+          <MapPin className="w-4 h-4 text-primary" />
+          เปลี่ยนพื้นที่
+        </button>
       </section>
     );
   }
@@ -128,131 +128,165 @@ export function HumanStatusHero({
   const probPct = Math.round(prob * 1000) / 10;
   const aftershock = describeAftershockChance(prob, mlComparison.watch?.level ?? null);
   const isSim = prediction.mode === 'simulation';
+  const windowLabel = mlComparison.watch ? '48 ชม.' : '24 ชม.';
+  const startLabel =
+    !isSim && mlComparison.forecastStartMs
+      ? new Date(mlComparison.forecastStartMs).toLocaleTimeString('th-TH', {
+          hour: '2-digit',
+          minute: '2-digit',
+        }) + ' น.'
+      : null;
 
   return (
     <section
-      className={`surface-card p-4 sm:p-5 space-y-3.5 transition-colors duration-200 ${TONE_SURFACE[shaking.tone]}`}
+      className={`obs-panel border-l-4 ${TONE_BORDER[shaking.tone]} overflow-hidden`}
       aria-live="polite"
     >
       {prediction.simulationMeta?.escalated && prediction.simulationMeta.escalationNote && (
-        <div className="flex items-start gap-2 rounded-lg bg-warning/15 border border-warning/35 px-3 py-2 text-xs text-base-content">
-          <AlertTriangle className="w-4 h-4 text-warning shrink-0 mt-0.5" />
+        <div className="flex items-start gap-2 bg-warning/10 border-b border-base-300 px-4 py-2 text-xs text-base-content">
+          <AlertTriangle className="w-4 h-4 tone-alert-text shrink-0 mt-0.5" />
           <span>{prediction.simulationMeta.escalationNote}</span>
         </div>
       )}
 
-      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 lg:gap-6">
-        {/* Main Answer: Safety Verdict */}
-        <div className="flex items-start gap-3.5 max-w-2xl min-w-0">
+      {/* 8 / 4 Split with vertical divider matching Observatory mockup */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 lg:divide-x lg:divide-base-300">
+        {/* Left (8 cols): Impact at USER location */}
+        <div className="lg:col-span-8 p-4 sm:px-6 sm:py-5 flex items-start gap-4">
           <div
-            className={`w-11 h-11 sm:w-12 sm:h-12 rounded-2xl flex items-center justify-center shrink-0 mt-0.5 ${TONE_ICON_BG[shaking.tone]}`}
+            className={`w-12 h-12 sm:w-14 sm:h-14 rounded-full flex items-center justify-center shrink-0 mt-0.5 ${TONE_ICON_BG[shaking.tone]}`}
+            aria-hidden="true"
           >
             {shaking.tone === 'safe' ? (
-              <CheckCircle2 className="w-6 h-6" />
+              <CheckCircle2 className="w-6 h-6 sm:w-7 sm:h-7" />
+            ) : shaking.tone === 'watch' ? (
+              <Activity className="w-6 h-6 sm:w-7 sm:h-7" />
             ) : (
-              <ShieldAlert className="w-6 h-6" />
+              <ShieldAlert className="w-6 h-6 sm:w-7 sm:h-7" />
             )}
           </div>
 
-          <div className="space-y-1.5 min-w-0">
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-base-content/70">
+          <div className="min-w-0 flex-1 space-y-1">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm text-secondary-ink">
+              <span>ผลประเมินที่ {locationLabel}</span>
               {isSim && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-accent/15 text-accent px-2 py-0.5 font-semibold">
-                  <FlaskConical className="w-3 h-3" />
-                  จำลอง
-                </span>
+                <span className="text-xs font-semibold tone-alert-text">· จำลอง</span>
               )}
               <button
                 type="button"
                 onClick={onChangeLocationClick}
-                className="inline-flex items-center gap-1 font-semibold text-primary hover:underline cursor-pointer"
-                title="เปลี่ยนตำแหน่งของคุณ"
+                className="text-xs text-primary hover:underline font-medium cursor-pointer ml-0.5"
               >
-                <MapPin className="w-3.5 h-3.5" />
-                {locationLabel}
+                เปลี่ยนพื้นที่
               </button>
-              <span aria-hidden="true">·</span>
-              <span className="inline-flex items-center gap-1">
-                <Clock className="w-3.5 h-3.5" />
-                {isSim ? 'สถานการณ์สมมติ' : formatRelativeThaiTime(event.timeMs)}
-              </span>
             </div>
 
-            <h2 className="text-lg sm:text-2xl font-bold text-base-content leading-snug tracking-tight">
+            <h2 className="text-[24px] sm:text-[28px] lg:text-[32px] font-bold text-base-content leading-[1.28] tracking-tight">
               {shaking.headline}
             </h2>
 
-            <p className="text-sm text-base-content/80 leading-relaxed max-w-[65ch]">
-              {shaking.action}
+            <p className="text-sm text-secondary-ink tabular-nums">
+              <strong className={`font-semibold ${TONE_TEXT[shaking.tone]}`}>
+                {siteImpact.mmiRangeLabel}
+              </strong>
+              <span aria-hidden="true"> · </span>
+              <span>
+                {event.magType} {event.mag.toFixed(1)} ({describeMagnitude(event.mag)})
+              </span>
+              <span aria-hidden="true"> · </span>
+              <span>ห่าง {Math.round(siteImpact.epicentralDistKm).toLocaleString()} กม.</span>
+              <span aria-hidden="true"> · </span>
+              <span>ลึก {event.depth.toFixed(0)} กม.</span>
             </p>
 
-            {/* Compact Event Metrics Strip */}
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 pt-1 text-xs text-base-content/75">
-              <span className="inline-flex items-center gap-1 bg-base-200/75 border border-base-300/80 rounded-md px-2 py-0.5">
-                ขนาด <strong className="font-data text-base-content">M{event.mag.toFixed(1)}</strong>
-                <span className="text-base-content/60">({describeMagnitude(event.mag)})</span>
-              </span>
-              <span className="inline-flex items-center gap-1 bg-base-200/75 border border-base-300/80 rounded-md px-2 py-0.5">
-                ห่าง <strong className="font-data text-base-content">{Math.round(siteImpact.epicentralDistKm).toLocaleString()} กม.</strong>
-              </span>
-              <span className="inline-flex items-center gap-1 bg-base-200/75 border border-base-300/80 rounded-md px-2 py-0.5">
-                <Waves className="w-3 h-3 text-primary" />
-                คลื่น S <strong className="font-data text-base-content">{formatThaiDuration(siteImpact.sWaveSec)}</strong>
-              </span>
-              <span className="truncate max-w-[260px] sm:max-w-[340px] text-base-content/70" title={event.place}>
-                {event.place}
-              </span>
-            </div>
+            <p className="text-xs sm:text-[13px] text-secondary-ink leading-relaxed pt-0.5">
+              {shaking.action}
+              <span className="hidden sm:inline"> · M คือขนาดของเหตุ ส่วน MMI คือระดับการสั่นในพื้นที่</span>
+            </p>
+
+            {siteImpact.inBangkokBasin && (
+              <p className="text-xs text-secondary-ink pt-1 flex items-start gap-1.5">
+                <AlertTriangle className="w-3.5 h-3.5 tone-watch-text shrink-0 mt-0.5" />
+                <span>
+                  พื้นที่อยู่ในแอ่งดินอ่อนกรุงเทพฯ และปริมณฑล อาจรู้สึกสั่นมากกว่าพื้นที่อื่นหากอยู่บนอาคารสูง
+                </span>
+              </p>
+            )}
+
+            {/* Mobile quick switches ("เปลี่ยนเหตุ" / "ดูบนแผนที่") */}
+            {onMobileViewChange && (
+              <div className="flex md:hidden items-center gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => onMobileViewChange('list')}
+                  className={`btn btn-sm min-h-[40px] flex-1 ${
+                    mobileView === 'list' ? 'btn-primary' : 'btn-outline border-base-300'
+                  }`}
+                >
+                  <List className="w-4 h-4" />
+                  เปลี่ยนเหตุ
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onMobileViewChange('map')}
+                  className={`btn btn-sm min-h-[40px] flex-1 ${
+                    mobileView === 'map' ? 'btn-primary' : 'btn-outline border-base-300'
+                  }`}
+                >
+                  <MapIcon className="w-4 h-4" />
+                  ดูบนแผนที่
+                </button>
+              </div>
+            )}
           </div>
         </div>
 
-        {/* Clean Aftershock Risk Gauge */}
-        <div className="border-t border-base-300/80 pt-3.5 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-6 lg:w-[270px] shrink-0 space-y-2">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-medium text-base-content/75">
-              {mlComparison.watch ? 'โอกาสอาฟเตอร์ช็อก (48 ชม.)' : 'โอกาสอาฟเตอร์ช็อก (24 ชม.)'}
+        {/* Right (4 cols): Aftershock probability around EPICENTER (kept separate from user home city) */}
+        <div className="lg:col-span-4 border-t border-base-300 lg:border-t-0 p-4 sm:px-6 sm:py-5 flex flex-col justify-center space-y-2">
+          <div className="flex items-center justify-between gap-2 text-sm">
+            <span className="font-medium text-base-content truncate" title={event.place}>
+              อาฟเตอร์ช็อกบริเวณ{isSim ? 'จุดจำลอง' : 'จุดเกิดเหตุ'}
             </span>
             <span
-              className={`badge badge-sm font-medium ${
-                mlComparison.stale ? 'badge-ghost' : TONE_BADGE[aftershock.tone]
+              className={`text-xs font-semibold shrink-0 ${
+                mlComparison.stale ? 'text-secondary-ink' : TONE_TEXT[aftershock.tone]
               }`}
             >
               {mlComparison.stale ? 'ข้อมูลแคช' : aftershock.label}
             </span>
           </div>
 
-          <div className="flex items-baseline justify-between gap-2">
-            <span className="font-data text-3xl font-bold text-base-content tracking-tight leading-none">
-              {`${mlComparison.stale ? '~' : ''}${probPct.toFixed(1)}%`}
+          <div className="flex items-center gap-3.5">
+            <span className="font-data text-[28px] sm:text-[32px] font-bold text-primary leading-none tabular-nums shrink-0">
+              {mlComparison.stale ? `~${probPct.toFixed(0)}%` : `${probPct.toFixed(1)}%`}
             </span>
-            <span className="text-[11px] text-base-content/60">ขนาด M4 ขึ้นไป</span>
+            <div className="flex-1 h-2.5 rounded-full bg-base-200 border border-base-300/60 overflow-hidden" aria-hidden="true">
+              <div
+                className={`h-full rounded-full transition-all duration-200 ${
+                  mlComparison.stale ? 'bg-base-content/35' : TONE_BAR[aftershock.tone]
+                }`}
+                style={{ width: `${Math.min(100, Math.max(4, probPct))}%` }}
+              />
+            </div>
           </div>
 
-          <div className="w-full h-2.5 rounded-full bg-base-200 overflow-hidden" aria-hidden="true">
-            <div
-              className={`h-full rounded-full transition-all duration-300 ${
-                mlComparison.stale ? 'bg-base-content/35' : TONE_BAR[aftershock.tone]
-              }`}
-              style={{ width: `${Math.min(100, Math.max(4, probPct))}%` }}
-            />
-          </div>
-
-          <p className="text-xs text-base-content/65">
+          <p className="text-xs text-secondary-ink leading-relaxed">
             {mlComparison.stale
-              ? 'ค่าประมาณเบื้องต้นระหว่างรอข้อมูลล่าสุด'
-              : `ควรติดตามต่อเนื่องประมาณ ${watchWindowDays} วัน`}
+              ? 'ค่าประมาณระหว่างรอข้อมูลล่าสุด (ไม่ใช่การรับรองว่าปลอดภัย)'
+              : (
+                <>
+                  โอกาสเกิด M4+ อย่างน้อยหนึ่งครั้ง ภายใน {windowLabel} · ติดตามต่อ ~{watchWindowDays} วัน
+                  {startLabel && (
+                    <>
+                      {' '}
+                      <span className="whitespace-nowrap">(เริ่ม {startLabel})</span>
+                    </>
+                  )}
+                </>
+              )}
           </p>
         </div>
       </div>
-
-      {siteImpact.inBangkokBasin && (
-        <div className="text-xs text-base-content/75 bg-info/[0.06] border border-info/25 rounded-lg px-3 py-2 flex items-start gap-2">
-          <AlertTriangle className="w-3.5 h-3.5 text-info shrink-0 mt-0.5" />
-          <span>
-            พื้นที่ที่คุณเลือกอยู่ในแอ่งดินอ่อนกรุงเทพฯ และปริมณฑล อาจรู้สึกสั่นมากกว่าพื้นที่ทั่วไปหากอยู่บนอาคารสูง
-          </span>
-        </div>
-      )}
     </section>
   );
 }

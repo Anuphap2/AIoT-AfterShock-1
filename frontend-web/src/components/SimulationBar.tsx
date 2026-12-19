@@ -1,14 +1,18 @@
 import {
   AlertCircle,
+  AlertTriangle,
+  ArrowLeft,
+  Calculator,
   ChevronDown,
   Crosshair,
-  FlaskConical,
+  Minus,
   Pause,
   Play,
+  Plus,
   PlusCircle,
   RotateCcw,
   Shuffle,
-  SlidersHorizontal,
+  Trash2,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import type { SimulatedAftershock } from '../lib/aftershockSim';
@@ -16,48 +20,46 @@ import { hours, timeLabel } from '../lib/checkpoints';
 import { SIMULATION_PRESETS } from '../lib/validation';
 import type { SimulationFormValues, TectonicRegime } from '../types';
 
-interface SimulationBarProps {
-  values: SimulationFormValues;
-  validationErrors: string[];
-  busy: boolean;
-  simulatedAftershocks: SimulatedAftershock[];
-  activeSimAftershockId: string | null;
-  timelinePlaying: boolean;
-  onChange: (next: SimulationFormValues) => void;
-  onRun: (next?: SimulationFormValues) => void;
-  onGenerateAftershocks: () => void;
-  onToggleTimeline: () => void;
-  onSelectSimAftershock: (item: SimulatedAftershock) => void;
-  onClearAftershocks: () => void;
-  onStartPickEpicenter: () => void;
-}
-
 const SHORT_PRESET_LABELS: Record<string, string> = {
   'mae-lao-2014': 'แม่ลาว M6.3',
-  'mae-tha-fault': 'แม่ทา เชียงใหม่ M6.2',
-  'sagaing-myanmar': 'สะกาย เมียนมา M7.7',
+  'mae-tha-fault': 'แม่ทา M6.2',
+  'sagaing-myanmar': 'สะกาย M7.7',
   'andaman-subduction': 'อันดามัน M7.0',
 };
 
-export function SimulationBar({
-  values,
-  validationErrors,
-  busy,
-  simulatedAftershocks,
-  activeSimAftershockId,
-  timelinePlaying,
-  onChange,
-  onRun,
-  onGenerateAftershocks,
-  onToggleTimeline,
-  onSelectSimAftershock,
-  onClearAftershocks,
-  onStartPickEpicenter,
-}: SimulationBarProps) {
-  const [injectMag, setInjectMag] = useState('4.5');
-  const [tuningOpen, setTuningOpen] = useState(false);
+export function SimulationBanner({ onExitSimulation }: { onExitSimulation: () => void }) {
+  return (
+    <div
+      role="status"
+      className="sim-stripe-banner rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2.5"
+    >
+      <div className="flex items-center gap-2 font-bold text-sm">
+        <AlertTriangle className="w-4 h-4 shrink-0" />
+        <span>สถานการณ์จำลอง · ไม่ใช่เหตุจริง</span>
+      </div>
+      <button
+        type="button"
+        onClick={onExitSimulation}
+        className="btn btn-sm bg-base-100 text-base-content border border-base-300 hover:bg-base-200 min-h-[36px] rounded-full px-4"
+      >
+        <ArrowLeft className="w-3.5 h-3.5" />
+        กลับสู่เหตุจริง
+      </button>
+    </div>
+  );
+}
 
-  // Detect active preset so the selected button stands out clearly
+interface SimulationScenarioStripProps {
+  values: SimulationFormValues;
+  onSelectPreset: (presetValues: SimulationFormValues) => void;
+  onStartPickEpicenter: () => void;
+}
+
+export function SimulationScenarioStrip({
+  values,
+  onSelectPreset,
+  onStartPickEpicenter,
+}: SimulationScenarioStripProps) {
   const activePresetKey = useMemo(() => {
     const match = SIMULATION_PRESETS.find(
       (p) =>
@@ -69,9 +71,88 @@ export function SimulationBar({
     return match?.key ?? null;
   }, [values.lat, values.lon, values.mag, values.depth]);
 
+  return (
+    <section className="obs-panel px-4 py-3 flex flex-col lg:flex-row lg:items-center gap-2.5 lg:gap-4">
+      <span className="font-bold text-sm sm:text-base text-base-content shrink-0 lg:pr-4 lg:border-r lg:border-base-300">
+        เลือกสถานการณ์จำลอง
+      </span>
+      <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5 lg:pb-0 flex-1">
+        {SIMULATION_PRESETS.map((preset) => {
+          const isActive = preset.key === activePresetKey;
+          return (
+            <button
+              key={preset.key}
+              type="button"
+              title={preset.summary}
+              aria-pressed={isActive}
+              onClick={() => onSelectPreset(preset.values)}
+              className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-full border text-sm font-medium whitespace-nowrap min-h-[40px] transition-colors cursor-pointer shrink-0 ${
+                isActive
+                  ? 'bg-accent/12 border-accent text-base-content font-semibold'
+                  : 'bg-base-100 border-base-300 text-secondary-ink hover:bg-base-200 hover:text-base-content'
+              }`}
+            >
+              <span
+                className={`w-3.5 h-3.5 rounded-full border-2 flex items-center justify-center shrink-0 ${
+                  isActive ? 'border-accent' : 'border-base-300'
+                }`}
+                aria-hidden="true"
+              >
+                {isActive && <span className="w-1.5 h-1.5 rounded-full bg-accent" />}
+              </span>
+              {SHORT_PRESET_LABELS[preset.key] ?? preset.label}
+            </button>
+          );
+        })}
+
+        <button
+          type="button"
+          onClick={onStartPickEpicenter}
+          className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border text-sm font-medium whitespace-nowrap min-h-[40px] transition-colors cursor-pointer shrink-0 ${
+            activePresetKey === null
+              ? 'bg-error/10 border-error text-base-content font-semibold'
+              : 'bg-base-100 border-base-300 text-base-content hover:bg-base-200'
+          }`}
+        >
+          <Crosshair className="w-4 h-4 text-error" />
+          ปักจุดเอง
+        </button>
+      </div>
+    </section>
+  );
+}
+
+interface SimulationParamsPanelProps {
+  values: SimulationFormValues;
+  validationErrors: string[];
+  busy: boolean;
+  onChange: (next: SimulationFormValues) => void;
+  onRun: (next?: SimulationFormValues) => void;
+}
+
+export function SimulationParamsPanel({
+  values,
+  validationErrors,
+  busy,
+  onChange,
+  onRun,
+}: SimulationParamsPanelProps) {
+  const [injectMag, setInjectMag] = useState('4.5');
+
   const updateNum = (field: keyof SimulationFormValues, raw: string) => {
     const parsed = Number(raw);
     onChange({ ...values, [field]: Number.isNaN(parsed) ? 0 : parsed });
+  };
+
+  const stepNum = (
+    field: 'mag' | 'depth',
+    delta: number,
+    min: number,
+    max: number,
+    decimals: number
+  ) => {
+    const nextVal = Math.max(min, Math.min(max, Number((values[field] + delta).toFixed(decimals))));
+    onChange({ ...values, [field]: nextVal });
   };
 
   const handleInject = (magVal: number) => {
@@ -85,80 +166,278 @@ export function SimulationBar({
     onRun(next);
   };
 
+  const vpInvalid = !Number.isFinite(values.vpKmPerSec) || !Number.isFinite(values.vsKmPerSec) || values.vsKmPerSec <= 0 || values.vpKmPerSec <= values.vsKmPerSec;
+  const depthInvalid = !Number.isFinite(values.depth) || values.depth < 0 || values.depth > 700;
+  const magInvalid = !Number.isFinite(values.mag) || values.mag < 2 || values.mag > 9.5;
+
+  return (
+    <aside className="obs-panel p-4 sm:p-5 flex flex-col gap-3.5 h-full">
+      <div className="flex items-center justify-between gap-2 pb-2 border-b border-base-300">
+        <h3 className="font-bold text-lg text-base-content">ปรับค่าจำลอง</h3>
+        <span className="text-[11px] font-medium text-secondary-ink">แก้จุดเกิดเหตุจำลอง</span>
+      </div>
+
+      {validationErrors.length > 0 && (
+        <div role="alert" className="rounded-lg bg-error/10 border border-error/35 px-3 py-2 text-xs tone-critical-text space-y-1">
+          <div className="font-semibold flex items-center gap-1.5">
+            <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+            พบค่าที่ไม่ถูกต้อง (ยังไม่ส่งคำนวณ)
+          </div>
+          <ul className="list-disc list-inside space-y-0.5 text-base-content">
+            {validationErrors.map((err) => (
+              <li key={err}>{err}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {/* Magnitude Stepper */}
+      <div className="flex items-center justify-between gap-3">
+        <label htmlFor="sim-mag-input" className="text-sm text-secondary-ink">
+          ขนาดแผ่นดินไหว (M)
+        </label>
+        <div className="flex items-center border border-base-300 rounded-lg overflow-hidden bg-base-100">
+          <button
+            type="button"
+            aria-label="ลดขนาดแผ่นดินไหว"
+            onClick={() => stepNum('mag', -0.1, 2.0, 9.5, 1)}
+            className="w-9 h-9 flex items-center justify-center hover:bg-base-200 border-r border-base-300 cursor-pointer"
+          >
+            <Minus className="w-3.5 h-3.5" />
+          </button>
+          <input
+            id="sim-mag-input"
+            type="number"
+            step="0.1"
+            min="2"
+            max="9.5"
+            value={values.mag}
+            aria-invalid={magInvalid}
+            onChange={(e) => updateNum('mag', e.target.value)}
+            className={`w-16 h-9 text-center font-data font-bold text-base bg-transparent focus:outline-none ${
+              magInvalid ? 'text-error' : 'text-base-content'
+            }`}
+          />
+          <button
+            type="button"
+            aria-label="เพิ่มขนาดแผ่นดินไหว"
+            onClick={() => stepNum('mag', 0.1, 2.0, 9.5, 1)}
+            className="w-9 h-9 flex items-center justify-center hover:bg-base-200 border-l border-base-300 cursor-pointer"
+          >
+            <Plus className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      </div>
+
+      {/* Depth Stepper */}
+      <div className="flex items-center justify-between gap-3">
+        <label htmlFor="sim-depth-input" className="text-sm text-secondary-ink">
+          ความลึก (กม.)
+        </label>
+        <div className="flex items-center border border-base-300 rounded-lg overflow-hidden bg-base-100">
+          <button
+            type="button"
+            aria-label="ลดความลึก"
+            onClick={() => stepNum('depth', -2, 0, 700, 1)}
+            className="w-9 h-9 flex items-center justify-center hover:bg-base-200 border-r border-base-300 cursor-pointer"
+          >
+            <Minus className="w-3.5 h-3.5" />
+          </button>
+          <input
+            id="sim-depth-input"
+            type="number"
+            step="1"
+            min="0"
+            max="700"
+            value={values.depth}
+            aria-invalid={depthInvalid}
+            onChange={(e) => updateNum('depth', e.target.value)}
+            className={`w-16 h-9 text-center font-data font-bold text-base bg-transparent focus:outline-none ${
+              depthInvalid ? 'text-error' : 'text-base-content'
+            }`}
+          />
+          <button
+            type="button"
+            aria-label="เพิ่มความลึก"
+            onClick={() => stepNum('depth', 2, 0, 700, 1)}
+            className="w-9 h-9 flex items-center justify-center hover:bg-base-200 border-l border-base-300 cursor-pointer"
+          >
+            <Plus className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      </div>
+
+      {/* Fault Regime */}
+      <div className="flex items-center justify-between gap-3">
+        <label htmlFor="sim-regime-select" className="text-sm text-secondary-ink shrink-0">
+          ลักษณะรอยเลื่อน
+        </label>
+        <select
+          id="sim-regime-select"
+          value={values.regime}
+          onChange={(e) => onChange({ ...values, regime: e.target.value as TectonicRegime })}
+          className="select select-sm select-bordered w-44 min-h-[38px]"
+        >
+          <option value="crustal">รอยเลื่อนบนบก</option>
+          <option value="subduction">เขตมุดตัวในทะเล</option>
+        </select>
+      </div>
+
+      {/* Coordinates */}
+      <div className="grid grid-cols-2 gap-2.5 pt-2 border-t border-base-300/75">
+        <label className="space-y-1">
+          <span className="text-xs text-secondary-ink">ละติจูด (°N)</span>
+          <input
+            type="number"
+            step="0.01"
+            value={values.lat}
+            onChange={(e) => updateNum('lat', e.target.value)}
+            className="input input-sm input-bordered font-data w-full min-h-[38px]"
+          />
+        </label>
+        <label className="space-y-1">
+          <span className="text-xs text-secondary-ink">ลองจิจูด (°E)</span>
+          <input
+            type="number"
+            step="0.01"
+            value={values.lon}
+            onChange={(e) => updateNum('lon', e.target.value)}
+            className="input input-sm input-bordered font-data w-full min-h-[38px]"
+          />
+        </label>
+      </div>
+
+      {/* Wave Speeds Vp / Vs */}
+      <div className="grid grid-cols-2 gap-2.5">
+        <label className="space-y-1">
+          <span className="text-xs text-secondary-ink">Vp (กม./วิ)</span>
+          <input
+            type="number"
+            step="0.1"
+            value={values.vpKmPerSec}
+            aria-invalid={vpInvalid}
+            onChange={(e) => updateNum('vpKmPerSec', e.target.value)}
+            className={`input input-sm input-bordered font-data w-full min-h-[38px] ${
+              vpInvalid ? 'input-error' : ''
+            }`}
+          />
+        </label>
+        <label className="space-y-1">
+          <span className="text-xs text-secondary-ink">Vs (กม./วิ)</span>
+          <input
+            type="number"
+            step="0.1"
+            value={values.vsKmPerSec}
+            aria-invalid={vpInvalid}
+            onChange={(e) => updateNum('vsKmPerSec', e.target.value)}
+            className={`input input-sm input-bordered font-data w-full min-h-[38px] ${
+              vpInvalid ? 'input-error' : ''
+            }`}
+          />
+        </label>
+      </div>
+
+      {/* Primary Action */}
+      <button
+        type="button"
+        disabled={busy || validationErrors.length > 0}
+        onClick={() => onRun()}
+        className="btn btn-primary w-full min-h-[44px] text-base font-semibold mt-auto"
+      >
+        <Calculator className="w-4 h-4" />
+        {busy ? 'กำลังคำนวณ...' : 'คำนวณใหม่'}
+      </button>
+
+      {/* Collapsible Manual Aftershock Injection */}
+      <details className="group border border-base-300 rounded-lg bg-base-200/40">
+        <summary className="cursor-pointer select-none px-3 py-2 text-xs font-medium flex items-center justify-between list-none text-secondary-ink hover:text-base-content">
+          <span>เพิ่มอาฟเตอร์ช็อกเอง</span>
+          <ChevronDown className="w-3.5 h-3.5 transition-transform group-open:rotate-180" />
+        </summary>
+        <div className="px-3 pb-3 pt-2 border-t border-base-300/70 flex flex-wrap items-center gap-2 text-xs">
+          <input
+            type="number"
+            step="0.1"
+            min="2.0"
+            max="9.0"
+            aria-label="ขนาดอาฟเตอร์ช็อกจำลอง"
+            value={injectMag}
+            onChange={(e) => setInjectMag(e.target.value)}
+            className="input input-xs input-bordered font-data w-16 min-h-8 bg-base-100"
+          />
+          <button
+            type="button"
+            onClick={() => handleInject(Number(injectMag))}
+            className="btn btn-xs btn-secondary min-h-8"
+          >
+            <PlusCircle className="w-3.5 h-3.5" />
+            เพิ่ม (+1)
+          </button>
+          <button
+            type="button"
+            onClick={() => handleInject(Number((values.mag + 0.6).toFixed(1)))}
+            className="btn btn-xs btn-warning btn-outline min-h-8"
+          >
+            +0.6 M
+          </button>
+        </div>
+      </details>
+    </aside>
+  );
+}
+
+interface SimulationTimelineBarProps {
+  values: SimulationFormValues;
+  busy: boolean;
+  validationErrors: string[];
+  simulatedAftershocks: SimulatedAftershock[];
+  activeSimAftershockId: string | null;
+  timelinePlaying: boolean;
+  onChange: (next: SimulationFormValues) => void;
+  onRun: (next?: SimulationFormValues) => void;
+  onGenerateAftershocks: () => void;
+  onToggleTimeline: () => void;
+  onSelectSimAftershock: (item: SimulatedAftershock) => void;
+  onClearAftershocks: () => void;
+}
+
+export function SimulationTimelineBar({
+  values,
+  busy,
+  validationErrors,
+  simulatedAftershocks,
+  activeSimAftershockId,
+  timelinePlaying,
+  onChange,
+  onRun,
+  onGenerateAftershocks,
+  onToggleTimeline,
+  onSelectSimAftershock,
+  onClearAftershocks,
+}: SimulationTimelineBarProps) {
   const visibleSimEvents = simulatedAftershocks.filter(
     (item) => item.hoursAfterMainshock <= values.observationHours
   );
 
   return (
-    <section className="surface-card border-accent/45 p-3 sm:p-3.5 space-y-2.5">
-      {/* Row 1: Compact Scenario Strip + Active Preset Highlight + Fine-Tune Toggle */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-1.5 min-w-0 overflow-x-auto no-scrollbar max-w-full pb-0.5 sm:pb-0">
-          <span className="inline-flex items-center gap-1 text-xs font-semibold text-accent shrink-0 pr-1">
-            <FlaskConical className="w-3.5 h-3.5" />
-            เหตุจำลอง
-          </span>
-          {SIMULATION_PRESETS.map((preset) => {
-            const isActive = preset.key === activePresetKey;
-            return (
-              <button
-                key={preset.key}
-                type="button"
-                title={preset.summary}
-                aria-pressed={isActive}
-                onClick={() => {
-                  onClearAftershocks();
-                  onChange(preset.values);
-                  onRun(preset.values);
-                }}
-                className={`btn btn-xs sm:btn-sm min-h-[34px] shrink-0 transition-all ${
-                  isActive
-                    ? 'btn-accent shadow-sm'
-                    : 'btn-ghost bg-base-200/70 border border-base-300 hover:border-accent/50'
-                }`}
-              >
-                <span className="sm:hidden">{SHORT_PRESET_LABELS[preset.key] ?? preset.label}</span>
-                <span className="hidden sm:inline">{preset.label}</span>
-              </button>
-            );
-          })}
-          <button
-            type="button"
-            onClick={onStartPickEpicenter}
-            className={`btn btn-xs sm:btn-sm min-h-[34px] shrink-0 ${
-              activePresetKey === null
-                ? 'btn-outline btn-error'
-                : 'btn-ghost border border-base-300 hover:border-error/50'
-            }`}
-          >
-            <Crosshair className="w-3.5 h-3.5 text-error" />
-            <span>ปักจุดเอง</span>
-          </button>
+    <section className="obs-panel p-4 space-y-3">
+      <div className="flex flex-col xl:flex-row xl:items-center gap-4">
+        <div className="shrink-0 space-y-0.5">
+          <h3 className="font-bold text-base text-base-content leading-tight">
+            จำลองอาฟเตอร์ช็อก
+          </h3>
+          <p className="text-[11px] text-secondary-ink">
+            ชุดที่สร้างครอบคลุม 48 ชม. · เล่นลำดับ 9 จุด
+          </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => setTuningOpen((v) => !v)}
-          aria-expanded={tuningOpen}
-          className={`btn btn-xs sm:btn-sm min-h-[34px] shrink-0 ${
-            tuningOpen ? 'btn-neutral btn-outline' : 'btn-ghost border border-base-300'
-          }`}
-        >
-          <SlidersHorizontal className="w-3.5 h-3.5" />
-          <span className="hidden sm:inline">ปรับค่า</span>
-          <ChevronDown
-            className={`w-3.5 h-3.5 transition-transform ${tuningOpen ? 'rotate-180' : ''}`}
-          />
-        </button>
-      </div>
-
-      {/* Row 2: Compact 48h Aftershock Controls + Horizontal Time Scrubber */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-2 pt-2 border-t border-base-300/70">
-        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 md:pb-0">
-          <span className="text-[11px] font-medium text-base-content/65 shrink-0 pr-0.5">
-            หลังเหตุ:
-          </span>
-          <div className="inline-flex items-center gap-1 bg-base-200/75 p-0.5 rounded-lg border border-base-300/70 shrink-0">
+        {/* 9-point Connected Horizontal Timeline Track */}
+        <div className="flex-1 overflow-x-auto no-scrollbar pb-1 xl:pb-0">
+          <div className="relative flex items-center justify-between min-w-[540px] px-2 pt-5 pb-1">
+            <div
+              className="absolute left-5 right-5 bottom-[11px] h-[2px] bg-base-300"
+              aria-hidden="true"
+            />
             {hours.map((hour) => {
               const selected = hour === values.observationHours;
               return (
@@ -167,68 +446,82 @@ export function SimulationBar({
                   type="button"
                   disabled={busy}
                   aria-pressed={selected}
-                  className={`px-2 py-1 rounded-md text-[11px] font-medium transition-colors whitespace-nowrap min-h-[28px] cursor-pointer ${
-                    selected
-                      ? 'bg-primary text-primary-content shadow-sm'
-                      : 'text-base-content/75 hover:bg-base-100 hover:text-base-content'
-                  }`}
                   onClick={() => {
                     const next = { ...values, observationHours: hour };
                     onChange(next);
                     onRun(next);
                   }}
+                  className="relative z-10 flex flex-col items-center gap-2 group cursor-pointer focus-visible:outline-primary"
                 >
-                  {timeLabel(hour)}
+                  <span
+                    className={`absolute -top-5 text-[11px] whitespace-nowrap font-medium ${
+                      selected ? 'text-primary font-bold' : 'text-secondary-ink group-hover:text-base-content'
+                    }`}
+                  >
+                    {timeLabel(hour)}
+                  </span>
+                  <span
+                    className={`w-4 h-4 rounded-full border-2 transition-colors ${
+                      selected
+                        ? 'bg-primary border-primary ring-4 ring-primary/20'
+                        : 'bg-base-100 border-base-300 group-hover:border-primary'
+                    }`}
+                  />
                 </button>
               );
             })}
           </div>
         </div>
 
-        <div className="flex items-center gap-1.5 shrink-0">
+        {/* Action Buttons */}
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          {simulatedAftershocks.length > 0 ? (
+            <button
+              type="button"
+              onClick={onToggleTimeline}
+              className={`btn btn-sm min-h-[40px] ${
+                timelinePlaying ? 'btn-warning' : 'btn-primary'
+              }`}
+            >
+              {timelinePlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
+              {timelinePlaying ? 'หยุด' : 'เล่น'}
+            </button>
+          ) : null}
+
           <button
             type="button"
             disabled={busy || validationErrors.length > 0}
             onClick={onGenerateAftershocks}
-            className="btn btn-xs sm:btn-sm btn-primary min-h-[34px]"
+            className={`btn btn-sm min-h-[40px] ${
+              simulatedAftershocks.length > 0 ? 'btn-outline border-base-300' : 'btn-primary'
+            }`}
           >
-            <Shuffle className="w-3.5 h-3.5" />
-            {simulatedAftershocks.length > 0 ? 'สุ่มชุดใหม่' : 'จำลองอาฟเตอร์ช็อก'}
+            <Shuffle className="w-4 h-4" />
+            {simulatedAftershocks.length > 0 ? 'สุ่มชุดใหม่' : 'สร้างชุด 48 ชม.'}
           </button>
-
-          {simulatedAftershocks.length > 0 && (
-            <button
-              type="button"
-              onClick={onToggleTimeline}
-              className={`btn btn-xs sm:btn-sm min-h-[34px] ${
-                timelinePlaying ? 'btn-warning' : 'btn-outline'
-              }`}
-            >
-              {timelinePlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
-              {timelinePlaying ? 'หยุด' : 'เล่น'}
-            </button>
-          )}
 
           {(simulatedAftershocks.length > 0 || values.injectedAftershocks.length > 0) && (
             <button
               type="button"
               onClick={onClearAftershocks}
-              className="btn btn-xs sm:btn-sm btn-ghost min-h-[34px]"
-              title="ล้างอาฟเตอร์ช็อกจำลอง"
+              className="btn btn-sm btn-ghost border border-base-300 min-h-[40px]"
             >
-              <RotateCcw className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">ล้าง</span>
+              <Trash2 className="w-4 h-4" />
+              ล้าง
             </button>
           )}
         </div>
       </div>
 
-      {/* Generated Aftershock Chips (only when active) */}
+      {/* Generated Aftershock Chips */}
       {simulatedAftershocks.length > 0 && (
-        <div className="pt-1.5 border-t border-base-300/60 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+        <div className="pt-2.5 border-t border-base-300/75 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+          <span className="text-xs text-secondary-ink shrink-0 pr-1">
+            ลูกอาฟเตอร์ช็อกถึง {timeLabel(values.observationHours)}:
+          </span>
           {visibleSimEvents.length === 0 ? (
-            <span className="text-xs text-base-content/65">
-              ยังไม่มีอาฟเตอร์ช็อกก่อนครบ {timeLabel(values.observationHours)} — กด “เล่น” หรือเลือกเวลาถัดไป
+            <span className="text-xs text-secondary-ink">
+              ยังไม่เกิดลูกก่อนครบ {timeLabel(values.observationHours)} — กด “เล่น” หรือเลือกเวลาถัดไป
             </span>
           ) : (
             visibleSimEvents.map((item) => {
@@ -238,8 +531,8 @@ export function SimulationBar({
                   key={item.id}
                   type="button"
                   onClick={() => onSelectSimAftershock(item)}
-                  className={`btn btn-xs font-data min-h-[28px] shrink-0 ${
-                    active ? 'btn-accent' : 'btn-ghost bg-base-200/70 border border-base-300'
+                  className={`btn btn-xs font-data min-h-[30px] shrink-0 ${
+                    active ? 'btn-accent' : 'btn-outline border-base-300'
                   }`}
                   title="คลิกเพื่อปล่อยคลื่นจากลูกนี้บนแผนที่"
                 >
@@ -248,143 +541,14 @@ export function SimulationBar({
               );
             })
           )}
-        </div>
-      )}
-
-      {/* Collapsible Fine-Tuning Panel */}
-      {tuningOpen && (
-        <div className="pt-3 border-t border-base-300 space-y-3 text-xs">
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 items-end">
-            <label className="form-control">
-              <span className="label-text text-[11px] mb-1 text-base-content/75">ขนาด (M)</span>
-              <input
-                type="number"
-                step="0.1"
-                min="2"
-                max="9.5"
-                value={values.mag}
-                onChange={(e) => updateNum('mag', e.target.value)}
-                className="input input-sm input-bordered font-data w-full"
-              />
-            </label>
-
-            <label className="form-control">
-              <span className="label-text text-[11px] mb-1 text-base-content/75">ความลึก (กม.)</span>
-              <input
-                type="number"
-                step="0.5"
-                min="0"
-                max="700"
-                value={values.depth}
-                onChange={(e) => updateNum('depth', e.target.value)}
-                className="input input-sm input-bordered font-data w-full"
-              />
-            </label>
-
-            <label className="form-control">
-              <span className="label-text text-[11px] mb-1 text-base-content/75">ลักษณะรอยเลื่อน</span>
-              <select
-                value={values.regime}
-                onChange={(e) => onChange({ ...values, regime: e.target.value as TectonicRegime })}
-                className="select select-sm select-bordered w-full"
-              >
-                <option value="crustal">รอยเลื่อนบนบก</option>
-                <option value="subduction">เขตมุดตัวในทะเล</option>
-              </select>
-            </label>
-
-            <button
-              type="button"
-              disabled={busy || validationErrors.length > 0}
-              onClick={() => onRun()}
-              className="btn btn-sm btn-primary w-full min-h-[36px]"
-            >
-              คำนวณใหม่
-            </button>
-          </div>
-
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-            <label className="form-control">
-              <span className="label-text text-[11px] mb-1 text-base-content/75">ละติจูดศูนย์กลาง</span>
-              <input
-                type="number"
-                step="0.01"
-                value={values.lat}
-                onChange={(e) => updateNum('lat', e.target.value)}
-                className="input input-sm input-bordered font-data w-full"
-              />
-            </label>
-            <label className="form-control">
-              <span className="label-text text-[11px] mb-1 text-base-content/75">ลองจิจูดศูนย์กลาง</span>
-              <input
-                type="number"
-                step="0.01"
-                value={values.lon}
-                onChange={(e) => updateNum('lon', e.target.value)}
-                className="input input-sm input-bordered font-data w-full"
-              />
-            </label>
-            <label className="form-control">
-              <span className="label-text text-[11px] mb-1 text-base-content/75">ความเร็วคลื่น P (กม./วิ)</span>
-              <input
-                type="number"
-                step="0.1"
-                value={values.vpKmPerSec}
-                onChange={(e) => updateNum('vpKmPerSec', e.target.value)}
-                className="input input-sm input-bordered font-data w-full"
-              />
-            </label>
-            <label className="form-control">
-              <span className="label-text text-[11px] mb-1 text-base-content/75">ความเร็วคลื่น S (กม./วิ)</span>
-              <input
-                type="number"
-                step="0.1"
-                value={values.vsKmPerSec}
-                onChange={(e) => updateNum('vsKmPerSec', e.target.value)}
-                className="input input-sm input-bordered font-data w-full"
-              />
-            </label>
-          </div>
-
-          <div className="pt-2 border-t border-base-300/70 flex flex-wrap items-center gap-2">
-            <span className="text-base-content/75">เพิ่มอาฟเตอร์ช็อกเอง:</span>
-            <input
-              type="number"
-              step="0.1"
-              min="2.0"
-              max="9.0"
-              aria-label="ขนาดอาฟเตอร์ช็อกจำลอง"
-              value={injectMag}
-              onChange={(e) => setInjectMag(e.target.value)}
-              className="input input-xs input-bordered font-data w-20 min-h-8 bg-base-100"
-            />
-            <button
-              type="button"
-              onClick={() => handleInject(Number(injectMag))}
-              className="btn btn-xs btn-secondary min-h-8"
-            >
-              <PlusCircle className="w-3.5 h-3.5" />
-              เพิ่ม (+1)
-            </button>
-            <button
-              type="button"
-              onClick={() => handleInject(Number((values.mag + 0.6).toFixed(1)))}
-              className="btn btn-xs btn-warning btn-outline min-h-8"
-            >
-              ลูกใหญ่กว่า (+0.6 M)
-            </button>
-          </div>
-        </div>
-      )}
-
-      {validationErrors.length > 0 && (
-        <div className="alert alert-error py-2 text-xs rounded-lg">
-          <AlertCircle className="w-4 h-4 shrink-0" />
-          <ul className="list-disc list-inside">
-            {validationErrors.map((err) => (
-              <li key={err}>{err}</li>
-            ))}
-          </ul>
+          <button
+            type="button"
+            onClick={() => onChange({ ...values, observationHours: hours[0] })}
+            className="btn btn-xs btn-ghost ml-auto shrink-0"
+            title="กลับไปรอบแรก"
+          >
+            <RotateCcw className="w-3 h-3" />
+          </button>
         </div>
       )}
     </section>

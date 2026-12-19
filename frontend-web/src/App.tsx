@@ -1,7 +1,6 @@
 import {
   Activity,
   AlertTriangle,
-  ArrowLeft,
   BarChart3,
   ChevronDown,
   Cpu,
@@ -21,10 +20,16 @@ import { BacktestView } from './components/BacktestView';
 import { HumanStatusHero } from './components/HumanStatusHero';
 import { QuakeFeed } from './components/QuakeFeed';
 import { SeismicMap, type MapClickMode } from './components/SeismicMap';
-import { SimulationBar } from './components/SimulationBar';
+import {
+  SimulationBanner,
+  SimulationParamsPanel,
+  SimulationScenarioStrip,
+  SimulationTimelineBar,
+} from './components/SimulationBar';
 import { StepGuideBar, type StepGuideItem } from './components/StepGuideBar';
 import { VirtualIoTPanel } from './components/VirtualIoTPanel';
 import { WaveImpactPanel } from './components/WaveImpactPanel';
+import { generateSyntheticAftershocks, type SimulatedAftershock } from './lib/aftershockSim';
 import {
   fetchBacktestMetrics,
   fetchEventPrediction,
@@ -33,9 +38,7 @@ import {
   runSimulation,
   triggerManualSync,
 } from './lib/api';
-import { generateSyntheticAftershocks, type SimulatedAftershock } from './lib/aftershockSim';
 import { hours } from './lib/checkpoints';
-import { formatThaiDuration } from './lib/timeFormat';
 import { SIMULATION_PRESETS, validateSimulationInputs } from './lib/validation';
 import type {
   BacktestMetrics,
@@ -65,35 +68,51 @@ const WINDOW_SHORT_THAI: Record<string, string> = {
   '30d': '30 วัน',
 };
 
+function formatThaiTimestamp(ms: number | null): string {
+  if (!ms) return '—';
+  const d = new Date(ms);
+  return `${d.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })} น.`;
+}
+
+function formatThaiDateTime(ms: number | null): string {
+  if (!ms) return 'ไม่ทราบเวลา';
+  const d = new Date(ms);
+  return `${d.toLocaleDateString('th-TH', {
+    day: 'numeric',
+    month: 'short',
+  })} ${d.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })} น.`;
+}
+
 export default function App() {
   const [theme, setTheme] = useState<'observatory-light' | 'observatory-dark'>('observatory-light');
   const [activeTab, setActiveTab] = useState<ActiveTab>('monitor');
   const [mode, setMode] = useState<'live' | 'simulation'>('live');
+  const [mobileView, setMobileView] = useState<'list' | 'map'>('list');
 
   const [userLat, setUserLat] = useState(13.7563);
   const [userLon, setUserLon] = useState(100.5018);
   const [locationLabel, setLocationLabel] = useState('กรุงเทพฯ');
+  const [locationPicked, setLocationPicked] = useState(false);
   const [locationPickerOpen, setLocationPickerOpen] = useState(false);
   const [moreMenuOpen, setMoreMenuOpen] = useState(false);
   const [mapClickMode, setMapClickMode] = useState<MapClickMode>('browse');
 
   const [quakesData, setQuakesData] = useState<QuakesResponse | null>(null);
+  const [pendingQuakesData, setPendingQuakesData] = useState<QuakesResponse | null>(null);
+  const [newEventsCount, setNewEventsCount] = useState(0);
   const [selectedQuake, setSelectedQuake] = useState<StoredQuake | null>(null);
   const [prediction, setPrediction] = useState<PredictionResult | null>(null);
+  const [lastUpdatedMs, setLastUpdatedMs] = useState<number | null>(null);
+  const [apiOnline, setApiOnline] = useState<boolean | null>(null);
+
   const simulationRun = useRef(0);
+  const locationBtnRef = useRef<HTMLButtonElement | null>(null);
   const mapSectionRef = useRef<HTMLDivElement | null>(null);
   const feedSectionRef = useRef<HTMLDivElement | null>(null);
   const heroSectionRef = useRef<HTMLDivElement | null>(null);
   const simSectionRef = useRef<HTMLDivElement | null>(null);
+
   const [revision, setRevision] = useState(0);
-  const [locationPicked, setLocationPicked] = useState(false);
-  const [guideCollapsed, setGuideCollapsed] = useState<boolean>(() => {
-    try {
-      return window.localStorage.getItem('asean-guide-collapsed') === '1';
-    } catch {
-      return false;
-    }
-  });
   const [iotStatus, setIotStatus] = useState<IoTStatusPayload | null>(null);
   const [backtest, setBacktest] = useState<BacktestMetrics | null>(null);
 
@@ -105,7 +124,14 @@ export default function App() {
   const [syncing, setSyncing] = useState(false);
   const [busyPred, setBusyPred] = useState(false);
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
-  const [apiOnline, setApiOnline] = useState<boolean | null>(null);
+
+  const [guideCollapsed, setGuideCollapsed] = useState<boolean>(() => {
+    try {
+      return window.localStorage.getItem('asean-guide-collapsed') === '1';
+    } catch {
+      return false;
+    }
+  });
 
   const simValidation = useMemo(
     () => validateSimulationInputs(simValues, userLat, userLon),
@@ -116,13 +142,44 @@ export default function App() {
     document.documentElement.setAttribute('data-theme', theme);
   }, [theme]);
 
-  const loadQuakes = useCallback(async () => {
-    setLoadingFeed(true);
+  // Close menus on Escape and return focus cleanly
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        if (locationPickerOpen) {
+          setLocationPickerOpen(false);
+          locationBtnRef.current?.focus();
+        }
+        if (moreMenuOpen) setMoreMenuOpen(false);
+        if (mapClickMode !== 'browse') setMapClickMode('browse');
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [locationPickerOpen, moreMenuOpen, mapClickMode]);
+
+  const loadQuakes = useCallback(async (isBackgroundRefresh = false) => {
+    if (!isBackgroundRefresh) setLoadingFeed(true);
     setErrorBanner(null);
     try {
       const data = await fetchQuakes(168, 2.0);
-      setQuakesData(data);
       setApiOnline(true);
+      setLastUpdatedMs(Date.now());
+
+      if (isBackgroundRefresh && quakesData && quakesData.events.length > 0) {
+        const knownIds = new Set(quakesData.events.map((e) => e.id));
+        const added = data.events.filter((e) => !knownIds.has(e.id));
+        if (added.length > 0) {
+          // Do NOT hijack user's currently selected event or scroll position
+          setPendingQuakesData(data);
+          setNewEventsCount(added.length);
+          return;
+        }
+      }
+
+      setQuakesData(data);
+      setPendingQuakesData(null);
+      setNewEventsCount(0);
       if (data.events.length > 0) {
         const top = [...data.events].sort((a, b) => b.mag - a.mag)[0];
         setSelectedQuake((prev) => prev ?? top);
@@ -133,17 +190,25 @@ export default function App() {
       setErrorBanner(
         detail && !detail.startsWith('API Error')
           ? `ไม่สามารถเชื่อมต่อข้อมูลสดได้ (${detail})`
-          : 'ขณะนี้ไม่สามารถเชื่อมต่อระบบข้อมูลแผ่นดินไหวได้ กรุณาลองใหม่อีกครั้ง หรือสลับไปทดลองในโหมดจำลองเหตุการณ์'
+          : 'ขณะนี้ไม่สามารถเชื่อมต่อระบบข้อมูลแผ่นดินไหวได้ กรุณาลองใหม่อีกครั้ง หรือสลับไปทดลองโหมดจำลองเหตุ'
       );
     } finally {
-      setLoadingFeed(false);
+      if (!isBackgroundRefresh) setLoadingFeed(false);
     }
-  }, []);
+  }, [quakesData]);
+
+  const handleAckNewEvents = () => {
+    if (pendingQuakesData) {
+      setQuakesData(pendingQuakesData);
+      setPendingQuakesData(null);
+    }
+    setNewEventsCount(0);
+  };
 
   const refresh = () => setRevision((r) => r + 1);
 
   useEffect(() => {
-    void loadQuakes();
+    void loadQuakes(false);
     fetchBacktestMetrics()
       .then(setBacktest)
       .catch(() => {});
@@ -152,7 +217,7 @@ export default function App() {
   useEffect(() => {
     if (mode !== 'live') return;
     const interval = window.setInterval(refresh, 15_000);
-    const feed = window.setInterval(() => void loadQuakes(), 60_000);
+    const feed = window.setInterval(() => void loadQuakes(true), 60_000);
     window.addEventListener('focus', refresh);
     return () => {
       window.clearInterval(interval);
@@ -161,6 +226,7 @@ export default function App() {
     };
   }, [mode, activeTab, loadQuakes]);
 
+  // IoT polling stops immediately when leaving IoT tab
   useEffect(() => {
     if (mode !== 'live' || activeTab !== 'iot' || !selectedQuake) return;
     const controller = new AbortController();
@@ -178,6 +244,7 @@ export default function App() {
     setIotStatus(null);
   }, [mode, selectedQuake, userLat, userLon, activeTab]);
 
+  // Live event prediction (ignore stale responses when switching A -> B quickly)
   useEffect(() => {
     if (mode !== 'live' || !selectedQuake || activeTab !== 'monitor') return;
     let cancelled = false;
@@ -206,7 +273,6 @@ export default function App() {
       const target = override ?? simValues;
       const check = validateSimulationInputs(target, userLat, userLon);
       if (!check.valid) {
-        setPrediction(null);
         setBusyPred(false);
         return;
       }
@@ -238,7 +304,7 @@ export default function App() {
     setMoreMenuOpen(false);
     try {
       await triggerManualSync();
-      await loadQuakes();
+      await loadQuakes(false);
       refresh();
     } catch (err) {
       setErrorBanner(err instanceof Error ? err.message : 'อัปเดตข้อมูลล่าสุดไม่สำเร็จ');
@@ -250,7 +316,7 @@ export default function App() {
   const handleUseBrowserGps = () => {
     setLocationPickerOpen(false);
     if (!navigator.geolocation) {
-      setErrorBanner('อุปกรณ์นี้ไม่รองรับ GPS กรุณาเลือกจังหวัดหรือปักหมุดบนแผนที่');
+      setErrorBanner('อุปกรณ์นี้ไม่รองรับ GPS กรุณาเลือกพื้นที่ยอดนิยมหรือปักหมุดบนแผนที่');
       return;
     }
     navigator.geolocation.getCurrentPosition(
@@ -261,7 +327,7 @@ export default function App() {
         setLocationPicked(true);
       },
       () => {
-        setErrorBanner('ยังไม่ได้รับสิทธิ์อ่าน GPS กรุณาเลือกจังหวัดหรือปักหมุดบนแผนที่แทน');
+        setErrorBanner('ยังไม่ได้รับสิทธิ์อ่าน GPS กรุณาเลือกพื้นที่ยอดนิยม ปักหมุด หรือกรอกพิกัดแทน');
       }
     );
   };
@@ -269,6 +335,7 @@ export default function App() {
   const startMapPinPick = (pickType: 'pick-user' | 'pick-epicenter') => {
     setLocationPickerOpen(false);
     setActiveTab('monitor');
+    setMobileView('map');
     setMapClickMode(pickType);
     window.setTimeout(() => {
       mapSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -282,6 +349,10 @@ export default function App() {
     simulationRun.current++;
     setTimelinePlaying(false);
     setMapClickMode('browse');
+    if (nextMode === 'live') {
+      setSimulatedAftershocks([]);
+      setActiveSimAftershockId(null);
+    }
     setBusyPred(false);
     setPrediction(null);
     setMode(nextMode);
@@ -394,6 +465,7 @@ export default function App() {
     setLocationLabel(city.name);
     setLocationPicked(true);
     setLocationPickerOpen(false);
+    locationBtnRef.current?.focus();
   };
 
   const toggleGuideCollapsed = (next: boolean) => {
@@ -401,7 +473,7 @@ export default function App() {
     try {
       window.localStorage.setItem('asean-guide-collapsed', next ? '1' : '0');
     } catch {
-      // Ignore storage errors in restricted browsers
+      // Ignore storage errors
     }
   };
 
@@ -410,8 +482,8 @@ export default function App() {
       ? [
           {
             num: 1,
-            title: 'เลือกเหตุการณ์จำลอง',
-            hint: 'กดปุ่มตัวอย่าง หรือ “ปักจุดเอง”',
+            title: 'เลือกเหตุการณ์',
+            hint: 'preset หรือปักจุดเอง',
             done: prediction?.mode === 'simulation',
             active: prediction?.mode !== 'simulation',
             onClick: () =>
@@ -419,12 +491,11 @@ export default function App() {
           },
           {
             num: 2,
-            title: 'กด “จำลองอาฟเตอร์ช็อก”',
-            hint: 'สุ่มลูกตามหลังใน 48 ชม.',
+            title: 'สร้างชุด 48 ชม.',
+            hint: 'สุ่มลูกอาฟเตอร์ช็อก',
             done: simulatedAftershocks.length > 0,
             active: prediction?.mode === 'simulation' && simulatedAftershocks.length === 0,
             onClick: () => {
-              simSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
               if (prediction?.mode === 'simulation' && simulatedAftershocks.length === 0) {
                 handleGenerateAftershocks();
               }
@@ -432,45 +503,42 @@ export default function App() {
           },
           {
             num: 3,
-            title: 'กด “เล่น” หรือเลือกเวลา',
-            hint: 'ดูคลื่นและเปอร์เซ็นต์ที่เปลี่ยนไป',
+            title: 'สำรวจเวลา',
+            hint: 'กดเล่นหรือเลือก 9 จุด',
             done: timelinePlaying,
             active: simulatedAftershocks.length > 0 && !timelinePlaying,
             onClick: () => {
-              if (simulatedAftershocks.length > 0) {
-                handleToggleTimeline();
-              } else {
-                mapSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-              }
+              if (simulatedAftershocks.length > 0) handleToggleTimeline();
             },
           },
         ]
       : [
           {
             num: 1,
-            title: `เลือกตำแหน่ง (${locationLabel})`,
-            hint: 'กดเพื่อเปลี่ยนจังหวัดหรือ GPS',
+            title: `เลือกพื้นที่ (${locationLabel})`,
+            hint: 'เปลี่ยนจังหวัดหรือ GPS',
             done: locationPicked,
             active: !locationPicked && !selectedQuake,
             onClick: () => {
               setMoreMenuOpen(false);
               setLocationPickerOpen(true);
-              window.scrollTo({ top: 0, behavior: 'smooth' });
             },
           },
           {
             num: 2,
             title: 'เลือกเหตุแผ่นดินไหว',
-            hint: 'กดกรอง M4+ / M5+ แล้วแตะรายการ',
+            hint: 'กรอง M4+/M5+ แล้วแตะแถว',
             done: Boolean(selectedQuake),
             active: !selectedQuake,
-            onClick: () =>
-              feedSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }),
+            onClick: () => {
+              setMobileView('list');
+              feedSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            },
           },
           {
             num: 3,
-            title: 'อ่านผลกระทบ & ความเสี่ยง',
-            hint: 'ดูคำแนะนำความปลอดภัยด้านบน',
+            title: 'อ่านผลประเมิน',
+            hint: 'MMI และโอกาสอาฟเตอร์ช็อก',
             done: Boolean(prediction && prediction.mode === 'live'),
             active: Boolean(selectedQuake && !prediction),
             onClick: () =>
@@ -478,119 +546,100 @@ export default function App() {
           },
         ];
 
+  const isNavActive = (key: 'live' | 'sim' | 'iot' | 'backtest') => {
+    if (key === 'live') return activeTab === 'monitor' && mode === 'live';
+    if (key === 'sim') return activeTab === 'monitor' && mode === 'simulation';
+    return activeTab === key;
+  };
+
   return (
-    <div className="min-h-screen flex flex-col">
-      {/* Frosted Observatory Header */}
-      <header className="bg-base-100/88 backdrop-blur-md border-b border-base-300/90 sticky top-0 z-30">
-        <div className="max-w-[1320px] mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2 relative">
-          {/* Brand + Live Status Dot */}
+    <div className="min-h-screen flex flex-col bg-base-200 text-base-content">
+      {/* Single-Row Observatory Header (≥64px) matching all 4 mockups */}
+      <header className="bg-base-100 border-b border-base-300 sticky top-0 z-30">
+        <div className="max-w-[1536px] mx-auto px-4 md:px-5 xl:px-8 h-16 flex items-center justify-between gap-3 relative">
+          {/* Brand */}
           <button
             type="button"
             onClick={() => toggleMode('live')}
-            className="flex items-center gap-2.5 text-left hover:opacity-90 cursor-pointer shrink-0"
+            className="flex items-center gap-2.5 text-left hover:opacity-90 cursor-pointer shrink-0 min-h-[44px]"
           >
-            <div className="w-9 h-9 rounded-xl bg-primary text-primary-content flex items-center justify-center shrink-0 shadow-sm">
+            <span className="w-9 h-9 rounded-lg bg-primary text-primary-content flex items-center justify-center shrink-0">
               <Activity className="w-5 h-5" />
-            </div>
-            <div className="flex flex-col leading-tight">
-              <span className="font-bold text-[15px] sm:text-base text-base-content tracking-tight">
-                เช็กแผ่นดินไหว
-              </span>
-              <span className="hidden sm:inline-flex items-center gap-1.5 text-[11px] text-base-content/60 font-medium">
-                <span className="relative flex h-2 w-2">
-                  {apiOnline === true && (
-                    <span className="seismic-pulse-ring absolute inline-flex h-full w-full rounded-full bg-success opacity-75" />
-                  )}
-                  <span
-                    className={`relative inline-flex rounded-full h-2 w-2 ${
-                      apiOnline === true
-                        ? 'bg-success'
-                        : apiOnline === false
-                          ? 'bg-warning'
-                          : 'bg-base-content/30'
-                    }`}
-                  />
-                </span>
-                {apiOnline === true
-                  ? `เชื่อมต่อสด · ${quakesData?.events.length ?? 0} เหตุ (7 วัน)`
-                  : apiOnline === false
-                    ? 'ออฟไลน์ชั่วคราว'
-                    : 'กำลังเชื่อมต่อ...'}
-              </span>
-            </div>
+            </span>
+            <span className="font-bold text-lg text-base-content tracking-tight">
+              เช็กแผ่นดินไหว
+            </span>
           </button>
 
-          {/* Primary User Controls */}
-          <div className="flex items-center gap-1.5 sm:gap-2">
-            {/* Prominent Everyday Location Button */}
+          {/* Center Underline Navigation Tabs (Desktop ≥ md) */}
+          <nav
+            aria-label="เมนูหลัก"
+            className="hidden md:flex items-stretch h-full gap-1 lg:gap-2"
+          >
+            {[
+              { key: 'live' as const, label: 'สถานการณ์จริง', onClick: () => toggleMode('live') },
+              { key: 'sim' as const, label: 'จำลองเหตุ', onClick: () => toggleMode('simulation') },
+              { key: 'iot' as const, label: 'IoT', onClick: () => setActiveTab('iot') },
+              { key: 'backtest' as const, label: 'ความแม่นยำ', onClick: () => setActiveTab('backtest') },
+            ].map((item) => {
+              const active = isNavActive(item.key);
+              return (
+                <button
+                  key={item.key}
+                  type="button"
+                  aria-current={active ? 'page' : undefined}
+                  onClick={item.onClick}
+                  className={`px-3 lg:px-4 h-full flex items-center text-[15px] font-medium border-b-[3px] transition-colors cursor-pointer whitespace-nowrap ${
+                    active
+                      ? 'border-primary text-primary font-semibold'
+                      : 'border-transparent text-secondary-ink hover:text-base-content'
+                  }`}
+                >
+                  {item.label}
+                </button>
+              );
+            })}
+          </nav>
+
+          {/* Right Cluster: Location + Theme + More */}
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 md:pl-3 md:border-l md:border-base-300">
             <button
+              ref={locationBtnRef}
               type="button"
               onClick={() => {
                 setMoreMenuOpen(false);
                 setLocationPickerOpen((v) => !v);
               }}
               aria-expanded={locationPickerOpen}
-              className="btn btn-sm bg-base-100 border border-base-300 hover:border-primary/50 hover:bg-base-200/60 min-h-[38px] gap-1.5 font-medium shadow-xs"
+              className="btn btn-sm btn-ghost hover:bg-base-200 min-h-[44px] gap-1.5 font-semibold px-2.5"
             >
               <MapPin className="w-4 h-4 text-primary shrink-0" />
-              <span className="max-w-[110px] sm:max-w-[140px] truncate">{locationLabel}</span>
+              <span className="max-w-[100px] sm:max-w-[130px] truncate">{locationLabel}</span>
               <ChevronDown
-                className={`w-3.5 h-3.5 opacity-60 transition-transform ${
+                className={`w-3.5 h-3.5 text-secondary-ink transition-transform ${
                   locationPickerOpen ? 'rotate-180' : ''
                 }`}
               />
             </button>
 
-            {/* Desktop 2-Mode Switch */}
-            <div
-              className="hidden md:flex items-center bg-base-200/80 border border-base-300 rounded-lg p-0.5"
-              role="group"
-              aria-label="เลือกโหมด"
-            >
-              <button
-                type="button"
-                onClick={() => toggleMode('live')}
-                className={`btn btn-sm border-0 min-h-[34px] h-[34px] rounded-md ${
-                  activeTab === 'monitor' && mode === 'live'
-                    ? 'btn-primary shadow-sm'
-                    : 'btn-ghost text-base-content/75'
-                }`}
-              >
-                <Radio className="w-3.5 h-3.5" />
-                สถานการณ์จริง
-              </button>
-              <button
-                type="button"
-                onClick={() => toggleMode('simulation')}
-                className={`btn btn-sm border-0 min-h-[34px] h-[34px] rounded-md ${
-                  activeTab === 'monitor' && mode === 'simulation'
-                    ? 'btn-accent shadow-sm'
-                    : 'btn-ghost text-base-content/75'
-                }`}
-              >
-                <FlaskConical className="w-3.5 h-3.5" />
-                จำลองเหตุ
-              </button>
-            </div>
-
-            {/* Quick Theme Toggle */}
             <button
               type="button"
               aria-label={theme === 'observatory-light' ? 'เปลี่ยนเป็นโหมดมืด' : 'เปลี่ยนเป็นโหมดสว่าง'}
               title={theme === 'observatory-light' ? 'โหมดมืด' : 'โหมดสว่าง'}
               onClick={() =>
-                setTheme((t) => (t === 'observatory-light' ? 'observatory-dark' : 'observatory-light'))
+                setTheme((t) =>
+                  t === 'observatory-light' ? 'observatory-dark' : 'observatory-light'
+                )
               }
-              className="btn btn-sm btn-ghost border border-base-300/80 btn-square min-h-[38px] w-[38px]"
+              className="hidden sm:inline-flex btn btn-sm btn-ghost btn-square min-h-[44px] w-[44px]"
             >
               {theme === 'observatory-light' ? (
-                <Moon className="w-4 h-4" />
+                <Moon className="w-[18px] h-[18px]" />
               ) : (
-                <Sun className="w-4 h-4" />
+                <Sun className="w-[18px] h-[18px]" />
               )}
             </button>
 
-            {/* Secondary Tools Menu */}
             <button
               type="button"
               onClick={() => {
@@ -599,137 +648,141 @@ export default function App() {
               }}
               aria-expanded={moreMenuOpen}
               aria-label="เมนูเพิ่มเติม"
-              className={`btn btn-sm min-h-[38px] ${
-                moreMenuOpen || activeTab !== 'monitor'
-                  ? 'btn-neutral btn-outline'
-                  : 'btn-ghost border border-base-300/80'
-              }`}
+              className="btn btn-sm btn-ghost btn-square min-h-[44px] w-[44px]"
             >
-              <Menu className="w-4 h-4" />
-              <span className="hidden lg:inline">เพิ่มเติม</span>
+              <Menu className="w-5 h-5" />
             </button>
           </div>
 
-          {/* Friendly Location Picker Panel */}
+          {/* Location Picker (Dropdown on desktop, Bottom Sheet on mobile) */}
           {locationPickerOpen && (
-            <div className="w-full mt-1 p-4 bg-base-100 border border-base-300 rounded-xl shadow-lg space-y-3">
-              <div className="flex items-center justify-between">
-                <span className="font-semibold text-sm">คุณอยู่ที่ไหน?</span>
-                <button
-                  type="button"
-                  aria-label="ปิดหน้าต่างเลือกตำแหน่ง"
-                  onClick={() => setLocationPickerOpen(false)}
-                  className="btn btn-xs btn-ghost btn-circle"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-
-              <div className="flex flex-wrap gap-2">
-                {QUICK_CITIES.map((city) => (
+            <>
+              <div
+                className="fixed inset-0 bg-black/30 z-40 sm:hidden"
+                onClick={() => setLocationPickerOpen(false)}
+                aria-hidden="true"
+              />
+              <div
+                role="dialog"
+                aria-label="เลือกพื้นที่ของฉัน"
+                className="fixed inset-x-0 bottom-0 sm:absolute sm:inset-x-auto sm:bottom-auto sm:right-4 sm:top-[68px] z-50 sm:w-[440px] obs-float rounded-b-none sm:rounded-xl p-5 space-y-3.5"
+              >
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h3 className="font-bold text-base text-base-content">ตำแหน่งของฉัน</h3>
+                    <p className="text-xs text-secondary-ink">
+                      ใช้คำนวณระยะทางและระดับแรงสั่นที่คาดว่าจะรู้สึก
+                    </p>
+                  </div>
                   <button
-                    key={city.name}
                     type="button"
-                    onClick={() => selectCity(city)}
-                    className={`btn btn-sm min-h-[36px] ${
-                      locationLabel === city.name ? 'btn-primary' : 'btn-outline border-base-300'
-                    }`}
+                    aria-label="ปิด"
+                    onClick={() => {
+                      setLocationPickerOpen(false);
+                      locationBtnRef.current?.focus();
+                    }}
+                    className="btn btn-sm btn-ghost btn-circle"
                   >
-                    {city.name}
+                    <X className="w-4 h-4" />
                   </button>
-                ))}
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-base-300/70">
-                <button
-                  type="button"
-                  onClick={handleUseBrowserGps}
-                  className="btn btn-sm btn-primary btn-outline min-h-[36px]"
-                >
-                  <LocateFixed className="w-4 h-4" />
-                  ใช้ตำแหน่งปัจจุบัน (GPS)
-                </button>
-                <button
-                  type="button"
-                  onClick={() => startMapPinPick('pick-user')}
-                  className="btn btn-sm btn-outline border-base-300 min-h-[36px]"
-                >
-                  <MapPin className="w-4 h-4 text-primary" />
-                  ปักหมุดเองบนแผนที่
-                </button>
-              </div>
-
-              <details className="text-xs text-base-content/75">
-                <summary className="cursor-pointer select-none hover:text-base-content">
-                  กรอกพิกัดตัวเลขเอง (ละติจูด / ลองจิจูด)
-                </summary>
-                <div className="flex flex-wrap items-center gap-3 mt-2 pt-2 border-t border-base-300/60">
-                  <label className="inline-flex items-center gap-1.5">
-                    <span>ละติจูด</span>
-                    <input
-                      type="number"
-                      step="0.01"
-                      value={userLat}
-                      onChange={(e) => {
-                        setUserLat(Number(e.target.value));
-                        setLocationLabel('พิกัดที่กำหนดเอง');
-                      }}
-                      className="input input-xs input-bordered font-data w-24 min-h-8"
-                    />
-                  </label>
-                  <label className="inline-flex items-center gap-1.5">
-                    <span>ลองจิจูด</span>
-                    <input
-                      type="number"
-                      step="0.01"
-                      value={userLon}
-                      onChange={(e) => {
-                        setUserLon(Number(e.target.value));
-                        setLocationLabel('พิกัดที่กำหนดเอง');
-                      }}
-                      className="input input-xs input-bordered font-data w-24 min-h-8"
-                    />
-                  </label>
                 </div>
-              </details>
-            </div>
+
+                <div className="space-y-2">
+                  <div className="text-xs font-semibold text-secondary-ink">พื้นที่ยอดนิยม</div>
+                  <div className="flex flex-wrap gap-2">
+                    {QUICK_CITIES.map((city) => (
+                      <button
+                        key={city.name}
+                        type="button"
+                        onClick={() => selectCity(city)}
+                        className={`btn btn-sm min-h-[40px] ${
+                          locationLabel === city.name
+                            ? 'btn-primary'
+                            : 'btn-outline border-base-300'
+                        }`}
+                      >
+                        {city.name}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2 border-t border-base-300">
+                  <button
+                    type="button"
+                    onClick={handleUseBrowserGps}
+                    className="btn btn-sm btn-outline border-primary/50 text-primary min-h-[42px]"
+                  >
+                    <LocateFixed className="w-4 h-4" />
+                    ใช้ตำแหน่ง GPS
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => startMapPinPick('pick-user')}
+                    className="btn btn-sm btn-outline border-base-300 min-h-[42px]"
+                  >
+                    <MapPin className="w-4 h-4 text-primary" />
+                    ปักหมุดบนแผนที่
+                  </button>
+                </div>
+
+                <details className="text-xs text-secondary-ink pb-safe sm:pb-0">
+                  <summary className="cursor-pointer select-none hover:text-base-content font-medium">
+                    กรอกพิกัดตัวเลขเอง (ละติจูด / ลองจิจูด)
+                  </summary>
+                  <div className="grid grid-cols-2 gap-2.5 mt-2 pt-2 border-t border-base-300/70">
+                    <label className="space-y-1">
+                      <span>ละติจูด (−90 ถึง 90)</span>
+                      <input
+                        type="number"
+                        step="0.01"
+                        min="-90"
+                        max="90"
+                        value={userLat}
+                        onChange={(e) => {
+                          const v = Number(e.target.value);
+                          if (Number.isFinite(v) && v >= -90 && v <= 90) {
+                            setUserLat(v);
+                            setLocationLabel('พิกัดที่กำหนดเอง');
+                            setLocationPicked(true);
+                          }
+                        }}
+                        className="input input-sm input-bordered font-data w-full min-h-[38px]"
+                      />
+                    </label>
+                    <label className="space-y-1">
+                      <span>ลองจิจูด (−180 ถึง 180)</span>
+                      <input
+                        type="number"
+                        step="0.01"
+                        min="-180"
+                        max="180"
+                        value={userLon}
+                        onChange={(e) => {
+                          const v = Number(e.target.value);
+                          if (Number.isFinite(v) && v >= -180 && v <= 180) {
+                            setUserLon(v);
+                            setLocationLabel('พิกัดที่กำหนดเอง');
+                            setLocationPicked(true);
+                          }
+                        }}
+                        className="input input-sm input-bordered font-data w-full min-h-[38px]"
+                      />
+                    </label>
+                  </div>
+                </details>
+              </div>
+            </>
           )}
 
-          {/* Clean Secondary Tools Popover */}
+          {/* Secondary Tools Popover */}
           {moreMenuOpen && (
-            <div className="absolute right-3 sm:right-6 top-[58px] z-40 w-64 bg-base-100 border border-base-300 rounded-xl shadow-xl p-2 space-y-1 text-sm">
-              <button
-                type="button"
-                onClick={() => {
-                  setActiveTab('iot');
-                  setMoreMenuOpen(false);
-                }}
-                className={`btn btn-sm w-full justify-start min-h-[38px] ${
-                  activeTab === 'iot' ? 'btn-primary' : 'btn-ghost'
-                }`}
-              >
-                <Cpu className="w-4 h-4" />
-                อุปกรณ์เตือน IoT (ESP32)
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setActiveTab('backtest');
-                  setMoreMenuOpen(false);
-                }}
-                className={`btn btn-sm w-full justify-start min-h-[38px] ${
-                  activeTab === 'backtest' ? 'btn-primary' : 'btn-ghost'
-                }`}
-              >
-                <BarChart3 className="w-4 h-4" />
-                ความแม่นยำระบบ (Back-test)
-              </button>
-              <div className="border-t border-base-300 my-1" />
+            <div className="absolute right-4 xl:right-8 top-[68px] z-40 w-64 obs-float p-2 space-y-1 text-sm">
               <button
                 type="button"
                 onClick={handleManualSync}
                 disabled={syncing}
-                className="btn btn-sm btn-ghost w-full justify-start min-h-[38px]"
+                className="btn btn-sm btn-ghost w-full justify-start min-h-[42px]"
               >
                 <RefreshCw className={`w-4 h-4 ${syncing ? 'animate-spin' : ''}`} />
                 อัปเดตข้อมูลล่าสุด
@@ -742,7 +795,7 @@ export default function App() {
                   );
                   setMoreMenuOpen(false);
                 }}
-                className="btn btn-sm btn-ghost w-full justify-start min-h-[38px]"
+                className="btn btn-sm btn-ghost w-full justify-start min-h-[42px]"
               >
                 {theme === 'observatory-light' ? (
                   <>
@@ -756,33 +809,100 @@ export default function App() {
                   </>
                 )}
               </button>
+              <div className="border-t border-base-300 my-1 md:hidden" />
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveTab('iot');
+                  setMoreMenuOpen(false);
+                }}
+                className="btn btn-sm btn-ghost w-full justify-start min-h-[42px] md:hidden"
+              >
+                <Cpu className="w-4 h-4" />
+                อุปกรณ์เตือน IoT (ESP32)
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveTab('backtest');
+                  setMoreMenuOpen(false);
+                }}
+                className="btn btn-sm btn-ghost w-full justify-start min-h-[42px] md:hidden"
+              >
+                <BarChart3 className="w-4 h-4" />
+                ความแม่นยำระบบ
+              </button>
             </div>
           )}
         </div>
       </header>
 
-      {/* Main Content */}
-      <main className="max-w-[1320px] w-full mx-auto px-3 sm:px-6 pt-3.5 sm:pt-4 pb-24 md:pb-6 space-y-3.5 sm:space-y-4 flex-1">
+      {/* Main Content (max-w 1536px matching Master Prompt) */}
+      <main className="max-w-[1536px] w-full mx-auto px-4 md:px-5 xl:px-8 pt-3.5 pb-24 md:pb-8 space-y-4 flex-1">
+        {/* Persistent Data Status / Refresh Row (Live Monitor) */}
+        {activeTab === 'monitor' && mode === 'live' && (
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div className="flex items-center gap-2 text-secondary-ink">
+              <span className="relative flex h-2 w-2">
+                {apiOnline === true && !quakesData?.stale && (
+                  <span className="seismic-pulse-ring absolute inline-flex h-full w-full rounded-full bg-success opacity-75" />
+                )}
+                <span
+                  className={`relative inline-flex rounded-full h-2 w-2 ${
+                    apiOnline === true && !quakesData?.stale
+                      ? 'bg-success'
+                      : apiOnline === false || quakesData?.stale
+                        ? 'bg-warning'
+                        : 'bg-base-content/30'
+                  }`}
+                />
+              </span>
+              {quakesData?.stale || apiOnline === false ? (
+                <span className="tone-watch-text font-medium">
+                  กำลังแสดงข้อมูลเดิมจาก {formatThaiDateTime(lastUpdatedMs)}
+                </span>
+              ) : apiOnline === true ? (
+                <span>
+                  เชื่อมต่อสด (USGS / EMSC / TMD) · {quakesData?.events.length ?? 0} เหตุใน 7 วัน
+                </span>
+              ) : (
+                <span>กำลังเชื่อมต่อข้อมูล...</span>
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                void loadQuakes(false);
+                refresh();
+              }}
+              disabled={loadingFeed}
+              className="inline-flex items-center gap-1.5 text-secondary-ink hover:text-primary font-medium cursor-pointer tabular-nums"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${loadingFeed ? 'animate-spin' : ''}`} />
+              <span>อัปเดต {formatThaiTimestamp(lastUpdatedMs)}</span>
+            </button>
+          </div>
+        )}
+
+        {/* Friendly Error Banner */}
         {errorBanner && (
           <div
             role="alert"
-            className="surface-card border-error/40 bg-error/[0.06] px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs sm:text-sm"
+            className="obs-panel border-l-4 tone-critical-border px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-sm"
           >
             <div className="flex items-start gap-2.5 min-w-0 flex-1">
-              <AlertTriangle className="w-4 h-4 text-error shrink-0 mt-0.5" />
-              <div className="space-y-0.5 min-w-0">
-                <p className="font-medium text-base-content">เชื่อมต่อข้อมูลไม่สำเร็จ</p>
-                <p className="text-xs text-base-content/75 leading-relaxed">{errorBanner}</p>
-              </div>
+              <AlertTriangle className="w-4 h-4 tone-critical-text shrink-0 mt-0.5" />
+              <p className="text-xs sm:text-sm text-base-content">{errorBanner}</p>
             </div>
             <div className="flex items-center gap-2 shrink-0">
               <button
                 type="button"
                 onClick={() => {
-                  void loadQuakes();
+                  void loadQuakes(false);
                   refresh();
                 }}
-                className="btn btn-xs btn-error btn-outline min-h-[32px]"
+                className="btn btn-xs btn-outline border-base-300 min-h-[34px]"
               >
                 <RefreshCw className="w-3.5 h-3.5" />
                 ลองใหม่
@@ -791,7 +911,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => toggleMode('simulation')}
-                  className="btn btn-xs btn-accent min-h-[32px]"
+                  className="btn btn-xs btn-accent min-h-[34px]"
                 >
                   <FlaskConical className="w-3.5 h-3.5" />
                   ลองโหมดจำลอง
@@ -809,79 +929,48 @@ export default function App() {
           </div>
         )}
 
-        {activeTab !== 'monitor' && (
-          <div className="flex items-center justify-between gap-2">
-            <button
-              type="button"
-              onClick={() => setActiveTab('monitor')}
-              className="btn btn-sm btn-ghost min-h-[38px]"
-            >
-              <ArrowLeft className="w-4 h-4" />
-              กลับหน้าเช็กแผ่นดินไหว
-            </button>
-            <span className="text-xs text-base-content/65">
-              {activeTab === 'iot' ? 'โหมดอุปกรณ์เตือน IoT' : 'ผลทดสอบความแม่นยำย้อนหลัง'}
-            </span>
-          </div>
-        )}
-
-        {activeTab === 'monitor' && (
-          <StepGuideBar
-            mode={mode}
-            steps={guideSteps}
-            collapsed={guideCollapsed}
-            onToggleCollapsed={toggleGuideCollapsed}
-          />
-        )}
-
-        {activeTab === 'monitor' && mode === 'simulation' && (
-          <div ref={simSectionRef}>
-            <SimulationBar
-              values={simValues}
-              validationErrors={simValidation.errors}
-              busy={busyPred}
-              simulatedAftershocks={simulatedAftershocks}
-              activeSimAftershockId={activeSimAftershockId}
-              timelinePlaying={timelinePlaying}
-              onChange={setSimValues}
-              onRun={executeSimulation}
-              onGenerateAftershocks={handleGenerateAftershocks}
-              onToggleTimeline={handleToggleTimeline}
-              onSelectSimAftershock={(item) => setActiveSimAftershockId(item.id)}
-              onClearAftershocks={handleClearAftershocks}
-              onStartPickEpicenter={() => startMapPinPick('pick-epicenter')}
-            />
-          </div>
-        )}
-
-        {activeTab === 'monitor' && (
+        {/* ======================== LIVE MONITOR MODE ======================== */}
+        {activeTab === 'monitor' && mode === 'live' && (
           <>
             <div ref={heroSectionRef}>
               <HumanStatusHero
                 prediction={prediction}
-                mode={mode}
+                mode="live"
                 locationLabel={locationLabel}
                 busy={busyPred}
                 onChangeLocationClick={() => setLocationPickerOpen(true)}
-                onSwitchToSimulation={() => toggleMode('simulation')}
+                mobileView={mobileView}
+                onMobileViewChange={setMobileView}
               />
             </div>
 
-            <div ref={mapSectionRef} className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
-              <div className="lg:col-span-8">
+            <StepGuideBar
+              mode="live"
+              steps={guideSteps}
+              collapsed={guideCollapsed}
+              onToggleCollapsed={toggleGuideCollapsed}
+            />
+
+            {/* 8 / 4 Workspace matching Observatory Mockup (switches on mobile) */}
+            <div
+              ref={mapSectionRef}
+              className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch"
+            >
+              <div
+                className={`lg:col-span-8 ${
+                  mobileView === 'list' ? 'hidden lg:block' : 'block'
+                }`}
+              >
                 <SeismicMap
                   quakes={quakesData?.events ?? []}
-                  selectedQuakeId={mode === 'live' ? selectedQuake?.id ?? null : null}
+                  selectedQuakeId={selectedQuake?.id ?? null}
                   prediction={prediction}
                   userLat={userLat}
                   userLon={userLon}
                   locationLabel={locationLabel}
                   clickMode={mapClickMode}
                   onChangeClickMode={setMapClickMode}
-                  simulatedAftershocks={visibleSimulatedAftershocks}
-                  activeSimAftershockId={activeSimAftershockId}
                   onSelectQuake={(q) => {
-                    toggleMode('live');
                     setSelectedQuake(q);
                   }}
                   onChangeUserLocation={(lat, lon, label) => {
@@ -890,69 +979,72 @@ export default function App() {
                     setLocationLabel(label ?? 'จุดที่ปักบนแผนที่');
                     setLocationPicked(true);
                   }}
-                  onPickSimEpicenter={handlePickSimEpicenter}
                 />
               </div>
-              <div ref={feedSectionRef} className="lg:col-span-4">
+
+              <div
+                ref={feedSectionRef}
+                className={`lg:col-span-4 ${
+                  mobileView === 'map' ? 'hidden lg:block' : 'block'
+                }`}
+              >
                 <QuakeFeed
                   data={quakesData}
                   loading={loadingFeed}
-                  selectedId={mode === 'live' ? selectedQuake?.id ?? null : null}
+                  selectedId={selectedQuake?.id ?? null}
                   userLat={userLat}
                   userLon={userLon}
-                  onSelect={(q) => {
-                    toggleMode('live');
-                    setSelectedQuake(q);
-                  }}
-                  onRetry={() => void loadQuakes()}
-                  onSwitchToSimulation={() => toggleMode('simulation')}
+                  newEventsCount={newEventsCount}
+                  onAckNewEvents={handleAckNewEvents}
+                  onSelect={(q) => setSelectedQuake(q)}
+                  onRetry={() => void loadQuakes(false)}
                 />
               </div>
             </div>
 
-            {/* Clean Compact Summary + Progressive Academic Drawer */}
+            {/* Horizontal 4-Window Row matching Mockup */}
             {prediction && (
-              <section className="surface-card p-4 sm:p-5 space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <h3 className="font-semibold text-sm sm:text-base">
-                      แนวโน้มอาฟเตอร์ช็อกระยะยาว (ขนาด M4 ขึ้นไป)
+              <section className="obs-panel overflow-hidden">
+                <div className="p-4 sm:px-6 sm:py-4 flex flex-col lg:flex-row lg:items-center gap-4 lg:gap-6">
+                  <div className="shrink-0">
+                    <h3 className="font-bold text-base sm:text-lg text-base-content leading-tight">
+                      โอกาสเกิดอาฟเตอร์ช็อก M4+
                     </h3>
-                    <p className="text-xs text-base-content/65">
-                      ประมาณการตามช่วงเวลาหลังเหตุหลักจากสถิติพื้นฐาน
+                    <p className="text-xs text-secondary-ink">
+                      บริเวณจุดเกิดเหตุ (ไม่บวกเปอร์เซ็นต์ข้ามช่วง)
                     </p>
                   </div>
-                  <span className="text-xs text-base-content/65">
-                    คลื่นถึงจุดคุณในประมาณ{' '}
-                    <strong className="font-data text-base-content">
-                      {formatThaiDuration(prediction.siteImpact.sWaveSec)}
-                    </strong>{' '}
-                    · ลึก <span className="font-data">{prediction.event.depth.toFixed(0)} กม.</span>
-                  </span>
+
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 flex-1 lg:border-l lg:border-base-300 lg:pl-6">
+                    {prediction.windows.map((w) => {
+                      const pctVal = Math.round(w.probabilities.m4 * 100);
+                      return (
+                        <div key={w.windowLabel} className="space-y-1.5">
+                          <div className="text-xs text-secondary-ink font-medium">
+                            {WINDOW_SHORT_THAI[w.windowLabel] ?? w.windowLabel}
+                          </div>
+                          <div className="font-data text-2xl font-bold text-primary leading-none tabular-nums">
+                            {pctVal}%
+                          </div>
+                          <div className="w-full h-1.5 rounded-full bg-base-200 overflow-hidden">
+                            <div
+                              className="h-full rounded-full bg-primary"
+                              style={{ width: `${Math.min(100, Math.max(3, pctVal))}%` }}
+                            />
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
                 </div>
 
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                  {prediction.windows.map((w) => (
-                    <div
-                      key={w.windowLabel}
-                      className="bg-base-200/50 border border-base-300 rounded-box px-3 py-2.5 text-center"
-                    >
-                      <div className="text-xs text-base-content/70">
-                        {WINDOW_SHORT_THAI[w.windowLabel] ?? w.windowLabel}
-                      </div>
-                      <div className="font-data text-lg sm:text-xl font-bold text-primary mt-0.5">
-                        {(w.probabilities.m4 * 100).toFixed(1)}%
-                      </div>
-                    </div>
-                  ))}
-                </div>
-
-                <details className="group border border-base-300 rounded-box bg-base-200/30">
-                  <summary className="cursor-pointer select-none px-4 py-3 text-xs sm:text-sm font-medium flex items-center justify-between gap-2 list-none">
-                    <span>ดูรายละเอียดเชิงลึก กราฟการลดทอน และข้อมูลทางธรณีวิทยา (สำหรับผู้สนใจ / นักวิจัย)</span>
-                    <ChevronDown className="w-4 h-4 text-base-content/70 transition-transform group-open:rotate-180 shrink-0" />
+                {/* Collapsible Academic Details */}
+                <details className="group border-t border-base-300 bg-base-200/35">
+                  <summary className="cursor-pointer select-none px-4 sm:px-6 py-3 text-xs sm:text-sm font-semibold flex items-center justify-between gap-2 list-none text-base-content">
+                    <span>ดูรายละเอียดเชิงลึก กราฟการลดทอน และข้อมูลทางธรณีวิทยา</span>
+                    <ChevronDown className="w-4 h-4 text-secondary-ink transition-transform group-open:rotate-180 shrink-0" />
                   </summary>
-                  <div className="p-4 pt-2 border-t border-base-300/70 grid grid-cols-1 xl:grid-cols-2 gap-5 items-start">
+                  <div className="p-4 sm:px-6 pt-3 border-t border-base-300 grid grid-cols-1 xl:grid-cols-2 gap-5 items-start">
                     <AftershockPanel prediction={prediction} />
                     <WaveImpactPanel prediction={prediction} />
                   </div>
@@ -962,6 +1054,89 @@ export default function App() {
           </>
         )}
 
+        {/* ======================== SIMULATION MODE ======================== */}
+        {activeTab === 'monitor' && mode === 'simulation' && (
+          <>
+            <SimulationBanner onExitSimulation={() => toggleMode('live')} />
+
+            <div ref={simSectionRef}>
+              <SimulationScenarioStrip
+                values={simValues}
+                onSelectPreset={(presetVals) => {
+                  handleClearAftershocks();
+                  setSimValues(presetVals);
+                  void executeSimulation(presetVals);
+                }}
+                onStartPickEpicenter={() => startMapPinPick('pick-epicenter')}
+              />
+            </div>
+
+            {/* 8 / 4 Split matching Simulation Mockup: Map + Playback (left) | Params (right) */}
+            <div ref={mapSectionRef} className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+              <div className="lg:col-span-8">
+                <SeismicMap
+                  quakes={[]}
+                  selectedQuakeId={null}
+                  prediction={prediction}
+                  userLat={userLat}
+                  userLon={userLon}
+                  locationLabel={locationLabel}
+                  clickMode={mapClickMode}
+                  onChangeClickMode={setMapClickMode}
+                  simulatedAftershocks={visibleSimulatedAftershocks}
+                  activeSimAftershockId={activeSimAftershockId}
+                  onSelectQuake={() => {}}
+                  onChangeUserLocation={(lat, lon, label) => {
+                    setUserLat(lat);
+                    setUserLon(lon);
+                    setLocationLabel(label ?? 'จุดที่ปักบนแผนที่');
+                    setLocationPicked(true);
+                  }}
+                  onPickSimEpicenter={handlePickSimEpicenter}
+                />
+              </div>
+
+              <div className="lg:col-span-4">
+                <SimulationParamsPanel
+                  values={simValues}
+                  validationErrors={simValidation.errors}
+                  busy={busyPred}
+                  onChange={setSimValues}
+                  onRun={executeSimulation}
+                />
+              </div>
+            </div>
+
+            {/* Full-Width 9-Point Connected Horizontal Timeline Bar */}
+            <SimulationTimelineBar
+              values={simValues}
+              busy={busyPred}
+              validationErrors={simValidation.errors}
+              simulatedAftershocks={simulatedAftershocks}
+              activeSimAftershockId={activeSimAftershockId}
+              timelinePlaying={timelinePlaying}
+              onChange={setSimValues}
+              onRun={executeSimulation}
+              onGenerateAftershocks={handleGenerateAftershocks}
+              onToggleTimeline={handleToggleTimeline}
+              onSelectSimAftershock={(item) => setActiveSimAftershockId(item.id)}
+              onClearAftershocks={handleClearAftershocks}
+            />
+
+            {/* Impact Verdict at user's location */}
+            <div ref={heroSectionRef}>
+              <HumanStatusHero
+                prediction={prediction}
+                mode="simulation"
+                locationLabel={locationLabel}
+                busy={busyPred}
+                onChangeLocationClick={() => setLocationPickerOpen(true)}
+              />
+            </div>
+          </>
+        )}
+
+        {/* ======================== IoT ESP32 PAGE ======================== */}
         {activeTab === 'iot' && (
           <VirtualIoTPanel
             iotStatus={iotStatus}
@@ -970,73 +1145,47 @@ export default function App() {
             userLat={userLat}
             userLon={userLon}
             onRefreshIoT={mode === 'simulation' ? () => void executeSimulation() : refresh}
+            onExitSimulation={() => toggleMode('live')}
           />
         )}
 
+        {/* ======================== BACK-TEST PAGE ======================== */}
         {activeTab === 'backtest' && <BacktestView metrics={backtest} />}
       </main>
 
-      <footer className="border-t border-base-300 bg-base-100/80 py-4 px-4 pb-24 md:pb-4 text-center text-xs text-base-content/65 space-y-1">
+      <footer className="border-t border-base-300 bg-base-100 py-4 px-4 pb-24 md:pb-5 text-center text-xs text-secondary-ink space-y-1">
         <p>ข้อมูลเปิดจาก USGS, EMSC, กรมอุตุนิยมวิทยา (TMD) และแนวรอยเลื่อน GEM / DMR</p>
-        <p className="text-base-content/55">
-          ใช้ติดตามและประเมินความเสี่ยงหลังเกิดเหตุเท่านั้น ไม่ใช่ระบบทำนายแผ่นดินไหวล่วงหน้า
-        </p>
+        <p>ใช้ติดตามและประเมินความเสี่ยงหลังเกิดเหตุเท่านั้น ไม่ใช่ระบบทำนายแผ่นดินไหวล่วงหน้า</p>
       </footer>
 
-      {/* Mobile Native-Feel Bottom Navigation Bar */}
+      {/* Mobile Bottom Navigation Bar (≥60px + safe-area) */}
       <nav
         aria-label="เมนูหลักมือถือ"
-        className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-base-100/95 backdrop-blur-md border-t border-base-300 px-2 pt-1.5 pb-safe shadow-[0_-4px_20px_-10px_rgba(0,0,0,0.2)]"
+        className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-base-100 border-t border-base-300 px-2 pt-1.5 pb-safe"
       >
         <div className="grid grid-cols-4 gap-1">
-          <button
-            type="button"
-            onClick={() => toggleMode('live')}
-            className={`flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-[11px] font-medium transition-colors cursor-pointer ${
-              activeTab === 'monitor' && mode === 'live'
-                ? 'bg-primary/12 text-primary font-semibold'
-                : 'text-base-content/65'
-            }`}
-          >
-            <Radio className="w-4 h-4" />
-            <span>จริง</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => toggleMode('simulation')}
-            className={`flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-[11px] font-medium transition-colors cursor-pointer ${
-              activeTab === 'monitor' && mode === 'simulation'
-                ? 'bg-accent/15 text-accent font-semibold'
-                : 'text-base-content/65'
-            }`}
-          >
-            <FlaskConical className="w-4 h-4" />
-            <span>จำลอง</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab('iot')}
-            className={`flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-[11px] font-medium transition-colors cursor-pointer ${
-              activeTab === 'iot'
-                ? 'bg-primary/12 text-primary font-semibold'
-                : 'text-base-content/65'
-            }`}
-          >
-            <Cpu className="w-4 h-4" />
-            <span>IoT</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab('backtest')}
-            className={`flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-[11px] font-medium transition-colors cursor-pointer ${
-              activeTab === 'backtest'
-                ? 'bg-primary/12 text-primary font-semibold'
-                : 'text-base-content/65'
-            }`}
-          >
-            <BarChart3 className="w-4 h-4" />
-            <span>ความแม่นยำ</span>
-          </button>
+          {[
+            { key: 'live' as const, label: 'จริง', Icon: Radio, onClick: () => toggleMode('live') },
+            { key: 'sim' as const, label: 'จำลอง', Icon: FlaskConical, onClick: () => toggleMode('simulation') },
+            { key: 'iot' as const, label: 'IoT', Icon: Cpu, onClick: () => setActiveTab('iot') },
+            { key: 'backtest' as const, label: 'ความแม่นยำ', Icon: BarChart3, onClick: () => setActiveTab('backtest') },
+          ].map(({ key, label, Icon, onClick }) => {
+            const active = isNavActive(key);
+            return (
+              <button
+                key={key}
+                type="button"
+                aria-current={active ? 'page' : undefined}
+                onClick={onClick}
+                className={`flex flex-col items-center justify-center gap-0.5 min-h-[52px] rounded-lg text-[11px] font-medium transition-colors cursor-pointer ${
+                  active ? 'text-primary font-bold bg-primary/[0.08]' : 'text-secondary-ink'
+                }`}
+              >
+                <Icon className="w-[18px] h-[18px]" />
+                <span>{label}</span>
+              </button>
+            );
+          })}
         </div>
       </nav>
     </div>

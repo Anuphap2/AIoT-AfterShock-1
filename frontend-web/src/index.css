@@ -8,23 +8,23 @@
   color-scheme: light;
   --color-base-100: #ffffff;
   --color-base-200: #f2f5f4;
-  --color-base-300: #dce3e0;
-  --color-base-content: #111b20;
+  --color-base-300: #cfdddf;
+  --color-base-content: #10282c;
   --color-primary: #0b5d63;
   --color-primary-content: #ffffff;
-  --color-secondary: #2e4a57;
+  --color-secondary: #465d63;
   --color-secondary-content: #ffffff;
   --color-accent: #c25e0a;
   --color-accent-content: #ffffff;
-  --color-neutral: #1a262d;
+  --color-neutral: #10282c;
   --color-neutral-content: #f2f5f4;
   --color-info: #0369a1;
   --color-info-content: #ffffff;
-  --color-success: #15803d;
+  --color-success: #126343;
   --color-success-content: #ffffff;
-  --color-warning: #c2410c;
+  --color-warning: #a33e07;
   --color-warning-content: #ffffff;
-  --color-error: #b91c1c;
+  --color-error: #ad2034;
   --color-error-content: #ffffff;
   --radius-selector: 0.5rem;
   --radius-field: 0.5rem;
@@ -39,24 +39,24 @@
   color-scheme: dark;
   --color-base-100: #121a20;
   --color-base-200: #0b1115;
-  --color-base-300: #223039;
-  --color-base-content: #e6eef0;
+  --color-base-300: #33454d;
+  --color-base-content: #f2f8f8;
   --color-primary: #29bfc7;
-  --color-primary-content: #061417;
-  --color-secondary: #688897;
-  --color-secondary-content: #091318;
+  --color-primary-content: #081619;
+  --color-secondary: #b4c7cc;
+  --color-secondary-content: #081619;
   --color-accent: #f08a24;
   --color-accent-content: #120a02;
-  --color-neutral: #1c272f;
-  --color-neutral-content: #e6eef0;
+  --color-neutral: #1c2830;
+  --color-neutral-content: #f2f8f8;
   --color-info: #38bdf8;
   --color-info-content: #071923;
-  --color-success: #22c55e;
-  --color-success-content: #071b0e;
-  --color-warning: #f59e0b;
-  --color-warning-content: #1b1203;
-  --color-error: #ef4444;
-  --color-error-content: #ffffff;
+  --color-success: #75dea7;
+  --color-success-content: #071d12;
+  --color-warning: #ffaa70;
+  --color-warning-content: #241003;
+  --color-error: #ff8c99;
+  --color-error-content: #26070c;
   --radius-selector: 0.5rem;
   --radius-field: 0.5rem;
   --radius-box: 0.75rem;
@@ -64,42 +64,112 @@
 }
 
 :root {
-  font-family: "IBM Plex Sans Thai", system-ui, -apple-system, sans-serif;
+  font-family: "Noto Sans Thai", system-ui, -apple-system, sans-serif;
   color-scheme: light;
+  --obs-text-secondary: #465d63;
+  --obs-safe: #126343;
+  --obs-watch: #805100;
+  --obs-alert: #a33e07;
+  --obs-critical: #ad2034;
+  scroll-padding-top: 76px;
+  scroll-padding-bottom: 84px;
 }
 
 [data-theme="observatory-dark"] {
   color-scheme: dark;
+  --obs-text-secondary: #b4c7cc;
+  --obs-safe: #75dea7;
+  --obs-watch: #fad477;
+  --obs-alert: #ffaa70;
+  --obs-critical: #ff8c99;
 }
 
 body {
   background-color: var(--color-base-200);
-  background-image:
-    radial-gradient(ellipse 80% 50% at 10% 0%, color-mix(in oklab, var(--color-primary) 7%, transparent), transparent 60%),
-    radial-gradient(ellipse 60% 45% at 92% 4%, color-mix(in oklab, var(--color-secondary) 6%, transparent), transparent 55%);
-  background-attachment: fixed;
+  color: var(--color-base-content);
+  font-size: 15px;
+  line-height: 1.55;
 }
 
+.text-secondary-ink {
+  color: var(--obs-text-secondary);
+}
+
+.tone-safe-text { color: var(--obs-safe); }
+.tone-watch-text { color: var(--obs-watch); }
+.tone-alert-text { color: var(--obs-alert); }
+.tone-critical-text { color: var(--obs-critical); }
+
+.tone-safe-border { border-left: 4px solid var(--obs-safe) !important; }
+.tone-watch-border { border-left: 4px solid var(--obs-watch) !important; }
+.tone-alert-border { border-left: 4px solid var(--obs-alert) !important; }
+.tone-critical-border { border-left: 4px solid var(--obs-critical) !important; }
+
 ::selection {
-  background: color-mix(in oklab, var(--color-primary) 24%, transparent);
+  background: color-mix(in oklab, var(--color-primary) 22%, transparent);
   color: var(--color-base-content);
 }
 
 .font-data {
-  font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+  font-family: "IBM Plex Mono", "Noto Sans Thai", ui-monospace, SFMono-Regular, monospace;
   font-variant-numeric: tabular-nums;
 }
 
-/* Surface elevation tokens */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Calm, flat observatory panel (shadows reserved for floating layers) */
+.obs-panel {
+  background-color: var(--color-base-100);
+  border: 1px solid var(--color-base-300);
+  border-radius: 12px;
+}
+
+/* Backward-compat alias for secondary panels */
 .surface-card {
   background-color: var(--color-base-100);
   border: 1px solid var(--color-base-300);
-  border-radius: 0.875rem;
-  box-shadow: 0 1px 2px rgba(17, 27, 32, 0.04), 0 8px 24px -16px rgba(17, 27, 32, 0.14);
+  border-radius: 12px;
 }
 
-[data-theme="observatory-dark"] .surface-card {
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 12px 28px -18px rgba(0, 0, 0, 0.65);
+/* Floating popover / bottom sheet elevation */
+.obs-float {
+  background-color: var(--color-base-100);
+  border: 1px solid var(--color-base-300);
+  border-radius: 12px;
+  box-shadow: 0 12px 32px -12px rgba(16, 40, 44, 0.22);
+}
+
+[data-theme="observatory-dark"] .obs-float {
+  box-shadow: 0 16px 40px -12px rgba(0, 0, 0, 0.65);
+}
+
+/* Distinctive diagonal-striped Simulation Mode banner (distinct from Watch level) */
+.sim-stripe-banner {
+  background-color: #fff3d1;
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(234, 179, 8, 0.16),
+    rgba(234, 179, 8, 0.16) 10px,
+    rgba(255, 243, 209, 0.92) 10px,
+    rgba(255, 243, 209, 0.92) 20px
+  );
+  border: 1px solid #e0a82e;
+  color: #4a2e00;
+}
+
+[data-theme="observatory-dark"] .sim-stripe-banner {
+  background-color: #29200e;
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(240, 138, 36, 0.16),
+    rgba(240, 138, 36, 0.16) 10px,
+    rgba(41, 32, 14, 0.94) 10px,
+    rgba(41, 32, 14, 0.94) 20px
+  );
+  border: 1px solid #8a5d1c;
+  color: #fde6a8;
 }
 
 /* Clean custom scrollbars */
@@ -115,14 +185,10 @@ body {
   background: transparent;
 }
 .thin-scroll::-webkit-scrollbar-thumb {
-  background-color: color-mix(in oklab, var(--color-base-content) 20%, transparent);
+  background-color: color-mix(in oklab, var(--color-base-content) 22%, transparent);
   border-radius: 999px;
 }
-.thin-scroll::-webkit-scrollbar-thumb:hover {
-  background-color: color-mix(in oklab, var(--color-base-content) 35%, transparent);
-}
 
-/* Hide scrollbars cleanly for horizontal pill rails on mobile */
 .no-scrollbar {
   scrollbar-width: none;
   -ms-overflow-style: none;
@@ -131,10 +197,10 @@ body {
   display: none;
 }
 
-/* Leaflet styling */
+/* Leaflet map styling */
 .leaflet-container {
-  font-family: "IBM Plex Sans Thai", system-ui, sans-serif;
-  background: #dde5e8;
+  font-family: "Noto Sans Thai", system-ui, sans-serif;
+  background: #dfe7e9;
   z-index: 10;
 }
 
@@ -151,17 +217,29 @@ body {
   filter: invert(1) hue-rotate(185deg) brightness(0.86) contrast(0.92) saturate(0.62);
 }
 
+[data-theme="observatory-dark"] .leaflet-control-attribution {
+  background-color: rgba(18, 26, 32, 0.85) !important;
+  color: #b4c7cc !important;
+}
+
+[data-theme="observatory-dark"] .leaflet-control-attribution a {
+  color: #29bfc7 !important;
+}
+
 .leaflet-control-zoom {
   border: 1px solid var(--color-base-300) !important;
-  border-radius: 0.625rem !important;
+  border-radius: 8px !important;
   overflow: hidden;
-  box-shadow: 0 4px 14px -6px rgba(0, 0, 0, 0.25) !important;
+  box-shadow: 0 4px 12px -4px rgba(16, 40, 44, 0.2) !important;
 }
 
 .leaflet-control-zoom a {
   background-color: var(--color-base-100) !important;
   color: var(--color-base-content) !important;
   border-color: var(--color-base-300) !important;
+  width: 36px !important;
+  height: 36px !important;
+  line-height: 36px !important;
 }
 
 .leaflet-control-zoom a:hover {
@@ -183,41 +261,37 @@ body {
   pointer-events: none !important;
 }
 
-/* Subtle meaningful seismic status pulse */
+/* Status live dot ping (disabled cleanly under prefers-reduced-motion) */
 @keyframes seismic-ping {
-  0% {
-    transform: scale(1);
-    opacity: 0.75;
-  }
-  75%, 100% {
-    transform: scale(2.15);
-    opacity: 0;
-  }
+  0% { transform: scale(1); opacity: 0.7; }
+  75%, 100% { transform: scale(2.1); opacity: 0; }
 }
 
 .seismic-pulse-ring {
   animation: seismic-ping 2.2s cubic-bezier(0, 0, 0.2, 1) infinite;
 }
 
-/* Smooth shimmer for map & feed skeletons */
 @keyframes shimmer-slide {
-  0% {
-    background-position: -200% 0;
-  }
-  100% {
-    background-position: 200% 0;
-  }
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
 }
 
 .skeleton-shimmer {
   background: linear-gradient(
     90deg,
     var(--color-base-200) 25%,
-    color-mix(in oklab, var(--color-base-300) 65%, var(--color-base-100)) 50%,
+    color-mix(in oklab, var(--color-base-300) 55%, var(--color-base-100)) 50%,
     var(--color-base-200) 75%
   );
   background-size: 200% 100%;
   animation: shimmer-slide 1.5s ease-in-out infinite;
+}
+
+/* Realistic subtle hardware LED ring */
+.led-lens {
+  position: relative;
+  border-radius: 999px;
+  border: 2px solid rgba(0, 0, 0, 0.35);
 }
 
 :focus-visible {
@@ -225,14 +299,15 @@ body {
   outline-offset: 2px;
 }
 
-/* Safe area padding for mobile bottom navigation */
 .pb-safe {
   padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
 }
 
 @media (prefers-reduced-motion: reduce) {
   .seismic-pulse-ring,
-  .skeleton-shimmer {
-    animation: none;
+  .skeleton-shimmer,
+  .animate-pulse,
+  .animate-spin {
+    animation: none !important;
   }
 }

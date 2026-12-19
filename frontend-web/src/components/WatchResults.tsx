@@ -1,156 +1,462 @@
+import {
+  BarElement,
+  CategoryScale,
+  Chart as ChartJS,
+  Legend,
+  LineElement,
+  LinearScale,
+  PointElement,
+  Tooltip,
+} from 'chart.js';
+import { Bell, ChevronDown, Layers, Target } from 'lucide-react';
 import { useState } from 'react';
+import { Bar, Line } from 'react-chartjs-2';
 import { timeLabel } from '../lib/checkpoints';
-import type { Counts, PrimaryReport } from '../types';
+import type { BacktestMetrics, Counts, PrimaryReport } from '../types';
 
-const pct = (x: number) => (x * 100).toFixed(2) + '%';
+ChartJS.register(CategoryScale, LinearScale, BarElement, PointElement, LineElement, Tooltip, Legend);
+
+const pct = (x: number) => `${(x * 100).toFixed(2)}%`;
+
+function safeRatioPct(num: number, den: number): string {
+  if (!Number.isFinite(den) || den <= 0) return 'คำนวณไม่ได้';
+  return pct(num / den);
+}
 
 function Cells({ counts, watched }: { counts: Counts; watched?: number }) {
   const { tn, tp, fp, fn } = counts;
-  const denominator = watched ?? (tp + fp);
-  return <>
-    <td>{tn}</td><td>{tp}</td><td>{fp}</td><td>{fn}</td>
-    <td>{pct(fn / (tp + fn))}</td>
-    <td>{denominator ? pct(tp / denominator) : '—'}</td>
-  </>;
+  const denominator = watched ?? tp + fp;
+  return (
+    <>
+      <td className="text-right tabular-nums">{tn.toLocaleString()}</td>
+      <td className="text-right tabular-nums">{tp.toLocaleString()}</td>
+      <td className="text-right tabular-nums">{fp.toLocaleString()}</td>
+      <td className="text-right tabular-nums">{fn.toLocaleString()}</td>
+      <td className="text-right tabular-nums">{safeRatioPct(fn, tp + fn)}</td>
+      <td className="text-right tabular-nums font-semibold">{safeRatioPct(tp, denominator)}</td>
+    </>
+  );
 }
 
-export function WatchResults({ report }: { report: PrimaryReport }) {
+interface WatchResultsProps {
+  report: PrimaryReport;
+  legacyMetrics?: BacktestMetrics | null;
+}
+
+export function WatchResults({ report, legacyMetrics }: WatchResultsProps) {
   const [tier, setTier] = useState<'watch' | 'elevated'>('watch');
   const [delay, setDelay] = useState(0);
   const [mode, setMode] = useState<'walk' | 'fixed'>('walk');
   const [detail, setDetail] = useState<'rf' | 'xgb' | 'lgb'>('rf');
+  const [legacyHour, setLegacyHour] = useState(6);
+
   const names = {
-    rf: 'Random Forest + Spatial ETAS (หลัก)',
-    xgb: 'XGBoost (10 ปี เปรียบเทียบ)',
-    lgb: 'LightGBM (10 ปี เปรียบเทียบ)',
+    rf: 'RF + Spatial ETAS',
+    xgb: 'XGBoost',
+    lgb: 'LightGBM',
   };
+
   const comparison = report[mode];
   const r = comparison.rf.delays[delay];
-  const miss = r.missed / r.events;
-  const { tp, fn } = r.confusion;
-  const seqMiss = fn / (tp + fn);
-  const meanEce = comparison.rf.rounds.reduce((sum, row) => sum + (row.ece ?? 0), 0) / comparison.rf.rounds.length;
-  const avgElevPrec = comparison.rf.rounds.reduce(
-    (sum, row) => sum + row.elevated.tp / Math.max(1, row.elevated.tp + row.elevated.fp),
-    0
-  ) / comparison.rf.rounds.length;
-  const avgElevAcc = comparison.rf.rounds.reduce(
-    (sum, row) => sum + (row.elevated.tp + row.elevated.tn) / report.n,
-    0
-  ) / comparison.rf.rounds.length;
-  const heading = (last: string) => <><th>TN</th><th>TP</th><th>FP</th><th>FN</th><th>พลาด</th><th>{last}</th></>;
+  const miss = r.events > 0 ? r.missed / r.events : 0;
+  const meanEce =
+    comparison.rf.rounds.reduce((sum, row) => sum + (row.ece ?? 0), 0) /
+    Math.max(1, comparison.rf.rounds.length);
+  const avgElevPrec =
+    comparison.rf.rounds.reduce(
+      (sum, row) => sum + row.elevated.tp / Math.max(1, row.elevated.tp + row.elevated.fp),
+      0
+    ) / Math.max(1, comparison.rf.rounds.length);
+  const avgElevAcc =
+    comparison.rf.rounds.reduce(
+      (sum, row) => sum + (row.elevated.tp + row.elevated.tn) / Math.max(1, report.n),
+      0
+    ) / Math.max(1, comparison.rf.rounds.length);
 
-  return <section className="bg-base-100 border border-base-300 rounded-box p-4 sm:p-6 space-y-5 text-sm">
-    {/* Plain-Thai Overview for Everyday Readers */}
-    <div className="rounded-box bg-primary/8 border border-primary/25 p-4 space-y-2.5">
-      <h2 className="text-base font-bold text-base-content">ระบบนี้แม่นยำแค่ไหน? (ทดสอบกับแผ่นดินไหวจริงย้อนหลัง 2 ปี)</h2>
-      <p className="text-xs sm:text-sm text-base-content/80 leading-relaxed">
-        ทดสอบกับเหตุการณ์จริง {report.n.toLocaleString()} ครั้งในอาเซียน โดยฝึกโมเดล Random Forest จากข้อมูลย้อนหลัง {report.trainingYears ?? 10} ปีล่วงหน้าและไม่ใช้ข้อมูลอนาคตปนในการทดสอบ
-      </p>
-      <div className="grid sm:grid-cols-3 gap-3 pt-1">
-        <div className="bg-base-100 border border-base-300 rounded-box p-3">
-          <div className="text-xs text-base-content/70">จับลูกอาฟเตอร์ช็อกได้ทัน (โหมดเฝ้าเงียบ)</div>
-          <div className="font-data text-2xl font-bold text-primary mt-0.5">{pct(1 - miss)}</div>
-          <div className="text-xs text-base-content/70 mt-0.5">
-            ทัน {(r.events - r.missed).toLocaleString()} จาก {r.events.toLocaleString()} ลูก (พลาดรายลำดับ {pct(seqMiss)})
-          </div>
-        </div>
-        <div className="bg-base-100 border border-base-300 rounded-box p-3">
-          <div className="text-xs text-base-content/70">แจ้งเตือนระดับสูงแล้วเกิดจริง (เฉลี่ยรายรอบ)</div>
-          <div className="font-data text-2xl font-bold text-base-content mt-0.5">{pct(avgElevPrec)}</div>
-          <div className="text-xs text-base-content/70 mt-0.5">
-            ทายถูกทั้งหมดเฉลี่ย {pct(avgElevAcc)} ของทุกกรณี ลดเตือนเกินกว่า 90%
-          </div>
-        </div>
-        <div className="bg-base-100 border border-base-300 rounded-box p-3">
-          <div className="text-xs text-base-content/70">ความเที่ยงตรงของตัวเลข % บนหน้าจอ</div>
-          <div className="font-data text-2xl font-bold text-primary mt-0.5">±{pct(meanEce)}</div>
-          <div className="text-xs text-base-content/70 mt-0.5">
-            เช่น ระบบแสดง 30% ในอดีตเกิดจริงราว 28%–32%
-          </div>
-        </div>
-      </div>
-    </div>
+  // Build comparison chart data from legacy metrics (or RF fallback)
+  const activeLegacyModels = legacyMetrics?.byHour[legacyHour] ?? null;
+  const brierLabels = activeLegacyModels
+    ? Object.keys(activeLegacyModels)
+    : (['RF', 'XGB', 'LGB'] as const);
+  const brierChart = {
+    labels: [...brierLabels],
+    datasets: [
+      {
+        label: 'Brier (ต่ำดีกว่า)',
+        data: activeLegacyModels
+          ? Object.keys(activeLegacyModels).map((m) => activeLegacyModels[m].brier_score)
+          : (['rf', 'xgb', 'lgb'] as const).map(
+              (k) =>
+                comparison[k].rounds.reduce((s, row) => s + row.brier, 0) /
+                Math.max(1, comparison[k].rounds.length)
+            ),
+        backgroundColor: '#0b5d63',
+        borderRadius: 6,
+      },
+      {
+        label: 'F1 / Precision (สูงดีกว่า)',
+        data: activeLegacyModels
+          ? Object.keys(activeLegacyModels).map((m) => activeLegacyModels[m].f1)
+          : (['rf', 'xgb', 'lgb'] as const).map((k) => {
+              const c = comparison[k].delays[delay].confusion;
+              return (c.tp + c.fp) > 0 ? c.tp / (c.tp + c.fp) : 0;
+            }),
+        backgroundColor: '#f59e0b',
+        borderRadius: 6,
+      },
+    ],
+  };
 
-    <div className="flex flex-wrap gap-3 items-center justify-between border-t border-base-300 pt-4">
-      <div>
-        <h3 className="text-base font-semibold">ตารางผลทดสอบเชิงลึก (Random Forest + Spatial ETAS)</h3>
-        <p className="text-xs text-base-content/70">
-          {report.start} ถึงก่อน {report.endExclusive} UTC ({report.n.toLocaleString()} ลำดับ, {comparison.rf.rounds.length} รอบตั้งแต่ 1 นาทีถึง 24 ชม.)
-        </p>
+  const selectedBins = activeLegacyModels?.[legacyMetrics!.selectedModel]?.calibration_bins ?? [];
+  const binLabels = selectedBins.map((b) => b.bin);
+  const calibrationChart = {
+    labels: binLabels,
+    datasets: [
+      {
+        label: 'ความถี่ที่เกิดจริง (Observed)',
+        data: selectedBins.map((b) => b.obs_rate),
+        borderColor: '#0b5d63',
+        backgroundColor: '#0b5d63',
+        tension: 0.25,
+        pointRadius: 3.5,
+      },
+      {
+        label: 'เส้นอ้างอิงอุดมคติ',
+        data: selectedBins.map((b) => b.mean_pred),
+        borderColor: '#64748b',
+        borderDash: [5, 5],
+        tension: 0,
+        pointRadius: 0,
+      },
+    ],
+  };
+
+  const heading = (last: string) => (
+    <>
+      <th className="text-right">TN</th>
+      <th className="text-right">TP</th>
+      <th className="text-right">FP</th>
+      <th className="text-right">FN</th>
+      <th className="text-right">พลาด</th>
+      <th className="text-right">{last}</th>
+    </>
+  );
+
+  return (
+    <div className="space-y-4">
+      {/* Header Bar with Test Controls right beside Title */}
+      <section className="obs-panel p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <div className="w-11 h-11 rounded-full bg-primary/10 text-primary flex items-center justify-center shrink-0">
+            <Target className="w-5 h-5" />
+          </div>
+          <div>
+            <h2 className="text-xl font-bold text-base-content">ความแม่นยำระบบ</h2>
+            <p className="text-xs text-secondary-ink">
+              ทดสอบย้อนหลัง {report.n.toLocaleString()} ลำดับเหตุการณ์ในอาเซียน (ฝึกจากข้อมูลล่วงหน้า {report.trainingYears ?? 10} ปี)
+            </p>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="sr-only" htmlFor="bt-mode-select">วิธีทดสอบ</label>
+          <select
+            id="bt-mode-select"
+            className="select select-sm select-bordered min-h-[38px]"
+            value={mode}
+            onChange={(e) => setMode(e.target.value === 'fixed' ? 'fixed' : 'walk')}
+          >
+            <option value="walk">ฝึกใหม่ทุก 3 เดือน</option>
+            <option value="fixed">ฝึกครั้งเดียว</option>
+          </select>
+
+          <label className="sr-only" htmlFor="bt-delay-select">หน่วงเวลา</label>
+          <select
+            id="bt-delay-select"
+            className="select select-sm select-bordered min-h-[38px]"
+            value={delay}
+            onChange={(e) => setDelay(Number(e.target.value))}
+          >
+            {Object.keys(comparison.rf.delays).map((d) => (
+              <option key={d} value={d}>
+                หน่วงเวลา {d} นาที
+              </option>
+            ))}
+          </select>
+        </div>
+      </section>
+
+      {/* 3 Crisp KPI Cards */}
+      <section className="grid grid-cols-1 sm:grid-cols-3 gap-4" aria-live="polite">
+        <div className="obs-panel p-5 flex items-center gap-4">
+          <div className="w-11 h-11 rounded-full bg-primary/10 text-primary flex items-center justify-center shrink-0">
+            <Bell className="w-5 h-5" />
+          </div>
+          <div className="min-w-0">
+            <div className="text-xs text-secondary-ink">เฝ้าระวังทัน (โหมดเงียบ)</div>
+            <div className="font-data text-3xl font-bold text-base-content tabular-nums leading-tight">
+              {pct(1 - miss)}
+            </div>
+            <div className="text-[11px] text-secondary-ink">
+              ทัน {(r.events - r.missed).toLocaleString()} / {r.events.toLocaleString()} ลูก
+            </div>
+          </div>
+        </div>
+
+        <div className="obs-panel p-5 flex items-center gap-4">
+          <div className="w-11 h-11 rounded-full bg-primary/10 text-primary flex items-center justify-center shrink-0">
+            <Target className="w-5 h-5" />
+          </div>
+          <div className="min-w-0">
+            <div className="text-xs text-secondary-ink">Precision (ระดับสูง)</div>
+            <div className="font-data text-3xl font-bold text-base-content tabular-nums leading-tight">
+              {pct(avgElevPrec)}
+            </div>
+            <div className="text-[11px] text-secondary-ink">
+              Accuracy รวมเฉลี่ย {pct(avgElevAcc)}
+            </div>
+          </div>
+        </div>
+
+        <div className="obs-panel p-5 flex items-center gap-4">
+          <div className="w-11 h-11 rounded-full bg-primary/10 text-primary flex items-center justify-center shrink-0">
+            <Layers className="w-5 h-5" />
+          </div>
+          <div className="min-w-0">
+            <div className="text-xs text-secondary-ink">ความคลาดเคลื่อน ECE</div>
+            <div className="font-data text-3xl font-bold text-base-content tabular-nums leading-tight">
+              {pct(meanEce)}
+            </div>
+            <div className="text-[11px] text-secondary-ink">
+              ค่าคลาดเคลื่อนเฉลี่ย (ไม่ใช่ช่วง ±)
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Main 48h Comparison Table */}
+      <section className="obs-panel overflow-hidden">
+        <div className="px-5 py-3.5 border-b border-base-300 flex flex-wrap items-center justify-between gap-2">
+          <h3 className="font-bold text-base text-base-content">
+            ผลทดสอบย้อนหลัง 48 ชม. (หน่วงเวลา {delay} นาที)
+          </h3>
+          <span className="text-xs text-secondary-ink">
+            {mode === 'walk' ? 'ฝึกใหม่ทุก 3 เดือน' : 'ฝึกครั้งเดียว'} · เป้าพลาด ≤ 5%
+          </span>
+        </div>
+        <div className="overflow-x-auto thin-scroll">
+          <table className="table table-sm font-data">
+            <thead>
+              <tr className="bg-base-200/60 font-sans text-xs">
+                <th>โมเดล</th>
+                {heading('เฝ้าทัน / ที่เฝ้า')}
+              </tr>
+            </thead>
+            <tbody>
+              {(['rf', 'xgb', 'lgb'] as const).map((key) => {
+                const result = comparison[key].delays[delay];
+                return (
+                  <tr key={key} className={key === 'rf' ? 'bg-primary/[0.06] font-semibold' : ''}>
+                    <td className="font-sans whitespace-nowrap">{names[key]}</td>
+                    <Cells counts={result.confusion} watched={result.watched} />
+                  </tr>
+                );
+              })}
+              <tr>
+                <td className="font-sans whitespace-nowrap">RF High (ระดับสูงเท่านั้น · 0 นาที)</td>
+                <Cells
+                  counts={comparison.rf.elevated.confusion}
+                  watched={comparison.rf.elevated.watched}
+                />
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      {/* Side-by-Side Charts */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <section className="obs-panel p-4 sm:p-5 space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-1">
+            <h3 className="font-bold text-sm text-base-content">Brier / F1 ของแต่ละโมเดล</h3>
+            <span className="text-[11px] text-secondary-ink">Brier ต่ำดีกว่า · F1 สูงดีกว่า</span>
+          </div>
+          <div className="h-56">
+            <Bar
+              data={brierChart}
+              options={{
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { position: 'bottom' } },
+              }}
+            />
+          </div>
+        </section>
+
+        <section className="obs-panel p-4 sm:p-5 space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-1">
+            <h3 className="font-bold text-sm text-base-content">Calibration (ความสอดคล้องความน่าจะเป็น)</h3>
+            <span className="text-[11px] text-secondary-ink">ใกล้เส้นประ = แม่นยำ</span>
+          </div>
+          <div className="h-56">
+            {binLabels.length > 0 ? (
+              <Line
+                data={calibrationChart}
+                options={{
+                  responsive: true,
+                  maintainAspectRatio: false,
+                  plugins: { legend: { position: 'bottom' } },
+                  scales: {
+                    y: { min: 0, max: 1, title: { display: true, text: 'ความถี่ที่เกิดจริง' } },
+                    x: { title: { display: true, text: 'ช่วงความน่าจะเป็นที่ทำนาย' } },
+                  },
+                }}
+              />
+            ) : (
+              <div className="h-full flex items-center justify-center text-xs text-secondary-ink">
+                ไม่มีข้อมูล Calibration bins ในชุดทดสอบนี้
+              </div>
+            )}
+          </div>
+        </section>
       </div>
-      <label className="flex gap-2 items-center text-xs">
-        วิธีทดสอบ
-        <select className="select select-sm w-48" value={mode} onChange={e => setMode(e.target.value === 'fixed' ? 'fixed' : 'walk')}>
-          <option value="walk">ฝึกใหม่ทุก 3 เดือน</option>
-          <option value="fixed">ฝึกครั้งเดียว</option>
-        </select>
-      </label>
-      <label className="flex gap-2 items-center text-xs">
-        จำลองเวลาส่งผลล่าช้า
-        <select className="select select-sm w-28" value={delay} onChange={e => setDelay(Number(e.target.value))}>
-          {Object.keys(comparison.rf.delays).map(d => <option key={d} value={d}>{d} นาที</option>)}
-        </select>
-      </label>
+
+      {/* Collapsible Accordion 1: 9-Checkpoint Table */}
+      <details className="group obs-panel overflow-hidden">
+        <summary className="cursor-pointer select-none px-5 py-3.5 flex items-center justify-between gap-2 list-none font-bold text-sm text-base-content">
+          <span className="inline-flex items-center gap-2">
+            <Layers className="w-4 h-4 text-primary" />
+            ผลรายรอบ 9 ช่วงเวลา (1 นาที → 24 ชม.)
+          </span>
+          <ChevronDown className="w-4 h-4 text-secondary-ink transition-transform group-open:rotate-180" />
+        </summary>
+        <div className="px-5 pb-5 pt-3 border-t border-base-300 space-y-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              aria-label="เลือกโมเดล"
+              className="select select-sm select-bordered min-h-[36px]"
+              value={detail}
+              onChange={(e) => setDetail(e.target.value as typeof detail)}
+            >
+              {Object.entries(names).map(([key, label]) => (
+                <option key={key} value={key}>
+                  {label}
+                </option>
+              ))}
+            </select>
+            <div className="join border border-base-300 rounded-lg">
+              {(['watch', 'elevated'] as const).map((t) => (
+                <button
+                  key={t}
+                  type="button"
+                  aria-pressed={t === tier}
+                  className={`join-item btn btn-sm border-0 ${
+                    t === tier ? 'btn-primary' : 'btn-ghost'
+                  }`}
+                  onClick={() => setTier(t)}
+                >
+                  {t === 'watch' ? 'เฝ้าเงียบขึ้นไป' : 'ระดับสูงเท่านั้น'}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="overflow-x-auto thin-scroll">
+            <table className="table table-xs sm:table-sm table-zebra font-data text-right">
+              <thead>
+                <tr className="font-sans">
+                  <th className="text-left">รอบ</th>
+                  <th>เกณฑ์</th>
+                  {heading('Precision')}
+                  <th>Brier</th>
+                  <th>ECE</th>
+                </tr>
+              </thead>
+              <tbody>
+                {comparison[detail].rounds.map((row, i) => {
+                  const cutoff = tier === 'watch' ? report.low[i] : report.high[i];
+                  return (
+                    <tr key={row.minute}>
+                      <td className="text-left whitespace-nowrap font-sans">
+                        {timeLabel(row.minute / 60)}
+                      </td>
+                      <td>{cutoff >= 1 ? 'ปิด' : pct(cutoff)}</td>
+                      <Cells counts={row[tier]} />
+                      <td>{row.brier.toFixed(4)}</td>
+                      <td>{row.ece != null ? pct(row.ece) : '—'}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+          <p className="text-xs text-secondary-ink">
+            TN ไม่มีเหตุและไม่เฝ้า · TP มีเหตุและเฝ้า · FP เฝ้าเกิน · FN พลาด · ช่วงเวลาซ้อนกัน ห้ามบวกข้ามแถว
+          </p>
+        </div>
+      </details>
+
+      {/* Collapsible Accordion 2: Legacy Models Comparison */}
+      {legacyMetrics && (
+        <details className="group obs-panel overflow-hidden">
+          <summary className="cursor-pointer select-none px-5 py-3.5 flex items-center justify-between gap-2 list-none font-bold text-sm text-base-content">
+            <span className="inline-flex items-center gap-2">
+              <Target className="w-4 h-4 text-primary" />
+              เปรียบเทียบโมเดลรุ่นเดิม (RJ89, Bayesian, Hybrid)
+            </span>
+            <ChevronDown className="w-4 h-4 text-secondary-ink transition-transform group-open:rotate-180" />
+          </summary>
+          <div className="px-5 pb-5 pt-3 border-t border-base-300 space-y-3">
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              <span className="text-secondary-ink">รอบประเมินหลังเหตุหลัก:</span>
+              {[1, 6, 12, 24].map((h) => (
+                <button
+                  key={h}
+                  type="button"
+                  aria-pressed={legacyHour === h}
+                  className={`btn btn-xs min-h-[32px] ${
+                    legacyHour === h ? 'btn-primary' : 'btn-outline border-base-300'
+                  }`}
+                  onClick={() => setLegacyHour(h)}
+                >
+                  {h} ชม.
+                </button>
+              ))}
+            </div>
+            <div className="overflow-x-auto thin-scroll">
+              <table className="table table-xs font-data">
+                <thead>
+                  <tr className="bg-base-200/60 font-sans">
+                    <th>แบบจำลอง</th>
+                    <th className="text-right">Accuracy</th>
+                    <th className="text-right">Brier ↓</th>
+                    <th className="text-right">ROC-AUC ↑</th>
+                    <th className="text-right">Precision</th>
+                    <th className="text-right">Recall</th>
+                    <th className="text-right">F1 ↑</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {Object.keys(legacyMetrics.byHour[legacyHour]).map((name) => {
+                    const m = legacyMetrics.byHour[legacyHour][name];
+                    return (
+                      <tr key={name} className={name === 'Hybrid' ? 'bg-primary/[0.06] font-semibold' : ''}>
+                        <td className="font-sans">{name}</td>
+                        <td className="text-right">{pct(m.accuracy)}</td>
+                        <td className="text-right">{m.brier_score.toFixed(4)}</td>
+                        <td className="text-right">{m.roc_auc.toFixed(4)}</td>
+                        <td className="text-right">{pct(m.precision)}</td>
+                        <td className="text-right">{pct(m.recall)}</td>
+                        <td className="text-right">{pct(m.f1)}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </details>
+      )}
     </div>
-    <div className="grid sm:grid-cols-4 gap-3" aria-live="polite">
-      {[
-        ['พลาดรายลูก (เป้า ≤5%)', pct(miss), `${r.missed} จาก ${r.events.toLocaleString()} ลูก M≥4`, miss > .05],
-        ['พลาดรายลำดับ (เป้า ≤5%)', pct(seqMiss), `${fn} จาก ${tp + fn} ลำดับที่มีเหตุ`, seqMiss > .05],
-        ['ความคลาด % (ECE ≤5%)', pct(meanEce), `เฉลี่ยทั้ง ${comparison.rf.rounds.length} รอบประเมิน`, meanEce > .05],
-        ['เฝ้าแล้วไม่พบเหตุระหว่างเฝ้า', pct(r.watchedNoHit / r.watched), `${r.watchedNoHit} จาก ${r.watched} ลำดับที่เฝ้า`, true],
-      ].map(([label, value, note, warn]) => <div key={String(label)} className="rounded-box bg-base-200/60 p-3">
-        <div className="text-xs">{label}</div>
-        <div className={`font-data text-2xl font-semibold ${warn ? 'text-base-content' : 'text-primary'}`}>{value}</div>
-        <div className="text-xs text-base-content/75">{note}</div>
-      </div>)}
-    </div>
-    <p className="text-xs leading-relaxed">แยกหน้าที่ 2 ระดับชัดเจน: <strong>เฝ้าเงียบขึ้นไป (WATCH)</strong> คุมอัตราพลาด ≤ 5% แม้ส่งผลช้า 5 นาที และ ECE เฉลี่ยต่ำกว่า ±2% สำหรับแสดงผลแบบเงียบ · <strong>ระดับสูงเท่านั้น (ELEVATED)</strong> คัดเกณฑ์ Precision สูง (~75%+) ลดการแจ้งเกินลงกว่า 90% เพื่อใช้เป็นตัวทริกเกอร์แจ้งเตือนจริงไม่ให้กวนคน · มี {r.beforeFirst} ลูกเกิดก่อนรอบแรกที่ใช้ได้</p>
-    <div className="overflow-x-auto">
-      <table className="table table-sm text-right font-data">
-        <thead><tr><th className="text-left">สรุป 48 ชม. นับหนึ่งครั้งต่อลำดับ</th>{heading('เฝ้าทัน / ที่เฝ้า')}</tr></thead>
-        <tbody>
-          {(['rf', 'xgb', 'lgb'] as const).map(key => {
-            const result = comparison[key].delays[delay];
-            return <tr key={key} className={key === 'rf' ? 'bg-primary/10' : ''}>
-              <td className="text-left font-sans">{names[key]} · ช้า {delay} นาที</td>
-              <Cells counts={result.confusion} watched={result.watched}/>
-            </tr>;
-          })}
-          <tr><td className="text-left font-sans">Random Forest ระดับสูงเท่านั้น · 0 นาที</td><Cells counts={comparison.rf.elevated.confusion} watched={comparison.rf.elevated.watched}/></tr>
-        </tbody>
-      </table>
-    </div>
-    <p className="text-xs text-base-content/75 leading-relaxed">ลำดับที่มีลูกตามต้องเฝ้าทันอย่างน้อยหนึ่งลูกจึงนับ TP ถ้าเฝ้าช้าให้เป็น FN แม้เปิดเฝ้าภายหลัง
-      ส่วนลำดับที่ไม่มีลูกเข้าเกณฑ์จะเป็น FP เมื่อเปิดเฝ้า และ TN เมื่อไม่เปิดเฝ้า คอลัมน์สุดท้ายนับทุกครั้งที่เปิดเฝ้าต่อลำดับ รวมที่เฝ้าช้าเกินไปด้วย</p>
-    <div className="flex flex-wrap items-center justify-between gap-2">
-      <h3 className="font-semibold">ผลรายรอบ · โอกาสอาฟเตอร์ช็อก M≥4 (ช่วงที่เหลือถึง 48 ชม. หลังเหตุหลัก)</h3>
-      <select aria-label="โมเดลสำหรับดูผลรายรอบ" className="select select-sm w-60" value={detail}
-        onChange={e => setDetail(e.target.value as typeof detail)}>
-        {Object.entries(names).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
-      </select>
-      <div className="join">
-        {(['watch', 'elevated'] as const).map(t => <button key={t} type="button" aria-pressed={t === tier}
-          className={`join-item btn btn-sm ${t === tier ? 'btn-primary' : 'btn-outline'}`}
-          onClick={() => setTier(t)}>{t === 'watch' ? 'เฝ้าเงียบขึ้นไป' : 'ระดับสูงเท่านั้น'}</button>)}
-      </div>
-    </div>
-    <div className="overflow-x-auto">
-      <table className="table table-sm table-zebra text-right font-data">
-        <thead><tr><th className="text-left">รอบ</th><th>เกณฑ์</th>{heading('Precision')}<th>Brier</th><th>ECE</th></tr></thead>
-        <tbody>{comparison[detail].rounds.map((row, i) => {
-          const cutoff = tier === 'watch' ? report.low[i] : report.high[i];
-          return <tr key={row.minute}>
-            <td className="text-left whitespace-nowrap">{timeLabel(row.minute / 60)}</td>
-            <td>{cutoff >= 1 ? 'ปิด' : pct(cutoff)}</td>
-            <Cells counts={row[tier]}/>
-            <td>{row.brier.toFixed(4)}</td>
-            <td>{row.ece != null ? pct(row.ece) : '—'}</td>
-          </tr>;
-        })}</tbody>
-      </table>
-    </div>
-    <p className="text-xs text-base-content/75">TN ไม่มีเหตุและไม่เฝ้า · TP มีเหตุและเฝ้า · FP เฝ้าเกิน · FN พลาด · ECE ความคลาดเคลื่อนเฉลี่ยของความน่าจะเป็นเทียบผลจริง
-      แต่ละรอบใช้ข้อมูล {report.n.toLocaleString()} กรณีและตรวจเหตุในรัศมีทุกขนาดตั้งแต่ M4 รวมถึงลูกที่ใหญ่กว่า ช่วงเวลาซ้อนกัน ห้ามบวกข้ามแถว ตัวเลือกเวลาล่าช้ามีผลกับผลสรุปเฝ้าเงียบด้านบนเท่านั้น</p>
-  </section>;
+  );
 }
