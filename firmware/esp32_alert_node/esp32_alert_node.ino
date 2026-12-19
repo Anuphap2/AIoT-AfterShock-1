@@ -3,8 +3,10 @@
  * Polls Cloudflare Workers REST API (/api/iot/status) over HTTPS every 15 seconds.
  *
  * Level-1 Safety Hardening:
- *   - One-shot deduplicated buzzer via alertId (never re-buzzes every 15s on same event)
- *   - Fail-safe stale/offline indicator (never shows GREEN when feed is stale or offline)
+ *   - One-shot deduplicated buzzer via alertId persisted in NVS across reboots
+ *   - Fail-safe blinking YELLOW stale/offline indicator (distinct from solid L1 WATCH)
+ *   - Verified TLS via ISRG Root X2 (Let's Encrypt ECDSA root, expires 2040-09-17)
+ *   - Hardware task watchdog (60s) + non-blocking WiFi reconnect retry
  *   - Physical mute button support (active-low GPIO 13)
  *
  * Dependencies (Arduino Library Manager):
@@ -16,6 +18,31 @@
 #include <HTTPClient.h>
 #include <WiFiClientSecure.h>
 #include <ArduinoJson.h>
+#include <Preferences.h>
+#include <esp_task_wdt.h>
+#include <time.h>
+
+// Set to 1 ONLY for local lab debugging behind an intercepting proxy.
+#define USE_INSECURE_TLS 0
+#define WDT_TIMEOUT_SEC  60
+
+// Verified root CA for asean-aftershock-api.syncspace-api.workers.dev (ISRG Root X2)
+// Thumbprint (SHA-1): BDB1B93CD5978D45C6261455F8DB95C75AD153AF | Valid until: 2040-09-17
+static const char* ROOT_CA_PEM =
+"-----BEGIN CERTIFICATE-----\n"
+"MIICGzCCAaGgAwIBAgIQQdKd0XLq7qeAwSxs6S+HUjAKBggqhkjOPQQDAzBPMQsw\n"
+"CQYDVQQGEwJVUzEpMCcGA1UEChMgSW50ZXJuZXQgU2VjdXJpdHkgUmVzZWFyY2gg\n"
+"R3JvdXAxFTATBgNVBAMTDElTUkcgUm9vdCBYMjAeFw0yMDA5MDQwMDAwMDBaFw00\n"
+"MDA5MTcxNjAwMDBaME8xCzAJBgNVBAYTAlVTMSkwJwYDVQQKEyBJbnRlcm5ldCBT\n"
+"ZWN1cml0eSBSZXNlYXJjaCBHcm91cDEVMBMGA1UEAxMMSVNSRyBSb290IFgyMHYw\n"
+"EAYHKoZIzj0CAQYFK4EEACIDYgAEzZvVn4CDCuwJSvMWSj5cz3es3mcFDR0HttwW\n"
+"+1qLFNvicWDEukWVEYmO6gbf9yoWHKS5xcUy4APgHoIYOIvXRdgKam7mAHf7AlF9\n"
+"ItgKbppbd9/w+kHsOdx1ymgHDB/qo0IwQDAOBgNVHQ8BAf8EBAMCAQYwDwYDVR0T\n"
+"AQH/BAUwAwEB/zAdBgNVHQ4EFgQUfEKWrt5LSDv6kviejM9ti6lyN5UwCgYIKoZI\n"
+"zj0EAwMDaAAwZQIwe3lORlCEwkSHRhtFcP9Ymd70/aTSVaYgLXTWNLxBo1BfASdW\n"
+"tL4ndQavEi51mI38AjEAi/V3bNTIZargCyzuFJ0nN6T5U6VR5CmD1/iQMVtCnwr1\n"
+"/q4AaOeMSQ+2b1tbFfLn\n"
+"-----END CERTIFICATE-----\n";
 
 // --- User Configuration ---
 const char* WIFI_SSID     = "YOUR_WIFI_SSID";
@@ -35,13 +62,40 @@ const int PIN_LED_RED     = 27;
 const int PIN_BUZZER      = 14;
 const int PIN_BTN_MUTE    = 13;        // Active-low tactile button to silence alarm
 
+Preferences prefs;
 unsigned long lastPollMs = 0;
 unsigned long lastWifiRetryMs = 0;
 unsigned long lastBlinkMs = 0;
 bool failSafeActive = true;
 bool failSafeBlinkOn = false;
+bool timeSynced = false;
 String lastAlertId = "";
 bool muted = false;
+
+void persistLastAlertId(const String& alertId) {
+  lastAlertId = alertId;
+  prefs.putString("lastAlertId", alertId);
+}
+
+void ensureTimeSynced() {
+  if (timeSynced || USE_INSECURE_TLS) return;
+  time_t now = time(nullptr);
+  if (now >= 1700000000) {
+    timeSynced = true;
+    return;
+  }
+  configTime(0, 0, "pool.ntp.org", "time.google.com");
+  unsigned long start = millis();
+  while (time(nullptr) < 1700000000 && millis() - start < 8000) {
+    esp_task_wdt_reset();
+    serviceFailSafeBlink(millis());
+    delay(200);
+  }
+  timeSynced = (time(nullptr) >= 1700000000);
+  if (!timeSynced) {
+    Serial.println("[WARN] NTP sync pending; TLS certificate date check may fail until synced.");
+  }
+}
 
 void setStaleFailSafe() {
   // Never display GREEN safe state or solid YELLOW (L1 WATCH) when stale/offline.
@@ -106,7 +160,7 @@ void setAlertOutputs(int level, bool shouldAlert, const String& alertId, int buz
   digitalWrite(PIN_LED_RED,    (level >= 2) ? HIGH : LOW);
 
   if (shouldAlert && alertId.length() > 0 && alertId != lastAlertId) {
-    lastAlertId = alertId;
+    persistLastAlertId(alertId);
     muted = false;
     Serial.printf("[ALERT] Firing one-shot buzzer=%d for alertId=%s\n", buzzerMode, alertId.c_str());
     playOneShotTone(buzzerMode);
@@ -128,8 +182,14 @@ void pollAftershockStatus() {
     return;
   }
 
+  ensureTimeSynced();
+
   WiFiClientSecure client;
-  client.setInsecure(); // Replace with Cloudflare root CA certificate for production
+#if USE_INSECURE_TLS
+  client.setInsecure();
+#else
+  client.setCACert(ROOT_CA_PEM);
+#endif
 
   HTTPClient http;
   String url = String(API_BASE_URL) + "/api/iot/status?lat=" + String(DEVICE_LAT, 4) +
@@ -196,16 +256,36 @@ void setup() {
 
   setStaleFailSafe();
 
+  prefs.begin("aiot-alert", false);
+  lastAlertId = prefs.getString("lastAlertId", "");
+  if (lastAlertId.length() > 0) {
+    Serial.printf("[NVS] Restored lastAlertId=%s\n", lastAlertId.c_str());
+  }
+
+#if defined(ESP_IDF_VERSION_MAJOR) && ESP_IDF_VERSION_MAJOR >= 5
+  esp_task_wdt_config_t wdtConfig = {
+    .timeout_ms = WDT_TIMEOUT_SEC * 1000,
+    .idle_core_mask = 0,
+    .trigger_panic = true,
+  };
+  esp_task_wdt_init(&wdtConfig);
+#else
+  esp_task_wdt_init(WDT_TIMEOUT_SEC, true);
+#endif
+  esp_task_wdt_add(NULL);
+
   WiFi.begin(WIFI_SSID, WIFI_PASS);
   Serial.print("Connecting to WiFi");
   unsigned long connectStart = millis();
   while (WiFi.status() != WL_CONNECTED && millis() - connectStart < WIFI_CONNECT_TIMEOUT_MS) {
+    esp_task_wdt_reset();
     serviceFailSafeBlink(millis());
     delay(250);
     Serial.print(".");
   }
   if (WiFi.status() == WL_CONNECTED) {
     Serial.println("\nWiFi connected.");
+    ensureTimeSynced();
   } else {
     Serial.println("\n[WARN] WiFi connect timeout; continuing in fail-safe retry loop.");
   }
@@ -214,6 +294,7 @@ void setup() {
 }
 
 void loop() {
+  esp_task_wdt_reset();
   if (digitalRead(PIN_BTN_MUTE) == LOW) {
     muted = true;
     noTone(PIN_BUZZER);
