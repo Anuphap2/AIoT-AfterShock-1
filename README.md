@@ -198,7 +198,7 @@ AIoT-AfterShock-1/
 ```bash
 cd frontend-web
 npm install
-# เชื่อม API จริง (สร้างไฟล์ .env.local):
+# เชื่อม API จริงโดยสร้างไฟล์ .env.local ที่มีบรรทัดนี้:
 # VITE_API_BASE_URL=https://asean-aftershock-api.syncspace-api.workers.dev
 npm test
 npm run dev      # http://localhost:5173
