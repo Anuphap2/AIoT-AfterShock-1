@@ -3,6 +3,7 @@
 ระบบต้นแบบแจ้งเตือนและประเมินความเสี่ยงอาฟเตอร์ช็อกในภูมิภาคอาเซียน (เน้นไทยและประเทศเพื่อนบ้าน) ด้วยสถาปัตยกรรม **Hybrid (Offline Python ML + Serverless Cloudflare Workers/D1 + React/Cloudflare Workers Static Assets)** ออกแบบให้ทำงานได้จริงภายใต้โควตาแพ็กเกจฟรีของ Cloudflare
 
 - **Live Web App:** https://asean-aftershock-web.syncspace-api.workers.dev
+- **สรุปภาษาเข้าใจง่ายสำหรับนำเสนอ:** [PRESENTATION_SUMMARY.md](PRESENTATION_SUMMARY.md)
 - **Live Backend API (Workers + D1):** https://asean-aftershock-api.syncspace-api.workers.dev
   - Health Check: https://asean-aftershock-api.syncspace-api.workers.dev/api/health
   - Active Alerts: https://asean-aftershock-api.syncspace-api.workers.dev/api/alerts?activeOnly=1
