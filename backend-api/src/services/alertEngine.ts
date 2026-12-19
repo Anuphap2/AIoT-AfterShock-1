@@ -264,7 +264,7 @@ export function buildElevatedAlert(prediction: PredictionResult, nowMs: number):
     alertType: 'AFTERSHOCK_ELEVATED',
     severity: watch.probability >= 0.65 ? 3 : 2,
     title: `เฝ้าระวังอาฟเตอร์ช็อกระดับสูง (${probPct}%)`,
-    summary: `หลังเหตุ ${ev.magType} ${ev.mag.toFixed(1)} ที่ ${ev.place} โอกาส M≥4 ใน 24 ชม. ถัดไป ${probPct}%`,
+    summary: `หลังเหตุ ${ev.magType} ${ev.mag.toFixed(1)} ที่ ${ev.place} โอกาสอาฟเตอร์ช็อก M≥4 ภายใน 48 ชม. หลังเหตุหลัก ${probPct}%`,
     mag: ev.mag,
     magType: ev.magType,
     lat: ev.lat,

@@ -116,7 +116,9 @@ export function AftershockPanel({ prediction }: AftershockPanelProps) {
       {/* Plain-Thai Key Takeaways */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div className="bg-base-200/60 border border-base-300 rounded-box p-3">
-          <div className="text-xs text-base-content/70">โอกาสเกิด M4+ ใน 24 ชม.</div>
+          <div className="text-xs text-base-content/70">
+            {watch ? 'โอกาสอาฟเตอร์ช็อก M4+ (48 ชม. หลังเหตุ)' : 'โอกาสเกิด M4+ ใน 24 ชม.'}
+          </div>
           <div className="font-data text-2xl font-bold text-primary mt-0.5">
             {mlComparison.stale ? '—' : pct(watch?.probability ?? mlComparison.bayesianProb24hM4)}
           </div>

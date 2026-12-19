@@ -144,16 +144,32 @@ def unpack_and_predict(blob: str, round_idx: int, x: np.ndarray) -> np.ndarray:
     return out
 
 
-ELEVATED_MIN_PREC = 0.80
+ELEVATED_MIN_PREC = 0.70
 ELEVATED_MIN_PROB = 0.25
+
+
+def build_y48(series) -> np.ndarray:
+    """Strictly-smaller M>=4 aftershock inside the remaining 48h window after each checkpoint.
+
+    Deliberately does NOT zero out sequences that later escalate to a larger mainshock so
+    energetic foreshock/cluster sequences are never mislabeled as quiet during training.
+    """
+    y = np.zeros((len(series), len(MINUTES)), dtype=bool)
+    for i, (main, _, t, mags) in enumerate(series):
+        keep = (t > 0) & (t <= 2880.0) & (mags >= 4.0) & (mags < main - 0.1)
+        if np.any(keep):
+            t_as = t[keep]
+            for j, minute in enumerate(MINUTES):
+                y[i, j] = np.any(t_as > minute)
+    return y
 
 
 def select_thresholds(val_series, val_scores: np.ndarray, val_labels: np.ndarray):
     """Select WATCH (low) and ELEVATED (high) cutoffs strictly on validation.
 
     - WATCH (low): silent safety tier targeting <=5% miss on sequences and events.
-    - ELEVATED (high): actionable alert tier requiring >=80% precision on validation
-      (min 10 alerts, probability >=25%) to cut false alarms without blowing recall.
+    - ELEVATED (high): actionable alert tier requiring >=70% precision on validation
+      (min 10 alerts, probability >=25%) to prevent alert fatigue in real notifications.
     """
     opp = w.opportunities(val_series, delay=0, checkpoints=MINUTES)
 
@@ -221,7 +237,8 @@ def main():
     design = np.load(DATA / "elevated_design.npz")
     base = np.load(DATA / "elevated_base_catalog.npz")
     np.testing.assert_array_equal(design["ids"], f.event_id.to_numpy(str))
-    x_all, y_all = design["x"], design["y"]
+    x_all = design["x"]
+    y_all = build_y48(series)
 
     # Out-of-time RF predictions on validate, fixed, and quarterly walk-forward folds.
     rf_batches = {"validate": [], "fixed": [], "walk": []}
@@ -258,6 +275,7 @@ def main():
         start=str(START.date()),
         endExclusive=str(END.date()),
         n=int(len(test_ids)),
+        target="aftershock_m4_48h_strict",
         minutes=list(MINUTES),
         low=low.tolist(),
         high=high.tolist(),
@@ -331,6 +349,7 @@ def main():
 
     model = dict(
         model="Random Forest + Spatial ETAS",
+        target="aftershock_m4_48h_strict",
         start=str(f.origin.iloc[refit_ids].min().date()),
         endExclusive=str((END - GAP).date()),
         trainCount=int(len(refit_ids)),

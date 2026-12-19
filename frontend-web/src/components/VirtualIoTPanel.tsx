@@ -144,7 +144,7 @@ export function VirtualIoTPanel({
           </div>
           <div className="flex justify-between pt-1 text-[11px]">
             <span>DIST: {effectivePayload.distKm.toFixed(1)} km</span>
-            <span>AS 24h(M4+): {effectivePayload.asProb24hM4 == null ? '—' : (effectivePayload.asProb24hM4 * 100).toFixed(1) + '%'}</span>
+            <span>{effectivePayload.watchLevel ? 'AS 48h(M4+)' : 'AS 24h(M4+)'}: {effectivePayload.asProb24hM4 == null ? '—' : (effectivePayload.asProb24hM4 * 100).toFixed(1) + '%'}</span>
           </div>
         </div>
 

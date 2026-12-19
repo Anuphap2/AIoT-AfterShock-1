@@ -124,7 +124,7 @@ export function WatchResults({ report }: { report: PrimaryReport }) {
     <p className="text-xs text-base-content/75 leading-relaxed">ลำดับที่มีลูกตามต้องเฝ้าทันอย่างน้อยหนึ่งลูกจึงนับ TP ถ้าเฝ้าช้าให้เป็น FN แม้เปิดเฝ้าภายหลัง
       ส่วนลำดับที่ไม่มีลูกเข้าเกณฑ์จะเป็น FP เมื่อเปิดเฝ้า และ TN เมื่อไม่เปิดเฝ้า คอลัมน์สุดท้ายนับทุกครั้งที่เปิดเฝ้าต่อลำดับ รวมที่เฝ้าช้าเกินไปด้วย</p>
     <div className="flex flex-wrap items-center justify-between gap-2">
-      <h3 className="font-semibold">ผลรายรอบ · โอกาส M≥4 ใน 24 ชม. ถัดไป</h3>
+      <h3 className="font-semibold">ผลรายรอบ · โอกาสอาฟเตอร์ช็อก M≥4 (ช่วงที่เหลือถึง 48 ชม. หลังเหตุหลัก)</h3>
       <select aria-label="โมเดลสำหรับดูผลรายรอบ" className="select select-sm w-60" value={detail}
         onChange={e => setDetail(e.target.value as typeof detail)}>
         {Object.entries(names).map(([key, label]) => <option key={key} value={key}>{label}</option>)}

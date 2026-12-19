@@ -138,7 +138,9 @@ export function HumanStatusHero({
         {/* Clean Aftershock Meter */}
         <div className="bg-base-100 border border-base-300 rounded-box p-4 lg:w-72 shrink-0 space-y-2">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs text-base-content/75">โอกาสอาฟเตอร์ช็อกใน 24 ชม.</span>
+            <span className="text-xs text-base-content/75">
+              {mlComparison.watch ? 'โอกาสอาฟเตอร์ช็อก (48 ชม. หลังเหตุ)' : 'โอกาสอาฟเตอร์ช็อกใน 24 ชม.'}
+            </span>
             <span
               className={`badge badge-sm font-medium ${
                 mlComparison.stale ? 'badge-ghost' : TONE_BADGE[aftershock.tone]

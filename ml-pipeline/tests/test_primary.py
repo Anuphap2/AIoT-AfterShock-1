@@ -27,7 +27,7 @@ def test_dashboard_uses_held_out_10y_rf_metrics_within_5pct_miss():
     assert current['trainingYears'] == 10
     assert current['minutes'] == [1, 3, 5, 15, 30, 60, 360, 720, 1440]
     walk_rf = current['walk']['rf']
-    assert walk_rf['delays']['0']['confusion'] == dict(tn=130, tp=230, fp=752, fn=8)
+    assert walk_rf['delays']['0']['confusion'] == dict(tn=170, tp=230, fp=712, fn=8)
     # Passes <=5% miss rate at 0, 1, and 5 min delivery delay and ECE < 5% on every round.
     for delay in ('0', '1', '5'):
         d = walk_rf['delays'][delay]
