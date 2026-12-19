@@ -171,4 +171,4 @@ VITE_API_BASE_URL=https://asean-aftershock-api.syncspace-api.workers.dev npm run
 
 ### CI/CD อัตโนมัติ (`.github/workflows/deploy-cloudflare.yml`)
 - ทุกครั้งที่ `push` หรือเปิด Pull Request เข้า `main` ระบบจะรัน `typecheck`, `vitest` (Backend + Frontend), `vite build` และ `pytest` (`ml-pipeline`) อัตโนมัติ
-- **หมายเหตุ:** ขั้นตอน Auto-Deploy ขึ้น Cloudflare ใน GitHub Actions จะถูกข้ามจนกว่าจะเพิ่ม `CLOUDFLARE_API_TOKEN` (สิทธิ์ Edit Workers + D1 Edit) ใน **GitHub Settings → Secrets and variables → Actions** (ปัจจุบัน deploy ขึ้น Cloudflare ด้วย Wrangler จากเครื่องพัฒนาโดยตรง)
+- เมื่อ `push` เข้า `main` จะ Deploy ทั้ง Backend Worker + D1 Schema และ Frontend Static Assets ขึ้น Cloudflare อัตโนมัติด้วย Secret `CLOUDFLARE_API_TOKEN` *(ยืนยันแล้วผ่าน GitHub Actions run `#50525713243`)*
