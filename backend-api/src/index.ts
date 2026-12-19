@@ -20,6 +20,10 @@ import {
   summarizeFeedLatency,
   type ReceiptLatencyRow,
 } from './services/receipts';
+import {
+  recordProspectiveMtObservations,
+  type MtObservationRecord,
+} from './services/momentTensorLog';
 import { primaryModelName } from './services/watch';
 import { catalogEnd, historyStart, HOUR, localHistory, observationWindow, type HistoryRow } from './services/forecastContext';
 import { classifyRegime, haversineKm, computeSiteImpact } from './services/seismic';
@@ -496,6 +500,29 @@ export async function runIngestionCycle(env: Env): Promise<{
     logJson('error', { message: 'elevated_alert_check_failed', error: err instanceof Error ? err.message : String(err) });
   }
 
+  // Prospective append-only Moment Tensor availability logging (M >= 5.6; strictly observational).
+  try {
+    const mtRes = await recordProspectiveMtObservations(
+      env.DB,
+      existingRecent.map((q) => ({
+        id: q.id,
+        source: q.source,
+        mag: q.mag,
+        timeMs: q.timeMs,
+        detailUrl: q.detailUrl ?? null,
+      })),
+      nowMs
+    );
+    if (mtRes.checked > 0) {
+      logJson('info', { message: 'mt_observation_cycle', ...mtRes });
+    }
+  } catch (err) {
+    logJson('error', {
+      message: 'mt_observation_failed',
+      error: err instanceof Error ? err.message : String(err),
+    });
+  }
+
   const status =
     Object.keys(fetched.errors).length === 0
       ? 'ok'
@@ -726,6 +753,96 @@ app.get('/api/latency', async c => {
       };
     }),
   });
+});
+
+app.get('/api/mt/observations', async (c) => {
+  const limit = Math.min(200, Math.max(1, Number(c.req.query('limit') ?? 100)));
+  const eventId = c.req.query('eventId');
+  try {
+    const rowsRes = eventId
+      ? await c.env.DB.prepare(
+          `SELECT * FROM mt_observations WHERE event_id = ? ORDER BY checked_at_ms DESC, id DESC LIMIT ?`
+        )
+          .bind(eventId, limit)
+          .all<Record<string, unknown>>()
+      : await c.env.DB.prepare(
+          `SELECT * FROM mt_observations ORDER BY checked_at_ms DESC, id DESC LIMIT ?`
+        )
+          .bind(limit)
+          .all<Record<string, unknown>>();
+    const rows = rowsRes.results ?? [];
+
+    const summaryByStatus: Record<string, number> = {
+      mt_found: 0,
+      mt_not_found: 0,
+      fetch_error: 0,
+      no_usgs_id: 0,
+    };
+    const eventMap = new Map<
+      string,
+      {
+        eventId: string;
+        source: string;
+        usgsEventId: string | null;
+        originTimeMs: number;
+        firstSeenAtMs: number | null;
+        firstMtSeenAtMs: number | null;
+        lastCheckedAtMs: number;
+        latestStatus: string;
+        mtUpdateTimeMs: number | null;
+        checkCount: number;
+        isProspective: boolean;
+      }
+    >();
+    for (const r of rows) {
+      const st = String(r.fetch_status ?? '');
+      summaryByStatus[st] = (summaryByStatus[st] ?? 0) + 1;
+      const eid = String(r.event_id);
+      const checkedMs = Number(r.checked_at_ms);
+      const existing = eventMap.get(eid);
+      if (!existing) {
+        eventMap.set(eid, {
+          eventId: eid,
+          source: String(r.source),
+          usgsEventId: (r.usgs_event_id as string | null) ?? null,
+          originTimeMs: Number(r.origin_time_ms),
+          firstSeenAtMs: r.first_seen_at_ms != null ? Number(r.first_seen_at_ms) : null,
+          firstMtSeenAtMs: r.first_mt_seen_at_ms != null ? Number(r.first_mt_seen_at_ms) : null,
+          lastCheckedAtMs: checkedMs,
+          latestStatus: st,
+          mtUpdateTimeMs: r.mt_update_time_ms != null ? Number(r.mt_update_time_ms) : null,
+          checkCount: 1,
+          isProspective: Number(r.is_prospective ?? 1) === 1,
+        });
+      } else {
+        existing.checkCount++;
+        if (r.first_mt_seen_at_ms != null) {
+          const fm = Number(r.first_mt_seen_at_ms);
+          existing.firstMtSeenAtMs =
+            existing.firstMtSeenAtMs == null ? fm : Math.min(existing.firstMtSeenAtMs, fm);
+        }
+        if (r.first_seen_at_ms != null && existing.firstSeenAtMs == null) {
+          existing.firstSeenAtMs = Number(r.first_seen_at_ms);
+        }
+      }
+    }
+
+    return c.json({
+      totalObservationsReturned: rows.length,
+      totalEventsTracked: eventMap.size,
+      summaryByStatus,
+      events: Array.from(eventMap.values()).sort((a, b) => b.originTimeMs - a.originTimeMs),
+      observations: rows as unknown as MtObservationRecord[],
+    });
+  } catch (err) {
+    return c.json(
+      {
+        error: 'mt_observations unavailable',
+        detail: err instanceof Error ? err.message : String(err),
+      },
+      500
+    );
+  }
 });
 
 app.post('/api/iot/ack', async (c) => {
