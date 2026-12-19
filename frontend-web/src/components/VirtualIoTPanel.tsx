@@ -140,7 +140,7 @@ export function VirtualIoTPanel({
             {effectivePayload.magType} {effectivePayload.mag.toFixed(1)} | MMI {effectivePayload.mmi.toFixed(1)}
           </div>
           <div className="truncate text-[#9be7d8]/90">
-            {effectivePayload.watchLevel && effectivePayload.checkpointHours ? `Random Forest + Spatial ETAS · ${timeLabel(effectivePayload.checkpointHours)}` : 'BAYESIAN'} · LOC: {effectivePayload.place ?? 'ASEAN Monitor'}
+            {effectivePayload.watchLevel && effectivePayload.checkpointHours ? `LogReg-55 + b-positive · ${timeLabel(effectivePayload.checkpointHours)}` : 'BAYESIAN'} · LOC: {effectivePayload.place ?? 'ASEAN Monitor'}
           </div>
           <div className="flex justify-between pt-1 text-[11px]">
             <span>DIST: {effectivePayload.distKm.toFixed(1)} km</span>
@@ -150,7 +150,7 @@ export function VirtualIoTPanel({
 
         <div className="text-sm space-y-1">
           {effectivePayload.watchLevel && <div className="flex flex-wrap justify-between gap-2 rounded-box bg-base-200 p-3">
-            <span>หลัก · Random Forest (50 ต้น · 10 ปี) <b className="font-data">{((effectivePayload.asProb24hM4 ?? 0) * 100).toFixed(1)}%</b></span>
+            <span>หลัก · LogReg-55 + b-positive (10 ปี) <b className="font-data">{((effectivePayload.asProb24hM4 ?? 0) * 100).toFixed(1)}%</b></span>
             {effectivePayload.checkpointHours != null && <span className="text-xs text-base-content/70 font-data">รอบ {timeLabel(effectivePayload.checkpointHours)}</span>}
           </div>}
           <div className="rounded-box border border-base-300 bg-base-200/50 p-3 text-xs space-y-1">

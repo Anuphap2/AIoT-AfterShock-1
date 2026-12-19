@@ -29,25 +29,29 @@ export function localHistory(lat: number, lon: number, origin: number, extra: Hi
   let count = 0;
   let maxMag = 0;
   const prior: Prior[] = [];
+  const prior250: Prior[] = [];
   function add(time: number, y: number, x: number, mag: number, depth: number) {
     if (time < start || time >= origin || mag < 4) return;
     const distanceKm = haversineKm(lat, lon, y, x);
+    if (distanceKm > 250) return;
+    const row: Prior = { daysAgo: (origin - time) / 86_400_000, distanceKm, mag, depth };
+    prior250.push(row);
     if (distanceKm > params.historyRadiusKm) return;
-    prior.push({ daysAgo: (origin - time) / 86_400_000, distanceKm, mag, depth });
+    prior.push(row);
     if (mag < params.minHistoryMag) return;
     count++;
     maxMag = Math.max(maxMag, mag);
   }
-  // 100 km fits inside ±1 degree latitude and ±2 longitude in the ASEAN grid.
-  for (let y = Math.floor(lat) - 1; y <= Math.floor(lat) + 1; y++) {
-    for (let x = Math.floor(lon) - 2; x <= Math.floor(lon) + 2; x++) {
+  // 250 km fits inside ±3 degrees latitude and ±3 longitude in the ASEAN grid (-11..29).
+  for (let y = Math.floor(lat) - 3; y <= Math.floor(lat) + 3; y++) {
+    for (let x = Math.floor(lon) - 3; x <= Math.floor(lon) + 3; x++) {
       for (const [time, a, b, mag, depth] of cells[y + ',' + x] ?? []) add(time, a, b, mag, depth);
     }
   }
   for (const row of extra) {
     if (row.time_ms >= catalogEnd) add(row.time_ms, row.lat, row.lon, row.mag, row.depth);
   }
-  return { prior, count, maxMag, startMs: start, endMs: origin, available: start >= context.startMs };
+  return { prior, prior250, count, maxMag, startMs: start, endMs: origin, available: start >= context.startMs };
 }
 
 // Match Python's nearest fault vertex on the unit sphere.

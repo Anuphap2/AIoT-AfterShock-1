@@ -20,9 +20,9 @@ export function WatchResults({ report }: { report: PrimaryReport }) {
   const [mode, setMode] = useState<'walk' | 'fixed'>('walk');
   const [detail, setDetail] = useState<'rf' | 'xgb' | 'lgb'>('rf');
   const names = {
-    rf: 'Random Forest + Spatial ETAS (หลัก)',
-    xgb: 'XGBoost (10 ปี เปรียบเทียบ)',
-    lgb: 'LightGBM (10 ปี เปรียบเทียบ)',
+    rf: 'LogReg-55 + Spatial ETAS + b-positive (หลัก)',
+    xgb: 'XGBoost-27 (10 ปี เปรียบเทียบ)',
+    lgb: 'LightGBM-27 (10 ปี เปรียบเทียบ)',
   };
   const comparison = report[mode];
   const r = comparison.rf.delays[delay];
@@ -45,7 +45,7 @@ export function WatchResults({ report }: { report: PrimaryReport }) {
     <div className="rounded-box bg-primary/8 border border-primary/25 p-4 space-y-2.5">
       <h2 className="text-base font-bold text-base-content">ระบบนี้แม่นยำแค่ไหน? (ทดสอบกับแผ่นดินไหวจริงย้อนหลัง 2 ปี)</h2>
       <p className="text-xs sm:text-sm text-base-content/80 leading-relaxed">
-        ทดสอบกับเหตุการณ์จริง {report.n.toLocaleString()} ครั้งในอาเซียน โดยฝึกโมเดล Random Forest จากข้อมูลย้อนหลัง {report.trainingYears ?? 10} ปีล่วงหน้าและไม่ใช้ข้อมูลอนาคตปนในการทดสอบ
+        ทดสอบกับเหตุการณ์จริง {report.n.toLocaleString()} ครั้งในอาเซียน โดยฝึกโมเดล LogReg-55 + Spatial ETAS + b-positive จากข้อมูลย้อนหลัง {report.trainingYears ?? 10} ปีล่วงหน้าและไม่ใช้ข้อมูลอนาคตปนในการทดสอบ
       </p>
       <div className="grid sm:grid-cols-3 gap-3 pt-1">
         <div className="bg-base-100 border border-base-300 rounded-box p-3">
@@ -74,7 +74,7 @@ export function WatchResults({ report }: { report: PrimaryReport }) {
 
     <div className="flex flex-wrap gap-3 items-center justify-between border-t border-base-300 pt-4">
       <div>
-        <h3 className="text-base font-semibold">ตารางผลทดสอบเชิงลึก (Random Forest + Spatial ETAS)</h3>
+        <h3 className="text-base font-semibold">ตารางผลทดสอบเชิงลึก (LogReg-55 + Spatial ETAS + b-positive)</h3>
         <p className="text-xs text-base-content/70">
           {report.start} ถึงก่อน {report.endExclusive} UTC ({report.n.toLocaleString()} ลำดับ, {comparison.rf.rounds.length} รอบตั้งแต่ 1 นาทีถึง 24 ชม.)
         </p>

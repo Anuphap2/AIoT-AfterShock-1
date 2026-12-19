@@ -593,7 +593,7 @@ async function liveForecast(db: D1Database, quake: StoredQuake, userLat: number,
     ).bind(quake.timeMs, cutoff).all<HistoryRow>(),
     start < quake.timeMs ? db.prepare(
       'SELECT mag, lat, lon, depth, time_ms FROM earthquakes WHERE time_ms >= ? AND time_ms < ? AND mag >= 4.0 AND lat BETWEEN ? AND ? AND lon BETWEEN ? AND ?'
-    ).bind(start, quake.timeMs, quake.lat - 1, quake.lat + 1, quake.lon - 2, quake.lon + 2)
+    ).bind(start, quake.timeMs, quake.lat - 3, quake.lat + 3, quake.lon - 3, quake.lon + 3)
       .all<HistoryRow>() : { results: [] },
   ]);
   // Match the training radius without rounding or depending on mutable cluster roles.

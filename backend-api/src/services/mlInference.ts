@@ -73,7 +73,7 @@ export function runHybridPrediction(input: PredictInput): PredictionResult {
 
   const obsHours = Math.max(0, input.observationHours ?? (nowMs - input.timeMs) / HOUR);
   const obsDays = obsHours / 24;
-  const { prior, ...history } = input.history ?? localHistory(input.lat, input.lon, Math.min(input.timeMs, catalogEnd));
+  const { prior, prior250: _prior250, ...history } = input.history ?? localHistory(input.lat, input.lon, Math.min(input.timeMs, catalogEnd));
   const eligible = input.eligible !== false && !input.stale && input.mag >= 4.8 && history.available
     && input.lat >= -11 && input.lat <= 29 && input.lon >= 92 && input.lon <= 141;
   const forecastStartMs = input.mode === 'simulation' ? nowMs : input.timeMs + obsHours * HOUR;
@@ -119,7 +119,7 @@ export function runHybridPrediction(input: PredictInput): PredictionResult {
 
   // Aggregate-only callers cannot invent times of observed parents.
   const watch = checkpointHours !== null && (obsCount === 0 || input.parents?.length === obsCount)
-    ? watchForecast(featureVector, checkpointHours, input.parents ?? [], prior) : null;
+    ? watchForecast(featureVector, checkpointHours, input.parents ?? [], prior, _prior250) : null;
   const mlProb24 = checkpointHours !== null && modelParams.observationWindows.includes(checkpointHours)
     ? predictAftershockProb(featureVector, checkpointHours) : null;
   // Physics-informed blend: 60% Bayesian RJ89 + 40% ML model

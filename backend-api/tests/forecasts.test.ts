@@ -41,7 +41,7 @@ describe('Forecast clocks and local history', () => {
       expect(data.mlComparison.watch === null).toBe(checkpoint === null);
       expect(data.mlComparison.rfProb24hM4 === null).toBe(checkpoint === null || checkpoint < 1);
       expect(data.mlComparison.mlProb24hM4).toBe(data.mlComparison.watch?.probability ?? null);
-      expect(data.mlComparison.modelName).toBe('Random Forest + Spatial ETAS');
+      expect(data.mlComparison.modelName).toBe('LogReg-55 + Spatial ETAS + b-positive');
       expect(data.mlComparison.forecastEndMs - data.mlComparison.forecastStartMs).toBe(24 * HOUR);
     }
   );
@@ -124,6 +124,7 @@ describe('Random Forest + Spatial ETAS (10-year, 9 rounds, compressed)', () => {
         expect(ml.watch?.ensemble, tag).toBeNull();
         expect(ml.watch?.level, tag).toBe(level(expected));
         expect(ml.history).not.toHaveProperty('prior');
+        expect(ml.history).not.toHaveProperty('prior250');
       });
     }
   });

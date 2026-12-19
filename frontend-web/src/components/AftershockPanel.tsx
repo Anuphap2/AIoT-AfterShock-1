@@ -123,7 +123,7 @@ export function AftershockPanel({ prediction }: AftershockPanelProps) {
             {mlComparison.stale ? '—' : pct(watch?.probability ?? mlComparison.bayesianProb24hM4)}
           </div>
           <div className="text-[11px] text-base-content/70 mt-1">
-            {watch ? 'จากโมเดล Random Forest' : 'จากสถิติพื้นฐาน'}
+            {watch ? 'จากโมเดล LogReg-55 + b-positive' : 'จากสถิติพื้นฐาน'}
           </div>
         </div>
 
