@@ -636,8 +636,8 @@ app.post('/api/predict', async (c) => {
   const depth = Number(body.depth ?? 10);
   const userLat = Number(body.userLat ?? 13.7563);
   const userLon = Number(body.userLon ?? 100.5018);
-  const vp = body.vpKmPerSec !== undefined ? Number(body.vpKmPerSec) : 6.0;
-  const vs = body.vsKmPerSec !== undefined ? Number(body.vsKmPerSec) : 3.5;
+  const vp = body.vpKmPerSec !== undefined ? Number(body.vpKmPerSec) : undefined;
+  const vs = body.vsKmPerSec !== undefined ? Number(body.vsKmPerSec) : undefined;
 
   if (!Number.isFinite(mag) || mag < 1.0 || mag > 9.5) {
     return c.json({ error: 'Magnitude must be between 1.0 and 9.5' }, 400);
@@ -649,8 +649,10 @@ app.post('/api/predict', async (c) => {
   if (evErr) return c.json({ error: `Event ${evErr}` }, 400);
   const usrErr = validateLatLon(userLat, userLon);
   if (usrErr) return c.json({ error: `User ${usrErr}` }, 400);
-  if (!Number.isFinite(vp) || !Number.isFinite(vs) || vs <= 0 || vp <= vs) {
-    return c.json({ error: 'Wave velocities must satisfy Vp > Vs > 0' }, 400);
+  if (vp !== undefined || vs !== undefined) {
+    if (vp === undefined || vs === undefined || !Number.isFinite(vp) || !Number.isFinite(vs) || vs <= 0 || vp <= vs) {
+      return c.json({ error: 'Wave velocities must satisfy Vp > Vs > 0' }, 400);
+    }
   }
 
   const nowMs = Date.now();
@@ -702,8 +704,8 @@ app.post('/api/simulate', async (c) => {
   const depth = Number(body.depth ?? 10);
   const userLat = Number(body.userLat ?? 13.7563);
   const userLon = Number(body.userLon ?? 100.5018);
-  const vp = body.vpKmPerSec !== undefined ? Number(body.vpKmPerSec) : 6.0;
-  const vs = body.vsKmPerSec !== undefined ? Number(body.vsKmPerSec) : 3.5;
+  const vp = body.vpKmPerSec !== undefined ? Number(body.vpKmPerSec) : undefined;
+  const vs = body.vsKmPerSec !== undefined ? Number(body.vsKmPerSec) : undefined;
   const systemLatencySec = body.systemLatencySec !== undefined ? Number(body.systemLatencySec) : 5.0;
 
   if (!Number.isFinite(mag) || mag < 2.0 || mag > 9.5) {
@@ -716,8 +718,10 @@ app.post('/api/simulate', async (c) => {
   if (evErr) return c.json({ error: `Event ${evErr}` }, 400);
   const usrErr = validateLatLon(userLat, userLon);
   if (usrErr) return c.json({ error: `User ${usrErr}` }, 400);
-  if (!Number.isFinite(vp) || !Number.isFinite(vs) || vs <= 0 || vp <= vs) {
-    return c.json({ error: 'Wave velocities must satisfy Vp > Vs > 0' }, 400);
+  if (vp !== undefined || vs !== undefined) {
+    if (vp === undefined || vs === undefined || !Number.isFinite(vp) || !Number.isFinite(vs) || vs <= 0 || vp <= vs) {
+      return c.json({ error: 'Wave velocities must satisfy Vp > Vs > 0' }, 400);
+    }
   }
   if (!Number.isFinite(systemLatencySec) || systemLatencySec < 0) {
     return c.json({ error: 'System latency must be non-negative' }, 400);

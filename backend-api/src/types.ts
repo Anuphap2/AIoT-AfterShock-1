@@ -104,6 +104,7 @@ export interface SiteImpact {
   sMinusPSec: number;
   vpKmPerSec: number;
   vsKmPerSec: number;
+  travelTimeModel?: 'ak135-1d' | 'homogeneous';
   elapsedSec: number;
   remainingSSec: number;
   blindZone: boolean;

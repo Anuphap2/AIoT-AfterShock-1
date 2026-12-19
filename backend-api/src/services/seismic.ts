@@ -1,3 +1,4 @@
+import ak135Table from '../model/travel_time_ak135.json';
 import type {
   AftershockTimingEstimate,
   DecayPoint,
@@ -450,6 +451,61 @@ export function mmiToRoman(mmi: number): string {
   return romans[rounded - 1];
 }
 
+function bracketIndex(grid: number[], value: number): [number, number, number] {
+  const clamped = Math.max(grid[0], Math.min(grid[grid.length - 1], value));
+  let lo = 0;
+  let hi = grid.length - 1;
+  while (hi - lo > 1) {
+    const mid = (lo + hi) >> 1;
+    if (grid[mid] <= clamped) lo = mid;
+    else hi = mid;
+  }
+  const span = grid[hi] - grid[lo];
+  const frac = span > 0 ? (clamped - grid[lo]) / span : 0;
+  return [lo, hi, frac];
+}
+
+/**
+ * Bilinear O(log N) lookup into the bundled 1D AK135 first-arrival table
+ * (0-2,500 km epicentral distance, 0-300 km depth). Beyond 2,500 km it scales
+ * linearly using the far-field AK135 apparent slowness.
+ */
+export function lookupAk135TravelTime(
+  epicentralDistKm: number,
+  depthKm: number
+): { pWaveSec: number; sWaveSec: number } {
+  const distGrid = ak135Table.distGridKm;
+  const depthGrid = ak135Table.depthGridKm;
+  const maxDist = distGrid[distGrid.length - 1];
+  const d = Math.max(0, epicentralDistKm);
+  const z = Math.max(0, depthKm);
+
+  const [zr0, zr1, zf] = bracketIndex(depthGrid, z);
+  const sampleAt = (table: number[][], distKm: number): number => {
+    const [dc0, dc1, df] = bracketIndex(distGrid, distKm);
+    const top = table[zr0][dc0] * (1 - df) + table[zr0][dc1] * df;
+    const bot = table[zr1][dc0] * (1 - df) + table[zr1][dc1] * df;
+    return top * (1 - zf) + bot * zf;
+  };
+
+  let pSec = sampleAt(ak135Table.pSeconds, d);
+  let sSec = sampleAt(ak135Table.sSeconds, d);
+
+  if (d > maxDist) {
+    const prevDist = distGrid[distGrid.length - 2];
+    const extraKm = d - maxDist;
+    const pSlope = (pSec - sampleAt(ak135Table.pSeconds, prevDist)) / (maxDist - prevDist);
+    const sSlope = (sSec - sampleAt(ak135Table.sSeconds, prevDist)) / (maxDist - prevDist);
+    pSec += extraKm * pSlope;
+    sSec += extraKm * sSlope;
+  }
+
+  return {
+    pWaveSec: Math.max(0, pSec),
+    sWaveSec: Math.max(pSec, sSec),
+  };
+}
+
 export function computeSiteImpact(args: {
   eventLat: number;
   eventLon: number;
@@ -464,8 +520,7 @@ export function computeSiteImpact(args: {
   vsKmPerSec?: number;
   systemLatencySec?: number;
 }): SiteImpact {
-  const vp = args.vpKmPerSec ?? 6.0;
-  const vs = args.vsKmPerSec ?? 3.5;
+  const useCustomVel = args.vpKmPerSec !== undefined && args.vsKmPerSec !== undefined;
   const latency = args.systemLatencySec ?? 5.0;
 
   const epicentralDistKm = haversineKm(args.eventLat, args.eventLon, args.userLat, args.userLon);
@@ -479,8 +534,28 @@ export function computeSiteImpact(args: {
   const mmiRoman = mmiToRoman(estimatedMmi);
   const mmiRangeLabel = mmiLow === mmiHigh ? `MMI ${mmiRoman}` : `MMI ${mmiLow}–${mmiHigh}`;
 
-  const pWaveSec = Number((hypocentralDistKm / vp).toFixed(1));
-  const sWaveSec = Number((hypocentralDistKm / vs).toFixed(1));
+  let rawP: number;
+  let rawS: number;
+  let vp: number;
+  let vs: number;
+  let travelTimeModel: SiteImpact['travelTimeModel'];
+  if (useCustomVel) {
+    vp = args.vpKmPerSec!;
+    vs = args.vsKmPerSec!;
+    rawP = hypocentralDistKm / vp;
+    rawS = hypocentralDistKm / vs;
+    travelTimeModel = 'homogeneous';
+  } else {
+    const tt = lookupAk135TravelTime(epicentralDistKm, args.eventDepthKm);
+    rawP = tt.pWaveSec;
+    rawS = tt.sWaveSec;
+    vp = rawP > 0.05 ? Number((hypocentralDistKm / rawP).toFixed(2)) : 5.8;
+    vs = rawS > 0.05 ? Number((hypocentralDistKm / rawS).toFixed(2)) : 3.46;
+    travelTimeModel = 'ak135-1d';
+  }
+
+  const pWaveSec = Number(rawP.toFixed(1));
+  const sWaveSec = Number(rawS.toFixed(1));
   const sMinusPSec = Number(Math.max(0, sWaveSec - pWaveSec).toFixed(1));
   const elapsedSec = Number(Math.max(0, (args.nowMs - args.eventTimeMs) / 1000).toFixed(1));
   const remainingSSec = Number(Math.max(0, sWaveSec - elapsedSec).toFixed(1));
@@ -517,6 +592,7 @@ export function computeSiteImpact(args: {
     sMinusPSec,
     vpKmPerSec: vp,
     vsKmPerSec: vs,
+    travelTimeModel,
     elapsedSec,
     remainingSSec,
     blindZone,

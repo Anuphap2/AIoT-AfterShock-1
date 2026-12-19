@@ -12,7 +12,9 @@ import {
   bayesianUpdateA,
   computeForecastWindows,
   computeRiskRadii,
+  computeSiteImpact,
   haversineKm,
+  lookupAk135TravelTime,
   lookupVs30AndBasin,
   medianWaitingHoursOmori,
   poissonAtLeastOne,
@@ -94,6 +96,56 @@ describe('Seismological Formulas (USGS Standards)', () => {
 
     // Small M3.5 quake should return null (50% threshold for M>=4.0 not reached within 30d)
     expect(medianWaitingHoursOmori(3.5, 4.0, 0.25, params)).toBeNull();
+  });
+
+  it('uses AK135 1D travel-time lookup by default for realistic far-field Pn/Sn arrivals', () => {
+    const tt100 = lookupAk135TravelTime(100, 10);
+    expect(tt100.pWaveSec).toBeCloseTo(17.3, 0);
+    expect(tt100.sWaveSec).toBeCloseTo(29.0, 0);
+
+    // At 1,000 km (e.g. Sagaing/Myanmar -> Bangkok), AK135 refracted Pn/Sn arrives far earlier
+    // than constant crustal 6.0/3.5 km/s (~167s P, ~286s S).
+    const tt1000 = lookupAk135TravelTime(1000, 10);
+    expect(tt1000.pWaveSec).toBeGreaterThan(125);
+    expect(tt1000.pWaveSec).toBeLessThan(135);
+    expect(tt1000.sWaveSec).toBeGreaterThan(225);
+    expect(tt1000.sWaveSec).toBeLessThan(240);
+
+    // Extrapolation past 2,500 km remains strictly increasing and S > P
+    const tt2500 = lookupAk135TravelTime(2500, 10);
+    const tt2800 = lookupAk135TravelTime(2800, 10);
+    expect(tt2800.pWaveSec).toBeGreaterThan(tt2500.pWaveSec);
+    expect(tt2800.sWaveSec).toBeGreaterThan(tt2800.pWaveSec);
+
+    const autoSite = computeSiteImpact({
+      eventLat: 21.95,
+      eventLon: 95.95,
+      eventDepthKm: 10,
+      eventMag: 7.5,
+      eventTimeMs: 0,
+      nowMs: 10_000,
+      userLat: 13.7563,
+      userLon: 100.5018,
+      vs30Grid,
+    });
+    expect(autoSite.travelTimeModel).toBe('ak135-1d');
+    expect(autoSite.sWaveSec).toBeLessThan(autoSite.hypocentralDistKm / 3.5);
+
+    const customSite = computeSiteImpact({
+      eventLat: 21.95,
+      eventLon: 95.95,
+      eventDepthKm: 10,
+      eventMag: 7.5,
+      eventTimeMs: 0,
+      nowMs: 10_000,
+      userLat: 13.7563,
+      userLon: 100.5018,
+      vs30Grid,
+      vpKmPerSec: 6.0,
+      vsKmPerSec: 3.5,
+    });
+    expect(customSite.travelTimeModel).toBe('homogeneous');
+    expect(customSite.pWaveSec).toBeCloseTo(customSite.hypocentralDistKm / 6.0, 0);
   });
 });
 
