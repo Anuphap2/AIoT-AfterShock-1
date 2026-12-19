@@ -1221,7 +1221,8 @@ app.get('/api/iot/status', async (c) => {
     watchLevel: latchState.latched ? 'ELEVATED' : (ml.watch?.level ?? null),
     asProb48hM4: ml.stale || !ml.watch ? null : Number(ml.watch.probability.toFixed(4)),
     probWindowH: ml.watch ? 48 : 24,
-    asProb24hM4: ml.stale ? null : Number((ml.watch?.probability ?? ml.bayesianProb24hM4).toFixed(4)),
+    // Strictly 24h Bayesian RJ89 probability (never mirrors the 48h LogReg-55 model).
+    asProb24hM4: ml.stale ? null : Number(ml.bayesianProb24hM4.toFixed(4)),
     ensembleProb24hM4: ml.watch?.ensemble != null ? Number(ml.watch.ensemble.toFixed(4)) : null,
     checkpointHours: ml.checkpointHours, stale: ml.stale,
     updatedMs: nowMs,

@@ -41,8 +41,8 @@ AIoT-AfterShock-1/
 
 - **โมเดลหลัก:** Regularized Logistic Regression (`alpha = 5.0`) แบบพับ `StandardScaler` เป็นน้ำหนักเชิงเส้น (`primary_model.json` ขนาด **`10,670 bytes`** อยู่ในงบ `< 150 KB`, Worker Startup `~3 ms`)
 - **เป้าหมาย (`y48`):** โอกาสเกิดอาฟเตอร์ช็อกขนาด `M ≥ 4.0` ที่ **เล็กกว่าเหตุหลักอย่างน้อย 0.1** ภายใน **48 ชั่วโมง** หลังเหตุหลัก (ไม่ลบ/ทำให้เป็นศูนย์สำหรับลำดับเหตุที่ภายหลังขยายขนาดใหญ่ขึ้น เพื่อไม่สอนโมเดลผิดว่า foreshock เป็นเหตุเงียบ)
-  - API ส่งชื่อชัดเจน **`mlProb48hM4`** / **`targetWindowHours: 48`** (และ **`asProb48hM4`** / **`probWindowH: 48`** บน `/api/iot/status`) โดยคง `mlProb24hM4` / `asProb24hM4` ไว้เพื่อความเข้ากันได้กับโค้ดเก่า
-  - **Training–Serving Parity:** `liveForecast()` ดึงเหตุการณ์ช่วงต้น (`M ≥ 3.5`) ตามจานพื้นที่–เวลา **Wells–Coppersmith disk (`dt ∈ (0, 48 ชม.]`)** โดย **จงใจไม่กรอง `cluster_id`/`role`** เพราะต้องตรงกับ `ml-pipeline/train_watch.py:sequences(..., min_mag=3.5)` ที่ใช้ฝึกโมเดล (การกรองบทบาทชั่วคราวจะทำให้ parity และความน่าจะเป็นเพี้ยน)
+  - **แยก `48h` ออกจาก `24h` อย่างเด็ดขาด:** API ส่ง **`mlProb48hM4`** / **`targetWindowHours: 48`** (และ **`asProb48hM4`** / **`probWindowH: 48`** บน `/api/iot/status`) สำหรับโมเดล `LogReg-55` ส่วน `mlProb24hM4` (RF-12 เดิม) และ `asProb24hM4` (Bayesian RJ89) เก็บเฉพาะค่าหน้าต่าง **24 ชั่วโมงจริงเท่านั้น** — ไม่นำค่า 48 ชม. ไปใส่ตัวแปร 24 ชม. อีกต่อไป
+  - **Training–Serving Parity:** `liveForecast()` ดึงเหตุการณ์ช่วงต้น (`M ≥ 3.5`) ตามจานพื้นที่–เวลา **Wells–Coppersmith disk (`dt ∈ (0, 48 ชม.]`)** โดย **จงใจไม่กรอง `cluster_id`/`role`** เพราะต้องตรงกับ `ml-pipeline/train_watch.py:sequences(..., min_mag=3.5)` ที่ใช้ฝึกโมเดล (หากต้องการกรองตาม `cluster_id`/`role` ต้องฝึกโมเดล `export_primary.py` ใหม่ด้วยชุดข้อมูลที่จัดกลุ่มก่อน)
 - **รอบพยากรณ์ 9 รอบ:** `1, 3, 5, 15, 30, 60, 360, 720, 1440` นาทีหลังเหตุหลัก
 - **ตัวแปรทั้งหมด 55 ตัว:**
   - **27 ตัวแปรฐาน:** ลักษณะเหตุหลัก 12 ตัว + Temporal ETAS 2 ตัว + ความลึก 4 ตัว + ประวัติใกล้เคียง 100 กม. 5 ตัว + Spatial ETAS 4 ตัว
@@ -118,9 +118,9 @@ AIoT-AfterShock-1/
 - **Firmware (`firmware/esp32_alert_node/esp32_alert_node.ino`):**
   - ฝัง `ISRG Root X2` CA PEM + NTP (`configTime`) ไม่ปิดการตรวจ TLS
   - **Buzzer Critical Path + Lifecycle:** เก็บ `deviceReceivedMs` ทันทีหลัง `HTTP 200` (0ms ใน RAM) → บันทึก `alertState = "buzzer_started"` → **สั่ง Buzzer ดังทันทีโดยไม่รอ ACK/Retry** → หลังเสียงจบหรือกด MUTE จึงบันทึก `lastAlertId` เป็น `completed` (กันไฟดับกลางคันแล้วกลืน alert)
-  - **Persistent 4-entry NVS ACK Ring Buffer:** เก็บ ACK สูงสุด 4 รายการ (`received` และ `buzzer_fired` / `muted`, dedup ด้วย `(alertId, ackStatus)`) ไม่เขียนทับเหตุการณ์เก่า และส่งออก **สูงสุด 1 รายการต่อรอบ poll** (timeout `3s`) เฉพาะตอนไม่มี Buzzer เพิ่งดัง
-  - `esp_task_wdt` 60 วินาที, WiFi timeout/reconnect, ไฟเหลืองกะพริบเมื่อออฟไลน์/ข้อมูลค้าง, ปุ่ม `MUTE` ตอบสนองระหว่างดัง; Serial log แสดง **`AS48h`** ตามหน้าต่างจริงของโมเดล
-  - **สถานะ:** โค้ดยัง **ไม่ได้ compile ใน CI หรือแฟลชทดสอบบนบอร์ด ESP32 จริง**
+  - **Persistent 4-entry NVS ACK Ring Buffer:** เก็บ ACK สูงสุด 4 รายการ (`received` และ `buzzer_fired` / `muted`, dedup ด้วย `(alertId, ackStatus)`, timeout `3s`), บันทึก **`ackDroppedCount`** (`qDrop`) และแจ้งเตือน `[WARN]` ทุกครั้งเมื่อคิวเต็มจนต้องเขียนทับรายการเก่าสุด, และส่งออก **สูงสุด 1 รายการต่อรอบ poll** เฉพาะตอนไม่มี Buzzer เพิ่งดัง
+  - `esp_task_wdt` 60 วินาที, WiFi timeout/reconnect, ไฟเหลืองกะพริบเมื่อออฟไลน์/ข้อมูลค้าง, ปุ่ม `MUTE` ตอบสนองระหว่างดัง; Serial log แสดง **`AS48h`** หรือ **`AS24h`** ตาม `probWindowH` จริงจาก Server
+  - **สถานะ:** โปรเจกต์นี้เน้น **Web + Simulation Prototype** (Virtual ESP32 บนเว็บแสดง `48h`/`24h`, S-wave Gate `PRE_ARRIVAL`/`POST_ARRIVAL`/`Blind Zone`, `Latch 48h` และ `downstreamLatencySec` ครบแล้ว) — ไฟล์ `.ino` เก็บเป็น Reference Implementation (ยังไม่ได้ compile/แฟลชบนบอร์ด ESP32 จริง)
 
 ---
 

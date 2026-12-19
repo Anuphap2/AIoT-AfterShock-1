@@ -20,9 +20,10 @@ const LED_CLASSES = {
 } as const;
 
 const ALERT_REASON_THAI: Record<string, string> = {
-  SHAKE_CRITICAL: 'เหตุสดแรงสั่นวิกฤต (MMI ≥ 5 หรือ M ≥ 6.5 ใกล้ตัว) — สั่งเสียงเตือนครั้งเดียว',
-  SHAKE_ALERT: 'เหตุสดแรงสั่นระดับเตือนภัย (MMI ≥ 4 หรือ M ≥ 5.5 ใกล้ตัว) — สั่งเสียงเตือนครั้งเดียว',
-  AFTERSHOCK_ELEVATED: 'อาฟเตอร์ช็อกความเสี่ยงระดับสูงใกล้พิกัด — สั่งเสียงเตือนครั้งเดียว',
+  SHAKE_CRITICAL: 'เตือนก่อนคลื่น S ถึง · แรงสั่นวิกฤต (MMI ≥ 5 หรือ M ≥ 6.5 ใกล้ตัว)',
+  SHAKE_ALERT: 'เตือนก่อนคลื่น S ถึง · แรงสั่นระดับเตือนภัย (MMI ≥ 4 หรือ M ≥ 5.5 ใกล้ตัว)',
+  SHAKE_POST_ARRIVAL: 'ตรวจพบเหตุสดแล้ว แต่คลื่น S มาถึงแล้วหรืออยู่ใน Blind Zone — ไม่ส่งเสียงเตือนก่อนถึงปลอม',
+  AFTERSHOCK_ELEVATED: 'อาฟเตอร์ช็อกความเสี่ยงระดับสูงใกล้พิกัด — สั่งเสียงเตือนครั้งเดียว (ค้างสถานะ 48 ชม.)',
   WATCH_SILENT: 'โหมดเฝ้าระวังเงียบ (WATCH) — แสดงไฟ/หน้าจอโดยไม่เปิดเสียง',
   HISTORICAL_SILENT: 'เหตุการณ์เกิน 30 นาทีแล้ว — ปิดเสียงอัตโนมัติป้องกันเตือนซ้ำเหตุเก่า',
   STALE_OR_NO_DATA: 'ข้อมูลล่าช้าหรือไม่มีข้อมูล — เข้าโหมด fail-safe',
@@ -39,20 +40,40 @@ export function VirtualIoTPanel({
 }: VirtualIoTPanelProps) {
   const [audioMuted, setAudioMuted] = useState(true);
 
+  const simSite = prediction?.siteImpact;
+  const simDownstreamSec = 20;
+  const simCanPreWarn = Boolean(
+    simSite && !simSite.blindZone && simSite.remainingSSec > simDownstreamSec + 5
+  );
+  const simIsShake = Boolean(simSite && simSite.estimatedMmi >= 4.0);
+  const simIsElevated = Boolean(prediction?.mlComparison.watch?.level === 'ELEVATED');
+
   const effectivePayload: IoTStatusPayload | null =
     mode === 'live' ? iotStatus : prediction?.mode === 'simulation' ? {
       level: prediction.siteImpact.alertLevel,
       label: prediction.siteImpact.alertLabel,
       led: (['GREEN', 'YELLOW', 'ORANGE', 'RED'] as const)[prediction.siteImpact.alertLevel],
-      buzzer: prediction.siteImpact.estimatedMmi >= 5.0 ? 3
-        : prediction.siteImpact.estimatedMmi >= 4.0 || prediction.mlComparison.watch?.level === 'ELEVATED' ? 2 : 0,
-      alertId: prediction.siteImpact.estimatedMmi >= 4.0 ? `shake:${prediction.event.id}`
-        : prediction.mlComparison.watch?.level === 'ELEVATED' ? `elevated:${prediction.event.id}` : null,
-      shouldAlert: prediction.siteImpact.estimatedMmi >= 4.0 || prediction.mlComparison.watch?.level === 'ELEVATED',
-      alertReason: prediction.siteImpact.estimatedMmi >= 5.0 ? 'SHAKE_CRITICAL'
-        : prediction.siteImpact.estimatedMmi >= 4.0 ? 'SHAKE_ALERT'
-        : prediction.mlComparison.watch?.level === 'ELEVATED' ? 'AFTERSHOCK_ELEVATED'
+      buzzer: simIsShake && simCanPreWarn
+        ? (prediction.siteImpact.estimatedMmi >= 5.0 ? 3 : 2)
+        : simIsElevated ? 2 : 0,
+      alertId: simIsShake
+        ? `${simCanPreWarn ? 'shake' : 'impact'}:${prediction.event.id}:s${prediction.siteImpact.estimatedMmi >= 5.0 ? 3 : 2}`
+        : simIsElevated ? `elevated:${prediction.event.id}` : null,
+      shouldAlert: (simIsShake && simCanPreWarn) || simIsElevated,
+      alertReason: simIsShake
+        ? (simCanPreWarn
+            ? (prediction.siteImpact.estimatedMmi >= 5.0 ? 'SHAKE_CRITICAL' : 'SHAKE_ALERT')
+            : 'SHAKE_POST_ARRIVAL')
+        : simIsElevated ? 'AFTERSHOCK_ELEVATED'
         : prediction.mlComparison.watch?.level === 'WATCH' ? 'WATCH_SILENT' : 'NORMAL',
+      deliveryPhase: simIsShake
+        ? (simCanPreWarn ? 'PRE_ARRIVAL' : 'POST_ARRIVAL')
+        : simIsElevated ? 'SEQUENCE_FORECAST' : 'NONE',
+      preArrivalWarning: simIsShake && simCanPreWarn,
+      remainingSSec: prediction.siteImpact.remainingSSec,
+      blindZone: prediction.siteImpact.blindZone,
+      downstreamLatencySec: simDownstreamSec,
+      elevatedLatched: simIsElevated,
       fresh: true,
       eventId: prediction.event.id,
       place: prediction.event.place,
@@ -62,11 +83,16 @@ export function VirtualIoTPanel({
       mmi: prediction.siteImpact.estimatedMmi,
       watchLevel: prediction.mlComparison.watch?.level ?? null,
       ensembleProb24hM4: prediction.mlComparison.watch?.ensemble ?? null,
-      asProb24hM4: prediction.mlComparison.watch?.probability ?? prediction.mlComparison.bayesianProb24hM4,
+      asProb48hM4: prediction.mlComparison.watch?.probability ?? null,
+      probWindowH: prediction.mlComparison.watch ? 48 : 24,
+      asProb24hM4: prediction.mlComparison.bayesianProb24hM4,
       checkpointHours: prediction.mlComparison.checkpointHours,
       stale: false,
       updatedMs: prediction.mlComparison.forecastStartMs,
     } : null;
+
+  const is48h = effectivePayload?.probWindowH === 48 && effectivePayload.asProb48hM4 != null;
+  const displayProb = is48h ? effectivePayload!.asProb48hM4! : effectivePayload?.asProb24hM4 ?? null;
 
   if (!effectivePayload?.eventId || effectivePayload.stale) {
     return <section className="bg-base-100 border border-base-300 rounded-box p-5 text-sm">
@@ -144,15 +170,24 @@ export function VirtualIoTPanel({
           </div>
           <div className="flex justify-between pt-1 text-[11px]">
             <span>DIST: {effectivePayload.distKm.toFixed(1)} km</span>
-            <span>{effectivePayload.watchLevel ? 'AS 48h(M4+)' : 'AS 24h(M4+)'}: {effectivePayload.asProb24hM4 == null ? '—' : (effectivePayload.asProb24hM4 * 100).toFixed(1) + '%'}</span>
+            <span>{is48h ? 'AS 48h(M4+)' : 'AS 24h(M4+)'}: {displayProb == null ? '—' : (displayProb * 100).toFixed(1) + '%'}</span>
           </div>
         </div>
 
         <div className="text-sm space-y-1">
           {effectivePayload.watchLevel && <div className="flex flex-wrap justify-between gap-2 rounded-box bg-base-200 p-3">
-            <span>หลัก · LogReg-55 + b-positive (10 ปี) <b className="font-data">{((effectivePayload.asProb24hM4 ?? 0) * 100).toFixed(1)}%</b></span>
-            {effectivePayload.checkpointHours != null && <span className="text-xs text-base-content/70 font-data">รอบ {timeLabel(effectivePayload.checkpointHours)}</span>}
+            <span>หลัก · LogReg-55 + b-positive ({is48h ? '48 ชม.' : '24 ชม.'}) <b className="font-data">{displayProb == null ? '—' : (displayProb * 100).toFixed(1) + '%'}</b></span>
+            <span className="flex items-center gap-1.5 text-xs text-base-content/70 font-data">
+              {effectivePayload.elevatedLatched && <span className="badge badge-error badge-xs">Latch 48h</span>}
+              {effectivePayload.checkpointHours != null && `รอบ ${timeLabel(effectivePayload.checkpointHours)}`}
+            </span>
           </div>}
+          {(effectivePayload.deliveryPhase && effectivePayload.deliveryPhase !== 'NONE') && (
+            <div className="flex flex-wrap justify-between gap-2 rounded-box border border-base-300 bg-base-200/40 px-3 py-2 text-xs font-data">
+              <span>S-wave Gate: <b>{effectivePayload.deliveryPhase}</b>{effectivePayload.blindZone ? ' (BLIND ZONE)' : ''}</span>
+              <span>เหลือ S: {effectivePayload.remainingSSec != null ? `${effectivePayload.remainingSSec.toFixed(1)}s` : '—'} · ปลายทาง: {effectivePayload.downstreamLatencySec ?? 20}s</span>
+            </div>
+          )}
           <div className="rounded-box border border-base-300 bg-base-200/50 p-3 text-xs space-y-1">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <strong className={effectivePayload.shouldAlert ? 'text-error' : 'text-base-content'}>

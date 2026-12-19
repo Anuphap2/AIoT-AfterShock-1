@@ -42,7 +42,7 @@ describe('Forecast clocks and local history', () => {
       expect(data.mlComparison.rfProb24hM4 === null).toBe(checkpoint === null || checkpoint < 1);
       expect(data.mlComparison.targetWindowHours).toBe(48);
       expect(data.mlComparison.mlProb48hM4).toBe(data.mlComparison.watch?.probability ?? null);
-      expect(data.mlComparison.mlProb24hM4).toBe(data.mlComparison.watch?.probability ?? null);
+      expect(data.mlComparison.mlProb24hM4).toBe(data.mlComparison.rfProb24hM4);
       expect(data.mlComparison.modelName).toBe('LogReg-55 + Spatial ETAS + b-positive');
       expect(data.mlComparison.forecastEndMs).toBe(data.event.timeMs + 48 * HOUR);
     }
@@ -98,7 +98,9 @@ describe('Selected earthquake on the virtual ESP32', () => {
         led: stale ? null : 'RED',
         watchLevel: prediction.mlComparison.watch?.level ?? null,
         ensembleProb24hM4: null,
-        asProb24hM4: stale ? null : Number(prediction.mlComparison.watch!.probability.toFixed(4)),
+        asProb48hM4: stale ? null : Number(prediction.mlComparison.watch!.probability.toFixed(4)),
+        probWindowH: stale ? 24 : 48,
+        asProb24hM4: stale ? null : Number(prediction.mlComparison.bayesianProb24hM4.toFixed(4)),
       });
     }
   });

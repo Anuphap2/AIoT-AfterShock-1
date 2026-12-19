@@ -110,6 +110,8 @@ export interface PredictionResult {
       direct: number;
     } | null;
     modelName: string;
+    targetWindowHours?: number;
+    mlProb48hM4?: number | null;
     mlProb24hM4: number | null;
     rfProb24hM4: number | null;
     checkpointHours: number | null;
@@ -170,6 +172,13 @@ export interface IoTStatusPayload {
   alertId?: string | null;
   shouldAlert?: boolean;
   alertReason?: string;
+  deliveryPhase?: 'PRE_ARRIVAL' | 'POST_ARRIVAL' | 'SEQUENCE_FORECAST' | 'NONE';
+  preArrivalWarning?: boolean;
+  remainingSSec?: number | null;
+  blindZone?: boolean | null;
+  downstreamLatencySec?: number;
+  elevatedLatched?: boolean;
+  elevatedUntilMs?: number;
   fresh?: boolean;
   eventId: string | null;
   place?: string;
@@ -177,6 +186,8 @@ export interface IoTStatusPayload {
   magType: string;
   distKm: number;
   mmi: number;
+  asProb48hM4?: number | null;
+  probWindowH?: number;
   asProb24hM4: number | null;
   ensembleProb24hM4: number | null;
   watchLevel: 'MONITOR' | 'WATCH' | 'ELEVATED' | null;

@@ -202,7 +202,7 @@ export function runHybridPrediction(input: PredictInput): PredictionResult {
       modelName: primaryModelName,
       targetWindowHours: 48,
       mlProb48hM4: watch?.probability ?? null,
-      mlProb24hM4: watch?.probability ?? null,
+      mlProb24hM4: mlProb24 === null ? null : Number(mlProb24.toFixed(4)),
       rfProb24hM4: mlProb24 === null ? null : Number(mlProb24.toFixed(4)),
       checkpointHours,
       nextCheckpointHours: eligible ? checkpoints.find(h => h > obsHours) ?? null : null,

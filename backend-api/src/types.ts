@@ -173,7 +173,7 @@ export interface PredictionResult {
     targetWindowHours?: number;
     /** Primary LogReg-55 probability of >=1 strictly-smaller M>=4 aftershock inside remaining 48h window after mainshock. */
     mlProb48hM4?: number | null;
-    /** @deprecated Kept for backwards compatibility; mirrors primary watch probability (48h window). */
+    /** Legacy RandomForest-12 probability for a true 24h window (never mirrors the 48h model). */
     mlProb24hM4: number | null;
     rfProb24hM4: number | null;
     checkpointHours: number | null;

@@ -91,6 +91,7 @@ struct PendingAckSlot {
 PendingAckSlot ackQueue[ACK_QUEUE_CAP];
 int ackHead = 0; // oldest entry
 int ackCount = 0;
+unsigned long ackDroppedCount = 0;
 
 void persistLastAlertId(const String& alertId) {
   lastAlertId = alertId;
@@ -115,6 +116,7 @@ void persistAckEntry(int idx, const PendingAckSlot& slot) {
 void persistAckMeta() {
   prefs.putInt("qHead", ackHead);
   prefs.putInt("qCnt", ackCount);
+  prefs.putULong("qDrop", ackDroppedCount);
 }
 
 void enqueueAck(
@@ -138,8 +140,11 @@ void enqueueAck(
     writeIdx = (ackHead + ackCount) % ACK_QUEUE_CAP;
     ackCount++;
   } else {
-    // Ring full: advance head, dropping the oldest unsent entry
+    // Ring full: overwrite oldest entry explicitly and persist drop count.
     writeIdx = ackHead;
+    ackDroppedCount++;
+    Serial.printf("[WARN] ACK ring full; dropped oldest alertId=%s status=%s totalDropped=%lu\n",
+                  ackQueue[writeIdx].alertId.c_str(), ackQueue[writeIdx].ackStatus.c_str(), ackDroppedCount);
     ackHead = (ackHead + 1) % ACK_QUEUE_CAP;
   }
   ackQueue[writeIdx] = { alertId, eventId, String(ackStatus), buzzerFired, devMs, srvMs };
@@ -150,6 +155,7 @@ void enqueueAck(
 void loadAckQueue() {
   ackHead = prefs.getInt("qHead", 0);
   ackCount = prefs.getInt("qCnt", 0);
+  ackDroppedCount = prefs.getULong("qDrop", 0);
   if (ackHead < 0 || ackHead >= ACK_QUEUE_CAP) ackHead = 0;
   if (ackCount < 0 || ackCount > ACK_QUEUE_CAP) ackCount = 0;
   for (int i = 0; i < ackCount; i++) {
@@ -427,11 +433,13 @@ void pollAftershockStatus() {
   float mag          = doc["mag"] | 0.0f;
   float mmi          = doc["mmi"] | 1.0f;
   float distKm       = doc["distKm"] | 0.0f;
-  float asProb48h    = doc["asProb48hM4"] | (doc["asProb24hM4"] | 0.0f);
-  int probWinH       = doc["probWindowH"] | 48;
+  int probWinH       = doc["probWindowH"] | 24;
+  float displayProb  = (probWinH == 48 && !doc["asProb48hM4"].isNull())
+    ? (doc["asProb48hM4"] | 0.0f)
+    : (doc["asProb24hM4"] | 0.0f);
 
-  Serial.printf("[AIOT] %s(L%d) Watch=%s Phase=%s Reason=%s | M%.1f Dist=%.1fkm MMI=%.2f AS%dh=%.1f%% AlertId=%s\n",
-                lbl, level, watch, phase, reason, mag, distKm, mmi, probWinH, asProb48h * 100.0f, alertId.c_str());
+  Serial.printf("[AIOT] %s(L%d) Watch=%s Phase=%s Reason=%s | M%.1f Dist=%.1fkm MMI=%.2f AS%dh=%.1f%% AlertId=%s DropAck=%lu\n",
+                lbl, level, watch, phase, reason, mag, distKm, mmi, probWinH, displayProb * 100.0f, alertId.c_str(), ackDroppedCount);
 
   setAlertOutputs(level, shouldAlert, alertId, eventId, phase, buzzer, deviceReceivedMs, sentMs);
 }
