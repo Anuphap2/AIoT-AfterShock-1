@@ -149,6 +149,7 @@ export interface PredictionResult {
     observedAftershocksCount: number;
     observationHours: number;
     mcUsed: number;
+    catalogMcEstimated?: number;
   };
   bathExpectedMaxMag: number;
   bathNote: string;

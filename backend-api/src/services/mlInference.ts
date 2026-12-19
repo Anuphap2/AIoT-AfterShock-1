@@ -161,6 +161,7 @@ export function runHybridPrediction(input: PredictInput): PredictionResult {
     aftershockZoneKm: radii.aftershockZoneKm,
     vpKmPerSec: siteImpact.vpKmPerSec,
     vsKmPerSec: siteImpact.vsKmPerSec,
+    travelTimeModel: siteImpact.travelTimeModel,
   });
   const inferenceMs = Number((performance.now() - tStart).toFixed(3));
 
@@ -186,7 +187,8 @@ export function runHybridPrediction(input: PredictInput): PredictionResult {
       credibleInterval90: bayes.credibleInterval90,
       observedAftershocksCount: obsCount,
       observationHours: Number(obsHours.toFixed(2)),
-      mcUsed,
+      mcUsed: bayesMc,
+      catalogMcEstimated: mcUsed,
     },
     bathExpectedMaxMag: Number(Math.max(1.0, input.mag - 1.2).toFixed(1)),
     bathNote:

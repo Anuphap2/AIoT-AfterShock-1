@@ -237,6 +237,7 @@ export function computeAftershockTiming(args: {
   aftershockZoneKm: number;
   vpKmPerSec: number;
   vsKmPerSec: number;
+  travelTimeModel?: 'ak135-1d' | 'homogeneous';
 }): AftershockTimingEstimate {
   const {
     mainMag,
@@ -247,6 +248,7 @@ export function computeAftershockTiming(args: {
     aftershockZoneKm,
     vpKmPerSec,
     vsKmPerSec,
+    travelTimeModel,
   } = args;
 
   const medianWaitHoursM4 = medianWaitingHoursOmori(mainMag, 4.0, startDay, posteriorParams);
@@ -263,8 +265,25 @@ export function computeAftershockTiming(args: {
   // Conditional travel time if an aftershock occurs anywhere inside the Wells-Coppersmith zone
   const minEpiDistKm = Math.max(0, epicentralDistKm - aftershockZoneKm);
   const maxEpiDistKm = epicentralDistKm + aftershockZoneKm;
-  const minHyp = hypocentralKm(minEpiDistKm, depthKm);
-  const centerHyp = hypocentralKm(epicentralDistKm, depthKm);
+  let minPSec: number;
+  let maxPSec: number;
+  let minSSec: number;
+  let maxSSec: number;
+  if (travelTimeModel === 'ak135-1d') {
+    const nearTt = lookupAk135TravelTime(minEpiDistKm, depthKm);
+    const centerTt = lookupAk135TravelTime(epicentralDistKm, depthKm);
+    minPSec = nearTt.pWaveSec;
+    maxPSec = centerTt.pWaveSec;
+    minSSec = nearTt.sWaveSec;
+    maxSSec = centerTt.sWaveSec;
+  } else {
+    const minHyp = hypocentralKm(minEpiDistKm, depthKm);
+    const centerHyp = hypocentralKm(epicentralDistKm, depthKm);
+    minPSec = minHyp / vpKmPerSec;
+    maxPSec = centerHyp / vpKmPerSec;
+    minSSec = minHyp / vsKmPerSec;
+    maxSSec = centerHyp / vsKmPerSec;
+  }
 
   return {
     peakRiskWindowLabel,
@@ -273,10 +292,10 @@ export function computeAftershockTiming(args: {
     conditionalWaveArrival: {
       minEpiDistKm: Number(minEpiDistKm.toFixed(1)),
       maxEpiDistKm: Number(maxEpiDistKm.toFixed(1)),
-      minPSec: Number((minHyp / vpKmPerSec).toFixed(1)),
-      maxPSec: Number((centerHyp / vpKmPerSec).toFixed(1)),
-      minSSec: Number((minHyp / vsKmPerSec).toFixed(1)),
-      maxSSec: Number((centerHyp / vsKmPerSec).toFixed(1)),
+      minPSec: Number(minPSec.toFixed(1)),
+      maxPSec: Number(maxPSec.toFixed(1)),
+      minSSec: Number(minSSec.toFixed(1)),
+      maxSSec: Number(maxSSec.toFixed(1)),
     },
     scientificNote:
       'ทางธรณีฟิสิกส์ไม่สามารถระบุนาทีที่อาฟเตอร์ช็อกจะเกิดล่วงหน้าได้แน่นอน ค่าที่แสดงคือช่วงเวลารอคอยเชิงความน่าจะเป็น (ค่ามัธยฐาน 50% ตามกฎ Omori-Utsu) และเวลาเดินทางคลื่นหากเกิดเหตุในเขตอาฟเตอร์ช็อก',

@@ -111,11 +111,39 @@ describe('Seismological Formulas (USGS Standards)', () => {
     expect(tt1000.sWaveSec).toBeGreaterThan(225);
     expect(tt1000.sWaveSec).toBeLessThan(240);
 
-    // Extrapolation past 2,500 km remains strictly increasing and S > P
-    const tt2500 = lookupAk135TravelTime(2500, 10);
-    const tt2800 = lookupAk135TravelTime(2800, 10);
-    expect(tt2800.pWaveSec).toBeGreaterThan(tt2500.pWaveSec);
-    expect(tt2800.sWaveSec).toBeGreaterThan(tt2800.pWaveSec);
+    // At 3,908.6 km (~35.15 deg, e.g. Masohi -> Bangkok), lower-mantle AK135 waves arrive
+    // ~21s earlier on P and ~46s earlier on S than extrapolating from 2,500 km.
+    const tt3909 = lookupAk135TravelTime(3908.6, 10);
+    expect(tt3909.pWaveSec).toBeGreaterThan(410);
+    expect(tt3909.pWaveSec).toBeLessThan(418);
+    expect(tt3909.sWaveSec).toBeGreaterThan(742);
+    expect(tt3909.sWaveSec).toBeLessThan(752);
+
+    // Extrapolation past 6,000 km remains strictly increasing and S > P
+    const tt6000 = lookupAk135TravelTime(6000, 10);
+    const tt6400 = lookupAk135TravelTime(6400, 10);
+    expect(tt6400.pWaveSec).toBeGreaterThan(tt6000.pWaveSec);
+    expect(tt6400.sWaveSec).toBeGreaterThan(tt6400.pWaveSec);
+
+    // Verify exact 0.0s consistency between siteImpact and aftershockTiming, plus honest mcUsed
+    const pred = runHybridPrediction({
+      mode: 'live',
+      id: 'consistency_test',
+      mag: 7.7,
+      lat: 21.95,
+      lon: 95.95,
+      depth: 10,
+      place: 'Mandalay',
+      timeMs: Date.now() - 3600_000,
+      userLat: 13.7563,
+      userLon: 100.5018,
+    });
+    expect(pred.aftershockTiming.conditionalWaveArrival.maxPSec).toBe(pred.siteImpact.pWaveSec);
+    expect(pred.aftershockTiming.conditionalWaveArrival.maxSSec).toBe(pred.siteImpact.sWaveSec);
+    const nearCheck = lookupAk135TravelTime(pred.aftershockTiming.conditionalWaveArrival.minEpiDistKm, 10);
+    expect(pred.aftershockTiming.conditionalWaveArrival.minSSec).toBeCloseTo(nearCheck.sWaveSec, 1);
+    expect(pred.bayesian.mcUsed).toBe(3.5);
+    expect(pred.bayesian.catalogMcEstimated).toBe(4.5);
 
     const autoSite = computeSiteImpact({
       eventLat: 21.95,
