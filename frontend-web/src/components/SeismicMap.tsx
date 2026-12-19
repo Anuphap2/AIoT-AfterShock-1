@@ -921,7 +921,7 @@ export function SeismicMap({
 
       {/* Map Canvas — height matches desktop mockup & mobile 44dvh */}
       <div
-        className={`relative overflow-hidden isolate w-full ${
+        className={`dashboard-map-canvas relative overflow-hidden isolate w-full ${
           isSimMode ? 'h-[42dvh] min-h-[320px] lg:h-[clamp(380px,49vh,560px)]' : 'h-[44dvh] min-h-[340px] lg:h-[clamp(420px,56vh,720px)]'
         } ${clickMode !== 'browse' ? 'map-picking-mode' : ''}`}
       >

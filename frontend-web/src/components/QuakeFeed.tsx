@@ -71,7 +71,7 @@ export function QuakeFeed({
   }, [data?.events, selectedId, minMagFilter]);
 
   return (
-    <aside className="obs-panel flex flex-col h-full max-h-[620px] lg:max-h-none lg:h-[clamp(420px,56vh,720px)] overflow-hidden">
+    <aside className="dashboard-feed-panel obs-panel flex flex-col h-full max-h-[620px] lg:max-h-none lg:h-[clamp(420px,56vh,720px)] overflow-hidden">
       {/* Fixed Header & Filters */}
       <div className="px-4 py-3.5 border-b border-base-300 space-y-2.5 shrink-0">
         <div className="flex items-center justify-between gap-2">

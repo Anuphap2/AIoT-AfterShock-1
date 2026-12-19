@@ -91,6 +91,17 @@ body {
   line-height: 1.55;
 }
 
+/* Keep the desktop monitor workspace within a practical viewport height. */
+@media (min-width: 1024px) {
+  .dashboard-map-canvas {
+    height: clamp(320px, 40vh, 560px) !important;
+  }
+
+  .dashboard-feed-panel {
+    height: calc(clamp(320px, 40vh, 560px) + 100px) !important;
+  }
+}
+
 .text-secondary-ink {
   color: var(--obs-text-secondary);
 }
