@@ -711,8 +711,8 @@ app.post('/api/iot/ack', async (c) => {
       : null;
 
   const serverReceivedMs = Date.now();
-  await c.env.DB.prepare(
-    `INSERT INTO alert_acks (alert_id, device_id, event_id, ack_status, device_received_ms, server_received_ms, delivery_lag_ms, buzzer_fired)
+  const res = await c.env.DB.prepare(
+    `INSERT OR IGNORE INTO alert_acks (alert_id, device_id, event_id, ack_status, device_received_ms, server_received_ms, delivery_lag_ms, buzzer_fired)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
   )
     .bind(
@@ -726,12 +726,14 @@ app.post('/api/iot/ack', async (c) => {
       buzzerFired
     )
     .run();
+  const deduplicated = (res.meta?.changes ?? 0) === 0;
   return c.json({
     status: 'ok',
     alertId,
     deviceId,
     ackStatus,
     deliveryLagMs,
+    deduplicated,
     authenticated: Boolean(configuredToken && configuredToken.length > 0),
     serverReceivedMs,
   });

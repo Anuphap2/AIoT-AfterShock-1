@@ -120,3 +120,4 @@ CREATE TABLE IF NOT EXISTS alert_acks (
   buzzer_fired INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS idx_alert_acks_alert ON alert_acks (alert_id, server_received_ms DESC);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_alert_acks_unique ON alert_acks (device_id, alert_id, ack_status);

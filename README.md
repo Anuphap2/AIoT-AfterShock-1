@@ -75,7 +75,7 @@ AIoT-AfterShock-1/
 
 ### 3. ผลทดลองปรับเสียงเตือน `ELEVATED` (Walk-Forward, ข้อมูลชุดเดียวกัน)
 
-> **ทำซ้ำได้แล้ว:** ผล Latch ด้านล่างสร้างซ้ำได้จาก `ml-pipeline/eval_elevated_latch.py` และบันทึกไว้ใน `ml-pipeline/output/elevated_latch_report.json` (ตรวจซ้ำใน CI ด้วย `pytest`) โดยกำหนดเวลาสิ้นสุดเป็น **`originMs + 48 ชม.`** (ไม่ใช่ `firstElevatedAtMs + 48 ชม.`) เพื่อให้อยู่ในหน้าต่างเดียวกับเป้าหมาย `y48` ของโมเดล
+> **ทำซ้ำได้แล้ว (บนชุดข้อมูลเดิมในเครื่อง):** ผล Latch ด้านล่างสร้างซ้ำได้จาก `ml-pipeline/eval_elevated_latch.py` และบันทึกไว้ใน `ml-pipeline/output/elevated_latch_report.json` (CI ตรวจความสอดคล้อง JSON ด้วย `pytest`; ไฟล์ข้อมูลดิบ/แคชขนาดใหญ่ใน `ml-pipeline/data/` อย่าง `extended_raw_usgs.csv`, `elevated_design.npz` และ `elevated_base_catalog.npz` อยู่ใน `.gitignore`) โดยกำหนดเวลาสิ้นสุดเป็น **`originMs + 48 ชม.`** (ไม่ใช่ `firstElevatedAtMs + 48 ชม.`) เพื่อให้อยู่ในหน้าต่างเดียวกับเป้าหมาย `y48` ของโมเดล
 
 | แนวทางที่ทดสอบ | ถูก (`TP`) | ดังฟรี (`FP`) | เงียบหลุด (`FN`) | ความแม่นเมื่อดัง | เก็บเหตุได้ | พลาดลูกหลง | ข้อสรุป |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
@@ -111,10 +111,11 @@ AIoT-AfterShock-1/
   - `WATCH` และเหตุเก่า/ข้อมูลค้าง (`stale`) **ไม่ส่งเสียงเตือน**
 - **Latency & Device Ack (`GET /api/latency`, `POST /api/iot/ack`):**
   - แยกชัดระหว่าง **`sourceLatencyP50Sec / sourceLatencyP95Sec`** (`origin → Worker receipt`, 7 วัน สูงสุด 2,000 แถว, กรอง backfill `> 2 ชม.`) กับ **`downstreamLatencyP95Sec`** (`Worker → ESP32`, จาก `alert_acks.delivery_lag_ms`) พร้อม `publishP50Sec` และ `publishToReceiptP50Sec`
-  - `POST /api/iot/ack` รองรับ `ackStatus` (`received` / `accepted` / `buzzer_fired` / `muted`), `deliveryLagMs` (คำนวณ **`downstreamLatencyP95Sec`** จากแถว `ack_status = 'received'` เท่านั้น เพื่อไม่ให้เวลาเล่นเสียง Buzzer ปนกับเวลาส่ง) และรองรับ Bearer token แบบ optional ผ่าน secret `IOT_DEVICE_TOKEN` *(แนะนำให้ตั้งค่าทั้งบน Cloudflare Worker และบอร์ดก่อนใช้งานภาคสนาม)*
+  - `POST /api/iot/ack` ใช้ `INSERT OR IGNORE` + Unique Index `idx_alert_acks_unique(device_id, alert_id, ack_status)` กันบันทึกซ้ำตอน retry, รองรับ `ackStatus` (`received` / `accepted` / `buzzer_fired` / `muted`), คำนวณ **`downstreamLatencyP95Sec`** จากแถว `ack_status = 'received'` เท่านั้น และรองรับ Bearer token แบบ optional ผ่าน secret `IOT_DEVICE_TOKEN` *(แนะนำให้ตั้งค่าทั้งบน Cloudflare Worker และบอร์ดก่อนใช้งานภาคสนาม)*
 - **Firmware (`firmware/esp32_alert_node/esp32_alert_node.ino`):**
   - ฝัง `ISRG Root X2` CA PEM + NTP (`configTime`) ไม่ปิดการตรวจ TLS
-  - **Two-stage ACK + Retry:** เก็บ `deviceReceivedMs` ทันทีหลัง `HTTP 200` แล้วส่ง `received` **ก่อน** เล่น Buzzer จากนั้นส่ง `buzzer_fired` / `muted` แยกหลังจบเสียง พร้อมเก็บ `pendingAck` ใน NVS เพื่อลองส่งใหม่รอบถัดไปโดยไม่สั่งเสียงเตือนซ้ำ (`lastAlertId` แยกกัน)
+  - **Buzzer Critical Path + Lifecycle:** เก็บ `deviceReceivedMs` ทันทีหลัง `HTTP 200` (0ms ใน RAM) → บันทึก `alertState = "buzzer_started"` → **สั่ง Buzzer ดังทันทีโดยไม่รอ ACK/Retry** → หลังเสียงจบหรือกด MUTE จึงบันทึก `lastAlertId` เป็น `completed` (กันไฟดับกลางคันแล้วกลืน alert)
+  - **Two-slot NVS ACK Retry:** แยกคิว `rA` (`received` เวลารับบริสุทธิ์ก่อนดัง) และ `oA` (`buzzer_fired` / `muted` หลังดัง) เพื่อ retry รอบถัดไปเมื่อไม่ขวางเสียงเตือน
   - `esp_task_wdt` 60 วินาที, WiFi timeout/reconnect, ไฟเหลืองกะพริบเมื่อออฟไลน์/ข้อมูลค้าง, ปุ่ม `MUTE` ตอบสนองระหว่างดัง
   - **สถานะ:** โค้ดยัง **ไม่ได้ compile ใน CI หรือแฟลชทดสอบบนบอร์ด ESP32 จริง**
 

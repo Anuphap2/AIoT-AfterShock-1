@@ -681,7 +681,8 @@ describe('Core Level-1 Alert Engine policy', () => {
     expect(body.models.travelTimeModel).toContain('0-700km');
   });
 
-  it('POST /api/iot/ack validates payload, computes delivery lag, and enforces optional device token', async () => {
+  it('POST /api/iot/ack validates payload, computes delivery lag, deduplicates retries, and enforces optional device token', async () => {
+    const seen = new Set<string>();
     let saved: unknown[] | null = null;
     const DB = {
       prepare() {
@@ -689,6 +690,11 @@ describe('Core Level-1 Alert Engine policy', () => {
           bind(...args: unknown[]) {
             return {
               run: async () => {
+                const key = `${String(args[1])}|${String(args[0])}|${String(args[3])}`;
+                if (seen.has(key)) {
+                  return { meta: { changes: 0 } };
+                }
+                seen.add(key);
                 saved = args;
                 return { meta: { changes: 1 } };
               },
@@ -715,11 +721,22 @@ describe('Core Level-1 Alert Engine policy', () => {
       { DB }
     );
     expect(ok.status).toBe(200);
+    expect(((await ok.json()) as { deduplicated: boolean }).deduplicated).toBe(false);
     expect(saved?.[0]).toBe('shake:eq1:s3');
     expect(saved?.[1]).toBe('esp32-bkk-01');
     expect(saved?.[3]).toBe('buzzer_fired');
     expect(saved?.[6]).toBe(4500);
     expect(saved?.[7]).toBe(1);
+
+    // Retry of the exact same (deviceId, alertId, ackStatus) must be idempotently deduplicated
+    const retry = await app.request(
+      '/api/iot/ack',
+      { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: payload },
+      { DB }
+    );
+    expect(retry.status).toBe(200);
+    expect(((await retry.json()) as { deduplicated: boolean }).deduplicated).toBe(true);
+    expect(seen.size).toBe(1);
 
     // Enforce Bearer token when IOT_DEVICE_TOKEN secret is set
     const unauth = await app.request(

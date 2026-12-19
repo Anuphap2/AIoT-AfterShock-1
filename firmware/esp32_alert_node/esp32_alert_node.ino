@@ -75,50 +75,60 @@ bool timeSynced = false;
 String lastAlertId = "";
 bool muted = false;
 
-// Pending ACK retry slot persisted in NVS so a failed POST retries cleanly
-// WITHOUT ever re-firing the buzzer (lastAlertId stays persisted).
-String pendingAckId = "";
-String pendingAckEvent = "";
-String pendingAckStatus = "";
-bool pendingAckBuzzer = false;
-long long pendingAckDevMs = 0;
-long long pendingAckSrvMs = 0;
+// Two-slot NVS-persisted ACK retry queue so Stage 2 (`buzzer_fired`/`muted`)
+// NEVER overwrites Stage 1 (`received`), and failed POSTs never delay or re-fire buzzer.
+struct PendingAckSlot {
+  String alertId;
+  String eventId;
+  String ackStatus;
+  bool buzzerFired;
+  long long devMs;
+  long long srvMs;
+};
+
+PendingAckSlot pendingRec; // Slot 0: pure pre-buzzer `received`
+PendingAckSlot pendingOut; // Slot 1: post-buzzer `buzzer_fired` / `muted`
 
 void persistLastAlertId(const String& alertId) {
   lastAlertId = alertId;
   prefs.putString("lastAlertId", alertId);
 }
 
-void savePendingAck(
-  const String& alertId,
-  const String& eventId,
-  const String& ackStatus,
-  bool buzzerFired,
-  long long devMs,
-  long long srvMs
-) {
-  pendingAckId = alertId;
-  pendingAckEvent = eventId;
-  pendingAckStatus = ackStatus;
-  pendingAckBuzzer = buzzerFired;
-  pendingAckDevMs = devMs;
-  pendingAckSrvMs = srvMs;
-  prefs.putString("pAckId", alertId);
-  prefs.putString("pAckEv", eventId);
-  prefs.putString("pAckSt", ackStatus);
-  prefs.putBool("pAckBz", buzzerFired);
-  prefs.putLong64("pAckDm", devMs);
-  prefs.putLong64("pAckSm", srvMs);
+void setAlertLifecycleState(const char* state, const String& alertId) {
+  prefs.putString("alertState", state);
+  prefs.putString("activeAlert", alertId);
 }
 
-void clearPendingAck() {
-  pendingAckId = "";
-  pendingAckEvent = "";
-  pendingAckStatus = "";
-  pendingAckBuzzer = false;
-  pendingAckDevMs = 0;
-  pendingAckSrvMs = 0;
-  prefs.putString("pAckId", "");
+void saveAckSlot(const char* prefix, PendingAckSlot& slot,
+                 const String& alertId, const String& eventId,
+                 const String& ackStatus, bool buzzerFired,
+                 long long devMs, long long srvMs) {
+  slot = { alertId, eventId, ackStatus, buzzerFired, devMs, srvMs };
+  String p(prefix);
+  prefs.putString((p + "Id").c_str(), alertId);
+  prefs.putString((p + "Ev").c_str(), eventId);
+  prefs.putString((p + "St").c_str(), ackStatus);
+  prefs.putBool((p + "Bz").c_str(), buzzerFired);
+  prefs.putLong64((p + "Dm").c_str(), devMs);
+  prefs.putLong64((p + "Sm").c_str(), srvMs);
+}
+
+void clearAckSlot(const char* prefix, PendingAckSlot& slot) {
+  slot = { "", "", "", false, 0LL, 0LL };
+  String p(prefix);
+  prefs.putString((p + "Id").c_str(), "");
+}
+
+void loadAckSlot(const char* prefix, PendingAckSlot& slot) {
+  String p(prefix);
+  slot.alertId = prefs.getString((p + "Id").c_str(), "");
+  if (slot.alertId.length() > 0) {
+    slot.eventId = prefs.getString((p + "Ev").c_str(), "");
+    slot.ackStatus = prefs.getString((p + "St").c_str(), "received");
+    slot.buzzerFired = prefs.getBool((p + "Bz").c_str(), false);
+    slot.devMs = prefs.getLong64((p + "Dm").c_str(), 0LL);
+    slot.srvMs = prefs.getLong64((p + "Sm").c_str(), 0LL);
+  }
 }
 
 long long currentUnixMs() {
@@ -253,7 +263,9 @@ bool sendAlertAck(
   return (code >= 200 && code < 300);
 }
 
-void sendOrQueueAck(
+void sendOrQueueSlot(
+  const char* prefix,
+  PendingAckSlot& slot,
   const String& alertId,
   const String& eventId,
   const char* ackStatus,
@@ -261,24 +273,28 @@ void sendOrQueueAck(
   long long deviceReceivedMs,
   long long serverSentMs
 ) {
+  // Always persist first so a crash/reset mid-POST never loses the ACK record.
+  saveAckSlot(prefix, slot, alertId, eventId, String(ackStatus), buzzerFired, deviceReceivedMs, serverSentMs);
   if (sendAlertAck(alertId, eventId, ackStatus, buzzerFired, deviceReceivedMs, serverSentMs)) {
-    if (pendingAckId == alertId && pendingAckStatus == ackStatus) {
-      clearPendingAck();
-    }
+    clearAckSlot(prefix, slot);
   } else {
-    savePendingAck(alertId, eventId, String(ackStatus), buzzerFired, deviceReceivedMs, serverSentMs);
-    Serial.printf("[ACK] Queued for retry: status=%s alertId=%s\n", ackStatus, alertId.c_str());
+    Serial.printf("[ACK] Queued for retry: slot=%s status=%s alertId=%s\n", prefix, ackStatus, alertId.c_str());
   }
 }
 
-void retryPendingAck() {
-  if (pendingAckId.length() == 0 || WiFi.status() != WL_CONNECTED) return;
-  if (sendAlertAck(pendingAckId, pendingAckEvent, pendingAckStatus.c_str(),
-                   pendingAckBuzzer, pendingAckDevMs, pendingAckSrvMs)) {
-    Serial.printf("[ACK] Retry succeeded for alertId=%s status=%s\n",
-                  pendingAckId.c_str(), pendingAckStatus.c_str());
-    clearPendingAck();
+void retryPendingSlot(const char* prefix, PendingAckSlot& slot) {
+  if (slot.alertId.length() == 0 || WiFi.status() != WL_CONNECTED) return;
+  if (sendAlertAck(slot.alertId, slot.eventId, slot.ackStatus.c_str(),
+                   slot.buzzerFired, slot.devMs, slot.srvMs)) {
+    Serial.printf("[ACK] Retry succeeded: slot=%s alertId=%s status=%s\n",
+                  prefix, slot.alertId.c_str(), slot.ackStatus.c_str());
+    clearAckSlot(prefix, slot);
   }
+}
+
+void retryAllPendingAcks() {
+  retryPendingSlot("rA", pendingRec);
+  retryPendingSlot("oA", pendingOut);
 }
 
 void setAlertOutputs(
@@ -297,21 +313,31 @@ void setAlertOutputs(
   digitalWrite(PIN_LED_RED,    (level >= 2) ? HIGH : LOW);
 
   if (shouldAlert && alertId.length() > 0 && alertId != lastAlertId) {
-    // Stage 1: pure receipt timestamp captured right after HTTP 200 (BEFORE buzzer plays)
-    persistLastAlertId(alertId);
-    sendOrQueueAck(alertId, eventId, "received", false, deviceReceivedMs, serverSentMs);
-
-    // Stage 2: play one-shot buzzer, then report final outcome separately
+    // Critical path: trigger buzzer IMMEDIATELY before any ACK HTTP POST!
+    // Persist `buzzer_started` BEFORE sounding so a power cut mid-alarm re-alerts on reboot
+    // (only mark lastAlertId COMPLETED after playOneShotTone finishes or is muted).
+    setAlertLifecycleState("buzzer_started", alertId);
     muted = false;
-    Serial.printf("[ALERT] Firing one-shot buzzer=%d for alertId=%s\n", buzzerMode, alertId.c_str());
+    Serial.printf("[ALERT] Firing IMMEDIATE buzzer=%d for alertId=%s\n", buzzerMode, alertId.c_str());
     playOneShotTone(buzzerMode);
-    sendOrQueueAck(alertId, eventId, muted ? "muted" : "buzzer_fired", !muted, currentUnixMs(), serverSentMs);
+    long long outcomeMs = currentUnixMs();
+
+    // Mark completed only AFTER buzzer finishes (or user mutes).
+    persistLastAlertId(alertId);
+    setAlertLifecycleState("completed", alertId);
+
+    // Now send both ACKs off the critical path (Stage 1 keeps pure pre-buzzer deviceReceivedMs).
+    sendOrQueueSlot("rA", pendingRec, alertId, eventId, "received", false, deviceReceivedMs, serverSentMs);
+    sendOrQueueSlot("oA", pendingOut, alertId, eventId, muted ? "muted" : "buzzer_fired", !muted, outcomeMs, serverSentMs);
   } else {
     noTone(PIN_BUZZER);
     if (strcmp(deliveryPhase, "POST_ARRIVAL") == 0 && alertId.length() > 0 && alertId != lastAlertId) {
       persistLastAlertId(alertId);
-      sendOrQueueAck(alertId, eventId, "received", false, deviceReceivedMs, serverSentMs);
+      setAlertLifecycleState("completed", alertId);
+      sendOrQueueSlot("rA", pendingRec, alertId, eventId, "received", false, deviceReceivedMs, serverSentMs);
     }
+    // Retry previously failed ACKs ONLY when no fresh buzzer was just triggered on the critical path.
+    retryAllPendingAcks();
   }
 }
 
@@ -361,8 +387,6 @@ void pollAftershockStatus() {
   String payload = http.getString();
   http.end();
 
-  retryPendingAck();
-
   JsonDocument doc;
   DeserializationError err = deserializeJson(doc, payload);
   if (err) {
@@ -411,14 +435,20 @@ void setup() {
 
   prefs.begin("aiot-alert", false);
   lastAlertId = prefs.getString("lastAlertId", "");
-  pendingAckId = prefs.getString("pAckId", "");
-  if (pendingAckId.length() > 0) {
-    pendingAckEvent = prefs.getString("pAckEv", "");
-    pendingAckStatus = prefs.getString("pAckSt", "received");
-    pendingAckBuzzer = prefs.getBool("pAckBz", false);
-    pendingAckDevMs = prefs.getLong64("pAckDm", 0LL);
-    pendingAckSrvMs = prefs.getLong64("pAckSm", 0LL);
-    Serial.printf("[NVS] Restored pendingAckId=%s status=%s\n", pendingAckId.c_str(), pendingAckStatus.c_str());
+  String savedState = prefs.getString("alertState", "idle");
+  String activeAlert = prefs.getString("activeAlert", "");
+  if (savedState == "buzzer_started" && activeAlert.length() > 0) {
+    Serial.printf("[NVS] Previous alertId=%s did not complete buzzer; will re-alert if still active.\n",
+                  activeAlert.c_str());
+  }
+  loadAckSlot("rA", pendingRec);
+  loadAckSlot("oA", pendingOut);
+  if (pendingRec.alertId.length() > 0) {
+    Serial.printf("[NVS] Restored pending received ACK for alertId=%s\n", pendingRec.alertId.c_str());
+  }
+  if (pendingOut.alertId.length() > 0) {
+    Serial.printf("[NVS] Restored pending outcome ACK for alertId=%s status=%s\n",
+                  pendingOut.alertId.c_str(), pendingOut.ackStatus.c_str());
   }
   if (lastAlertId.length() > 0) {
     Serial.printf("[NVS] Restored lastAlertId=%s\n", lastAlertId.c_str());
