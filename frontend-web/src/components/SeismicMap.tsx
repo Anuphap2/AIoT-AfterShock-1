@@ -135,6 +135,7 @@ export function SeismicMap({
   const asOriginMarkerRef = useRef<L.CircleMarker | null>(null);
 
   const [baseLayer, setBaseLayer] = useState<BaseLayerKey>('esri');
+  const [tilesLoading, setTilesLoading] = useState(true);
   const [fallbackNotice, setFallbackNotice] = useState<string | null>(null);
   // Default OFF so everyday users see clean cities/borders instead of 1,060 fault lines
   const [showFaults, setShowFaults] = useState(false);
@@ -325,11 +326,16 @@ export function SeismicMap({
     tileErrorCountRef.current = 0;
 
     const cfg = TILE_LAYERS[baseLayer];
+    setTilesLoading(true);
     const layer = L.tileLayer(cfg.url, {
       attribution: cfg.attribution,
       maxZoom: 18,
       crossOrigin: true,
     });
+
+    const clearLoading = () => setTilesLoading(false);
+    layer.on('load', clearLoading);
+    layer.on('tileload', clearLoading);
 
     layer.on('tileerror', () => {
       tileErrorCountRef.current += 1;
@@ -340,13 +346,19 @@ export function SeismicMap({
         } else if (baseLayer === 'esri') {
           setFallbackNotice('สลับเป็นแผนที่ถนนสำรองให้แล้ว');
           setBaseLayer('esri-street');
+        } else {
+          setTilesLoading(false);
         }
       }
     });
 
+    const fallbackTimer = window.setTimeout(clearLoading, 5000);
     layer.addTo(map);
     tileRef.current = layer;
     map.invalidateSize();
+    return () => {
+      window.clearTimeout(fallbackTimer);
+    };
   }, [baseLayer]);
 
   // Toggle active faults visibility
@@ -537,7 +549,12 @@ export function SeismicMap({
         [lat, lon],
         [userLat, userLon],
       ]);
-      map.fitBounds(bounds.pad(0.28), { maxZoom: 8, animate: true });
+      map.fitBounds(bounds.pad(0.28), {
+        maxZoom: 8,
+        paddingTopLeft: [48, 48],
+        paddingBottomRight: [28, 32],
+        animate: true,
+      });
       setSimElapsedSec(0);
       setAsWaveActive(false);
       setAsElapsedSec(0);
@@ -551,7 +568,12 @@ export function SeismicMap({
         [lat, lon],
         [userLat, userLon],
       ]);
-      map.fitBounds(bounds.pad(0.25), { maxZoom: 7, animate: true });
+      map.fitBounds(bounds.pad(0.25), {
+        maxZoom: 7,
+        paddingTopLeft: [48, 48],
+        paddingBottomRight: [28, 32],
+        animate: true,
+      });
     }
   }, [simKey]);
 
@@ -719,7 +741,12 @@ export function SeismicMap({
         [prediction.event.lat, prediction.event.lon],
         [userLat, userLon],
       ]);
-      map.fitBounds(bounds.pad(0.28), { maxZoom: 8, animate: true });
+      map.fitBounds(bounds.pad(0.28), {
+        maxZoom: 8,
+        paddingTopLeft: [48, 48],
+        paddingBottomRight: [28, 32],
+        animate: true,
+      });
     } else {
       map.flyTo([userLat, userLon], 7, { duration: 0.5 });
     }
@@ -738,7 +765,7 @@ export function SeismicMap({
   const asRem = Math.max(0, asMinS - asElapsedSec);
 
   return (
-    <div className="bg-base-100 border border-base-300 rounded-box overflow-hidden flex flex-col">
+    <div className="surface-card overflow-hidden flex flex-col">
       {/* Minimal, Calm Map Bar: Only 3 intuitive actions */}
       <div className="px-3.5 py-2.5 border-b border-base-300 flex flex-wrap items-center justify-between gap-2 relative">
         <div className="flex flex-wrap items-center gap-2">
@@ -990,11 +1017,22 @@ export function SeismicMap({
 
       {/* Outer wrapper owns dynamic cursor & clipping so React NEVER overwrites Leaflet's container classes */}
       <div
-        className={`relative overflow-hidden isolate w-full h-[380px] sm:h-[460px] ${
+        className={`relative overflow-hidden isolate w-full h-[340px] sm:h-[430px] lg:h-[510px] ${
           clickMode !== 'browse' ? 'map-picking-mode' : ''
         }`}
       >
         <div ref={containerRef} className="w-full h-full" />
+        {tilesLoading && (
+          <div
+            className="absolute inset-0 z-20 pointer-events-none flex flex-col items-center justify-center gap-2 bg-base-200/70 backdrop-blur-[2px] transition-opacity duration-300"
+            aria-label="กำลังโหลดแผนที่"
+          >
+            <div className="w-10 h-10 rounded-full border-2 border-primary/25 border-t-primary animate-spin" />
+            <span className="text-xs font-medium text-base-content/70 bg-base-100/90 px-3 py-1 rounded-full border border-base-300 shadow-sm">
+              กำลังโหลดแผนที่ภูมิศาสตร์...
+            </span>
+          </div>
+        )}
       </div>
 
       {/* Simple 4-item Everyday Legend */}
