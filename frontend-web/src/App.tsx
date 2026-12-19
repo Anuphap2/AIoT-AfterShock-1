@@ -22,6 +22,7 @@ import { HumanStatusHero } from './components/HumanStatusHero';
 import { QuakeFeed } from './components/QuakeFeed';
 import { SeismicMap, type MapClickMode } from './components/SeismicMap';
 import { SimulationBar } from './components/SimulationBar';
+import { StepGuideBar, type StepGuideItem } from './components/StepGuideBar';
 import { VirtualIoTPanel } from './components/VirtualIoTPanel';
 import { WaveImpactPanel } from './components/WaveImpactPanel';
 import {
@@ -81,7 +82,18 @@ export default function App() {
   const [prediction, setPrediction] = useState<PredictionResult | null>(null);
   const simulationRun = useRef(0);
   const mapSectionRef = useRef<HTMLDivElement | null>(null);
+  const feedSectionRef = useRef<HTMLDivElement | null>(null);
+  const heroSectionRef = useRef<HTMLDivElement | null>(null);
+  const simSectionRef = useRef<HTMLDivElement | null>(null);
   const [revision, setRevision] = useState(0);
+  const [locationPicked, setLocationPicked] = useState(false);
+  const [guideCollapsed, setGuideCollapsed] = useState<boolean>(() => {
+    try {
+      return window.localStorage.getItem('asean-guide-collapsed') === '1';
+    } catch {
+      return false;
+    }
+  });
   const [iotStatus, setIotStatus] = useState<IoTStatusPayload | null>(null);
   const [backtest, setBacktest] = useState<BacktestMetrics | null>(null);
 
@@ -246,6 +258,7 @@ export default function App() {
         setUserLat(Number(pos.coords.latitude.toFixed(4)));
         setUserLon(Number(pos.coords.longitude.toFixed(4)));
         setLocationLabel('ตำแหน่งปัจจุบัน (GPS)');
+        setLocationPicked(true);
       },
       () => {
         setErrorBanner('ยังไม่ได้รับสิทธิ์อ่าน GPS กรุณาเลือกจังหวัดหรือปักหมุดบนแผนที่แทน');
@@ -379,8 +392,91 @@ export default function App() {
     setUserLat(city.lat);
     setUserLon(city.lon);
     setLocationLabel(city.name);
+    setLocationPicked(true);
     setLocationPickerOpen(false);
   };
+
+  const toggleGuideCollapsed = (next: boolean) => {
+    setGuideCollapsed(next);
+    try {
+      window.localStorage.setItem('asean-guide-collapsed', next ? '1' : '0');
+    } catch {
+      // Ignore storage errors in restricted browsers
+    }
+  };
+
+  const guideSteps: StepGuideItem[] =
+    mode === 'simulation'
+      ? [
+          {
+            num: 1,
+            title: 'เลือกเหตุการณ์จำลอง',
+            hint: 'กดปุ่มตัวอย่าง หรือ “ปักจุดเอง”',
+            done: prediction?.mode === 'simulation',
+            active: prediction?.mode !== 'simulation',
+            onClick: () =>
+              simSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }),
+          },
+          {
+            num: 2,
+            title: 'กด “จำลองอาฟเตอร์ช็อก”',
+            hint: 'สุ่มลูกตามหลังใน 48 ชม.',
+            done: simulatedAftershocks.length > 0,
+            active: prediction?.mode === 'simulation' && simulatedAftershocks.length === 0,
+            onClick: () => {
+              simSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+              if (prediction?.mode === 'simulation' && simulatedAftershocks.length === 0) {
+                handleGenerateAftershocks();
+              }
+            },
+          },
+          {
+            num: 3,
+            title: 'กด “เล่น” หรือเลือกเวลา',
+            hint: 'ดูคลื่นและเปอร์เซ็นต์ที่เปลี่ยนไป',
+            done: timelinePlaying,
+            active: simulatedAftershocks.length > 0 && !timelinePlaying,
+            onClick: () => {
+              if (simulatedAftershocks.length > 0) {
+                handleToggleTimeline();
+              } else {
+                mapSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+              }
+            },
+          },
+        ]
+      : [
+          {
+            num: 1,
+            title: `เลือกตำแหน่ง (${locationLabel})`,
+            hint: 'กดเพื่อเปลี่ยนจังหวัดหรือ GPS',
+            done: locationPicked,
+            active: !locationPicked && !selectedQuake,
+            onClick: () => {
+              setMoreMenuOpen(false);
+              setLocationPickerOpen(true);
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            },
+          },
+          {
+            num: 2,
+            title: 'เลือกเหตุแผ่นดินไหว',
+            hint: 'กดกรอง M4+ / M5+ แล้วแตะรายการ',
+            done: Boolean(selectedQuake),
+            active: !selectedQuake,
+            onClick: () =>
+              feedSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }),
+          },
+          {
+            num: 3,
+            title: 'อ่านผลกระทบ & ความเสี่ยง',
+            hint: 'ดูคำแนะนำความปลอดภัยด้านบน',
+            done: Boolean(prediction && prediction.mode === 'live'),
+            active: Boolean(selectedQuake && !prediction),
+            onClick: () =>
+              heroSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }),
+          },
+        ];
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -729,34 +825,47 @@ export default function App() {
           </div>
         )}
 
-        {activeTab === 'monitor' && mode === 'simulation' && (
-          <SimulationBar
-            values={simValues}
-            validationErrors={simValidation.errors}
-            busy={busyPred}
-            simulatedAftershocks={simulatedAftershocks}
-            activeSimAftershockId={activeSimAftershockId}
-            timelinePlaying={timelinePlaying}
-            onChange={setSimValues}
-            onRun={executeSimulation}
-            onGenerateAftershocks={handleGenerateAftershocks}
-            onToggleTimeline={handleToggleTimeline}
-            onSelectSimAftershock={(item) => setActiveSimAftershockId(item.id)}
-            onClearAftershocks={handleClearAftershocks}
-            onStartPickEpicenter={() => startMapPinPick('pick-epicenter')}
+        {activeTab === 'monitor' && (
+          <StepGuideBar
+            mode={mode}
+            steps={guideSteps}
+            collapsed={guideCollapsed}
+            onToggleCollapsed={toggleGuideCollapsed}
           />
+        )}
+
+        {activeTab === 'monitor' && mode === 'simulation' && (
+          <div ref={simSectionRef}>
+            <SimulationBar
+              values={simValues}
+              validationErrors={simValidation.errors}
+              busy={busyPred}
+              simulatedAftershocks={simulatedAftershocks}
+              activeSimAftershockId={activeSimAftershockId}
+              timelinePlaying={timelinePlaying}
+              onChange={setSimValues}
+              onRun={executeSimulation}
+              onGenerateAftershocks={handleGenerateAftershocks}
+              onToggleTimeline={handleToggleTimeline}
+              onSelectSimAftershock={(item) => setActiveSimAftershockId(item.id)}
+              onClearAftershocks={handleClearAftershocks}
+              onStartPickEpicenter={() => startMapPinPick('pick-epicenter')}
+            />
+          </div>
         )}
 
         {activeTab === 'monitor' && (
           <>
-            <HumanStatusHero
-              prediction={prediction}
-              mode={mode}
-              locationLabel={locationLabel}
-              busy={busyPred}
-              onChangeLocationClick={() => setLocationPickerOpen(true)}
-              onSwitchToSimulation={() => toggleMode('simulation')}
-            />
+            <div ref={heroSectionRef}>
+              <HumanStatusHero
+                prediction={prediction}
+                mode={mode}
+                locationLabel={locationLabel}
+                busy={busyPred}
+                onChangeLocationClick={() => setLocationPickerOpen(true)}
+                onSwitchToSimulation={() => toggleMode('simulation')}
+              />
+            </div>
 
             <div ref={mapSectionRef} className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
               <div className="lg:col-span-8">
@@ -779,11 +888,12 @@ export default function App() {
                     setUserLat(lat);
                     setUserLon(lon);
                     setLocationLabel(label ?? 'จุดที่ปักบนแผนที่');
+                    setLocationPicked(true);
                   }}
                   onPickSimEpicenter={handlePickSimEpicenter}
                 />
               </div>
-              <div className="lg:col-span-4">
+              <div ref={feedSectionRef} className="lg:col-span-4">
                 <QuakeFeed
                   data={quakesData}
                   loading={loadingFeed}
