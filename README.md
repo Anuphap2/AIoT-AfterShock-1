@@ -1,90 +1,222 @@
-# ASEAN Earthquake & Aftershock Risk Assessment (Hybrid AIoT)
+# เช็กแผ่นดินไหว · ASEAN Earthquake & Aftershock Risk Assessment (Hybrid AIoT)
 
-ระบบต้นแบบแจ้งเตือนและประเมินความเสี่ยงอาฟเตอร์ช็อกในภูมิภาคอาเซียน (เน้นไทยและประเทศเพื่อนบ้าน) ด้วยสถาปัตยกรรม **Hybrid (Offline Python ML + Serverless Cloudflare Workers/D1 + React/Cloudflare Pages on Workers)** ออกแบบให้ทำงานได้จริงภายใต้โควตาแพ็กเกจฟรีของ Cloudflare
+ระบบต้นแบบติดตามแผ่นดินไหวและประเมินความเสี่ยงอาฟเตอร์ช็อกในภูมิภาคอาเซียน (เน้นประเทศไทยและประเทศเพื่อนบ้าน) ด้วยสถาปัตยกรรม **Hybrid AIoT** — รวม **Offline Python ML Pipeline + Serverless Cloudflare Workers / D1 + React / Tailwind CSS / daisyUI / Leaflet / Chart.js + ESP32 Alert Node** ออกแบบให้ใช้งานได้จริงภายใต้แพ็กเกจฟรีของ Cloudflare
+
+<p align="center">
+  <a href="https://asean-aftershock-web.syncspace-api.workers.dev"><img alt="Live Web App" src="https://img.shields.io/badge/Live_Web-Cloudflare_Workers-0B5D63?style=for-the-badge" /></a>
+  <a href="https://asean-aftershock-api.syncspace-api.workers.dev/api/health"><img alt="API Health" src="https://img.shields.io/badge/API_Health-Workers_%2B_D1-126343?style=for-the-badge" /></a>
+  <img alt="Frontend Stack" src="https://img.shields.io/badge/Frontend-React_19_%7C_Vite_6_%7C_Tailwind_v4-10282C?style=for-the-badge" />
+  <img alt="Hardware" src="https://img.shields.io/badge/IoT-ESP32_WROOM--32-C25E0A?style=for-the-badge" />
+</p>
 
 - **Live Web App:** https://asean-aftershock-web.syncspace-api.workers.dev
-- **Live Backend API (Workers + D1):** https://asean-aftershock-api.syncspace-api.workers.dev
+- **Live Backend API:** https://asean-aftershock-api.syncspace-api.workers.dev
   - Health Check: https://asean-aftershock-api.syncspace-api.workers.dev/api/health
   - IoT Polling Endpoint: https://asean-aftershock-api.syncspace-api.workers.dev/api/iot/status?lat=13.7563&lon=100.5018
 
-> **ขอบเขตทางวิทยาศาสตร์:** ระบบทำหน้าที่ประเมินความเสี่ยงหลังเกิดแผ่นดินไหวหลัก (Post-Mainshock Forecasting) และคำนวณแรงสั่นสะเทือน/เวลาเดินทางของคลื่นสำหรับเหตุการณ์ที่ตรวจพบแล้วเท่านั้น ไม่ใช่ระบบทำนายวัน-เวลาเกิดแผ่นดินไหวล่วงหน้า
+> **ขอบเขตทางวิทยาศาสตร์:** ระบบทำหน้าที่ประเมินความเสี่ยง **หลังเกิดแผ่นดินไหวหลัก (Post-Mainshock Forecasting)** และคำนวณแรงสั่นสะเทือน (MMI) / เวลาเดินทางของคลื่นสำหรับเหตุการณ์ที่ตรวจพบแล้วเท่านั้น **ไม่ใช่ระบบทำนายวัน-เวลาเกิดแผ่นดินไหวล่วงหน้า**
+
+---
+
+## สารบัญ
+
+- [ภาพรวมหน้าจอ (Screenshots)](#ภาพรวมหน้าจอ-screenshots)
+- [สถาปัตยกรรมระบบ (Architecture)](#สถาปัตยกรรมระบบ-architecture)
+- [ฟีเจอร์หลักทั้ง 4 หน้า](#ฟีเจอร์หลักทั้ง-4-หน้า)
+- [API Endpoints](#api-endpoints)
+- [โครงสร้างโปรเจกต์ (Monorepo)](#โครงสร้างโปรเจกต์-monorepo)
+- [สรุปโมเดล ML และผลทดสอบย้อนหลัง](#สรุปโมเดล-ml-และผลทดสอบย้อนหลัง)
+- [การรันและทดสอบในเครื่อง (Local Development)](#การรันและทดสอบในเครื่อง-local-development)
+- [การ Deploy ขึ้น Cloudflare & CI/CD](#การ-deploy-ขึ้น-cloudflare--cicd)
+- [เอกสารเพิ่มเติมในคลัง](#เอกสารเพิ่มเติมในคลัง)
+
+---
+
+## ภาพรวมหน้าจอ (Screenshots)
+
+### 1. สถานการณ์จริง (Live Monitor — Desktop `1440×900`)
+แสดงผลประเมินความสั่นในพื้นที่ของผู้ใช้ (`MMI`) แยกชัดเจนจากโอกาสอาฟเตอร์ช็อกบริเวณจุดเกิดเหตุ พร้อมแผนที่ Leaflet คู่กับรายการแผ่นดินไหว 7 วัน ตัวกรองขนาด (`ทั้งหมด / M4+ / M5+`) คู่มือ `3 ขั้นตอน` และสรุปแนวโน้ม 4 ช่วงเวลา (`24 ชม. / 3 วัน / 7 วัน / 30 วัน`)
+
+![Live Monitor Desktop](docs/screenshots/01-live-desktop.png)
+
+### 2. โหมดจำลองเหตุการณ์ (Simulation — Desktop `1440×900`)
+แถบคาดลายเฉียง `สถานการณ์จำลอง · ไม่ใช่เหตุจริง` พร้อมปุ่ม `กลับสู่เหตุจริง` เลือกเหตุตัวอย่าง 4 กรณี (`แม่ลาว`, `แม่ทา`, `สะกาย`, `อันดามัน`) หรือปักจุดเองบนแผนที่ ปรับขนาด/ความลึก/Vp/Vs ได้ทางขวา เล่นคลื่น P/S แบบ animation ใต้แผนที่ และเลื่อนไทม์ไลน์อาฟเตอร์ช็อก 9 จุด (ครอบคลุม 48 ชม.) ด้านล่าง
+
+![Simulation Mode Desktop](docs/screenshots/02-simulation-desktop.png)
+
+### 3. หน้าจอจำลองกล่องเตือน IoT (`ESP32` — Desktop `1440×900`)
+จำลองบอร์ด `ESP32 WROOM-32` พร้อมหน้าจอ OLED, ไฟ LED 4 ระดับ (`L0–L3`), ปุ่มทดสอบเสียงแจ้งเตือนผ่าน Web Audio API (มีปุ่มหยุด), กล่องดู Raw JSON Endpoint แบบคัดลอกได้ และคำอธิบายเหตุผลของ Alert Engine (ดังครั้งเดียวต่อเหตุสด / เฝ้าเงียบ / Fail-safe เมื่อข้อมูลล่าช้า)
+
+![IoT ESP32 Simulator](docs/screenshots/03-iot-esp32.png)
+
+### 4. ความแม่นยำระบบ (Back-test Metrics — Desktop `1440×900`)
+สลับวิธีทดสอบ (`ฝึกใหม่ทุก 3 เดือน` / `ฝึกครั้งเดียว`) และเวลาหน่วงได้ทันที แสดง 3 KPI หลัก (`เฝ้าระวังทัน`, `Precision`, `ความคลาดเคลื่อน ECE`) ตารางผลทดสอบ 48 ชม. กราฟ Bar (`Brier / F1`) คู่ Line (`Calibration`) พร้อม accordion ดูผลรายรอบ 9 ช่วงเวลาและเทียบโมเดลรุ่นเดิม
+
+![Back-test Metrics](docs/screenshots/04-backtest-metrics.png)
+
+### 5. โหมดมืด (`observatory-dark`) & หน้าจอมือถือ (`390×844`)
+
+| โหมดมืด (`1440×900`) | มือถือ (`390×844`) |
+| :---: | :---: |
+| ![Dark Mode](docs/screenshots/05-dark-mode.png) | ![Mobile Live View](docs/screenshots/06-mobile-live.png) |
+
+---
+
+## สถาปัตยกรรมระบบ (Architecture)
+
+```mermaid
+flowchart LR
+  subgraph Sources["แหล่งข้อมูลเปิด (Real-time Feeds)"]
+    USGS["USGS"]
+    EMSC["EMSC"]
+    TMD["กรมอุตุนิยมวิทยา (TMD)"]
+  end
+
+  subgraph Backend["Cloudflare Workers + D1 (backend-api)"]
+    Cron["Cron Trigger (* * * * *)"]
+    API["Hono REST API"]
+    DB[("D1 SQLite\n(earthquakes, sequences, receipts)")]
+    ML["Inference Engine\n(RF / XGBoost / Spatial ETAS / RJ89 / IPE)"]
+    Cron --> DB
+    API --> DB
+    API --> ML
+  end
+
+  subgraph Offline["Offline Python Pipeline (ml-pipeline)"]
+    Hist["History + Faults (GEM/DMR) + Vs30"]
+    Train["Walk-forward Back-test & Export"]
+    Hist --> Train
+  end
+
+  subgraph Clients["ผู้ใช้งานและอุปกรณ์"]
+    Web["React Web App (frontend-web)\nLeaflet + Chart.js + daisyUI"]
+    ESP["ESP32 Alert Node (firmware)\nOLED + LED L0-L3 + Buzzer"]
+  end
+
+  Sources --> Cron
+  Train -. "model JSON & report" .-> ML
+  API --> Web
+  API --> ESP
+```
+
+---
+
+## ฟีเจอร์หลักทั้ง 4 หน้า
+
+| หน้า / โหมด | องค์ประกอบสำคัญ | สิ่งที่ผู้ใช้ทำได้ |
+| :--- | :--- | :--- |
+| **สถานการณ์จริง** (`live`) | Status bar, Hero แบ่ง 8/4 (ขอบซ้าย 4px), Step Guide `3 ขั้นตอน`, แผนที่ Leaflet + Layer Popover, Quake Feed 2 บรรทัด, สรุป 4 ช่วงเวลา + Academic Drawer | เลือกพื้นที่ (7 พื้นที่ยอดนิยม / GPS / ปักหมุด / พิกัดเอง), กรอง `M4+/M5+`, เปิดรอยเลื่อน 16 แห่งไทย + GEM, ดูกราฟลดทอน Omori-Utsu & ค่าธรณีวิทยา (`Vs30`, `P/S/S−P`, `R_hyp`, รัศมีรอยแตก) |
+| **จำลองเหตุ** (`simulation`) | แถบคาดลายเฉียง, Radio-circle presets, แผนที่ + Wave Playback Bar, แผง `ปรับค่าจำลอง` (`−/+` steppers), ไทม์ไลน์ 9 จุด (48 ชม.) | เลือกสถานการณ์จำลองหรือปักจุดเอง, ปรับ `M / ความลึก / รอยเลื่อน / Vp / Vs`, ฉีดลูกอาฟเตอร์ช็อกเพิ่มเอง (`+0.6 M`), เล่นคลื่น `1×/5×/15×`, สุ่มชุดอาฟเตอร์ช็อก 48 ชม. และเล่นไทม์ไลน์ |
+| **IoT (ESP32)** (`iot`) | หน้าจอจำลอง `ESP32 WROOM-32`, OLED, ไฟ LED `L0–L3`, ปุ่มเสียงทดสอบ, Dark Endpoint/JSON Inspector, การ์ดสถานะ Alert Engine | กดลองฟังเสียงเตือนและหยุดเสียง, คัดลอก JSON payload จริง, ตรวจสอบเหตุผลที่สั่งเสียงหรือเงียบ, รองรับโหมด Fail-safe เมื่อข้อมูลล่าช้าหรือหาย |
+| **ความแม่นยำ** (`backtest`) | ตัวเลือกวิธีทดสอบ & หน่วงเวลา, 3 KPI การ์ด, ตาราง 48 ชม., กราฟ Brier/F1 & Calibration, 2 accordion เชิงลึก | สลับ `ฝึกใหม่ทุก 3 เดือน` / `ฝึกครั้งเดียว`, จำลองหน่วงเวลา, เทียบ `RF + Spatial ETAS`, `XGBoost`, `LightGBM`, ดูผลรายรอบ 9 รอบ (`เฝ้าเงียบ / ระดับสูง`) และโมเดลรุ่นเดิม (`RJ89 / Bayesian / Hybrid`) |
+
+**ความสามารถด้าน UX & การเข้าถึง:**
+- รองรับ **2 ธีม** (`observatory-light` / `observatory-dark` ตาม Token ที่กำหนด + dark-filtered map tiles)
+- Responsive ตั้งแต่ **`320px`** (Mobile Bottom Nav + Location Picker Bottom Sheet + สลับ `รายการ / แผนที่`) จนถึง **`1536px+`** (Desktop 12-column grid)
+- ฟอนต์ **`Noto Sans Thai`** + **`IBM Plex Mono`** (`tabular-nums`), รองรับคีย์บอร์ด (`Tab`, `Escape`), และเคารพ `prefers-reduced-motion`
+- จัดการข้อผิดพลาดครบทุกสถานะ: `Loading Skeleton`, `Empty`, `Filtered-Out`, `Stale (ข้อมูลเดิม)`, `Offline`, และ `Invalid Input`
+
+---
+
+## API Endpoints
+
+Base URL: `https://asean-aftershock-api.syncspace-api.workers.dev`
+
+| Method | Endpoint | คำอธิบาย |
+| :--- | :--- | :--- |
+| `GET` | `/api/health` | ตรวจสถานะ API, โมเดล, จำนวนเหตุการณ์ที่บันทึก และผลการซิงก์ล่าสุด |
+| `GET` | `/api/quakes?hours=168&minMag=2` | รายการแผ่นดินไหวย้อนหลัง + ยอดสะสม 24 ชม. + ค่า `Mc` |
+| `POST` | `/api/sync` | สั่งดึงและรวมข้อมูลสดจาก USGS, EMSC และ TMD เข้า D1 |
+| `GET` | `/api/aftershock/:eventId?userLat=&userLon=` | ประเมินแรงสั่นสะเทือน (MMI), เวลาคลื่น และโอกาสอาฟเตอร์ช็อกสำหรับเหตุจริง |
+| `POST` | `/api/simulate` | คำนวณสถานการณ์จำลองพร้อมชุดอาฟเตอร์ช็อกและพารามิเตอร์คลื่น |
+| `GET` | `/api/iot/status?lat=&lon=&eventId=` | Payload สถานะสำหรับอุปกรณ์ ESP32 (`level`, `led`, `buzzer`, `alertId`, `shouldAlert`, `stale`) |
+| `GET` | `/api/metrics/backtest` | ผลทดสอบย้อนหลัง `primaryReport` และตารางเปรียบเทียบโมเดล `byHour` |
+| `GET` | `/api/latency` | ข้อมูลเวลารับฟีด (`feed_receipts` / `feed_polls`) แยกตามแหล่ง |
+
+---
 
 ## โครงสร้างโปรเจกต์ (Monorepo)
 
 ```text
 AIoT-AfterShock-1/
-├── ml-pipeline/              # [Python] ดึงประวัติอาเซียน เตรียม Faults/Vs30 ทำ Time-Split Back-test และ Export ด้วย m2cgen
-│   ├── 1_fetch_history.py    # ดึงข้อมูล USGS + EMSC ย้อนหลัง (กรอบอาเซียน Lat -11..29, Lon 92..141)
-│   ├── 2_prepare_geo.py      # รวม GEM Global Active Faults + 16 รอยเลื่อนไทย (DMR) และสร้าง vs30_grid.json
-│   ├── 3_train_export.py     # cKDTree clustering, Time-based back-test, ส่งออก aftershock_model.js + modelParams.json
-│   ├── train_watch.py        # โมเดลเดิมและที่มาของเกณฑ์อ้างอิง 7 รอบ
-│   ├── compare_watch.py      # ทดสอบแบบฝึกครั้งเดียวและ Walk-forward
-│   ├── export_primary.py     # ส่งออก XGBoost + Spatial ETAS และ Ensemble ให้ Worker
-│   └── output/               # โมเดล JS, พารามิเตอร์, ผล backtest_metrics.json และกราฟ plots/
-├── backend-api/              # [TypeScript] Cloudflare Workers + Hono + D1 (SQLite) + Cron (* * * * *)
-│   ├── schema.sql            # ตาราง earthquakes, sequences, ingestion_runs
-│   ├── wrangler.jsonc        # การตั้งค่า D1 binding, Cron Trigger และ Observability Logs/Traces
-│   └── src/                  # REST API, Feed Fetcher (USGS/EMSC/TMD), Dedup/Clustering, RJ89/Bayesian/IPE, ML Inference
-├── frontend-web/             # [React + Vite] Tailwind CSS + daisyUI + Leaflet + Chart.js (Cloudflare Pages)
+├── docs/
+│   └── screenshots/              # ภาพหน้าจอจริงของทั้ง 4 หน้า, Dark Mode และ Mobile
+├── ml-pipeline/                  # [Python / uv] ดึงข้อมูลประวัติ เตรียมรอยเลื่อน/Vs30 ฝึกและส่งออกโมเดล
+│   ├── 1_fetch_history.py        # ดึงประวัติ USGS + EMSC (Lat -11..29, Lon 92..141)
+│   ├── 2_prepare_geo.py          # รวม GEM Global Active Faults + 16 รอยเลื่อนไทย (DMR) + vs30_grid.json
+│   ├── 3_train_export.py         # Clustering, time-split back-test และ export โมเดล
+│   ├── compare_watch.py          # ทดสอบ walk-forward vs fixed training
+│   ├── export_primary.py         # ส่งออก primary_model.json, primary_report.json, context.json
+│   └── output/                   # โมเดล JS/JSON, ผล backtest และกราฟ
+├── backend-api/                  # [TypeScript] Cloudflare Workers + Hono + D1 (SQLite) + Cron
+│   ├── schema.sql                # ตาราง earthquakes, sequences, ingestion_runs, feed_receipts, feed_polls
+│   ├── wrangler.jsonc            # D1 binding, Cron Trigger (* * * * *), observability
+│   └── src/                      # REST API, dedup/clustering, RJ89/Bayesian/IPE, ML inference
+├── frontend-web/                 # [React 19 + Vite 6] Tailwind v4 + daisyUI v5 + Leaflet + Chart.js
 │   ├── public/data/faults.geojson
-│   └── src/                  # แผนที่พร้อม Tile Fallback, พยากรณ์อาฟเตอร์ช็อก, โหมดจำลอง, Virtual IoT, หน้า Back-test
-└── firmware/
-    └── esp32_alert_node/     # โค้ด Arduino/ESP32 ยิง HTTP GET Polling ไปที่ /api/iot/status ทุก 15 วินาที
+│   └── src/
+│       ├── App.tsx               # Shell, Header, Location Picker Bottom Sheet, Live/Sim state
+│       ├── index.css             # Observatory Light/Dark tokens, stripe banner, map dark filter
+│       ├── components/           # Hero, Map, QuakeFeed, SimulationBar, StepGuideBar, IoT, Backtest
+│       └── lib/                  # API client, validation, checkpoints, humanize, aftershockSim
+├── firmware/
+│   └── esp32_alert_node/
+│       └── esp32_alert_node.ino  # โค้ด Arduino/ESP32 polling /api/iot/status ทุก 15 วินาที
+├── .github/workflows/
+│   └── deploy-cloudflare.yml     # CI/CD: typecheck, vitest, vite build และ auto-deploy
+└── UX_UI_SPEC_TH.md              # สเปก UX/UI ละเอียดรายหน้า รายองค์ประกอบ
 ```
 
-## ML ย้อนหลัง 2 ปี และ ESP32 จำลอง
+---
 
-โหมดจำลองเปิดได้ทั้งในแท็บแผนที่และแท็บ ESP32 เลือกรอบ **5 / 15 / 30 นาที และ 1 / 6 / 12 / 24 ชั่วโมง** เพื่อดูโอกาสพบ M≥4 ใน 24 ชั่วโมงถัดจากรอบนั้น เมื่อเพิ่มเหตุจำลอง ระบบจำเวลาที่ป้อนไว้ด้วย การย้อนกลับไปรอบก่อนหน้าจึงไม่ดึงเหตุในอนาคตมานับ ทดสอบเสียงได้ด้วยปุ่มเท่านั้น ไม่ต้องมีบอร์ดจริง
+## สรุปโมเดล ML และผลทดสอบย้อนหลัง
 
-- **ข้อมูลจริง** รายการเหตุรีเฟรชทุกนาที ผลของเหตุที่เลือกรีเฟรชทุก 15 วินาที ส่วน ESP32 จำลองดึง `/api/iot/status?eventId=…&lat=…&lon=…` ทุก 15 วินาทีเมื่อเปิดแท็บ ใช้เหตุเดียวกับแผนที่ เมื่อข้อมูลล่าช้าหรือไม่มีข้อมูล ตัวจำลองไม่แสดงไฟปกติ ไฟล์ตั้งค่า Cron รุ่นนี้กำหนดให้ดึงฟีดทุกนาทีเมื่อ deploy แล้ว ส่วนเครื่องพัฒนาสามารถกดซิงก์ข้อมูลสดได้
-- **รอบพยากรณ์** เลือกรอบล่าสุดที่ครบ เช่น เมื่อผ่าน 8 ชม. จะใช้ข้อมูลถึงชั่วโมงที่ 6 และแสดงผลช่วง (6, 30] ชม. สำหรับเหตุหลัก M≥4.8 ในพื้นที่ศึกษา ก่อน 5 นาที และตั้งแต่ 48 ชม. ใช้สถิติ Bayesian อย่างเดียว ช่วง M≥3.5 ที่ใช้ปรับ Bayesian เป็นเกณฑ์การนับ ชุดข้อมูลมี Mc โดยรวมประมาณ 4.5 จึงอาจพลาดเหตุเล็ก
-- **ข้อมูลพื้นฐาน 12 ตัวจากทั้งหมด 27 ตัว** รักษาลำดับเดิม 10 ตัว โดยจำนวนและขนาดสูงสุดหลังเหตุใช้รอบที่เลือก เพิ่มจำนวนและขนาดสูงสุด M≥4.5 ในรัศมี 100 กม. ช่วง [เวลาเกิดลบ 2 ปีปฏิทิน, เวลาเกิด) ลำดับฟีเจอร์อยู่ใน `modelParams.json` ส่วน `context.json` เก็บบัญชีเหตุ USGS เริ่มต้นและดัชนีจุดรอยเลื่อน โหมดสดต่อข้อมูลหลังจุดตัดจาก D1 โหมดจำลองอ้างอิงวันที่สิ้นสุดบัญชีเริ่มต้น ไม่ใช่การเล่นเหตุในปีของชื่อกรณีศึกษาซ้ำ
-- **ฝึกและส่งออก** รุ่นนี้ทดสอบด้วย `compare_watch.py` แล้วฝึกซ้ำจาก 1,120 ลำดับในสองปีล่าสุดที่มีข้อมูลตรวจผลครบด้วย `export_primary.py` ชุดทดสอบย้อนหลังใช้ข้อมูลแยกตามเวลา โดยเว้น 48 ชั่วโมงหลังช่วงฝึกก่อนทดสอบ การสลับรอบบนเว็บเป็นการเลือกโมเดลที่ฝึกไว้ การฝึกใหม่ทุก 3 เดือนเป็นวิธีทดสอบย้อนหลัง ยังไม่มีการตั้งเวลาฝึกอัตโนมัติ
-- **การตรวจสอบ** `uv run python audit_forecast.py` ตรวจความตรงกันของ Python กับ Worker โดยใช้ CSV เดิมและ dependencies ของ backend ส่วน `uv run python backtest_two_years.py` ทำซ้ำการทดลองก่อนปรับระบบในรายงานวิจัยที่ใช้ช่วงทดสอบคงที่
+- **รอบพยากรณ์ (9 รอบ):** `1 นาที`, `3 นาที`, `5 นาที`, `15 นาที`, `30 นาที`, `1 ชม.`, `6 ชม.`, `12 ชม.`, `24 ชม.`
+- **ข้อมูลทดสอบ:** ชุดทดสอบย้อนหลังแบบแยกตามเวลา (เว้นช่วง 48 ชม. ระหว่างฝึกและทดสอบ) บน **1,120 ลำดับเหตุการณ์ในอาเซียน**
+- **การแยก 2 ระดับการใช้งาน:**
+  - **เฝ้าเงียบ (`WATCH`):** คุมอัตราพลาดให้ต่ำ (เป้า ≤ 5%) ใช้แสดงผลบนหน้าเว็บและไฟสถานะโดยไม่ส่งเสียงรบกวน
+  - **ระดับสูง (`ELEVATED`):** คัดเกณฑ์ Precision สูงเพื่อลดการแจ้งเตือนเกิน ก่อนใช้ทริกเกอร์เสียงเตือนจริง
+- รายละเอียดผลการทดสอบเชิงลึกและการเปรียบเทียบอยู่ใน:
+  - [`WATCH_COMPARISON_TH.md`](WATCH_COMPARISON_TH.md) — เปรียบเทียบ walk-forward vs fixed และผลส่งข้อมูลล่าช้า
+  - [`WATCH_RESULTS_TH.md`](WATCH_RESULTS_TH.md) — สรุปผลการเฝ้าระวัง
+  - [`FIXED_FP_TH.md`](FIXED_FP_TH.md) & [`FORECAST_TARGETS_TH.md`](FORECAST_TARGETS_TH.md) — การวิเคราะห์เป้าพยากรณ์และผลแจ้งเกิน
 
-### XGBoost + Spatial ETAS เป็นโมเดลหลัก
-
-แต่ละรอบคำนวณโอกาสเกิด M≥4 ใน 24 ชม. ถัดไป โดยใช้ 12 ตัวแปรพื้นฐาน อัตราและจำนวนคาดหมาย ETAS ตามเวลา 2 ค่า ตัวแปรความลึก 4 ค่า ประวัติเหตุ M≥4 ในรัศมี 100 กม. และพื้นที่ย่อย 5 ค่า และ Spatial ETAS อีก 4 ค่า เฉพาะคะแนน XGBoost ที่ถึงเกณฑ์เดิมเท่านั้นที่กำหนดระดับ WATCH หรือ ELEVATED ส่วน Ensemble คือค่าเฉลี่ยความน่าจะเป็นจาก XGBoost, LightGBM และ Logistic แสดงประกอบเท่านั้น ทั้งสองสถานะไม่สั่งเสียงอัตโนมัติ
-
-- ผลใน `mlComparison.watch.probability` และ `mlComparison.mlProb24hM4` เป็น XGBoost ค่า `watch.ensemble` เป็นคะแนนประกอบ ส่วน Random Forest เดิมอยู่ใน `rfProb24hM4` กรณีส่งเฉพาะจำนวนลูกที่มากกว่าศูนย์โดยไม่มีประวัติรายลูกให้ `/api/predict` จะไม่มีผล Spatial ETAS
-- ESP32 จำลองใช้ `asProb24hM4`, `ensembleProb24hM4` และ `watchLevel` จาก API สำหรับเหตุที่เลือก ขณะจำลอง เหตุที่ฉีดเพิ่มใช้พิกัดเดียวกับเหตุหลัก เพราะฟอร์มรับเฉพาะขนาดและเวลา ในโหมดข้อมูลจริงใช้ระยะทางจากตำแหน่งที่รายงาน
-- ผล Back-test อยู่ใน `primaryReport` ของ `/api/metrics/backtest` คีย์ `walk` และ `fixed` แต่ละวิธีมี `xgb`, `mean` และ `baseline` ส่วน `watchReport` คงผลเดิมไว้เปรียบเทียบ
-- [ผลทดสอบสองปีและข้อจำกัด](WATCH_COMPARISON_TH.md) แบบฝึกใหม่ทุกไตรมาสได้ TN 52, TP 230, FP 830, FN 8 พลาด 14/1,098 ลูกและ 8/238 ลำดับเมื่อข้อมูลมาทันที แต่เฝ้าไม่พบลูก 838/1,068 ลำดับ และเมื่อจำลองส่งช้า 5 นาทีพลาด 16/238 ลำดับ ผลนี้ยังไม่ยืนยันเป้าพลาด ≤5% ในการใช้งานสด
-
-รันสคีมา D1 รุ่นนี้ก่อนใช้ระบบซิงก์ ตาราง `feed_receipts` เก็บเวลารับครั้งแรกแยกแหล่งก่อนตัดซ้ำ และ `feed_polls` เก็บรอบล่าสุดของแต่ละแหล่ง ตรวจได้ทาง `/api/latency` เวลารับที่ Worker แยกจากเวลาที่อุปกรณ์เห็นผล
-
-### ผลรุ่นเปรียบเทียบ Random Forest และ Hybrid
-
-ฝึกจาก 1,046 ลำดับ ทดสอบกับ 1,120 ลำดับคนละช่วงเวลา แล้วจึงฝึกรุ่นใช้งานใหม่จาก 1,120 ลำดับล่าสุด คะแนนด้านล่างมาจากการทดสอบก่อนฝึกซ้ำ เกณฑ์ประเมินเป็นเหตุที่บันทึกได้ในรัศมีของแบบจำลอง ช่วงเป้าหมายแต่ละแถวต่างกันจึงไม่ควรจัดอันดับรอบจากคะแนนตรง ๆ
-
-| รอบ | เป้าหมายหลังเหตุหลัก | Brier ของ Random Forest | Brier ของ Hybrid ที่แสดงบนเว็บ |
-|---|---|---:|---:|
-| 1 ชม. | (1, 25] ชม. | 0.1141 | 0.1212 |
-| 6 ชม. | (6, 30] ชม. | 0.0778 | 0.0832 |
-| 12 ชม. | (12, 36] ชม. | 0.0686 | 0.0740 |
-| 24 ชม. | (24, 48] ชม. | 0.0626 | 0.0663 |
-
-ผล **Hybrid** เมื่อแบ่งกลุ่มที่โอกาส ≥50% เกณฑ์นี้ใช้เพื่อเปรียบเทียบย้อนหลัง ไม่ใช่เกณฑ์สั่งเสียงเตือน
+### ผลเปรียบเทียบโมเดลรุ่นเดิม (`Hybrid`, เกณฑ์โอกาส ≥50% เพื่อเทียบย้อนหลัง)
 
 | รอบ | Accuracy | Precision | Recall | พบถูก / มีเหตุจริง | พลาด | แจ้งเกิน | ถ้าตอบไม่มีเหตุทุกครั้ง |
-|---|---:|---:|---:|---:|---:|---:|---:|
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | 1 ชม. | 83.75% | 70.59% | 27.65% | 60 / 217 | 157 | 25 | 80.63% |
 | 6 ชม. | 89.38% | 86.57% | 34.52% | 58 / 168 | 110 | 9 | 85.00% |
 | 12 ชม. | 90.36% | 85.71% | 32.43% | 48 / 148 | 100 | 8 | 86.79% |
 | 24 ชม. | 90.98% | 80.56% | 23.58% | 29 / 123 | 94 | 7 | 89.02% |
 
-Accuracy คิดจากทุกกรณีรวมที่ไม่มีเหตุ ส่วน Recall คิดเฉพาะกรณีที่พบเหตุจริง และ Precision คิดเฉพาะกรณีที่โมเดลให้โอกาสถึงเกณฑ์ กรณีมีเหตุนับเป็นหนึ่งแม้พบหลายลูก
-
-แผง Back-test และ `/api/metrics/backtest` แสดงข้อมูลแต่ละรอบใน `byHour` โดยคง `models` สำหรับรอบ 6 ชม. การทดสอบย้อนหลังใช้เวลาเกิดตามบัญชีเหตุที่รวบรวมภายหลัง ผลสดอาจต่างออกไปเนื่องจากการแก้ข้อมูล ความล่าช้า และความครอบคลุมของเครือข่าย
-
 ---
 
 ## การรันและทดสอบในเครื่อง (Local Development)
 
-### 1. ทำซ้ำการทดสอบและส่งออกโมเดลหลัก
+### 1. Frontend Web App (`frontend-web`)
+```bash
+cd frontend-web
+npm install
+# เชื่อม API จริง (สร้างไฟล์ .env.local):
+# VITE_API_BASE_URL=https://asean-aftershock-api.syncspace-api.workers.dev
+npm test
+npm run dev      # http://localhost:5173
+npm run build    # tsc -b && vite build
+```
+*(ถ้าไม่กำหนด `VITE_API_BASE_URL` Vite จะ proxy `/api` ไปที่ `http://127.0.0.1:8787` อัตโนมัติ)*
 
-เว็บและ API ใช้ไฟล์ที่ส่งออกไว้แล้ว การทำซ้ำการทดลองต้องมี CSV เดิมใน `ml-pipeline/data/asean_quakes_raw.csv` และชุดข้อมูลภูมิศาสตร์เดิม สคริปต์ตรวจ SHA-256 เพื่อป้องกันการเปลี่ยนข้อมูลหรือเกณฑ์โดยไม่ตั้งใจ การดึงข้อมูลใหม่ด้วย `1_fetch_history.py` หรือการเลือกเกณฑ์ใหม่ด้วย `train_watch.py` จะเปลี่ยนชุดอ้างอิง
+### 2. Backend API (`backend-api`)
+```bash
+cd backend-api
+npm install
+npm run types
+npm run db:init:local
+npm test
+npm run dev      # http://127.0.0.1:8787
+```
 
+### 3. ML Pipeline (`ml-pipeline`)
 ```bash
 cd ml-pipeline
 uv sync --frozen
@@ -92,52 +224,43 @@ uv run --frozen python compare_watch.py
 uv run --frozen python export_primary.py
 uv run --frozen python -m pytest -q
 ```
+*(ต้องมีไฟล์ CSV ต้นทางใน `ml-pipeline/data/asean_quakes_raw.csv` สคริปต์ตรวจ SHA-256 เพื่อกันชุดอ้างอิงคลาดเคลื่อน)*
 
-`export_primary.py` ส่งออกต้นไม้ น้ำหนัก และพารามิเตอร์ใน `primary_model.json` ผลทดสอบใน `primary_report.json` และปรับบัญชีเหตุ `context.json` จากข้อมูลเดิม ชุดทดสอบ backend เทียบผล 55 เหตุ × 7 รอบกับค่าจาก Python เพื่อตรวจความตรงกันของการคำนวณ แยกจากการประเมินย้อนหลัง
-
-### 2. รัน Backend API (Cloudflare Workers + Local D1)
-```bash
-cd backend-api
-npm install
-npm run types
-npm run db:init:local
-npm test
-npm run dev
-# รันที่ http://127.0.0.1:8787
-```
-
-### 3. รัน Frontend Web App (Vite)
-```bash
-cd frontend-web
-npm install
-npm test
-npm run dev
-# เปิดที่ http://localhost:5173 (ตั้ง proxy /api ไปยัง 127.0.0.1:8787 อัตโนมัติ)
-```
+### 4. Firmware ESP32 (`firmware/esp32_alert_node`)
+เปิดไฟล์ `firmware/esp32_alert_node/esp32_alert_node.ino` ใน Arduino IDE หรือ PlatformIO ตั้งค่า Wi-Fi และพิกัด (`lat` / `lon`) แล้วอัปโหลดลงบอร์ด `ESP32`
 
 ---
 
-## การ Deploy ขึ้น Cloudflare (Free Tier)
+## การ Deploy ขึ้น Cloudflare & CI/CD
 
-### Backend (Cloudflare Workers + D1)
+### Manual Deploy
 ```bash
+# Backend (Cloudflare Workers + D1)
 cd backend-api
 npx wrangler login
-npx wrangler d1 create asean-aftershock-db
-# นำ database_id ที่ได้ไปแทนที่ใน backend-api/wrangler.jsonc
 npm run db:init:remote
 npm run deploy
-```
 
-### Frontend (Cloudflare Pages / Workers Static Assets)
-```bash
-cd frontend-web
+# Frontend (Cloudflare Workers Static Assets)
+cd ../frontend-web
 VITE_API_BASE_URL=https://asean-aftershock-api.syncspace-api.workers.dev npm run build
 ../backend-api/node_modules/.bin/wrangler deploy
 ```
 
-### CI/CD อัตโนมัติด้วย GitHub Actions (`.github/workflows/deploy-cloudflare.yml`)
-- ทุกครั้งที่ `push` หรือเปิด Pull Request เข้า `main` ระบบจะรัน `typecheck`, `vitest` (Backend + Frontend) และ `vite build` อัตโนมัติ
-- หากต้องการให้ GitHub Actions Deploy ขึ้น Cloudflare อัตโนมัติทุกครั้งที่ Push ขึ้น `main`:
-  1. สร้าง Cloudflare API Token ที่สิทธิ์ **Edit Cloudflare Workers** + **D1 Edit**
-  2. เพิ่ม Secret ชื่อ `CLOUDFLARE_API_TOKEN` ใน GitHub Repository → **Settings → Secrets and variables → Actions**
+### GitHub Actions (`.github/workflows/deploy-cloudflare.yml`)
+- ทุกครั้งที่ `push` หรือเปิด PR เข้า `main` จะรัน `typecheck`, `vitest` (Backend + Frontend) และ `vite build` อัตโนมัติ
+- หากต้องการเปิด auto-deploy ให้เพิ่ม Secret ชื่อ `CLOUDFLARE_API_TOKEN` (สิทธิ์ **Edit Cloudflare Workers** + **D1 Edit**) ใน **Settings → Secrets and variables → Actions**
+
+---
+
+## เอกสารเพิ่มเติมในคลัง
+
+| ไฟล์ | เนื้อหา |
+| :--- | :--- |
+| [`UX_UI_SPEC_TH.md`](UX_UI_SPEC_TH.md) | สเปก UX/UI ละเอียดครบทุกหน้า ทุก overlay และทุก state |
+| [`WATCH_COMPARISON_TH.md`](WATCH_COMPARISON_TH.md) | ผลเปรียบเทียบโมเดล 2 ปีและข้อจำกัด |
+| [`WATCH_RESULTS_TH.md`](WATCH_RESULTS_TH.md) | ผลทดสอบโหมดเฝ้าระวัง |
+| [`FIXED_FP_TH.md`](FIXED_FP_TH.md) | วิเคราะห์เกณฑ์ False Positive แบบคงที่ |
+| [`FORECAST_TARGETS_TH.md`](FORECAST_TARGETS_TH.md) | คำอธิบายเป้าหมายการพยากรณ์แต่ละช่วงเวลา |
+| [`EARTHQUAKE_AFTERSHOCK_REVIEW_TH.md`](EARTHQUAKE_AFTERSHOCK_REVIEW_TH.md) | ทบทวนวรรณกรรมและวิธีวิจัย |
+| [`รายงานระบบ_AIOT_แผ่นดินไหว.md`](รายงานระบบ_AIOT_แผ่นดินไหว.md) | รายงานภาพรวมระบบ AIoT ฉบับเต็ม |
