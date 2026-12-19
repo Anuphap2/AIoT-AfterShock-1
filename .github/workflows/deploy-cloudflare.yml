@@ -41,6 +41,17 @@ jobs:
           npm test
           npm run build
 
+      - name: Setup uv & Run Python ML Asset Tests
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: false
+
+      - name: Test ML Pipeline Assets (pytest)
+        working-directory: ml-pipeline
+        run: |
+          uv sync --frozen
+          uv run --frozen python -m pytest -q
+
   deploy:
     name: Deploy Backend & Frontend to Cloudflare
     needs: test

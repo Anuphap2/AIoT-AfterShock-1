@@ -18,15 +18,15 @@ AIoT-AfterShock-1/
 ├── ml-pipeline/                # [Python] ดึงประวัติอาเซียน, ray-tracing AK135, ฝึกและส่งออกโมเดล
 │   ├── 1_fetch_history.py      # ดึงข้อมูล USGS + EMSC ย้อนหลัง (Lat -11..29, Lon 92..141)
 │   ├── 2_prepare_geo.py        # รวม GEM Global Active Faults + 16 รอยเลื่อนไทย (DMR) และ vs30_grid.json
-│   ├── build_travel_time.py    # สร้างตารางเวลาคลื่น P/S 1D AK135 (0–6,000 กม., ลึกถึง 2,200 กม.)
+│   ├── build_travel_time.py    # สร้างตารางเวลาคลื่น P/S 1D AK135 (ระยะ 0–6,000 กม., ความลึกจุดกำเนิด 0–700 กม., ใช้ชั้นความเร็วโลกถึง 2,200 กม.)
 │   ├── export_primary.py       # ฝึกและส่งออก LogReg-55 + Spatial ETAS + b-positive (y48)
 │   ├── train_watch.py          # โครงสร้างรอบพยากรณ์และการคำนวณ coverage()
 │   ├── tests/                  # pytest (21 tests)
 │   └── output/                 # primary_model.json, primary_report.json, primary_samples.json, travel_time_ak135.json
 ├── backend-api/                # [TypeScript] Cloudflare Workers + Hono + D1 (SQLite) + Cron (* * * * *)
-│   ├── schema.sql              # ตาราง earthquakes, sequences, ingestion_runs, feed_receipts, feed_polls, alert_events
+│   ├── schema.sql              # ตาราง earthquakes, sequences, ingestion_runs, feed_receipts, feed_polls, alert_events, elevated_latches, alert_acks
 │   ├── wrangler.jsonc          # การตั้งค่า D1 binding, Cron Trigger และ Observability Logs/Traces
-│   ├── tests/                  # Vitest (43 tests รวมถึง parity 55×9 รอบระหว่าง Python ↔ Worker)
+│   ├── tests/                  # Vitest (46 tests รวมถึง parity 55×9 รอบระหว่าง Python ↔ Worker, S-wave gate, 48h latch, AK135 0–700 กม.)
 │   └── src/                    # REST API, Feed Fetcher (USGS/EMSC/TMD), Dedup, AK135, Alert Engine, ML Inference
 ├── frontend-web/               # [React + Vite] Tailwind CSS + daisyUI + Leaflet + Chart.js
 │   ├── public/data/faults.geojson
@@ -45,8 +45,9 @@ AIoT-AfterShock-1/
   - **14 ตัวแปรฟิสิกส์คงที่:** อัตราส่วน Gutenberg–Richter, พลังงานแผ่นดินไหวสะสม (2 ปี / 30 วัน / 7 วัน / 1 วัน), จำนวนกลุ่มเหตุ 50 กม. (1 วัน / 7 วัน), ความใกล้ชิดเวลาล่าสุด, ช่องว่างขนาด, เหตุใกล้ความลึกเดียวกัน, `is_shallow (≤ 25 กม.)`, `mag - 0.015 * min(depth, 200)`, และ `e30d - main_e`
   - **6 ตัวแปรไดนามิกช่วงต้น:** พลังงานลูกหลงเทียบเหตุหลัก, ช่องว่างเวลาตั้งแต่ลูกหลงล่าสุด, อัตราเกิดล่าสุด, จำนวน `M ≥ 4.5` / `M ≥ 5.0`, และ `max_as - main`
   - **8 ตัวแปร `b-positive` (*van der Elst 2021*):** ค่า `b-positive` และส่วนต่างการเปลี่ยนค่า (`dmc = 0.2`, แก้ discrete bin `0.15`, clip `[0.3, 2.5]`) ในรัศมี 100 กม., 30 วันล่าสุด, 250 กม., และหลังเหตุหลัก
-- **เวลาคลื่น P/S (1D AK135):** สร้างจาก Snell's law Earth-flattening ray tracing (`travel_time_ak135.json` ขนาด **`11,711 bytes`**, ระยะ **0–6,000 กม.** / ลึกถึง **2,200 กม.**) ใช้ตรงกันทั้ง `siteImpact` และ `aftershockTiming`
+- **เวลาคลื่น P/S (1D AK135):** สร้างจาก Snell's law Earth-flattening ray tracing (`travel_time_ak135.json` ขนาด **`15,828 bytes`**, ตาราง lookup ระยะ **0–6,000 กม.** × ความลึกจุดกำเนิด **0–700 กม.** โดยใช้ชั้นความเร็ว AK135 ลึกลงไปถึง **2,200 กม.** สำหรับคลื่นเลี้ยวกลับ) ใช้ตรงกันทั้ง `siteImpact` และ `aftershockTiming` — ไม่ Clamp เหตุลึก 300–700 กม. อีกต่อไป
 - **Bayesian Update:** ใช้ `bayesMc = 3.5` ในการอัปเดตค่า `a` เพื่อคงความตรงกันกับโมเดล ML และรายงานค่า `catalogMcEstimated = 4.5` ควบคู่กันเพื่อความโปร่งใส
+- **Model Registry (`/api/health`):** แยกชื่อโมเดลตามหน้าที่ชัดเจน (`aftershockWatch: LogReg-55 + Spatial ETAS + b-positive`, `legacyMlComparison: RandomForest-12`, `physicsModel: RJ89-Bayesian`, `spatialModel: Spatial-ETAS`, `travelTimeModel: AK135-1D (0-6000km, depth 0-700km)`) โดยคีย์ `walk.rf` ใน `primary_report.json` ยังคงชื่อเดิมไว้เพื่อความเข้ากันได้กับหน้าเว็บเก่า
 
 ## ผลทดสอบย้อนหลัง (Out-of-Time, 1,120 เหตุ)
 
@@ -75,7 +76,7 @@ AIoT-AfterShock-1/
 | แนวทางที่ทดสอบ | ถูก (`TP`) | ดังฟรี (`FP`) | เงียบหลุด (`FN`) | ความแม่นเมื่อดัง | เก็บเหตุได้ | พลาดลูกหลง | ข้อสรุป |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
 | ปัจจุบัน (`LR-55` ไม่ค้างสถานะ) | 103 | 48 | 135 | 68.2% | 43.3% | 219 (19.9%) | ฐานปัจจุบัน |
-| **ค้างสถานะ `ELEVATED` 48 ชม. (Latch)** | **126** | **48** | **112** | **72.4%** | **52.9%** | **162 (14.8%)** | คุ้มที่สุด — ดังฟรีเท่าเดิม แต่เก็บเหตุเพิ่ม |
+| **ค้างสถานะ `ELEVATED` 48 ชม. (Latch)** | **126** | **48** | **112** | **72.4%** | **52.9%** | **162 (14.8%)** | คุ้มที่สุด — **เปิดใช้จริงแล้วใน `elevated_latches`** |
 | ยืนยัน 2 รอบติด (Latch เท่ากัน) | 115 | 41 | 123 | 73.7% | 48.3% | 198 (18.0%) | ไม่คุ้ม — `M6.1–6.5` หลุดจาก 15/15 → 12/15 |
 | `ET-55` (200 ต้น, ไม่ Latch) | 92 | 49 | 146 | 65.2% | 38.7% | 229 (20.9%) | ไม่คุ้ม — แพ้ `LR-55` |
 | `XGB-55` (ไม่ Latch) | 100 | 58 | 138 | 63.3% | 42.0% | 220 (20.0%) | ไม่คุ้ม — แพ้ `LR-55` |
@@ -98,16 +99,20 @@ AIoT-AfterShock-1/
 
 - **การจัดอันดับและกรองข้อมูล (`backend-api/src/services/alertEngine.ts`):**
   - ลำดับความสำคัญแหล่งข้อมูล: `USGS > TMD > EMSC` (อัปเดตเมื่อแหล่งสำคัญกว่าหรือมี revision ใหม่กว่า)
-  - `SHAKE_CRITICAL` (Buzzer 3): เหตุสด `≤ 30 นาที` และ `MMI ≥ 5.0` (หรือ `M ≥ 6.5` ในรัศมี 500 กม.)
-  - `SHAKE_ALERT` (Buzzer 2): เหตุสด `≤ 30 นาที` และ `MMI ≥ 4.0` (หรือ `M ≥ 5.5` ในรัศมี 300 กม.)
-  - `AFTERSHOCK_ELEVATED` (Buzzer 2): เหตุสด `≤ 48 ชม.` ที่ `watchLevel === 'ELEVATED'` และ (`dist ≤ 300 กม.` หรือ `MMI ≥ 3.0`)
+  - **S-wave Pre-Arrival Gate (Type A vs Type B):**
+    - **Type A (`PRE_ARRIVAL`):** ยิง Buzzer (`SHAKE_CRITICAL` = 3 / `SHAKE_ALERT` = 2, `alertId = shake:{id}:s{severity}`) **เฉพาะเมื่อ** `!blindZone && remainingSSec > systemLatencySec + 5s` โดย `systemLatencySec` อ้างอิง `p50` ที่วัดได้จริงจาก `feed_receipts` ย้อนหลัง 7 วัน (fallback แบบระมัดระวัง `30s` เมื่อตัวอย่าง `< 3`)
+    - **Type B (`POST_ARRIVAL`):** หากคลื่น S มาถึงแล้วหรืออยู่ใน Blind Zone จะรายงาน `alertReason: 'SHAKE_POST_ARRIVAL'`, `preArrivalWarning: false`, `buzzer: 0` (แสดงผลกระทบเหตุการณ์ตรงไปตรงมา ไม่อ้างว่าเตือนก่อนคลื่นถึง)
+  - **Persisted 48h `ELEVATED` Latch (`elevated_latches`):** เมื่อเหตุหลักเข้า `ELEVATED` ครั้งแรกภายใน 48 ชม. จะบันทึกค้างไว้ใน D1 และเก็บ `max_probability` แม้รอบถัดไปคะแนนลดลงมาที่ `WATCH` ก็ไม่ลบสถานะเดิม (`AFTERSHOCK_ELEVATED`, `buzzer: 2` ในรัศมี 300 กม. หรือ `MMI ≥ 3.0`)
+  - **Event Revision Upsert (`alert_events`):** ใช้ `ON CONFLICT(alert_key) DO UPDATE` แทน `INSERT OR IGNORE` โดยเพิ่ม `revision` เมื่อ `severity`, `|Δmag| ≥ 0.05`, `|Δdepth| ≥ 1 กม.` หรือ `place` เปลี่ยน และใส่ `s{severity}` ใน `alertId` ของการสั่นเพื่อให้อุปกรณ์แจ้งเตือนซ้ำได้เฉพาะตอนยกระดับความรุนแรง (เช่น `2 → 3`)
   - `WATCH` และเหตุเก่า/ข้อมูลค้าง (`stale`) **ไม่ส่งเสียงเตือน**
-- **Latency & SLA (`GET /api/latency`):** แยก `excludedBackfillCount` (`> 2 ชม.` หรือ `clock skew < -60 วินาที`) คำนวณ `p50 / p95 / max` ต่อแหล่ง (`ok ≤ 300s`, `warn ≤ 600s`, `critical > 600s`)
+- **Latency & Device Ack (`GET /api/latency`, `POST /api/iot/ack`):**
+  - ดึงข้อมูลย้อนหลัง **7 วัน** (สูงสุด 2,000 แถว) แยก `excludedBackfillCount` (`> 2 ชม.` หรือ `clock skew < -60 วินาที`) คำนวณ `p50 / p95 / max`, `publishP50Sec`, `publishToReceiptP50Sec` และ `slaStatus` (`ok ≤ 300s`, `warn ≤ 600s`, `critical > 600s`)
+  - เตรียม `POST /api/iot/ack` และตาราง `alert_acks` รองรับการยืนยันรับสัญญาณจากบอร์ด ESP32 จริง
 - **Firmware (`firmware/esp32_alert_node/esp32_alert_node.ino`):**
   - ฝัง `ISRG Root X2` CA PEM + NTP (`configTime`) ไม่ปิดการตรวจ TLS
   - จำ `lastAlertId` ลง NVS (`Preferences`) กันเตือนซ้ำหลังไฟดับ/รีบูต
   - `esp_task_wdt` 60 วินาที, WiFi timeout/reconnect, ไฟเหลืองกะพริบเมื่อออฟไลน์/ข้อมูลค้าง, ปุ่ม `MUTE` ตอบสนองระหว่างดัง
-  - **สถานะ:** โค้ดยัง **ไม่ได้ compile หรือแฟลชทดสอบบนบอร์ด ESP32 จริง**
+  - **สถานะ:** โค้ดยัง **ไม่ได้ compile ใน CI หรือแฟลชทดสอบบนบอร์ด ESP32 จริง**
 
 ---
 
@@ -165,5 +170,5 @@ VITE_API_BASE_URL=https://asean-aftershock-api.syncspace-api.workers.dev npm run
 ```
 
 ### CI/CD อัตโนมัติ (`.github/workflows/deploy-cloudflare.yml`)
-- ทุกครั้งที่ `push` หรือเปิด Pull Request เข้า `main` ระบบจะรัน `typecheck`, `vitest` (Backend + Frontend) และ `vite build` อัตโนมัติ
-- หากต้องการ Deploy อัตโนมัติเมื่อ Push เข้า `main` ให้เพิ่ม `CLOUDFLARE_API_TOKEN` (สิทธิ์ Edit Workers + D1 Edit) ใน **GitHub Settings → Secrets and variables → Actions**
+- ทุกครั้งที่ `push` หรือเปิด Pull Request เข้า `main` ระบบจะรัน `typecheck`, `vitest` (Backend + Frontend), `vite build` และ `pytest` (`ml-pipeline`) อัตโนมัติ
+- **หมายเหตุ:** ขั้นตอน Auto-Deploy ขึ้น Cloudflare ใน GitHub Actions จะถูกข้ามจนกว่าจะเพิ่ม `CLOUDFLARE_API_TOKEN` (สิทธิ์ Edit Workers + D1 Edit) ใน **GitHub Settings → Secrets and variables → Actions** (ปัจจุบัน deploy ขึ้น Cloudflare ด้วย Wrangler จากเครื่องพัฒนาโดยตรง)

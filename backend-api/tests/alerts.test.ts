@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { app, runIngestionCycle } from '../src/index';
-import { summarizeFeedLatency } from '../src/services/receipts';
+import { estimateMeasuredSystemLatencySec, summarizeFeedLatency } from '../src/services/receipts';
 import {
   buildIngestionAlerts,
   evaluateIoTAlert,
   rankIoTCandidate,
+  upsertElevatedLatch,
 } from '../src/services/alertEngine';
 import type { StoredQuake } from '../src/types';
 
@@ -78,7 +79,7 @@ describe('Core Level-1 Alert Engine policy', () => {
     });
   });
 
-  it('triggers critical and alert one-shot buzzer with deterministic alertId on fresh felt shaking', () => {
+  it('triggers PRE_ARRIVAL buzzer only when S-wave remains beyond latency + margin and encodes severity in alertId', () => {
     const fresh = makeQuake({ id: 'fresh_m62', mag: 6.2, timeMs: NOW - 4 * 60_000 });
     const crit = evaluateIoTAlert({
       event: fresh,
@@ -87,12 +88,18 @@ describe('Core Level-1 Alert Engine policy', () => {
       watchLevel: null,
       stale: false,
       nowMs: NOW,
+      remainingSSec: 60,
+      blindZone: false,
+      systemLatencySec: 20,
+      safetyMarginSec: 5,
     });
     expect(crit).toMatchObject({
-      alertId: 'shake:fresh_m62',
+      alertId: 'shake:fresh_m62:s3',
       shouldAlert: true,
       buzzer: 3,
       alertReason: 'SHAKE_CRITICAL',
+      deliveryPhase: 'PRE_ARRIVAL',
+      preArrivalWarning: true,
       fresh: true,
     });
 
@@ -103,16 +110,67 @@ describe('Core Level-1 Alert Engine policy', () => {
       watchLevel: 'WATCH',
       stale: false,
       nowMs: NOW,
+      remainingSSec: 45,
+      blindZone: false,
+      systemLatencySec: 20,
+      safetyMarginSec: 5,
     });
     expect(alert).toMatchObject({
-      alertId: 'shake:fresh_m62',
+      alertId: 'shake:fresh_m62:s2',
       shouldAlert: true,
       buzzer: 2,
       alertReason: 'SHAKE_ALERT',
+      deliveryPhase: 'PRE_ARRIVAL',
+      preArrivalWarning: true,
+    });
+    expect(crit.alertId).not.toBe(alert.alertId);
+
+    // Post-arrival (S-wave passed or insufficient margin) must NOT fire pre-arrival buzzer
+    const late = evaluateIoTAlert({
+      event: fresh,
+      estimatedMmi: 5.4,
+      epicentralDistKm: 40,
+      watchLevel: null,
+      stale: false,
+      nowMs: NOW,
+      remainingSSec: 15,
+      blindZone: false,
+      systemLatencySec: 20,
+      safetyMarginSec: 5,
+    });
+    expect(late).toMatchObject({
+      alertId: 'impact:fresh_m62:s3',
+      shouldAlert: false,
+      buzzer: 0,
+      alertReason: 'SHAKE_POST_ARRIVAL',
+      deliveryPhase: 'POST_ARRIVAL',
+      preArrivalWarning: false,
+      fresh: true,
+    });
+
+    // Blind zone must NOT fire pre-arrival buzzer
+    const blind = evaluateIoTAlert({
+      event: fresh,
+      estimatedMmi: 5.8,
+      epicentralDistKm: 15,
+      watchLevel: null,
+      stale: false,
+      nowMs: NOW,
+      remainingSSec: 40,
+      blindZone: true,
+      systemLatencySec: 10,
+      safetyMarginSec: 5,
+    });
+    expect(blind).toMatchObject({
+      shouldAlert: false,
+      buzzer: 0,
+      alertReason: 'SHAKE_POST_ARRIVAL',
+      deliveryPhase: 'POST_ARRIVAL',
+      preArrivalWarning: false,
     });
   });
 
-  it('keeps WATCH silent and fires ELEVATED only when nearby/felt within 48h', () => {
+  it('keeps WATCH silent and honors 48h persisted ELEVATED latch even after dipping back to WATCH', () => {
     const active = makeQuake({ id: 'seq_1', mag: 5.6, timeMs: NOW - 2 * 3_600_000 });
 
     const watchOnly = evaluateIoTAlert({
@@ -138,6 +196,24 @@ describe('Core Level-1 Alert Engine policy', () => {
       buzzer: 2,
       alertId: 'elevated:seq_1',
       alertReason: 'AFTERSHOCK_ELEVATED',
+      deliveryPhase: 'SEQUENCE_FORECAST',
+    });
+
+    const dippedButLatched = evaluateIoTAlert({
+      event: active,
+      estimatedMmi: 2.8,
+      epicentralDistKm: 150,
+      watchLevel: 'WATCH',
+      elevatedLatched: true,
+      stale: false,
+      nowMs: NOW,
+    });
+    expect(dippedButLatched).toMatchObject({
+      shouldAlert: true,
+      buzzer: 2,
+      alertId: 'elevated:seq_1',
+      alertReason: 'AFTERSHOCK_ELEVATED',
+      latched: true,
     });
 
     const elevFar = evaluateIoTAlert({
@@ -150,6 +226,81 @@ describe('Core Level-1 Alert Engine policy', () => {
     });
     expect(elevFar.shouldAlert).toBe(false);
     expect(elevFar.buzzer).toBe(0);
+  });
+
+  it('persists 48h ELEVATED latch in D1 and never clears it when a later round dips to WATCH', async () => {
+    let row: Record<string, unknown> | null = null;
+    const DB = {
+      prepare(sql: string) {
+        return {
+          bind(...args: unknown[]) {
+            return {
+              first: async () => (sql.includes('SELECT * FROM elevated_latches') ? row : null),
+              run: async () => {
+                if (sql.includes('INSERT OR IGNORE INTO elevated_latches')) {
+                  if (!row) {
+                    row = {
+                      sequence_id: args[0],
+                      first_elevated_at_ms: args[1],
+                      elevated_until_ms: args[2],
+                      max_probability: args[3],
+                      last_probability: args[4],
+                      model_version: args[5],
+                      alert_status: 'ACTIVE',
+                      last_checked_ms: args[6],
+                    };
+                  }
+                } else if (sql.includes('UPDATE elevated_latches') && row) {
+                  row.max_probability = args[0];
+                  row.last_probability = args[1];
+                  row.model_version = args[2];
+                  row.alert_status = args[3];
+                  row.last_checked_ms = args[4];
+                }
+                return { meta: { changes: 1 } };
+              },
+            };
+          },
+        };
+      },
+    } as unknown as D1Database;
+
+    const origin = NOW - 60_000;
+    const first = await upsertElevatedLatch(DB, {
+      sequenceId: 'seq_latch',
+      originMs: origin,
+      level: 'ELEVATED',
+      probability: 0.72,
+      modelVersion: 'LogReg-55',
+      nowMs: NOW,
+    });
+    expect(first.latched).toBe(true);
+    expect(first.maxProbability).toBeCloseTo(0.72, 4);
+
+    // Later round dips back to WATCH — latch MUST remain ACTIVE and preserve maxProbability
+    const dipped = await upsertElevatedLatch(DB, {
+      sequenceId: 'seq_latch',
+      originMs: origin,
+      level: 'WATCH',
+      probability: 0.31,
+      modelVersion: 'LogReg-55',
+      nowMs: NOW + 15 * 60_000,
+    });
+    expect(dipped.latched).toBe(true);
+    expect(dipped.maxProbability).toBeCloseTo(0.72, 4);
+    expect((row as { alert_status?: string } | null)?.alert_status).toBe('ACTIVE');
+
+    // Past 48h — expires cleanly
+    const expired = await upsertElevatedLatch(DB, {
+      sequenceId: 'seq_latch',
+      originMs: origin,
+      level: 'WATCH',
+      probability: 0.12,
+      modelVersion: 'LogReg-55',
+      nowMs: origin + 49 * 3_600_000,
+    });
+    expect(expired.latched).toBe(false);
+    expect((row as { alert_status?: string } | null)?.alert_status).toBe('EXPIRED');
   });
 
   it('builds deduplicated ingestion alerts only for fresh major mainshocks and escalations', () => {
@@ -312,12 +463,17 @@ describe('Core Level-1 Alert Engine policy', () => {
       eventId: string;
       shouldAlert: boolean;
       alertReason: string;
+      deliveryPhase: string;
+      preArrivalWarning: boolean;
       buzzer: number;
     };
     expect(body.eventId).toBe('local_fresh');
-    expect(body.shouldAlert).toBe(true);
-    expect(body.alertReason).toMatch(/^SHAKE_/);
-    expect(body.buzzer).toBeGreaterThanOrEqual(2);
+    // Origin is 3 min ago and epicentral distance is ~10 km -> S-wave already arrived (POST_ARRIVAL)
+    expect(body.alertReason).toBe('SHAKE_POST_ARRIVAL');
+    expect(body.deliveryPhase).toBe('POST_ARRIVAL');
+    expect(body.preArrivalWarning).toBe(false);
+    expect(body.shouldAlert).toBe(false);
+    expect(body.buzzer).toBe(0);
   });
 
   it('runIngestionCycle updates preliminary event fields and emits alert when authoritative revision crosses M5.5', async () => {
@@ -383,7 +539,7 @@ describe('Core Level-1 Alert Engine policy', () => {
             } else if (sql.includes('UPDATE sequences')) {
               sequence.main_mag = Number(args[0]);
               sequence.depth = Number(args[3]);
-            } else if (sql.includes('INSERT OR IGNORE INTO alert_events')) {
+            } else if (sql.includes('INSERT INTO alert_events')) {
               insertedAlerts.push(args);
             }
             return exec;
@@ -438,9 +594,9 @@ describe('Core Level-1 Alert Engine policy', () => {
 
   it('summarizes per-source feed latency SLA while excluding initial backfill spikes', () => {
     const summary = summarizeFeedLatency([
-      { source: 'USGS', origin_to_receipt_ms: 120_000 },
-      { source: 'USGS', origin_to_receipt_ms: 180_000 },
-      { source: 'USGS', origin_to_receipt_ms: 240_000 },
+      { source: 'USGS', origin_to_receipt_ms: 120_000, origin_ms: 0, published_ms: 90_000, first_received_ms: 120_000 },
+      { source: 'USGS', origin_to_receipt_ms: 180_000, origin_ms: 0, published_ms: 150_000, first_received_ms: 180_000 },
+      { source: 'USGS', origin_to_receipt_ms: 240_000, origin_ms: 0, published_ms: 200_000, first_received_ms: 240_000 },
       { source: 'USGS', origin_to_receipt_ms: 18 * 3_600_000 }, // backfill -> excluded
       { source: 'EMSC', origin_to_receipt_ms: 420_000 }, // 7 min -> warn
       { source: 'TMD', origin_to_receipt_ms: 720_000 }, // 12 min -> critical
@@ -451,9 +607,72 @@ describe('Core Level-1 Alert Engine policy', () => {
       excludedBackfillCount: 1,
       p50Sec: 180,
       p95Sec: 240,
+      publishP50Sec: 150,
+      publishToReceiptP50Sec: 30,
       slaStatus: 'ok',
     });
     expect(bySource.EMSC.slaStatus).toBe('warn');
     expect(bySource.TMD.slaStatus).toBe('critical');
+    expect(estimateMeasuredSystemLatencySec(summary, 3)).toBe(180);
+  });
+
+  it('GET /api/health returns structured model registry with LogReg-55 as primary watch model', async () => {
+    const DB = {
+      prepare() {
+        return {
+          first: async () => ({ total: 42 }),
+        };
+      },
+    };
+    const res = await app.request('/api/health', {}, { DB });
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as {
+      model: string;
+      models: { aftershockWatch: string; legacyMlComparison: string; travelTimeModel: string };
+    };
+    expect(body.model).toBe('LogReg-55 + Spatial ETAS + b-positive');
+    expect(body.models.aftershockWatch).toBe('LogReg-55 + Spatial ETAS + b-positive');
+    expect(body.models.legacyMlComparison).toContain('RandomForest');
+    expect(body.models.travelTimeModel).toContain('0-700km');
+  });
+
+  it('POST /api/iot/ack validates and stores device acknowledgement records', async () => {
+    let saved: unknown[] | null = null;
+    const DB = {
+      prepare() {
+        return {
+          bind(...args: unknown[]) {
+            return {
+              run: async () => {
+                saved = args;
+                return { meta: { changes: 1 } };
+              },
+            };
+          },
+        };
+      },
+    };
+    const bad = await app.request('/api/iot/ack', { method: 'POST', body: JSON.stringify({}) }, { DB });
+    expect(bad.status).toBe(400);
+
+    const ok = await app.request(
+      '/api/iot/ack',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          alertId: 'shake:eq1:s3',
+          deviceId: 'esp32-bkk-01',
+          eventId: 'eq1',
+          deviceReceivedMs: NOW,
+          buzzerFired: true,
+        }),
+      },
+      { DB }
+    );
+    expect(ok.status).toBe(200);
+    expect(saved?.[0]).toBe('shake:eq1:s3');
+    expect(saved?.[1]).toBe('esp32-bkk-01');
+    expect(saved?.[5]).toBe(1);
   });
 });

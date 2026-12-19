@@ -2,7 +2,8 @@
 
 Uses exact spherical-earth ray tracing (tau-p / Snell's law with Earth flattening)
 on the published AK135 velocity model (Kennett, Engdahl & Buland 1995, GJI 122:108-124)
-from 0 to 6,000 km epicentral distance (~54°) and 0 to 300 km focal depth.
+from 0 to 6,000 km epicentral distance (~54°) and 0 to 700 km focal depth
+(using AK135 radial velocity layers down to 2,200 km for turning rays).
 
 Exports a compact JSON table (< 25 KB) for O(1) bilinear lookup in Cloudflare Workers
 with zero runtime dependencies.
@@ -60,7 +61,7 @@ DIST_GRID_KM: list[float] = (
     + list(range(1000, 2600, 100))
     + list(range(2600, 6001, 200))
 )
-DEPTH_GRID_KM: list[float] = [0, 5, 10, 15, 20, 30, 40, 50, 75, 100, 150, 200, 250, 300]
+DEPTH_GRID_KM: list[float] = [0, 5, 10, 15, 20, 30, 40, 50, 75, 100, 150, 200, 250, 300, 350, 400, 500, 600, 700]
 
 
 def _refine_model(phase_idx: int, step_km: float = 2.0) -> tuple[np.ndarray, np.ndarray]:

@@ -1,14 +1,23 @@
 import {
+  DEFAULT_SAFETY_MARGIN_SEC,
   ELEVATED_FRESH_MS,
+  FALLBACK_SYSTEM_LATENCY_SEC,
   buildElevatedAlert,
   buildIngestionAlerts,
   compareIoTCandidateRanks,
   evaluateIoTAlert,
   rankIoTCandidate,
   recordAlertEvents,
+  upsertElevatedLatch,
   type IngestionAlertCandidate,
 } from './services/alertEngine';
-import { recordReceipts, summarizeFeedLatency, type ReceiptLatencyRow } from './services/receipts';
+import {
+  estimateMeasuredSystemLatencySec,
+  recordReceipts,
+  summarizeFeedLatency,
+  type ReceiptLatencyRow,
+} from './services/receipts';
+import { primaryModelName } from './services/watch';
 import { catalogEnd, historyStart, HOUR, localHistory, observationWindow, type HistoryRow } from './services/forecastContext';
 import { classifyRegime, haversineKm, computeSiteImpact } from './services/seismic';
 import { Hono } from 'hono';
@@ -123,6 +132,61 @@ function rowToSequence(row: SequenceRow): SequenceRecord {
     updatedMs: row.updated_ms,
     escalationHistory: Array.isArray(history) ? history : [],
   };
+}
+
+const LATENCY_WINDOW_DAYS = 7;
+
+async function getMeasuredSystemLatency(db: D1Database, nowMs: number): Promise<{
+  systemLatencySec: number;
+  latencySource: 'measured_p50' | 'fallback_default';
+  summary: ReturnType<typeof summarizeFeedLatency>;
+}> {
+  const sinceMs = nowMs - LATENCY_WINDOW_DAYS * 86_400_000;
+  try {
+    const res = await db
+      .prepare(
+        `SELECT source, origin_ms, first_received_ms, published_ms,
+                first_received_ms - origin_ms AS origin_to_receipt_ms
+         FROM feed_receipts
+         WHERE first_received_ms >= ?
+         ORDER BY first_received_ms DESC, origin_ms DESC
+         LIMIT 2000`
+      )
+      .bind(sinceMs)
+      .all<ReceiptLatencyRow>();
+    const summary = summarizeFeedLatency(res.results ?? []);
+    const measured = estimateMeasuredSystemLatencySec(summary, 3);
+    if (measured !== null) {
+      return { systemLatencySec: measured, latencySource: 'measured_p50', summary };
+    }
+    return { systemLatencySec: FALLBACK_SYSTEM_LATENCY_SEC, latencySource: 'fallback_default', summary };
+  } catch {
+    return { systemLatencySec: FALLBACK_SYSTEM_LATENCY_SEC, latencySource: 'fallback_default', summary: [] };
+  }
+}
+
+async function runLatchCheck(
+  db: D1Database,
+  prediction: Awaited<ReturnType<typeof liveForecast>>,
+  nowMs: number
+) {
+  try {
+    return await upsertElevatedLatch(db, {
+      sequenceId: prediction.event.id,
+      originMs: prediction.event.timeMs,
+      level: prediction.mlComparison.stale ? null : (prediction.mlComparison.watch?.level ?? null),
+      probability: prediction.mlComparison.watch?.probability ?? 0,
+      modelVersion: primaryModelName,
+      nowMs,
+    });
+  } catch {
+    return {
+      latched: prediction.mlComparison.watch?.level === 'ELEVATED' && !prediction.mlComparison.stale,
+      activeUntilMs: null,
+      firstElevatedAtMs: null,
+      maxProbability: null,
+    };
+  }
 }
 
 export async function runIngestionCycle(env: Env): Promise<{
@@ -337,7 +401,11 @@ export async function runIngestionCycle(env: Env): Promise<{
       .slice(0, 3);
     for (const q of activeMajor) {
       const forecast = await liveForecast(env.DB, q, q.lat, q.lon);
-      const elevated = buildElevatedAlert(forecast, nowMs);
+      const latchState = await runLatchCheck(env.DB, forecast, nowMs);
+      const elevated = buildElevatedAlert(forecast, nowMs, {
+        latched: latchState.latched,
+        maxProbability: latchState.maxProbability ?? undefined,
+      });
       if (elevated) {
         alertsCreated += await recordAlertEvents(env.DB, [elevated]);
       }
@@ -399,6 +467,8 @@ interface AlertRow {
   place: string;
   origin_ms: number;
   created_ms: number;
+  updated_ms?: number;
+  revision?: number;
   expires_ms: number;
   dispatched_channels: string;
 }
@@ -455,6 +525,8 @@ app.get('/api/alerts', async (c) => {
       place: r.place,
       originMs: r.origin_ms,
       createdMs: r.created_ms,
+      updatedMs: r.updated_ms ?? r.created_ms,
+      revision: r.revision ?? 1,
       expiresMs: r.expires_ms,
       distKm: site ? site.epicentralDistKm : null,
       estimatedMmi: site ? site.estimatedMmi : null,
@@ -466,16 +538,77 @@ app.get('/api/alerts', async (c) => {
 });
 
 app.get('/api/latency', async c => {
+  const nowMs = Date.now();
+  const sinceMs = nowMs - LATENCY_WINDOW_DAYS * 86_400_000;
   const polls = await c.env.DB.prepare(
     'SELECT *, completed_ms - started_ms AS fetch_ms FROM feed_polls ORDER BY source'
   ).all();
   const receipts = await c.env.DB.prepare(
     `SELECT source, source_id, origin_ms, first_received_ms, published_ms, source_updated_ms,
             first_received_ms - origin_ms AS origin_to_receipt_ms
-     FROM feed_receipts ORDER BY first_received_ms DESC, origin_ms DESC LIMIT 200`
-  ).all<ReceiptLatencyRow & Record<string, unknown>>();
+     FROM feed_receipts
+     WHERE first_received_ms >= ?
+     ORDER BY first_received_ms DESC, origin_ms DESC LIMIT 2000`
+  ).bind(sinceMs).all<ReceiptLatencyRow & Record<string, unknown>>();
   const summary = summarizeFeedLatency(receipts.results ?? []);
-  return c.json({ summary, polls: polls.results, receipts: (receipts.results ?? []).slice(0, 100) });
+  const measuredSystemLatencySec = estimateMeasuredSystemLatencySec(summary, 3);
+
+  let deviceAcks: { count: number; buzzerFiredCount: number; medianServerAckLagMs: number | null } = {
+    count: 0,
+    buzzerFiredCount: 0,
+    medianServerAckLagMs: null,
+  };
+  try {
+    const ackRes = await c.env.DB.prepare(
+      `SELECT device_received_ms, server_received_ms, buzzer_fired
+       FROM alert_acks WHERE server_received_ms >= ?
+       ORDER BY server_received_ms DESC LIMIT 500`
+    ).bind(sinceMs).all<{ device_received_ms: number; server_received_ms: number; buzzer_fired: number }>();
+    const ackRows = ackRes.results ?? [];
+    const lags = ackRows
+      .map((r) => r.server_received_ms - r.device_received_ms)
+      .filter((ms) => Number.isFinite(ms) && ms >= 0 && ms <= 600_000)
+      .sort((a, b) => a - b);
+    deviceAcks = {
+      count: ackRows.length,
+      buzzerFiredCount: ackRows.filter((r) => r.buzzer_fired === 1).length,
+      medianServerAckLagMs: lags.length ? Math.round(lags[Math.floor(lags.length / 2)]) : null,
+    };
+  } catch {
+    // Table may not exist on older mocks
+  }
+
+  return c.json({
+    windowDays: LATENCY_WINDOW_DAYS,
+    measuredSystemLatencySec,
+    summary,
+    deviceAcks,
+    polls: polls.results,
+    receipts: (receipts.results ?? []).slice(0, 100),
+  });
+});
+
+app.post('/api/iot/ack', async (c) => {
+  const body = await c.req.json().catch(() => null);
+  if (!body || typeof body !== 'object') {
+    return c.json({ error: 'Invalid JSON request body' }, 400);
+  }
+  const alertId = String(body.alertId ?? '').trim();
+  const deviceId = String(body.deviceId ?? '').trim();
+  const eventId = body.eventId ? String(body.eventId).trim() : null;
+  const deviceReceivedMs = Number(body.deviceReceivedMs ?? Date.now());
+  const buzzerFired = body.buzzerFired ? 1 : 0;
+  if (!alertId || !deviceId || !Number.isFinite(deviceReceivedMs)) {
+    return c.json({ error: 'alertId, deviceId, and valid deviceReceivedMs are required' }, 400);
+  }
+  const serverReceivedMs = Date.now();
+  await c.env.DB.prepare(
+    `INSERT INTO alert_acks (alert_id, device_id, event_id, device_received_ms, server_received_ms, buzzer_fired)
+     VALUES (?, ?, ?, ?, ?, ?)`
+  )
+    .bind(alertId.slice(0, 128), deviceId.slice(0, 64), eventId?.slice(0, 128) ?? null, Math.round(deviceReceivedMs), serverReceivedMs, buzzerFired)
+    .run();
+  return c.json({ status: 'ok', alertId, deviceId, serverReceivedMs });
 });
 
 app.get('/api/health', async (c) => {
@@ -496,7 +629,14 @@ app.get('/api/health', async (c) => {
   return c.json({
     status: 'ok',
     service: 'asean-aftershock-api',
-    model: modelParams.selectedModel,
+    model: primaryModelName,
+    models: {
+      aftershockWatch: primaryModelName,
+      legacyMlComparison: `${modelParams.selectedModel}-12`,
+      physicsModel: 'RJ89-Bayesian',
+      spatialModel: 'Spatial-ETAS',
+      travelTimeModel: 'AK135-1D (0-6000km, depth 0-700km)',
+    },
     mcEstimated: modelParams.mcEstimated,
     storedEvents: countRow?.total ?? 0,
     lastIngestion: lastRun
@@ -869,7 +1009,9 @@ app.get('/api/iot/status', async (c) => {
     });
   }
   const nowMs = Date.now();
+  const latencyInfo = await getMeasuredSystemLatency(c.env.DB, nowMs);
   let top = await liveForecast(c.env.DB, quake, lat, lon);
+  let latchState = await runLatchCheck(c.env.DB, top, nowMs);
   let decision = evaluateIoTAlert({
     event: quake,
     estimatedMmi: top.siteImpact.estimatedMmi,
@@ -877,6 +1019,11 @@ app.get('/api/iot/status', async (c) => {
     watchLevel: top.mlComparison.watch?.level ?? null,
     stale: top.mlComparison.stale,
     nowMs,
+    remainingSSec: top.siteImpact.remainingSSec,
+    blindZone: top.siteImpact.blindZone,
+    systemLatencySec: latencyInfo.systemLatencySec,
+    safetyMarginSec: DEFAULT_SAFETY_MARGIN_SEC,
+    elevatedLatched: latchState.latched,
   });
 
   // If the primary event isn't alerting, check up to 2 nearby active mainshocks so an
@@ -885,6 +1032,7 @@ app.get('/api/iot/status', async (c) => {
     for (const candidate of nearbyMainshocks) {
       if (candidate.id === quake.id) continue;
       const candForecast = await liveForecast(c.env.DB, candidate, lat, lon);
+      const candLatch = await runLatchCheck(c.env.DB, candForecast, nowMs);
       const candDecision = evaluateIoTAlert({
         event: candidate,
         estimatedMmi: candForecast.siteImpact.estimatedMmi,
@@ -892,10 +1040,16 @@ app.get('/api/iot/status', async (c) => {
         watchLevel: candForecast.mlComparison.watch?.level ?? null,
         stale: candForecast.mlComparison.stale,
         nowMs,
+        remainingSSec: candForecast.siteImpact.remainingSSec,
+        blindZone: candForecast.siteImpact.blindZone,
+        systemLatencySec: latencyInfo.systemLatencySec,
+        safetyMarginSec: DEFAULT_SAFETY_MARGIN_SEC,
+        elevatedLatched: candLatch.latched,
       });
       if (candDecision.shouldAlert) {
         quake = candidate;
         top = candForecast;
+        latchState = candLatch;
         decision = candDecision;
         break;
       }
@@ -903,7 +1057,10 @@ app.get('/api/iot/status', async (c) => {
   }
 
   const { mlComparison: ml, siteImpact: site } = top;
-  const elevatedAlert = buildElevatedAlert(top, nowMs);
+  const elevatedAlert = buildElevatedAlert(top, nowMs, {
+    latched: latchState.latched,
+    maxProbability: latchState.maxProbability ?? undefined,
+  });
   if (elevatedAlert) {
     try {
       await recordAlertEvents(c.env.DB, [elevatedAlert]);
@@ -919,12 +1076,20 @@ app.get('/api/iot/status', async (c) => {
     alertId: decision.alertId,
     shouldAlert: decision.shouldAlert,
     alertReason: decision.alertReason,
+    deliveryPhase: decision.deliveryPhase,
+    preArrivalWarning: decision.preArrivalWarning,
+    remainingSSec: decision.remainingSSec,
+    blindZone: decision.blindZone,
+    systemLatencySec: latencyInfo.systemLatencySec,
+    latencySource: latencyInfo.latencySource,
+    elevatedLatched: latchState.latched,
+    elevatedUntilMs: latchState.activeUntilMs,
     fresh: decision.fresh,
     eventId: quake.id, eventTimeMs: quake.timeMs,
     place: Array.from(quake.place).slice(0, 32).join(''),
     mag: top.event.mag, magType: top.event.magType,
     distKm: site.epicentralDistKm, mmi: site.estimatedMmi,
-    watchLevel: ml.watch?.level ?? null,
+    watchLevel: latchState.latched ? 'ELEVATED' : (ml.watch?.level ?? null),
     asProb24hM4: ml.stale ? null : Number((ml.watch?.probability ?? ml.bayesianProb24hM4).toFixed(4)),
     ensembleProb24hM4: ml.watch?.ensemble != null ? Number(ml.watch.ensemble.toFixed(4)) : null,
     checkpointHours: ml.checkpointHours, stale: ml.stale,

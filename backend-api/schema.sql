@@ -86,8 +86,35 @@ CREATE TABLE IF NOT EXISTS alert_events (
   place TEXT NOT NULL,
   origin_ms INTEGER NOT NULL,
   created_ms INTEGER NOT NULL,
+  updated_ms INTEGER NOT NULL DEFAULT 0,
+  revision INTEGER NOT NULL DEFAULT 1,
   expires_ms INTEGER NOT NULL,
   dispatched_channels TEXT NOT NULL DEFAULT '[]'
 );
 CREATE INDEX IF NOT EXISTS idx_alert_events_created ON alert_events (created_ms DESC);
 CREATE INDEX IF NOT EXISTS idx_alert_events_expires ON alert_events (expires_ms DESC);
+
+-- Persisted 48h ELEVATED latch so a brief dip back to WATCH never clears an active high-risk warning.
+CREATE TABLE IF NOT EXISTS elevated_latches (
+  sequence_id TEXT PRIMARY KEY,
+  first_elevated_at_ms INTEGER NOT NULL,
+  elevated_until_ms INTEGER NOT NULL,
+  max_probability REAL NOT NULL,
+  last_probability REAL NOT NULL,
+  model_version TEXT NOT NULL,
+  alert_status TEXT NOT NULL DEFAULT 'ACTIVE',
+  last_checked_ms INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_elevated_latches_until ON elevated_latches (elevated_until_ms DESC);
+
+-- End-to-end device receipt/acknowledgement records from ESP32 nodes.
+CREATE TABLE IF NOT EXISTS alert_acks (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  alert_id TEXT NOT NULL,
+  device_id TEXT NOT NULL,
+  event_id TEXT,
+  device_received_ms INTEGER NOT NULL,
+  server_received_ms INTEGER NOT NULL,
+  buzzer_fired INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS idx_alert_acks_alert ON alert_acks (alert_id, server_received_ms DESC);

@@ -5,13 +5,18 @@ export const ESCALATION_FRESH_MS = 60 * 60 * 1000;
 export const ELEVATED_FRESH_MS = 48 * 60 * 60 * 1000;
 export const MAJOR_MAINSHOCK_MAG = 5.5;
 export const CRITICAL_MAINSHOCK_MAG = 6.5;
+export const DEFAULT_SAFETY_MARGIN_SEC = 5;
+export const FALLBACK_SYSTEM_LATENCY_SEC = 30;
 
 export type AlertType = 'MAINSHOCK_MAJOR' | 'ESCALATION' | 'AFTERSHOCK_ELEVATED';
+
+export type IoTDeliveryPhase = 'PRE_ARRIVAL' | 'POST_ARRIVAL' | 'SEQUENCE_FORECAST' | 'NONE';
 
 export type IoTAlertReason =
   | 'STALE_OR_NO_DATA'
   | 'SHAKE_CRITICAL'
   | 'SHAKE_ALERT'
+  | 'SHAKE_POST_ARRIVAL'
   | 'AFTERSHOCK_ELEVATED'
   | 'WATCH_SILENT'
   | 'HISTORICAL_SILENT'
@@ -22,6 +27,11 @@ export interface IoTAlertDecision {
   shouldAlert: boolean;
   buzzer: 0 | 2 | 3;
   alertReason: IoTAlertReason;
+  deliveryPhase: IoTDeliveryPhase;
+  preArrivalWarning: boolean;
+  remainingSSec: number | null;
+  blindZone: boolean | null;
+  latched: boolean;
   fresh: boolean;
   alertAgeSec: number | null;
 }
@@ -52,12 +62,20 @@ export interface IngestionAlertCandidate {
   previousMainMag?: number;
 }
 
+export interface ElevatedLatchState {
+  latched: boolean;
+  activeUntilMs: number | null;
+  firstElevatedAtMs: number | null;
+  maxProbability: number | null;
+}
+
 /**
  * Pure, deterministic IoT alerting policy.
  * - Never triggers buzzer when feed is stale or missing.
- * - Never triggers mainshock shaking buzzer on old/backfilled events (> 30 min).
- * - Never triggers buzzer on low-threshold WATCH (high FP silent tier).
- * - Always emits a deterministic alertId so ESP32/clients deduplicate and alert ONCE.
+ * - Never triggers mainshock pre-arrival buzzer after S-wave arrival or inside the blind zone.
+ * - Distinguishes PRE_ARRIVAL warning from POST_ARRIVAL detected impact honestly.
+ * - Applies persisted 48h ELEVATED latch so a brief dip back to WATCH doesn't drop protection.
+ * - Encodes severity into shaking alertId (`shake:{id}:s{severity}`) so Warning -> Critical escalations re-alert once.
  */
 export function evaluateIoTAlert(params: {
   event: Pick<StoredQuake, 'id' | 'mag' | 'timeMs'> | null;
@@ -66,14 +84,37 @@ export function evaluateIoTAlert(params: {
   watchLevel: 'MONITOR' | 'WATCH' | 'ELEVATED' | null;
   stale: boolean;
   nowMs: number;
+  remainingSSec?: number;
+  blindZone?: boolean;
+  systemLatencySec?: number;
+  safetyMarginSec?: number;
+  elevatedLatched?: boolean;
 }): IoTAlertDecision {
-  const { event, estimatedMmi, epicentralDistKm, watchLevel, stale, nowMs } = params;
+  const {
+    event,
+    estimatedMmi,
+    epicentralDistKm,
+    watchLevel,
+    stale,
+    nowMs,
+    remainingSSec,
+    blindZone,
+    systemLatencySec = FALLBACK_SYSTEM_LATENCY_SEC,
+    safetyMarginSec = DEFAULT_SAFETY_MARGIN_SEC,
+    elevatedLatched = false,
+  } = params;
+
   if (stale || !event) {
     return {
       alertId: null,
       shouldAlert: false,
       buzzer: 0,
       alertReason: 'STALE_OR_NO_DATA',
+      deliveryPhase: 'NONE',
+      preArrivalWarning: false,
+      remainingSSec: null,
+      blindZone: null,
+      latched: false,
       fresh: false,
       alertAgeSec: null,
     };
@@ -83,35 +124,62 @@ export function evaluateIoTAlert(params: {
   const ageSec = Math.max(0, Math.round(ageMs / 1000));
   const freshMainshock = ageMs >= -60_000 && ageMs <= MAINSHOCK_FRESH_MS;
   const freshSequence = ageMs >= -60_000 && ageMs <= ELEVATED_FRESH_MS;
+  const normRemainingS = remainingSSec !== undefined ? Math.max(0, Number(remainingSSec.toFixed(1))) : null;
+  const normBlind = blindZone ?? null;
+  const canPreWarn =
+    normRemainingS !== null &&
+    normBlind !== true &&
+    normRemainingS > systemLatencySec + safetyMarginSec;
 
-  if (freshMainshock && (estimatedMmi >= 5.0 || (event.mag >= CRITICAL_MAINSHOCK_MAG && epicentralDistKm <= 500))) {
+  const isCriticalShake =
+    freshMainshock && (estimatedMmi >= 5.0 || (event.mag >= CRITICAL_MAINSHOCK_MAG && epicentralDistKm <= 500));
+  const isAlertShake =
+    freshMainshock && (estimatedMmi >= 4.0 || (event.mag >= MAJOR_MAINSHOCK_MAG && epicentralDistKm <= 300));
+
+  if (isCriticalShake || isAlertShake) {
+    const severity: 2 | 3 = isCriticalShake ? 3 : 2;
+    if (canPreWarn) {
+      return {
+        alertId: `shake:${event.id}:s${severity}`,
+        shouldAlert: true,
+        buzzer: severity,
+        alertReason: isCriticalShake ? 'SHAKE_CRITICAL' : 'SHAKE_ALERT',
+        deliveryPhase: 'PRE_ARRIVAL',
+        preArrivalWarning: true,
+        remainingSSec: normRemainingS,
+        blindZone: normBlind,
+        latched: false,
+        fresh: true,
+        alertAgeSec: ageSec,
+      };
+    }
     return {
-      alertId: `shake:${event.id}`,
-      shouldAlert: true,
-      buzzer: 3,
-      alertReason: 'SHAKE_CRITICAL',
+      alertId: `impact:${event.id}:s${severity}`,
+      shouldAlert: false,
+      buzzer: 0,
+      alertReason: 'SHAKE_POST_ARRIVAL',
+      deliveryPhase: 'POST_ARRIVAL',
+      preArrivalWarning: false,
+      remainingSSec: normRemainingS,
+      blindZone: normBlind,
+      latched: false,
       fresh: true,
       alertAgeSec: ageSec,
     };
   }
 
-  if (freshMainshock && (estimatedMmi >= 4.0 || (event.mag >= MAJOR_MAINSHOCK_MAG && epicentralDistKm <= 300))) {
-    return {
-      alertId: `shake:${event.id}`,
-      shouldAlert: true,
-      buzzer: 2,
-      alertReason: 'SHAKE_ALERT',
-      fresh: true,
-      alertAgeSec: ageSec,
-    };
-  }
-
-  if (freshSequence && watchLevel === 'ELEVATED' && (epicentralDistKm <= 300 || estimatedMmi >= 3.0)) {
+  const effectiveElevated = watchLevel === 'ELEVATED' || elevatedLatched;
+  if (freshSequence && effectiveElevated && (epicentralDistKm <= 300 || estimatedMmi >= 3.0)) {
     return {
       alertId: `elevated:${event.id}`,
       shouldAlert: true,
       buzzer: 2,
       alertReason: 'AFTERSHOCK_ELEVATED',
+      deliveryPhase: 'SEQUENCE_FORECAST',
+      preArrivalWarning: false,
+      remainingSSec: normRemainingS,
+      blindZone: normBlind,
+      latched: elevatedLatched,
       fresh: freshMainshock,
       alertAgeSec: ageSec,
     };
@@ -123,6 +191,11 @@ export function evaluateIoTAlert(params: {
       shouldAlert: false,
       buzzer: 0,
       alertReason: 'WATCH_SILENT',
+      deliveryPhase: 'NONE',
+      preArrivalWarning: false,
+      remainingSSec: normRemainingS,
+      blindZone: normBlind,
+      latched: false,
       fresh: freshMainshock,
       alertAgeSec: ageSec,
     };
@@ -134,6 +207,11 @@ export function evaluateIoTAlert(params: {
       shouldAlert: false,
       buzzer: 0,
       alertReason: 'HISTORICAL_SILENT',
+      deliveryPhase: 'NONE',
+      preArrivalWarning: false,
+      remainingSSec: normRemainingS,
+      blindZone: normBlind,
+      latched: false,
       fresh: false,
       alertAgeSec: ageSec,
     };
@@ -144,6 +222,11 @@ export function evaluateIoTAlert(params: {
     shouldAlert: false,
     buzzer: 0,
     alertReason: 'NORMAL',
+    deliveryPhase: 'NONE',
+    preArrivalWarning: false,
+    remainingSSec: normRemainingS,
+    blindZone: normBlind,
+    latched: false,
     fresh: freshMainshock,
     alertAgeSec: ageSec,
   };
@@ -250,20 +333,27 @@ export function buildIngestionAlerts(
   return alerts;
 }
 
-export function buildElevatedAlert(prediction: PredictionResult, nowMs: number): AlertEventRecord | null {
+export function buildElevatedAlert(
+  prediction: PredictionResult,
+  nowMs: number,
+  options?: { latched?: boolean; maxProbability?: number }
+): AlertEventRecord | null {
   const watch = prediction.mlComparison.watch;
   const ev = prediction.event;
-  if (!watch || watch.level !== 'ELEVATED' || prediction.mlComparison.stale) return null;
+  if (prediction.mlComparison.stale) return null;
+  const isLatched = Boolean(options?.latched);
+  if ((!watch || watch.level !== 'ELEVATED') && !isLatched) return null;
   const ageMs = nowMs - ev.timeMs;
   if (ageMs < -60_000 || ageMs > ELEVATED_FRESH_MS) return null;
-  const probPct = (watch.probability * 100).toFixed(1);
+  const prob = Math.max(watch?.probability ?? 0, options?.maxProbability ?? 0);
+  const probPct = (prob * 100).toFixed(1);
   return {
     alertKey: `elevated:${ev.id}`,
     eventId: ev.id,
     clusterId: ev.id,
     alertType: 'AFTERSHOCK_ELEVATED',
-    severity: watch.probability >= 0.65 ? 3 : 2,
-    title: `เฝ้าระวังอาฟเตอร์ช็อกระดับสูง (${probPct}%)`,
+    severity: prob >= 0.65 ? 3 : 2,
+    title: `เฝ้าระวังอาฟเตอร์ช็อกระดับสูง (${probPct}%${isLatched ? ' · ค้างสถานะ 48 ชม.' : ''})`,
     summary: `หลังเหตุ ${ev.magType} ${ev.mag.toFixed(1)} ที่ ${ev.place} โอกาสอาฟเตอร์ช็อก M≥4 ภายใน 48 ชม. หลังเหตุหลัก ${probPct}%`,
     mag: ev.mag,
     magType: ev.magType,
@@ -278,16 +368,120 @@ export function buildElevatedAlert(prediction: PredictionResult, nowMs: number):
   };
 }
 
+interface ElevatedLatchRow {
+  sequence_id: string;
+  first_elevated_at_ms: number;
+  elevated_until_ms: number;
+  max_probability: number;
+  last_probability: number;
+  model_version: string;
+  alert_status: string;
+  last_checked_ms: number;
+}
+
+/**
+ * Persist and enforce the 48h ELEVATED latch in D1.
+ * Once a sequence enters ELEVATED inside its 48h window, later dips back to
+ * WATCH or MONITOR update last_probability/last_checked_ms ONLY — never clearing the latch.
+ */
+export async function upsertElevatedLatch(
+  db: D1Database,
+  params: {
+    sequenceId: string;
+    originMs: number;
+    level: 'MONITOR' | 'WATCH' | 'ELEVATED' | null;
+    probability: number;
+    modelVersion: string;
+    nowMs: number;
+  }
+): Promise<ElevatedLatchState> {
+  const { sequenceId, originMs, level, probability, modelVersion, nowMs } = params;
+  const ageMs = nowMs - originMs;
+  const withinWindow = ageMs >= -60_000 && ageMs <= ELEVATED_FRESH_MS;
+  const existing = await db
+    .prepare('SELECT * FROM elevated_latches WHERE sequence_id = ?')
+    .bind(sequenceId)
+    .first<ElevatedLatchRow>();
+
+  if (existing) {
+    const expired = nowMs > existing.elevated_until_ms;
+    const nextMax = Math.max(existing.max_probability, probability);
+    const nextStatus = expired ? 'EXPIRED' : 'ACTIVE';
+    await db
+      .prepare(
+        `UPDATE elevated_latches
+         SET max_probability = ?, last_probability = ?, model_version = ?, alert_status = ?, last_checked_ms = ?
+         WHERE sequence_id = ?`
+      )
+      .bind(nextMax, probability, modelVersion, nextStatus, nowMs, sequenceId)
+      .run();
+    return {
+      latched: !expired,
+      activeUntilMs: existing.elevated_until_ms,
+      firstElevatedAtMs: existing.first_elevated_at_ms,
+      maxProbability: nextMax,
+    };
+  }
+
+  if (level === 'ELEVATED' && withinWindow) {
+    const untilMs = originMs + ELEVATED_FRESH_MS;
+    await db
+      .prepare(
+        `INSERT OR IGNORE INTO elevated_latches
+         (sequence_id, first_elevated_at_ms, elevated_until_ms, max_probability, last_probability, model_version, alert_status, last_checked_ms)
+         VALUES (?, ?, ?, ?, ?, ?, 'ACTIVE', ?)`
+      )
+      .bind(sequenceId, nowMs, untilMs, probability, probability, modelVersion, nowMs)
+      .run();
+    return {
+      latched: true,
+      activeUntilMs: untilMs,
+      firstElevatedAtMs: nowMs,
+      maxProbability: probability,
+    };
+  }
+
+  return {
+    latched: false,
+    activeUntilMs: null,
+    firstElevatedAtMs: null,
+    maxProbability: null,
+  };
+}
+
+/**
+ * Revision-aware upsert into alert_events.
+ * Keeps alert identity stable (alert_key) while updating authoritative magnitude,
+ * location, severity, and summary whenever an upstream agency revises an event.
+ * Increments revision ONLY on meaningful changes (severity, |dMag|>=0.05, depth/coords/place).
+ */
 export async function recordAlertEvents(db: D1Database, alerts: AlertEventRecord[]): Promise<number> {
   if (!alerts.length) return 0;
-  let inserted = 0;
+  let changed = 0;
   for (const a of alerts) {
     const res = await db
       .prepare(
-        `INSERT OR IGNORE INTO alert_events
+        `INSERT INTO alert_events
          (alert_key, event_id, cluster_id, alert_type, severity, title, summary,
-          mag, mag_type, lat, lon, depth, place, origin_ms, created_ms, expires_ms, dispatched_channels)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+          mag, mag_type, lat, lon, depth, place, origin_ms, created_ms, updated_ms, revision, expires_ms, dispatched_channels)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)
+         ON CONFLICT(alert_key) DO UPDATE SET
+           severity = MAX(alert_events.severity, excluded.severity),
+           title = excluded.title,
+           summary = excluded.summary,
+           mag = excluded.mag,
+           mag_type = excluded.mag_type,
+           lat = excluded.lat,
+           lon = excluded.lon,
+           depth = excluded.depth,
+           place = excluded.place,
+           updated_ms = excluded.updated_ms,
+           expires_ms = MAX(alert_events.expires_ms, excluded.expires_ms),
+           revision = alert_events.revision + 1
+         WHERE excluded.severity > alert_events.severity
+            OR ABS(excluded.mag - alert_events.mag) >= 0.05
+            OR ABS(excluded.depth - alert_events.depth) >= 1.0
+            OR excluded.place != alert_events.place`
       )
       .bind(
         a.alertKey,
@@ -305,11 +499,12 @@ export async function recordAlertEvents(db: D1Database, alerts: AlertEventRecord
         a.place,
         a.originMs,
         a.createdMs,
+        a.createdMs,
         a.expiresMs,
         JSON.stringify(a.dispatchedChannels)
       )
       .run();
-    if (res.meta?.changes) inserted += res.meta.changes;
+    if (res.meta?.changes) changed += res.meta.changes;
   }
-  return inserted;
+  return changed;
 }

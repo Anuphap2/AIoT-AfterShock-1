@@ -7,6 +7,9 @@ export const LATENCY_CRITICAL_SEC = 600; // 10 min (WATCH miss rate >7%)
 export interface ReceiptLatencyRow {
   source: string;
   origin_to_receipt_ms: number;
+  published_ms?: number | null;
+  origin_ms?: number;
+  first_received_ms?: number;
 }
 
 export interface SourceLatencySummary {
@@ -16,6 +19,8 @@ export interface SourceLatencySummary {
   p50Sec: number | null;
   p95Sec: number | null;
   maxSec: number | null;
+  publishP50Sec: number | null;
+  publishToReceiptP50Sec: number | null;
   slaStatus: 'ok' | 'warn' | 'critical' | 'no_data';
 }
 
@@ -28,15 +33,19 @@ function percentile(sorted: number[], p: number): number {
 /**
  * Summarize per-source origin-to-Worker-receipt latency while filtering out
  * initial backfill items (>2h old on first receipt) and negative clock skew.
+ * Also separates origin->publish and publish->receipt medians when published_ms exists.
  */
 export function summarizeFeedLatency(rows: ReceiptLatencyRow[]): SourceLatencySummary[] {
   const sources = ['USGS', 'TMD', 'EMSC'];
-  const grouped = new Map<string, { live: number[]; excluded: number }>();
-  for (const s of sources) grouped.set(s, { live: [], excluded: 0 });
+  const grouped = new Map<
+    string,
+    { live: number[]; pub: number[]; pubToRec: number[]; excluded: number }
+  >();
+  for (const s of sources) grouped.set(s, { live: [], pub: [], pubToRec: [], excluded: 0 });
 
   for (const row of rows) {
     const key = String(row.source || '').toUpperCase();
-    if (!grouped.has(key)) grouped.set(key, { live: [], excluded: 0 });
+    if (!grouped.has(key)) grouped.set(key, { live: [], pub: [], pubToRec: [], excluded: 0 });
     const bucket = grouped.get(key)!;
     const ms = Number(row.origin_to_receipt_ms);
     if (!Number.isFinite(ms) || ms < -60_000 || ms > BACKFILL_CUTOFF_MS) {
@@ -44,6 +53,21 @@ export function summarizeFeedLatency(rows: ReceiptLatencyRow[]): SourceLatencySu
       continue;
     }
     bucket.live.push(Math.max(0, ms) / 1000);
+    if (
+      row.published_ms != null &&
+      row.origin_ms != null &&
+      row.first_received_ms != null &&
+      Number.isFinite(row.published_ms)
+    ) {
+      const originToPub = row.published_ms - row.origin_ms;
+      const pubToRec = row.first_received_ms - row.published_ms;
+      if (originToPub >= -60_000 && originToPub <= BACKFILL_CUTOFF_MS) {
+        bucket.pub.push(Math.max(0, originToPub) / 1000);
+      }
+      if (pubToRec >= -60_000 && pubToRec <= BACKFILL_CUTOFF_MS) {
+        bucket.pubToRec.push(Math.max(0, pubToRec) / 1000);
+      }
+    }
   }
 
   return Array.from(grouped.entries()).map(([source, bucket]) => {
@@ -56,12 +80,18 @@ export function summarizeFeedLatency(rows: ReceiptLatencyRow[]): SourceLatencySu
         p50Sec: null,
         p95Sec: null,
         maxSec: null,
+        publishP50Sec: null,
+        publishToReceiptP50Sec: null,
         slaStatus: 'no_data' as const,
       };
     }
     const p50Sec = Number(percentile(sorted, 50).toFixed(1));
     const p95Sec = Number(percentile(sorted, 95).toFixed(1));
     const maxSec = Number(sorted[sorted.length - 1].toFixed(1));
+    const pubSorted = bucket.pub.sort((a, b) => a - b);
+    const ptrSorted = bucket.pubToRec.sort((a, b) => a - b);
+    const publishP50Sec = pubSorted.length ? Number(percentile(pubSorted, 50).toFixed(1)) : null;
+    const publishToReceiptP50Sec = ptrSorted.length ? Number(percentile(ptrSorted, 50).toFixed(1)) : null;
     const slaStatus: SourceLatencySummary['slaStatus'] =
       p95Sec <= LATENCY_WARN_SEC ? 'ok' : p95Sec <= LATENCY_CRITICAL_SEC ? 'warn' : 'critical';
     return {
@@ -71,9 +101,27 @@ export function summarizeFeedLatency(rows: ReceiptLatencyRow[]): SourceLatencySu
       p50Sec,
       p95Sec,
       maxSec,
+      publishP50Sec,
+      publishToReceiptP50Sec,
       slaStatus,
     };
   });
+}
+
+/**
+ * Derive conservative measured system latency (seconds) from live 7-day receipts.
+ * Uses the median across sources that have >= 3 live samples, or null when insufficient data.
+ */
+export function estimateMeasuredSystemLatencySec(
+  summary: SourceLatencySummary[],
+  minSamples = 3
+): number | null {
+  const candidates = summary
+    .filter((s) => s.sampleCount >= minSamples && s.p50Sec !== null)
+    .map((s) => s.p50Sec!)
+    .sort((a, b) => a - b);
+  if (candidates.length === 0) return null;
+  return Number(percentile(candidates, 50).toFixed(1));
 }
 
 // Log before cross-agency deduplication, preserving independently observed delays.

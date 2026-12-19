@@ -119,6 +119,14 @@ describe('Seismological Formulas (USGS Standards)', () => {
     expect(tt3909.sWaveSec).toBeGreaterThan(742);
     expect(tt3909.sWaveSec).toBeLessThan(752);
 
+    // Deep subduction focal depths (500-700 km) must NOT clamp to 300 km.
+    const ttDeep300 = lookupAk135TravelTime(0, 300);
+    const ttDeep500 = lookupAk135TravelTime(0, 500);
+    const ttDeep700 = lookupAk135TravelTime(0, 700);
+    expect(ttDeep500.pWaveSec).toBeGreaterThan(ttDeep300.pWaveSec + 15);
+    expect(ttDeep700.pWaveSec).toBeGreaterThan(ttDeep500.pWaveSec + 15);
+    expect(ttDeep700.sWaveSec).toBeGreaterThan(ttDeep500.sWaveSec + 25);
+
     // Extrapolation past 6,000 km remains strictly increasing and S > P
     const tt6000 = lookupAk135TravelTime(6000, 10);
     const tt6400 = lookupAk135TravelTime(6400, 10);

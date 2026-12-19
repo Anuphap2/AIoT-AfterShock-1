@@ -486,8 +486,8 @@ function bracketIndex(grid: number[], value: number): [number, number, number] {
 
 /**
  * Bilinear O(log N) lookup into the bundled 1D AK135 first-arrival table
- * (0-2,500 km epicentral distance, 0-300 km depth). Beyond 2,500 km it scales
- * linearly using the far-field AK135 apparent slowness.
+ * (0-6,000 km epicentral distance, 0-700 km focal depth; velocity layers down to 2,200 km).
+ * Beyond 6,000 km it scales linearly using the far-field AK135 apparent slowness.
  */
 export function lookupAk135TravelTime(
   epicentralDistKm: number,
