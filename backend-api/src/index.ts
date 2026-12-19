@@ -864,7 +864,9 @@ async function liveForecast(db: D1Database, quake: StoredQuake, userLat: number,
     ).bind(start, quake.timeMs, quake.lat - 3, quake.lat + 3, quake.lon - 3, quake.lon + 3)
       .all<HistoryRow>() : { results: [] },
   ]);
-  // Match the training radius without rounding or depending on mutable cluster roles.
+  // Exact training-serving parity with ml-pipeline/train_watch.py `sequences(df, origins, min_mag=3.5)`:
+  // LogReg-55 trains on the spatiotemporal Wells-Coppersmith disk (dt in (0, 48h], dist <= R_WC, mag >= 3.5)
+  // WITHOUT filtering by provisional cluster_id or role. Filtering by mutable roles here would break parity.
   const radius = Math.max(15, 1.5 * 10 ** (-2.44 + 0.59 * quake.mag));
   const early = observations.results.filter(row =>
     haversineKm(quake.lat, quake.lon, row.lat, row.lon) <= radius
@@ -1217,6 +1219,8 @@ app.get('/api/iot/status', async (c) => {
     mag: top.event.mag, magType: top.event.magType,
     distKm: site.epicentralDistKm, mmi: site.estimatedMmi,
     watchLevel: latchState.latched ? 'ELEVATED' : (ml.watch?.level ?? null),
+    asProb48hM4: ml.stale || !ml.watch ? null : Number(ml.watch.probability.toFixed(4)),
+    probWindowH: ml.watch ? 48 : 24,
     asProb24hM4: ml.stale ? null : Number((ml.watch?.probability ?? ml.bayesianProb24hM4).toFixed(4)),
     ensembleProb24hM4: ml.watch?.ensemble != null ? Number(ml.watch.ensemble.toFixed(4)) : null,
     checkpointHours: ml.checkpointHours, stale: ml.stale,

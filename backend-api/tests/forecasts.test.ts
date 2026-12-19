@@ -40,9 +40,11 @@ describe('Forecast clocks and local history', () => {
       expect(data.mlComparison.checkpointHours).toBe(checkpoint);
       expect(data.mlComparison.watch === null).toBe(checkpoint === null);
       expect(data.mlComparison.rfProb24hM4 === null).toBe(checkpoint === null || checkpoint < 1);
+      expect(data.mlComparison.targetWindowHours).toBe(48);
+      expect(data.mlComparison.mlProb48hM4).toBe(data.mlComparison.watch?.probability ?? null);
       expect(data.mlComparison.mlProb24hM4).toBe(data.mlComparison.watch?.probability ?? null);
       expect(data.mlComparison.modelName).toBe('LogReg-55 + Spatial ETAS + b-positive');
-      expect(data.mlComparison.forecastEndMs - data.mlComparison.forecastStartMs).toBe(24 * HOUR);
+      expect(data.mlComparison.forecastEndMs).toBe(data.event.timeMs + 48 * HOUR);
     }
   );
 
@@ -102,7 +104,7 @@ describe('Selected earthquake on the virtual ESP32', () => {
   });
 });
 
-describe('Random Forest + Spatial ETAS (10-year, 9 rounds, compressed)', () => {
+describe('LogReg-55 + Spatial ETAS + b-positive (10-year, 9 rounds)', () => {
   it('matches the Python refit across all 9 rounds and assigns levels consistently', () => {
     expect(primary.minutes).toEqual([1, 3, 5, 15, 30, 60, 360, 720, 1440]);
     for (const sample of samples) {

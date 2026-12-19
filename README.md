@@ -41,6 +41,8 @@ AIoT-AfterShock-1/
 
 - **โมเดลหลัก:** Regularized Logistic Regression (`alpha = 5.0`) แบบพับ `StandardScaler` เป็นน้ำหนักเชิงเส้น (`primary_model.json` ขนาด **`10,670 bytes`** อยู่ในงบ `< 150 KB`, Worker Startup `~3 ms`)
 - **เป้าหมาย (`y48`):** โอกาสเกิดอาฟเตอร์ช็อกขนาด `M ≥ 4.0` ที่ **เล็กกว่าเหตุหลักอย่างน้อย 0.1** ภายใน **48 ชั่วโมง** หลังเหตุหลัก (ไม่ลบ/ทำให้เป็นศูนย์สำหรับลำดับเหตุที่ภายหลังขยายขนาดใหญ่ขึ้น เพื่อไม่สอนโมเดลผิดว่า foreshock เป็นเหตุเงียบ)
+  - API ส่งชื่อชัดเจน **`mlProb48hM4`** / **`targetWindowHours: 48`** (และ **`asProb48hM4`** / **`probWindowH: 48`** บน `/api/iot/status`) โดยคง `mlProb24hM4` / `asProb24hM4` ไว้เพื่อความเข้ากันได้กับโค้ดเก่า
+  - **Training–Serving Parity:** `liveForecast()` ดึงเหตุการณ์ช่วงต้น (`M ≥ 3.5`) ตามจานพื้นที่–เวลา **Wells–Coppersmith disk (`dt ∈ (0, 48 ชม.]`)** โดย **จงใจไม่กรอง `cluster_id`/`role`** เพราะต้องตรงกับ `ml-pipeline/train_watch.py:sequences(..., min_mag=3.5)` ที่ใช้ฝึกโมเดล (การกรองบทบาทชั่วคราวจะทำให้ parity และความน่าจะเป็นเพี้ยน)
 - **รอบพยากรณ์ 9 รอบ:** `1, 3, 5, 15, 30, 60, 360, 720, 1440` นาทีหลังเหตุหลัก
 - **ตัวแปรทั้งหมด 55 ตัว:**
   - **27 ตัวแปรฐาน:** ลักษณะเหตุหลัก 12 ตัว + Temporal ETAS 2 ตัว + ความลึก 4 ตัว + ประวัติใกล้เคียง 100 กม. 5 ตัว + Spatial ETAS 4 ตัว
@@ -101,8 +103,9 @@ AIoT-AfterShock-1/
 
 ## กฎเสียงเตือน IoT และฮาร์ดแวร์ ESP32
 
-- **การจัดอันดับและกรองข้อมูล (`backend-api/src/services/alertEngine.ts`):**
+- **การจัดอันดับและกรองข้อมูล (`backend-api/src/services/alertEngine.ts`, `dedup.ts`):**
   - ลำดับความสำคัญแหล่งข้อมูล: `USGS > TMD > EMSC` (อัปเดตเมื่อแหล่งสำคัญกว่าหรือมี revision ใหม่กว่า)
+  - **Overlapping Sequence Ranking (`assignClusterAndRole`):** ประเมิน active sequences ที่ครอบคลุมเหตุการณ์ใหม่ **ทั้งหมด** แล้วจัดอันดับด้วย `distKm / aftershockZoneKm` → `distKm` → `updatedMs` → `mainMag` (ไม่เลือกแค่เหตุที่ขนาดใหญ่กว่า)
   - **S-wave Pre-Arrival Gate (Type A vs Type B):**
     - **Type A (`PRE_ARRIVAL`):** ยิง Buzzer (`SHAKE_CRITICAL` = 3 / `SHAKE_ALERT` = 2, `alertId = shake:{id}:s{severity}`) **เฉพาะเมื่อ** `!blindZone && remainingSSec > downstreamLatencySec + 5s` โดย `downstreamLatencySec` วัดเฉพาะช่วงปลายทาง **Worker → ESP32 (`p95` จาก `alert_acks`)** หรือ fallback `20s` (poll 15s + margin 5s) — **ไม่นำ `origin → Worker receipt` มานับซ้ำ** เพราะ `remainingSSec` หักเวลาตั้งแต่เกิดเหตุไปแล้ว
     - **Type B (`POST_ARRIVAL`):** หากคลื่น S มาถึงแล้วหรืออยู่ใน Blind Zone จะรายงาน `alertReason: 'SHAKE_POST_ARRIVAL'`, `preArrivalWarning: false`, `buzzer: 0` (แสดงผลกระทบเหตุการณ์ตรงไปตรงมา ไม่อ้างว่าเตือนก่อนคลื่นถึง)
@@ -115,8 +118,8 @@ AIoT-AfterShock-1/
 - **Firmware (`firmware/esp32_alert_node/esp32_alert_node.ino`):**
   - ฝัง `ISRG Root X2` CA PEM + NTP (`configTime`) ไม่ปิดการตรวจ TLS
   - **Buzzer Critical Path + Lifecycle:** เก็บ `deviceReceivedMs` ทันทีหลัง `HTTP 200` (0ms ใน RAM) → บันทึก `alertState = "buzzer_started"` → **สั่ง Buzzer ดังทันทีโดยไม่รอ ACK/Retry** → หลังเสียงจบหรือกด MUTE จึงบันทึก `lastAlertId` เป็น `completed` (กันไฟดับกลางคันแล้วกลืน alert)
-  - **Two-slot NVS ACK Retry:** แยกคิว `rA` (`received` เวลารับบริสุทธิ์ก่อนดัง) และ `oA` (`buzzer_fired` / `muted` หลังดัง) เพื่อ retry รอบถัดไปเมื่อไม่ขวางเสียงเตือน
-  - `esp_task_wdt` 60 วินาที, WiFi timeout/reconnect, ไฟเหลืองกะพริบเมื่อออฟไลน์/ข้อมูลค้าง, ปุ่ม `MUTE` ตอบสนองระหว่างดัง
+  - **Persistent 4-entry NVS ACK Ring Buffer:** เก็บ ACK สูงสุด 4 รายการ (`received` และ `buzzer_fired` / `muted`, dedup ด้วย `(alertId, ackStatus)`) ไม่เขียนทับเหตุการณ์เก่า และส่งออก **สูงสุด 1 รายการต่อรอบ poll** (timeout `3s`) เฉพาะตอนไม่มี Buzzer เพิ่งดัง
+  - `esp_task_wdt` 60 วินาที, WiFi timeout/reconnect, ไฟเหลืองกะพริบเมื่อออฟไลน์/ข้อมูลค้าง, ปุ่ม `MUTE` ตอบสนองระหว่างดัง; Serial log แสดง **`AS48h`** ตามหน้าต่างจริงของโมเดล
   - **สถานะ:** โค้ดยัง **ไม่ได้ compile ใน CI หรือแฟลชทดสอบบนบอร์ด ESP32 จริง**
 
 ---

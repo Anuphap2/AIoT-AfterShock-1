@@ -100,6 +100,14 @@ export function assignClusterAndRole(
   ev: StoredQuake,
   activeSequences: SequenceRecord[]
 ): ClusterDecision {
+  // Evaluate ALL matching active sequences instead of taking the first (largest-mag) row.
+  // Rank by normalized distance (dist / aftershockZoneKm) -> raw distKm -> recency -> mainMag.
+  const candidates: Array<{
+    seq: SequenceRecord;
+    distKm: number;
+    normDist: number;
+  }> = [];
+
   for (const seq of activeSequences) {
     if (ev.timeMs < seq.updatedMs - 30 * DAY_MS || ev.timeMs > seq.watchUntilMs) {
       continue;
@@ -107,6 +115,18 @@ export function assignClusterAndRole(
     const { aftershockZoneKm } = wellsCoppersmithRadii(seq.mainMag);
     const distKm = haversineKm(ev.lat, ev.lon, seq.lat, seq.lon);
     if (distKm > aftershockZoneKm) continue;
+    candidates.push({ seq, distKm, normDist: distKm / Math.max(1, aftershockZoneKm) });
+  }
+
+  candidates.sort((a, b) => {
+    if (Math.abs(a.normDist - b.normDist) > 1e-6) return a.normDist - b.normDist;
+    if (Math.abs(a.distKm - b.distKm) > 1e-6) return a.distKm - b.distKm;
+    if (a.seq.updatedMs !== b.seq.updatedMs) return b.seq.updatedMs - a.seq.updatedMs;
+    return b.seq.mainMag - a.seq.mainMag;
+  });
+
+  if (candidates.length > 0) {
+    const { seq, distKm } = candidates[0];
 
     if (ev.mag > seq.mainMag + 0.1) {
       const entry: EscalationEntry = {

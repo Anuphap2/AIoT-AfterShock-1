@@ -428,6 +428,57 @@ describe('Deduplication, Feed Parsers, and Sequence Escalation', () => {
     expect(batch).toHaveLength(1);
     expect(batch[0].mag).toBeCloseTo(6.1, 2);
   });
+
+  it('assigns an event inside overlapping zones to the closer/tighter normalized sequence, not just largest mainshock', () => {
+    const t0 = Date.UTC(2026, 11, 18, 0, 0, 0);
+    // Large M6.6 zone at (19.0, 99.0) has radius ~42 km
+    const bigSeq: SequenceRecord = {
+      clusterId: 'seq_big',
+      mainshockId: 'big',
+      mainMag: 6.6,
+      lat: 19.0,
+      lon: 99.0,
+      depth: 10,
+      tectonicRegime: 'crustal',
+      watchUntilMs: t0 + 14 * 86_400_000,
+      updatedMs: t0,
+      escalationHistory: [],
+    };
+    // Smaller M5.2 zone at (19.30, 99.0) (~33 km away) has radius ~15 km
+    const smallSeq: SequenceRecord = {
+      clusterId: 'seq_small',
+      mainshockId: 'small',
+      mainMag: 5.2,
+      lat: 19.3,
+      lon: 99.0,
+      depth: 10,
+      tectonicRegime: 'crustal',
+      watchUntilMs: t0 + 14 * 86_400_000,
+      updatedMs: t0 + 3_600_000,
+      escalationHistory: [],
+    };
+    // Event sits ~2 km from smallSeq center, ~35 km from bigSeq edge (inside BOTH zones)
+    const ev = {
+      id: 'after_small',
+      source: 'USGS' as const,
+      mergedSources: ['USGS'],
+      mag: 4.3,
+      magType: 'mb',
+      lat: 19.318,
+      lon: 99.0,
+      depth: 10,
+      place: 'Near Small Seq',
+      timeMs: t0 + 2 * 3_600_000,
+      updatedMs: t0 + 2 * 3_600_000,
+      clusterId: null,
+      role: 'unclassified' as const,
+      isProvisional: true,
+    };
+
+    const decision = assignClusterAndRole(ev, [bigSeq, smallSeq]);
+    expect(decision.clusterId).toBe('seq_small');
+    expect(decision.role).toBe('aftershock');
+  });
 });
 
 describe('Hybrid ML + Physics Inference Performance (Cloudflare Worker Budget)', () => {
@@ -448,6 +499,8 @@ describe('Hybrid ML + Physics Inference Performance (Cloudflare Worker Budget)',
     });
 
     expect(res.mlComparison.inferenceMs).toBeLessThan(10);
+    expect(res.mlComparison.targetWindowHours).toBe(48);
+    expect(res.mlComparison.mlProb48hM4).toBe(res.mlComparison.watch?.probability ?? null);
     expect(res.mlComparison.hybridProb24hM4).toBeGreaterThan(0);
     expect(res.mlComparison.hybridProb24hM4).toBeLessThan(1);
     expect(res.siteImpact.inBangkokBasin).toBe(true);
