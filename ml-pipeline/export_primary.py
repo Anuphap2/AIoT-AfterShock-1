@@ -144,7 +144,7 @@ def unpack_and_predict(blob: str, round_idx: int, x: np.ndarray) -> np.ndarray:
     return out
 
 
-ELEVATED_MIN_PREC = 0.70
+ELEVATED_MIN_PREC = 0.80
 ELEVATED_MIN_PROB = 0.25
 
 
@@ -152,8 +152,8 @@ def select_thresholds(val_series, val_scores: np.ndarray, val_labels: np.ndarray
     """Select WATCH (low) and ELEVATED (high) cutoffs strictly on validation.
 
     - WATCH (low): silent safety tier targeting <=5% miss on sequences and events.
-    - ELEVATED (high): actionable alert tier requiring >=70% precision on validation
-      (min 10 alerts, probability >=25%) to prevent alert fatigue in real notifications.
+    - ELEVATED (high): actionable alert tier requiring >=80% precision on validation
+      (min 10 alerts, probability >=25%) to cut false alarms without blowing recall.
     """
     opp = w.opportunities(val_series, delay=0, checkpoints=MINUTES)
 
