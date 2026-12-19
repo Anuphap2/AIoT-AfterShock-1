@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { app, runIngestionCycle } from '../src/index';
+import { summarizeFeedLatency } from '../src/services/receipts';
 import {
   buildIngestionAlerts,
   evaluateIoTAlert,
@@ -433,5 +434,26 @@ describe('Core Level-1 Alert Engine policy', () => {
     } finally {
       globalThis.fetch = origFetch;
     }
+  });
+
+  it('summarizes per-source feed latency SLA while excluding initial backfill spikes', () => {
+    const summary = summarizeFeedLatency([
+      { source: 'USGS', origin_to_receipt_ms: 120_000 },
+      { source: 'USGS', origin_to_receipt_ms: 180_000 },
+      { source: 'USGS', origin_to_receipt_ms: 240_000 },
+      { source: 'USGS', origin_to_receipt_ms: 18 * 3_600_000 }, // backfill -> excluded
+      { source: 'EMSC', origin_to_receipt_ms: 420_000 }, // 7 min -> warn
+      { source: 'TMD', origin_to_receipt_ms: 720_000 }, // 12 min -> critical
+    ]);
+    const bySource = Object.fromEntries(summary.map((s) => [s.source, s]));
+    expect(bySource.USGS).toMatchObject({
+      sampleCount: 3,
+      excludedBackfillCount: 1,
+      p50Sec: 180,
+      p95Sec: 240,
+      slaStatus: 'ok',
+    });
+    expect(bySource.EMSC.slaStatus).toBe('warn');
+    expect(bySource.TMD.slaStatus).toBe('critical');
   });
 });

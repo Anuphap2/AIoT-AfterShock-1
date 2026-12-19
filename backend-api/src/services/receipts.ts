@@ -1,5 +1,81 @@
 import type { FetchAllResult } from './fetcher';
 
+export const BACKFILL_CUTOFF_MS = 2 * 3_600_000; // Exclude initial >2h catalog imports
+export const LATENCY_WARN_SEC = 300; // 5 min (WATCH miss rate nears 5%)
+export const LATENCY_CRITICAL_SEC = 600; // 10 min (WATCH miss rate >7%)
+
+export interface ReceiptLatencyRow {
+  source: string;
+  origin_to_receipt_ms: number;
+}
+
+export interface SourceLatencySummary {
+  source: string;
+  sampleCount: number;
+  excludedBackfillCount: number;
+  p50Sec: number | null;
+  p95Sec: number | null;
+  maxSec: number | null;
+  slaStatus: 'ok' | 'warn' | 'critical' | 'no_data';
+}
+
+function percentile(sorted: number[], p: number): number {
+  if (sorted.length === 0) return 0;
+  const idx = Math.min(sorted.length - 1, Math.max(0, Math.ceil((p / 100) * sorted.length) - 1));
+  return sorted[idx];
+}
+
+/**
+ * Summarize per-source origin-to-Worker-receipt latency while filtering out
+ * initial backfill items (>2h old on first receipt) and negative clock skew.
+ */
+export function summarizeFeedLatency(rows: ReceiptLatencyRow[]): SourceLatencySummary[] {
+  const sources = ['USGS', 'TMD', 'EMSC'];
+  const grouped = new Map<string, { live: number[]; excluded: number }>();
+  for (const s of sources) grouped.set(s, { live: [], excluded: 0 });
+
+  for (const row of rows) {
+    const key = String(row.source || '').toUpperCase();
+    if (!grouped.has(key)) grouped.set(key, { live: [], excluded: 0 });
+    const bucket = grouped.get(key)!;
+    const ms = Number(row.origin_to_receipt_ms);
+    if (!Number.isFinite(ms) || ms < -60_000 || ms > BACKFILL_CUTOFF_MS) {
+      bucket.excluded++;
+      continue;
+    }
+    bucket.live.push(Math.max(0, ms) / 1000);
+  }
+
+  return Array.from(grouped.entries()).map(([source, bucket]) => {
+    const sorted = bucket.live.sort((a, b) => a - b);
+    if (sorted.length === 0) {
+      return {
+        source,
+        sampleCount: 0,
+        excludedBackfillCount: bucket.excluded,
+        p50Sec: null,
+        p95Sec: null,
+        maxSec: null,
+        slaStatus: 'no_data' as const,
+      };
+    }
+    const p50Sec = Number(percentile(sorted, 50).toFixed(1));
+    const p95Sec = Number(percentile(sorted, 95).toFixed(1));
+    const maxSec = Number(sorted[sorted.length - 1].toFixed(1));
+    const slaStatus: SourceLatencySummary['slaStatus'] =
+      p95Sec <= LATENCY_WARN_SEC ? 'ok' : p95Sec <= LATENCY_CRITICAL_SEC ? 'warn' : 'critical';
+    return {
+      source,
+      sampleCount: sorted.length,
+      excludedBackfillCount: bucket.excluded,
+      p50Sec,
+      p95Sec,
+      maxSec,
+      slaStatus,
+    };
+  });
+}
+
 // Log before cross-agency deduplication, preserving independently observed delays.
 export async function recordReceipts(db: D1Database, batch: FetchAllResult, startedMs: number) {
   const keys = ['usgs', 'emsc', 'tmd'] as const;

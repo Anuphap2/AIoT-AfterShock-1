@@ -8,7 +8,7 @@ import {
   recordAlertEvents,
   type IngestionAlertCandidate,
 } from './services/alertEngine';
-import { recordReceipts } from './services/receipts';
+import { recordReceipts, summarizeFeedLatency, type ReceiptLatencyRow } from './services/receipts';
 import { catalogEnd, historyStart, HOUR, localHistory, observationWindow, type HistoryRow } from './services/forecastContext';
 import { classifyRegime, haversineKm, computeSiteImpact } from './services/seismic';
 import { Hono } from 'hono';
@@ -472,9 +472,10 @@ app.get('/api/latency', async c => {
   const receipts = await c.env.DB.prepare(
     `SELECT source, source_id, origin_ms, first_received_ms, published_ms, source_updated_ms,
             first_received_ms - origin_ms AS origin_to_receipt_ms
-     FROM feed_receipts ORDER BY first_received_ms DESC, origin_ms DESC LIMIT 100`
-  ).all();
-  return c.json({ polls: polls.results, receipts: receipts.results });
+     FROM feed_receipts ORDER BY first_received_ms DESC, origin_ms DESC LIMIT 200`
+  ).all<ReceiptLatencyRow & Record<string, unknown>>();
+  const summary = summarizeFeedLatency(receipts.results ?? []);
+  return c.json({ summary, polls: polls.results, receipts: (receipts.results ?? []).slice(0, 100) });
 });
 
 app.get('/api/health', async (c) => {
