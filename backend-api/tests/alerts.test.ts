@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { app, runIngestionCycle } from '../src/index';
 import {
+  classifyReceipt,
   estimateDownstreamLatencyP95Sec,
   estimateSourceLatencySec,
   summarizeFeedLatency,
@@ -597,31 +598,151 @@ describe('Core Level-1 Alert Engine policy', () => {
     }
   });
 
-  it('summarizes per-source feed latency SLA while excluding initial backfill spikes', () => {
-    const summary = summarizeFeedLatency([
-      { source: 'USGS', origin_to_receipt_ms: 120_000, origin_ms: 0, published_ms: 90_000, first_received_ms: 120_000 },
-      { source: 'USGS', origin_to_receipt_ms: 180_000, origin_ms: 0, published_ms: 150_000, first_received_ms: 180_000 },
-      { source: 'USGS', origin_to_receipt_ms: 240_000, origin_ms: 0, published_ms: 200_000, first_received_ms: 240_000 },
-      { source: 'USGS', origin_to_receipt_ms: 18 * 3_600_000 }, // backfill -> excluded
-      { source: 'EMSC', origin_to_receipt_ms: 420_000 }, // 7 min -> warn
-      { source: 'TMD', origin_to_receipt_ms: 720_000 }, // 12 min -> critical
-    ]);
+  it('classifies deploy backfill, historical updates, invalid clock, and suppresses P95 under minP95Samples', () => {
+    const t0 = 1_797_702_106_469; // initial tracking poll timestamp
+    // Regression test for exact production deploy-backfill leak (origin < 2h before deploy poll!)
+    expect(
+      classifyReceipt(
+        { source: 'EMSC', origin_to_receipt_ms: 6_101_469, origin_ms: t0 - 6_101_469, first_received_ms: t0 },
+        t0
+      )
+    ).toBe('deploy_backfill');
+    expect(
+      classifyReceipt(
+        { source: 'TMD', origin_to_receipt_ms: 4_248_100, origin_ms: t0 - 4_248_100, first_received_ms: t0 + 1_200 },
+        t0
+      )
+    ).toBe('deploy_backfill');
+    expect(
+      classifyReceipt(
+        { source: 'EMSC', origin_to_receipt_ms: 489_382, origin_ms: t0 + 60_000, first_received_ms: t0 + 549_382 },
+        t0
+      )
+    ).toBe('live_ingestion');
+    expect(
+      classifyReceipt(
+        { source: 'EMSC', origin_to_receipt_ms: 3 * 3_600_000, origin_ms: t0 - 1_000_000, first_received_ms: t0 + 9_800_000 },
+        t0
+      )
+    ).toBe('historical_update');
+    expect(
+      classifyReceipt({ source: 'EMSC', origin_to_receipt_ms: -120_000, first_received_ms: t0 + 60_000 }, t0)
+    ).toBe('invalid_clock');
+
+    const summary = summarizeFeedLatency(
+      [
+        // 5 live USGS samples (meets minP95Samples=5)
+        { source: 'USGS', origin_to_receipt_ms: 120_000, origin_ms: t0 + 10_000, published_ms: t0 + 100_000, first_received_ms: t0 + 130_000 },
+        { source: 'USGS', origin_to_receipt_ms: 150_000, origin_ms: t0 + 20_000, published_ms: t0 + 140_000, first_received_ms: t0 + 170_000 },
+        { source: 'USGS', origin_to_receipt_ms: 180_000, origin_ms: t0 + 30_000, published_ms: t0 + 170_000, first_received_ms: t0 + 210_000 },
+        { source: 'USGS', origin_to_receipt_ms: 210_000, origin_ms: t0 + 40_000, published_ms: t0 + 200_000, first_received_ms: t0 + 250_000 },
+        { source: 'USGS', origin_to_receipt_ms: 240_000, origin_ms: t0 + 50_000, published_ms: t0 + 240_000, first_received_ms: t0 + 290_000 },
+        // Initial deploy backfill (<2h old) -> MUST be deploy_backfill, NOT live
+        { source: 'USGS', origin_to_receipt_ms: 4_500_000, origin_ms: t0 - 4_500_000, first_received_ms: t0 },
+        // Post-deploy >2h late import -> historical_update
+        { source: 'USGS', origin_to_receipt_ms: 18 * 3_600_000, first_received_ms: t0 + 120_000 },
+        // Missing published_ms & only 1 live sample -> p50 kept, p95 MUST be null
+        { source: 'TMD', origin_to_receipt_ms: 441_400, origin_ms: t0 + 10_000, published_ms: null, first_received_ms: t0 + 451_400 },
+        // Initial TMD backfill leaked previously
+        { source: 'TMD', origin_to_receipt_ms: 4_248_100, origin_ms: t0 - 4_248_100, first_received_ms: t0 },
+        // 0 live EMSC, only invalid clock
+        { source: 'EMSC', origin_to_receipt_ms: -90_000, first_received_ms: t0 + 60_000 },
+      ],
+      { trackingStartBySource: { USGS: t0, TMD: t0, EMSC: t0 }, minP95Samples: 5 }
+    );
     const bySource = Object.fromEntries(summary.map((s) => [s.source, s]));
     expect(bySource.USGS).toMatchObject({
-      sampleCount: 3,
-      excludedBackfillCount: 1,
+      sampleCount: 5,
+      liveCount: 5,
+      deployBackfillCount: 1,
+      historicalUpdateCount: 1,
+      invalidClockCount: 0,
+      excludedBackfillCount: 2,
+      insufficientSample: false,
       p50Sec: 180,
       p95Sec: 240,
-      publishP50Sec: 150,
-      publishToReceiptP50Sec: 30,
+      publishP50Sec: 140,
+      publishToReceiptP50Sec: 40,
       slaStatus: 'ok',
     });
-    expect(bySource.EMSC.slaStatus).toBe('warn');
-    expect(bySource.TMD.slaStatus).toBe('critical');
+    expect(bySource.TMD).toMatchObject({
+      sampleCount: 1,
+      deployBackfillCount: 1,
+      insufficientSample: true,
+      p50Sec: 441.4,
+      p95Sec: null,
+      publishP50Sec: null,
+      publishToReceiptP50Sec: null,
+      slaStatus: 'insufficient_sample',
+    });
+    expect(bySource.EMSC).toMatchObject({
+      sampleCount: 0,
+      invalidClockCount: 1,
+      p50Sec: null,
+      p95Sec: null,
+      slaStatus: 'no_data',
+    });
     expect(estimateSourceLatencySec(summary, 'p50Sec', 3)).toBe(180);
-    expect(estimateSourceLatencySec(summary, 'p95Sec', 3)).toBe(240);
-    expect(estimateDownstreamLatencyP95Sec([4000, 12000], 3)).toBeNull();
-    expect(estimateDownstreamLatencyP95Sec([4000, 8000, 15000, 18000], 3)).toBe(18);
+    expect(estimateSourceLatencySec(summary, 'p95Sec', 5)).toBe(240);
+    expect(estimateDownstreamLatencyP95Sec([4000, 12000], 5)).toBeNull();
+    expect(estimateDownstreamLatencyP95Sec([4000, 6000, 8000, 15000, 18000], 5)).toBe(18);
+  });
+
+  it('GET /api/latency returns population definitions, trackingStartBySource, and per-receipt classification', async () => {
+    const t0 = 1_797_702_106_469;
+    const DB = {
+      prepare(sql: string) {
+        const exec = {
+          all: async () => {
+            if (sql.includes('MIN(first_received_ms)')) {
+              return { results: [{ source: 'EMSC', tracking_start_ms: t0 }] };
+            }
+            if (sql.includes('FROM feed_polls')) {
+              return { results: [{ source: 'EMSC', started_ms: t0, completed_ms: t0 + 300, status: 'ok', event_count: 2, fetch_ms: 300 }] };
+            }
+            if (sql.includes('FROM feed_receipts')) {
+              return {
+                results: [
+                  { source: 'EMSC', source_id: 'live_1', origin_ms: t0 + 10_000, first_received_ms: t0 + 400_000, published_ms: null, source_updated_ms: null, origin_to_receipt_ms: 390_000 },
+                  { source: 'EMSC', source_id: 'bf_1', origin_ms: t0 - 3_600_000, first_received_ms: t0, published_ms: null, source_updated_ms: null, origin_to_receipt_ms: 3_600_000 },
+                ],
+              };
+            }
+            if (sql.includes('FROM alert_acks')) {
+              return {
+                results: [
+                  { ack_status: 'received', device_received_ms: t0 + 1000, server_received_ms: t0 + 1500, delivery_lag_ms: 2000, buzzer_fired: 0 },
+                ],
+              };
+            }
+            return { results: [] };
+          },
+        };
+        return { ...exec, bind: () => exec };
+      },
+    };
+    const res = await app.request('/api/latency', {}, { DB });
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as {
+      minP95Samples: number;
+      populationDefinition: Record<string, string>;
+      trackingStartBySource: Record<string, number>;
+      summary: Array<{ source: string; sampleCount: number; deployBackfillCount: number; p95Sec: number | null; slaStatus: string }>;
+      deviceAcks: { count: number; p95DeliveryLagMs: number | null };
+      receipts: Array<{ source_id: string; classification: string }>;
+    };
+    expect(body.minP95Samples).toBe(5);
+    expect(body.populationDefinition.deploy_backfill).toBeTruthy();
+    expect(body.trackingStartBySource.EMSC).toBe(t0);
+    const emsc = body.summary.find((s) => s.source === 'EMSC')!;
+    expect(emsc.sampleCount).toBe(1);
+    expect(emsc.deployBackfillCount).toBe(1);
+    expect(emsc.p95Sec).toBeNull();
+    expect(emsc.slaStatus).toBe('insufficient_sample');
+    expect(body.deviceAcks.count).toBe(1);
+    expect(body.deviceAcks.p95DeliveryLagMs).toBeNull();
+    expect(body.receipts.find((r) => r.source_id === 'bf_1')?.classification).toBe('deploy_backfill');
+    expect(body.receipts.find((r) => r.source_id === 'live_1')?.classification).toBe('live_ingestion');
   });
 
   it('recordAlertEvents checks lat/lon coordinates in revision upsert WHERE clause', async () => {

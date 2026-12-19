@@ -12,6 +12,8 @@ import {
   type IngestionAlertCandidate,
 } from './services/alertEngine';
 import {
+  MIN_P95_SAMPLES,
+  classifyReceipt,
   estimateDownstreamLatencyP95Sec,
   estimateSourceLatencySec,
   recordReceipts,
@@ -149,6 +151,27 @@ function timingSafeEqualStr(a: string, b: string): boolean {
   return diff === 0;
 }
 
+async function getTrackingStartBySource(db: D1Database): Promise<Record<string, number>> {
+  const out: Record<string, number> = {};
+  try {
+    const res = await db
+      .prepare(
+        `SELECT source, MIN(first_received_ms) AS tracking_start_ms
+         FROM feed_receipts
+         GROUP BY source`
+      )
+      .all<{ source: string; tracking_start_ms: number | null }>();
+    for (const row of res.results ?? []) {
+      const key = String(row.source || '').toUpperCase();
+      const val = Number(row.tracking_start_ms);
+      if (key && Number.isFinite(val)) out[key] = val;
+    }
+  } catch {
+    // Table may not exist in older mocks
+  }
+  return out;
+}
+
 /**
  * Measure downstream Worker -> ESP32 delivery latency (p95) from alert_acks.
  * Upstream source latency (origin -> Worker receipt) is returned separately for SLA
@@ -166,6 +189,7 @@ async function getLatencySnapshot(db: D1Database, nowMs: number): Promise<{
   let sourceLatencyP50Sec: number | null = null;
   let sourceLatencyP95Sec: number | null = null;
   try {
+    const trackingStartBySource = await getTrackingStartBySource(db);
     const res = await db
       .prepare(
         `SELECT source, origin_ms, first_received_ms, published_ms,
@@ -177,9 +201,12 @@ async function getLatencySnapshot(db: D1Database, nowMs: number): Promise<{
       )
       .bind(sinceMs)
       .all<ReceiptLatencyRow>();
-    summary = summarizeFeedLatency(res.results ?? []);
+    summary = summarizeFeedLatency(res.results ?? [], {
+      trackingStartBySource,
+      minP95Samples: MIN_P95_SAMPLES,
+    });
     sourceLatencyP50Sec = estimateSourceLatencySec(summary, 'p50Sec', 3);
-    sourceLatencyP95Sec = estimateSourceLatencySec(summary, 'p95Sec', 3);
+    sourceLatencyP95Sec = estimateSourceLatencySec(summary, 'p95Sec', MIN_P95_SAMPLES);
   } catch {
     // Keep empty summary in mock/read-only DBs
   }
@@ -598,6 +625,7 @@ app.get('/api/latency', async c => {
   const polls = await c.env.DB.prepare(
     'SELECT *, completed_ms - started_ms AS fetch_ms FROM feed_polls ORDER BY source'
   ).all();
+  const trackingStartBySource = await getTrackingStartBySource(c.env.DB);
   const receipts = await c.env.DB.prepare(
     `SELECT source, source_id, origin_ms, first_received_ms, published_ms, source_updated_ms,
             first_received_ms - origin_ms AS origin_to_receipt_ms
@@ -605,9 +633,13 @@ app.get('/api/latency', async c => {
      WHERE first_received_ms >= ?
      ORDER BY first_received_ms DESC, origin_ms DESC LIMIT 2000`
   ).bind(sinceMs).all<ReceiptLatencyRow & Record<string, unknown>>();
-  const summary = summarizeFeedLatency(receipts.results ?? []);
+  const receiptRows = receipts.results ?? [];
+  const summary = summarizeFeedLatency(receiptRows, {
+    trackingStartBySource,
+    minP95Samples: MIN_P95_SAMPLES,
+  });
   const sourceLatencyP50Sec = estimateSourceLatencySec(summary, 'p50Sec', 3);
-  const sourceLatencyP95Sec = estimateSourceLatencySec(summary, 'p95Sec', 3);
+  const sourceLatencyP95Sec = estimateSourceLatencySec(summary, 'p95Sec', MIN_P95_SAMPLES);
 
   let downstreamLatencyP95Sec: number | null = null;
   let deviceAcks: {
@@ -651,7 +683,7 @@ app.get('/api/latency', async c => {
       .map((r) => Number(r.delivery_lag_ms))
       .filter((ms) => Number.isFinite(ms) && ms >= 0 && ms <= 600_000)
       .sort((a, b) => a - b);
-    downstreamLatencyP95Sec = estimateDownstreamLatencyP95Sec(delLags, 3);
+    downstreamLatencyP95Sec = estimateDownstreamLatencyP95Sec(delLags, MIN_P95_SAMPLES);
     deviceAcks = {
       count: ackRows.length,
       receivedCount: ackRows.filter((r) => (r.ack_status ?? 'received') === 'received').length,
@@ -659,7 +691,10 @@ app.get('/api/latency', async c => {
       buzzerFiredCount: ackRows.filter((r) => r.buzzer_fired === 1 || r.ack_status === 'buzzer_fired').length,
       mutedCount: ackRows.filter((r) => r.ack_status === 'muted').length,
       p50DeliveryLagMs: delLags.length ? Math.round(delLags[Math.floor(delLags.length / 2)]) : null,
-      p95DeliveryLagMs: delLags.length ? Math.round(delLags[Math.min(delLags.length - 1, Math.ceil(0.95 * delLags.length) - 1)]) : null,
+      p95DeliveryLagMs:
+        delLags.length >= MIN_P95_SAMPLES
+          ? Math.round(delLags[Math.min(delLags.length - 1, Math.ceil(0.95 * delLags.length) - 1)])
+          : null,
       medianServerAckLagMs: ackLags.length ? Math.round(ackLags[Math.floor(ackLags.length / 2)]) : null,
     };
   } catch {
@@ -668,6 +703,14 @@ app.get('/api/latency', async c => {
 
   return c.json({
     windowDays: LATENCY_WINDOW_DAYS,
+    minP95Samples: MIN_P95_SAMPLES,
+    populationDefinition: {
+      live_ingestion: 'Received after initial per-source tracking poll (trackingStartMs + 5s) with -60s <= origin_to_receipt_ms <= 2h',
+      deploy_backfill: 'Present on the earliest recorded poll for that source (first_received_ms <= trackingStartMs + 5s), excluded regardless of age',
+      historical_update: 'Received after initial poll but origin_to_receipt_ms > 2h, excluded from live latency SLA',
+      invalid_clock: 'Non-finite latency or origin_to_receipt_ms < -60s',
+    },
+    trackingStartBySource,
     sourceLatencyP50Sec,
     sourceLatencyP95Sec,
     downstreamLatencyP95Sec,
@@ -675,7 +718,13 @@ app.get('/api/latency', async c => {
     summary,
     deviceAcks,
     polls: polls.results,
-    receipts: (receipts.results ?? []).slice(0, 100),
+    receipts: receiptRows.slice(0, 100).map((row) => {
+      const key = String(row.source || '').toUpperCase();
+      return {
+        ...row,
+        classification: classifyReceipt(row, trackingStartBySource[key] ?? null),
+      };
+    }),
   });
 });
 

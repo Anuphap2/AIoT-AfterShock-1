@@ -1,8 +1,16 @@
 import type { FetchAllResult } from './fetcher';
 
-export const BACKFILL_CUTOFF_MS = 2 * 3_600_000; // Exclude initial >2h catalog imports
+export const BACKFILL_CUTOFF_MS = 2 * 3_600_000; // Exclude late >2h historical imports from live stats
+export const DEPLOY_BACKFILL_GRACE_MS = 5_000; // Same initial sync batch window per source
+export const MIN_P95_SAMPLES = 5; // Minimum live samples required before reporting a P95 statistic
 export const LATENCY_WARN_SEC = 300; // 5 min (WATCH miss rate nears 5%)
 export const LATENCY_CRITICAL_SEC = 600; // 10 min (WATCH miss rate >7%)
+
+export type ReceiptClassification =
+  | 'live_ingestion'
+  | 'deploy_backfill'
+  | 'historical_update'
+  | 'invalid_clock';
 
 export interface ReceiptLatencyRow {
   source: string;
@@ -15,13 +23,55 @@ export interface ReceiptLatencyRow {
 export interface SourceLatencySummary {
   source: string;
   sampleCount: number;
+  liveCount: number;
   excludedBackfillCount: number;
+  deployBackfillCount: number;
+  historicalUpdateCount: number;
+  invalidClockCount: number;
+  trackingStartMs: number | null;
+  minP95Samples: number;
+  insufficientSample: boolean;
   p50Sec: number | null;
   p95Sec: number | null;
   maxSec: number | null;
   publishP50Sec: number | null;
   publishToReceiptP50Sec: number | null;
-  slaStatus: 'ok' | 'warn' | 'critical' | 'no_data';
+  slaStatus: 'ok' | 'warn' | 'critical' | 'insufficient_sample' | 'no_data';
+}
+
+export interface SummarizeLatencyOptions {
+  /** Earliest recorded first_received_ms per source (UPPERCASE). Rows in that initial poll are deploy_backfill. */
+  trackingStartBySource?: Record<string, number>;
+  /** Minimum live samples required before computing p95Sec / SLA status. */
+  minP95Samples?: number;
+}
+
+/**
+ * Classify a feed receipt into live_ingestion, deploy_backfill, historical_update, or invalid_clock.
+ * Uses the source's earliest recorded ingestion timestamp (`trackingStartMs`) rather than relying
+ * solely on `origin_to_receipt_ms <= 2h`, preventing pre-deploy events from leaking into live stats.
+ */
+export function classifyReceipt(
+  row: ReceiptLatencyRow,
+  trackingStartMs?: number | null
+): ReceiptClassification {
+  const ms = Number(row.origin_to_receipt_ms);
+  if (!Number.isFinite(ms) || ms < -60_000) {
+    return 'invalid_clock';
+  }
+  if (
+    trackingStartMs != null &&
+    Number.isFinite(trackingStartMs) &&
+    row.first_received_ms != null &&
+    Number.isFinite(Number(row.first_received_ms)) &&
+    Number(row.first_received_ms) <= trackingStartMs + DEPLOY_BACKFILL_GRACE_MS
+  ) {
+    return 'deploy_backfill';
+  }
+  if (ms > BACKFILL_CUTOFF_MS) {
+    return 'historical_update';
+  }
+  return 'live_ingestion';
 }
 
 function percentile(sorted: number[], p: number): number {
@@ -31,27 +81,66 @@ function percentile(sorted: number[], p: number): number {
 }
 
 /**
- * Summarize per-source origin-to-Worker-receipt latency while filtering out
- * initial backfill items (>2h old on first receipt) and negative clock skew.
- * Also separates origin->publish and publish->receipt medians when published_ms exists.
+ * Summarize per-source origin-to-Worker-receipt latency strictly over `live_ingestion` rows.
+ * Separately counts `deploy_backfill`, `historical_update`, and `invalid_clock` rows.
+ * Returns `p95Sec: null` and `slaStatus: 'insufficient_sample'` when `sampleCount < minP95Samples`.
  */
-export function summarizeFeedLatency(rows: ReceiptLatencyRow[]): SourceLatencySummary[] {
+export function summarizeFeedLatency(
+  rows: ReceiptLatencyRow[],
+  options: SummarizeLatencyOptions = {}
+): SourceLatencySummary[] {
+  const minP95Samples = options.minP95Samples ?? MIN_P95_SAMPLES;
+  const trackingStart = options.trackingStartBySource ?? {};
   const sources = ['USGS', 'TMD', 'EMSC'];
   const grouped = new Map<
     string,
-    { live: number[]; pub: number[]; pubToRec: number[]; excluded: number }
+    {
+      live: number[];
+      pub: number[];
+      pubToRec: number[];
+      deployBackfill: number;
+      historicalUpdate: number;
+      invalidClock: number;
+    }
   >();
-  for (const s of sources) grouped.set(s, { live: [], pub: [], pubToRec: [], excluded: 0 });
+  for (const s of sources) {
+    grouped.set(s, {
+      live: [],
+      pub: [],
+      pubToRec: [],
+      deployBackfill: 0,
+      historicalUpdate: 0,
+      invalidClock: 0,
+    });
+  }
 
   for (const row of rows) {
     const key = String(row.source || '').toUpperCase();
-    if (!grouped.has(key)) grouped.set(key, { live: [], pub: [], pubToRec: [], excluded: 0 });
+    if (!grouped.has(key)) {
+      grouped.set(key, {
+        live: [],
+        pub: [],
+        pubToRec: [],
+        deployBackfill: 0,
+        historicalUpdate: 0,
+        invalidClock: 0,
+      });
+    }
     const bucket = grouped.get(key)!;
-    const ms = Number(row.origin_to_receipt_ms);
-    if (!Number.isFinite(ms) || ms < -60_000 || ms > BACKFILL_CUTOFF_MS) {
-      bucket.excluded++;
+    const cls = classifyReceipt(row, trackingStart[key] ?? null);
+    if (cls === 'invalid_clock') {
+      bucket.invalidClock++;
       continue;
     }
+    if (cls === 'deploy_backfill') {
+      bucket.deployBackfill++;
+      continue;
+    }
+    if (cls === 'historical_update') {
+      bucket.historicalUpdate++;
+      continue;
+    }
+    const ms = Number(row.origin_to_receipt_ms);
     bucket.live.push(Math.max(0, ms) / 1000);
     if (
       row.published_ms != null &&
@@ -72,11 +161,20 @@ export function summarizeFeedLatency(rows: ReceiptLatencyRow[]): SourceLatencySu
 
   return Array.from(grouped.entries()).map(([source, bucket]) => {
     const sorted = bucket.live.sort((a, b) => a - b);
+    const excluded = bucket.deployBackfill + bucket.historicalUpdate + bucket.invalidClock;
+    const tStart = trackingStart[source] ?? null;
     if (sorted.length === 0) {
       return {
         source,
         sampleCount: 0,
-        excludedBackfillCount: bucket.excluded,
+        liveCount: 0,
+        excludedBackfillCount: excluded,
+        deployBackfillCount: bucket.deployBackfill,
+        historicalUpdateCount: bucket.historicalUpdate,
+        invalidClockCount: bucket.invalidClock,
+        trackingStartMs: tStart,
+        minP95Samples,
+        insufficientSample: true,
         p50Sec: null,
         p95Sec: null,
         maxSec: null,
@@ -85,19 +183,32 @@ export function summarizeFeedLatency(rows: ReceiptLatencyRow[]): SourceLatencySu
         slaStatus: 'no_data' as const,
       };
     }
+    const insufficientSample = sorted.length < minP95Samples;
     const p50Sec = Number(percentile(sorted, 50).toFixed(1));
-    const p95Sec = Number(percentile(sorted, 95).toFixed(1));
+    const p95Sec = insufficientSample ? null : Number(percentile(sorted, 95).toFixed(1));
     const maxSec = Number(sorted[sorted.length - 1].toFixed(1));
     const pubSorted = bucket.pub.sort((a, b) => a - b);
     const ptrSorted = bucket.pubToRec.sort((a, b) => a - b);
     const publishP50Sec = pubSorted.length ? Number(percentile(pubSorted, 50).toFixed(1)) : null;
     const publishToReceiptP50Sec = ptrSorted.length ? Number(percentile(ptrSorted, 50).toFixed(1)) : null;
-    const slaStatus: SourceLatencySummary['slaStatus'] =
-      p95Sec <= LATENCY_WARN_SEC ? 'ok' : p95Sec <= LATENCY_CRITICAL_SEC ? 'warn' : 'critical';
+    const slaStatus: SourceLatencySummary['slaStatus'] = insufficientSample
+      ? 'insufficient_sample'
+      : p95Sec! <= LATENCY_WARN_SEC
+        ? 'ok'
+        : p95Sec! <= LATENCY_CRITICAL_SEC
+          ? 'warn'
+          : 'critical';
     return {
       source,
       sampleCount: sorted.length,
-      excludedBackfillCount: bucket.excluded,
+      liveCount: sorted.length,
+      excludedBackfillCount: excluded,
+      deployBackfillCount: bucket.deployBackfill,
+      historicalUpdateCount: bucket.historicalUpdate,
+      invalidClockCount: bucket.invalidClock,
+      trackingStartMs: tStart,
+      minP95Samples,
+      insufficientSample,
       p50Sec,
       p95Sec,
       maxSec,
