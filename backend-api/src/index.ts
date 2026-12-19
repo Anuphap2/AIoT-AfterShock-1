@@ -1,7 +1,7 @@
 import {
   DEFAULT_SAFETY_MARGIN_SEC,
   ELEVATED_FRESH_MS,
-  FALLBACK_SYSTEM_LATENCY_SEC,
+  FALLBACK_DOWNSTREAM_LATENCY_SEC,
   buildElevatedAlert,
   buildIngestionAlerts,
   compareIoTCandidateRanks,
@@ -12,7 +12,8 @@ import {
   type IngestionAlertCandidate,
 } from './services/alertEngine';
 import {
-  estimateMeasuredSystemLatencySec,
+  estimateDownstreamLatencyP95Sec,
+  estimateSourceLatencySec,
   recordReceipts,
   summarizeFeedLatency,
   type ReceiptLatencyRow,
@@ -136,12 +137,34 @@ function rowToSequence(row: SequenceRow): SequenceRecord {
 
 const LATENCY_WINDOW_DAYS = 7;
 
-async function getMeasuredSystemLatency(db: D1Database, nowMs: number): Promise<{
-  systemLatencySec: number;
-  latencySource: 'measured_p50' | 'fallback_default';
+type AckStatus = 'received' | 'accepted' | 'buzzer_fired' | 'muted';
+const VALID_ACK_STATUSES = new Set<AckStatus>(['received', 'accepted', 'buzzer_fired', 'muted']);
+
+function timingSafeEqualStr(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) {
+    diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  }
+  return diff === 0;
+}
+
+/**
+ * Measure downstream Worker -> ESP32 delivery latency (p95) from alert_acks.
+ * Upstream source latency (origin -> Worker receipt) is returned separately for SLA
+ * monitoring ONLY and MUST NOT be subtracted from remainingSSec (already elapsed).
+ */
+async function getLatencySnapshot(db: D1Database, nowMs: number): Promise<{
+  downstreamLatencySec: number;
+  downstreamLatencySource: 'measured_ack_p95' | 'fallback_poll_20s';
+  sourceLatencyP50Sec: number | null;
+  sourceLatencyP95Sec: number | null;
   summary: ReturnType<typeof summarizeFeedLatency>;
 }> {
   const sinceMs = nowMs - LATENCY_WINDOW_DAYS * 86_400_000;
+  let summary: ReturnType<typeof summarizeFeedLatency> = [];
+  let sourceLatencyP50Sec: number | null = null;
+  let sourceLatencyP95Sec: number | null = null;
   try {
     const res = await db
       .prepare(
@@ -154,15 +177,47 @@ async function getMeasuredSystemLatency(db: D1Database, nowMs: number): Promise<
       )
       .bind(sinceMs)
       .all<ReceiptLatencyRow>();
-    const summary = summarizeFeedLatency(res.results ?? []);
-    const measured = estimateMeasuredSystemLatencySec(summary, 3);
-    if (measured !== null) {
-      return { systemLatencySec: measured, latencySource: 'measured_p50', summary };
-    }
-    return { systemLatencySec: FALLBACK_SYSTEM_LATENCY_SEC, latencySource: 'fallback_default', summary };
+    summary = summarizeFeedLatency(res.results ?? []);
+    sourceLatencyP50Sec = estimateSourceLatencySec(summary, 'p50Sec', 3);
+    sourceLatencyP95Sec = estimateSourceLatencySec(summary, 'p95Sec', 3);
   } catch {
-    return { systemLatencySec: FALLBACK_SYSTEM_LATENCY_SEC, latencySource: 'fallback_default', summary: [] };
+    // Keep empty summary in mock/read-only DBs
   }
+
+  let ackP95Sec: number | null = null;
+  try {
+    const ackRes = await db
+      .prepare(
+        `SELECT delivery_lag_ms FROM alert_acks
+         WHERE server_received_ms >= ? AND delivery_lag_ms IS NOT NULL
+         ORDER BY server_received_ms DESC LIMIT 500`
+      )
+      .bind(sinceMs)
+      .all<{ delivery_lag_ms: number }>();
+    ackP95Sec = estimateDownstreamLatencyP95Sec(
+      (ackRes.results ?? []).map((r) => Number(r.delivery_lag_ms)),
+      3
+    );
+  } catch {
+    // Table may not exist in older mocks
+  }
+
+  if (ackP95Sec !== null) {
+    return {
+      downstreamLatencySec: ackP95Sec,
+      downstreamLatencySource: 'measured_ack_p95',
+      sourceLatencyP50Sec,
+      sourceLatencyP95Sec,
+      summary,
+    };
+  }
+  return {
+    downstreamLatencySec: FALLBACK_DOWNSTREAM_LATENCY_SEC,
+    downstreamLatencySource: 'fallback_poll_20s',
+    sourceLatencyP50Sec,
+    sourceLatencyP95Sec,
+    summary,
+  };
 }
 
 async function runLatchCheck(
@@ -551,28 +606,60 @@ app.get('/api/latency', async c => {
      ORDER BY first_received_ms DESC, origin_ms DESC LIMIT 2000`
   ).bind(sinceMs).all<ReceiptLatencyRow & Record<string, unknown>>();
   const summary = summarizeFeedLatency(receipts.results ?? []);
-  const measuredSystemLatencySec = estimateMeasuredSystemLatencySec(summary, 3);
+  const sourceLatencyP50Sec = estimateSourceLatencySec(summary, 'p50Sec', 3);
+  const sourceLatencyP95Sec = estimateSourceLatencySec(summary, 'p95Sec', 3);
 
-  let deviceAcks: { count: number; buzzerFiredCount: number; medianServerAckLagMs: number | null } = {
+  let downstreamLatencyP95Sec: number | null = null;
+  let deviceAcks: {
+    count: number;
+    receivedCount: number;
+    acceptedCount: number;
+    buzzerFiredCount: number;
+    mutedCount: number;
+    p50DeliveryLagMs: number | null;
+    p95DeliveryLagMs: number | null;
+    medianServerAckLagMs: number | null;
+  } = {
     count: 0,
+    receivedCount: 0,
+    acceptedCount: 0,
     buzzerFiredCount: 0,
+    mutedCount: 0,
+    p50DeliveryLagMs: null,
+    p95DeliveryLagMs: null,
     medianServerAckLagMs: null,
   };
   try {
     const ackRes = await c.env.DB.prepare(
-      `SELECT device_received_ms, server_received_ms, buzzer_fired
+      `SELECT ack_status, device_received_ms, server_received_ms, delivery_lag_ms, buzzer_fired
        FROM alert_acks WHERE server_received_ms >= ?
        ORDER BY server_received_ms DESC LIMIT 500`
-    ).bind(sinceMs).all<{ device_received_ms: number; server_received_ms: number; buzzer_fired: number }>();
+    ).bind(sinceMs).all<{
+      ack_status?: string;
+      device_received_ms: number;
+      server_received_ms: number;
+      delivery_lag_ms?: number | null;
+      buzzer_fired: number;
+    }>();
     const ackRows = ackRes.results ?? [];
-    const lags = ackRows
+    const ackLags = ackRows
       .map((r) => r.server_received_ms - r.device_received_ms)
       .filter((ms) => Number.isFinite(ms) && ms >= 0 && ms <= 600_000)
       .sort((a, b) => a - b);
+    const delLags = ackRows
+      .map((r) => Number(r.delivery_lag_ms))
+      .filter((ms) => Number.isFinite(ms) && ms >= 0 && ms <= 600_000)
+      .sort((a, b) => a - b);
+    downstreamLatencyP95Sec = estimateDownstreamLatencyP95Sec(delLags, 3);
     deviceAcks = {
       count: ackRows.length,
-      buzzerFiredCount: ackRows.filter((r) => r.buzzer_fired === 1).length,
-      medianServerAckLagMs: lags.length ? Math.round(lags[Math.floor(lags.length / 2)]) : null,
+      receivedCount: ackRows.filter((r) => (r.ack_status ?? 'received') === 'received').length,
+      acceptedCount: ackRows.filter((r) => r.ack_status === 'accepted').length,
+      buzzerFiredCount: ackRows.filter((r) => r.buzzer_fired === 1 || r.ack_status === 'buzzer_fired').length,
+      mutedCount: ackRows.filter((r) => r.ack_status === 'muted').length,
+      p50DeliveryLagMs: delLags.length ? Math.round(delLags[Math.floor(delLags.length / 2)]) : null,
+      p95DeliveryLagMs: delLags.length ? Math.round(delLags[Math.min(delLags.length - 1, Math.ceil(0.95 * delLags.length) - 1)]) : null,
+      medianServerAckLagMs: ackLags.length ? Math.round(ackLags[Math.floor(ackLags.length / 2)]) : null,
     };
   } catch {
     // Table may not exist on older mocks
@@ -580,7 +667,10 @@ app.get('/api/latency', async c => {
 
   return c.json({
     windowDays: LATENCY_WINDOW_DAYS,
-    measuredSystemLatencySec,
+    sourceLatencyP50Sec,
+    sourceLatencyP95Sec,
+    downstreamLatencyP95Sec,
+    downstreamLatencyFallbackSec: FALLBACK_DOWNSTREAM_LATENCY_SEC,
     summary,
     deviceAcks,
     polls: polls.results,
@@ -589,6 +679,15 @@ app.get('/api/latency', async c => {
 });
 
 app.post('/api/iot/ack', async (c) => {
+  const configuredToken = (c.env as Env & { IOT_DEVICE_TOKEN?: string }).IOT_DEVICE_TOKEN;
+  if (configuredToken && configuredToken.length > 0) {
+    const auth = c.req.header('Authorization') ?? '';
+    const match = auth.startsWith('Bearer ') ? auth.slice(7).trim() : '';
+    if (!match || !timingSafeEqualStr(match, configuredToken)) {
+      return c.json({ error: 'Unauthorized device token' }, 401);
+    }
+  }
+
   const body = await c.req.json().catch(() => null);
   if (!body || typeof body !== 'object') {
     return c.json({ error: 'Invalid JSON request body' }, 400);
@@ -597,18 +696,44 @@ app.post('/api/iot/ack', async (c) => {
   const deviceId = String(body.deviceId ?? '').trim();
   const eventId = body.eventId ? String(body.eventId).trim() : null;
   const deviceReceivedMs = Number(body.deviceReceivedMs ?? Date.now());
+  const serverSentMs = body.serverSentMs !== undefined ? Number(body.serverSentMs) : null;
   const buzzerFired = body.buzzerFired ? 1 : 0;
+  const rawStatus = body.ackStatus ? String(body.ackStatus).trim().toLowerCase() : (buzzerFired ? 'buzzer_fired' : 'received');
+  const ackStatus: AckStatus = VALID_ACK_STATUSES.has(rawStatus as AckStatus) ? (rawStatus as AckStatus) : 'received';
+
   if (!alertId || !deviceId || !Number.isFinite(deviceReceivedMs)) {
     return c.json({ error: 'alertId, deviceId, and valid deviceReceivedMs are required' }, 400);
   }
+  const deliveryLagMs =
+    serverSentMs !== null && Number.isFinite(serverSentMs) && deviceReceivedMs >= serverSentMs && deviceReceivedMs - serverSentMs <= 600_000
+      ? Math.round(deviceReceivedMs - serverSentMs)
+      : null;
+
   const serverReceivedMs = Date.now();
   await c.env.DB.prepare(
-    `INSERT INTO alert_acks (alert_id, device_id, event_id, device_received_ms, server_received_ms, buzzer_fired)
-     VALUES (?, ?, ?, ?, ?, ?)`
+    `INSERT INTO alert_acks (alert_id, device_id, event_id, ack_status, device_received_ms, server_received_ms, delivery_lag_ms, buzzer_fired)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
   )
-    .bind(alertId.slice(0, 128), deviceId.slice(0, 64), eventId?.slice(0, 128) ?? null, Math.round(deviceReceivedMs), serverReceivedMs, buzzerFired)
+    .bind(
+      alertId.slice(0, 128),
+      deviceId.slice(0, 64),
+      eventId?.slice(0, 128) ?? null,
+      ackStatus,
+      Math.round(deviceReceivedMs),
+      serverReceivedMs,
+      deliveryLagMs,
+      buzzerFired
+    )
     .run();
-  return c.json({ status: 'ok', alertId, deviceId, serverReceivedMs });
+  return c.json({
+    status: 'ok',
+    alertId,
+    deviceId,
+    ackStatus,
+    deliveryLagMs,
+    authenticated: Boolean(configuredToken && configuredToken.length > 0),
+    serverReceivedMs,
+  });
 });
 
 app.get('/api/health', async (c) => {
@@ -1009,7 +1134,7 @@ app.get('/api/iot/status', async (c) => {
     });
   }
   const nowMs = Date.now();
-  const latencyInfo = await getMeasuredSystemLatency(c.env.DB, nowMs);
+  const latencyInfo = await getLatencySnapshot(c.env.DB, nowMs);
   let top = await liveForecast(c.env.DB, quake, lat, lon);
   let latchState = await runLatchCheck(c.env.DB, top, nowMs);
   let decision = evaluateIoTAlert({
@@ -1021,7 +1146,7 @@ app.get('/api/iot/status', async (c) => {
     nowMs,
     remainingSSec: top.siteImpact.remainingSSec,
     blindZone: top.siteImpact.blindZone,
-    systemLatencySec: latencyInfo.systemLatencySec,
+    downstreamLatencySec: latencyInfo.downstreamLatencySec,
     safetyMarginSec: DEFAULT_SAFETY_MARGIN_SEC,
     elevatedLatched: latchState.latched,
   });
@@ -1042,7 +1167,7 @@ app.get('/api/iot/status', async (c) => {
         nowMs,
         remainingSSec: candForecast.siteImpact.remainingSSec,
         blindZone: candForecast.siteImpact.blindZone,
-        systemLatencySec: latencyInfo.systemLatencySec,
+        downstreamLatencySec: latencyInfo.downstreamLatencySec,
         safetyMarginSec: DEFAULT_SAFETY_MARGIN_SEC,
         elevatedLatched: candLatch.latched,
       });
@@ -1080,10 +1205,9 @@ app.get('/api/iot/status', async (c) => {
     preArrivalWarning: decision.preArrivalWarning,
     remainingSSec: decision.remainingSSec,
     blindZone: decision.blindZone,
-    systemLatencySec: latencyInfo.systemLatencySec,
-    latencySource: latencyInfo.latencySource,
+    downstreamLatencySec: latencyInfo.downstreamLatencySec,
     elevatedLatched: latchState.latched,
-    elevatedUntilMs: latchState.activeUntilMs,
+    ...(latchState.activeUntilMs !== null ? { elevatedUntilMs: latchState.activeUntilMs } : {}),
     fresh: decision.fresh,
     eventId: quake.id, eventTimeMs: quake.timeMs,
     place: Array.from(quake.place).slice(0, 32).join(''),

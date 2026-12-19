@@ -6,7 +6,14 @@ export const ELEVATED_FRESH_MS = 48 * 60 * 60 * 1000;
 export const MAJOR_MAINSHOCK_MAG = 5.5;
 export const CRITICAL_MAINSHOCK_MAG = 6.5;
 export const DEFAULT_SAFETY_MARGIN_SEC = 5;
-export const FALLBACK_SYSTEM_LATENCY_SEC = 30;
+/**
+ * Conservative downstream delivery fallback (15s ESP32 poll interval + 5s network/TLS margin).
+ * NOTE: remainingSSec ALREADY subtracts upstream origin-to-Worker receipt time, so NEVER pass
+ * origin-to-receipt latency here or upstream delay gets double-counted.
+ */
+export const FALLBACK_DOWNSTREAM_LATENCY_SEC = 20;
+/** Kept as an alias for older imports. */
+export const FALLBACK_SYSTEM_LATENCY_SEC = FALLBACK_DOWNSTREAM_LATENCY_SEC;
 
 export type AlertType = 'MAINSHOCK_MAJOR' | 'ESCALATION' | 'AFTERSHOCK_ELEVATED';
 
@@ -86,6 +93,9 @@ export function evaluateIoTAlert(params: {
   nowMs: number;
   remainingSSec?: number;
   blindZone?: boolean;
+  /** Downstream Worker -> ESP32 delivery + processing latency (seconds). Never pass origin->receipt here. */
+  downstreamLatencySec?: number;
+  /** @deprecated Use downstreamLatencySec. */
   systemLatencySec?: number;
   safetyMarginSec?: number;
   elevatedLatched?: boolean;
@@ -99,10 +109,12 @@ export function evaluateIoTAlert(params: {
     nowMs,
     remainingSSec,
     blindZone,
-    systemLatencySec = FALLBACK_SYSTEM_LATENCY_SEC,
+    downstreamLatencySec,
+    systemLatencySec,
     safetyMarginSec = DEFAULT_SAFETY_MARGIN_SEC,
     elevatedLatched = false,
   } = params;
+  const effectiveDownstreamSec = downstreamLatencySec ?? systemLatencySec ?? FALLBACK_DOWNSTREAM_LATENCY_SEC;
 
   if (stale || !event) {
     return {
@@ -129,7 +141,7 @@ export function evaluateIoTAlert(params: {
   const canPreWarn =
     normRemainingS !== null &&
     normBlind !== true &&
-    normRemainingS > systemLatencySec + safetyMarginSec;
+    normRemainingS > effectiveDownstreamSec + safetyMarginSec;
 
   const isCriticalShake =
     freshMainshock && (estimatedMmi >= 5.0 || (event.mag >= CRITICAL_MAINSHOCK_MAG && epicentralDistKm <= 500));
@@ -481,6 +493,8 @@ export async function recordAlertEvents(db: D1Database, alerts: AlertEventRecord
          WHERE excluded.severity > alert_events.severity
             OR ABS(excluded.mag - alert_events.mag) >= 0.05
             OR ABS(excluded.depth - alert_events.depth) >= 1.0
+            OR ABS(excluded.lat - alert_events.lat) >= 0.01
+            OR ABS(excluded.lon - alert_events.lon) >= 0.01
             OR excluded.place != alert_events.place`
       )
       .bind(

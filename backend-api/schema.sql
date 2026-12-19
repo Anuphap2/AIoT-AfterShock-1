@@ -113,8 +113,10 @@ CREATE TABLE IF NOT EXISTS alert_acks (
   alert_id TEXT NOT NULL,
   device_id TEXT NOT NULL,
   event_id TEXT,
+  ack_status TEXT NOT NULL DEFAULT 'received',
   device_received_ms INTEGER NOT NULL,
   server_received_ms INTEGER NOT NULL,
+  delivery_lag_ms INTEGER,
   buzzer_fired INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS idx_alert_acks_alert ON alert_acks (alert_id, server_received_ms DESC);

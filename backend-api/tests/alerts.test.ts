@@ -1,10 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { app, runIngestionCycle } from '../src/index';
-import { estimateMeasuredSystemLatencySec, summarizeFeedLatency } from '../src/services/receipts';
+import {
+  estimateDownstreamLatencyP95Sec,
+  estimateSourceLatencySec,
+  summarizeFeedLatency,
+} from '../src/services/receipts';
 import {
   buildIngestionAlerts,
   evaluateIoTAlert,
   rankIoTCandidate,
+  recordAlertEvents,
   upsertElevatedLatch,
 } from '../src/services/alertEngine';
 import type { StoredQuake } from '../src/types';
@@ -90,7 +95,7 @@ describe('Core Level-1 Alert Engine policy', () => {
       nowMs: NOW,
       remainingSSec: 60,
       blindZone: false,
-      systemLatencySec: 20,
+      downstreamLatencySec: 20,
       safetyMarginSec: 5,
     });
     expect(crit).toMatchObject({
@@ -112,7 +117,7 @@ describe('Core Level-1 Alert Engine policy', () => {
       nowMs: NOW,
       remainingSSec: 45,
       blindZone: false,
-      systemLatencySec: 20,
+      downstreamLatencySec: 20,
       safetyMarginSec: 5,
     });
     expect(alert).toMatchObject({
@@ -135,7 +140,7 @@ describe('Core Level-1 Alert Engine policy', () => {
       nowMs: NOW,
       remainingSSec: 15,
       blindZone: false,
-      systemLatencySec: 20,
+      downstreamLatencySec: 20,
       safetyMarginSec: 5,
     });
     expect(late).toMatchObject({
@@ -158,7 +163,7 @@ describe('Core Level-1 Alert Engine policy', () => {
       nowMs: NOW,
       remainingSSec: 40,
       blindZone: true,
-      systemLatencySec: 10,
+      downstreamLatencySec: 10,
       safetyMarginSec: 5,
     });
     expect(blind).toMatchObject({
@@ -613,7 +618,47 @@ describe('Core Level-1 Alert Engine policy', () => {
     });
     expect(bySource.EMSC.slaStatus).toBe('warn');
     expect(bySource.TMD.slaStatus).toBe('critical');
-    expect(estimateMeasuredSystemLatencySec(summary, 3)).toBe(180);
+    expect(estimateSourceLatencySec(summary, 'p50Sec', 3)).toBe(180);
+    expect(estimateSourceLatencySec(summary, 'p95Sec', 3)).toBe(240);
+    expect(estimateDownstreamLatencyP95Sec([4000, 12000], 3)).toBeNull();
+    expect(estimateDownstreamLatencyP95Sec([4000, 8000, 15000, 18000], 3)).toBe(18);
+  });
+
+  it('recordAlertEvents checks lat/lon coordinates in revision upsert WHERE clause', async () => {
+    let capturedSql = '';
+    const DB = {
+      prepare(sql: string) {
+        capturedSql = sql;
+        return {
+          bind() {
+            return { run: async () => ({ meta: { changes: 1 } }) };
+          },
+        };
+      },
+    } as unknown as D1Database;
+    await recordAlertEvents(DB, [
+      {
+        alertKey: 'mainshock:eq_loc',
+        eventId: 'eq_loc',
+        clusterId: 'eq_loc',
+        alertType: 'MAINSHOCK_MAJOR',
+        severity: 2,
+        title: 'Test',
+        summary: 'Test',
+        mag: 5.8,
+        magType: 'mww',
+        lat: 19.75,
+        lon: 99.72,
+        depth: 10,
+        place: 'Chiang Rai',
+        originMs: NOW - 60_000,
+        createdMs: NOW,
+        expiresMs: NOW + 3_600_000,
+        dispatchedChannels: [],
+      },
+    ]);
+    expect(capturedSql).toContain('ABS(excluded.lat - alert_events.lat) >= 0.01');
+    expect(capturedSql).toContain('ABS(excluded.lon - alert_events.lon) >= 0.01');
   });
 
   it('GET /api/health returns structured model registry with LogReg-55 as primary watch model', async () => {
@@ -636,7 +681,7 @@ describe('Core Level-1 Alert Engine policy', () => {
     expect(body.models.travelTimeModel).toContain('0-700km');
   });
 
-  it('POST /api/iot/ack validates and stores device acknowledgement records', async () => {
+  it('POST /api/iot/ack validates payload, computes delivery lag, and enforces optional device token', async () => {
     let saved: unknown[] | null = null;
     const DB = {
       prepare() {
@@ -655,24 +700,44 @@ describe('Core Level-1 Alert Engine policy', () => {
     const bad = await app.request('/api/iot/ack', { method: 'POST', body: JSON.stringify({}) }, { DB });
     expect(bad.status).toBe(400);
 
+    const payload = JSON.stringify({
+      alertId: 'shake:eq1:s3',
+      deviceId: 'esp32-bkk-01',
+      eventId: 'eq1',
+      ackStatus: 'buzzer_fired',
+      serverSentMs: NOW - 4500,
+      deviceReceivedMs: NOW,
+      buzzerFired: true,
+    });
     const ok = await app.request(
       '/api/iot/ack',
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          alertId: 'shake:eq1:s3',
-          deviceId: 'esp32-bkk-01',
-          eventId: 'eq1',
-          deviceReceivedMs: NOW,
-          buzzerFired: true,
-        }),
-      },
+      { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: payload },
       { DB }
     );
     expect(ok.status).toBe(200);
     expect(saved?.[0]).toBe('shake:eq1:s3');
     expect(saved?.[1]).toBe('esp32-bkk-01');
-    expect(saved?.[5]).toBe(1);
+    expect(saved?.[3]).toBe('buzzer_fired');
+    expect(saved?.[6]).toBe(4500);
+    expect(saved?.[7]).toBe(1);
+
+    // Enforce Bearer token when IOT_DEVICE_TOKEN secret is set
+    const unauth = await app.request(
+      '/api/iot/ack',
+      { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: payload },
+      { DB, IOT_DEVICE_TOKEN: 'test-secret-token' }
+    );
+    expect(unauth.status).toBe(401);
+
+    const authOk = await app.request(
+      '/api/iot/ack',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer test-secret-token' },
+        body: payload,
+      },
+      { DB, IOT_DEVICE_TOKEN: 'test-secret-token' }
+    );
+    expect(authOk.status).toBe(200);
   });
 });

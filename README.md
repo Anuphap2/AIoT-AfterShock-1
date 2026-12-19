@@ -25,8 +25,9 @@ AIoT-AfterShock-1/
 │   └── output/                 # primary_model.json, primary_report.json, primary_samples.json, travel_time_ak135.json
 ├── backend-api/                # [TypeScript] Cloudflare Workers + Hono + D1 (SQLite) + Cron (* * * * *)
 │   ├── schema.sql              # ตาราง earthquakes, sequences, ingestion_runs, feed_receipts, feed_polls, alert_events, elevated_latches, alert_acks
+│   ├── migrations/             # 0001_alert_revisions_latches_acks.sql (พร้อม idempotent PRAGMA check ใน CI)
 │   ├── wrangler.jsonc          # การตั้งค่า D1 binding, Cron Trigger และ Observability Logs/Traces
-│   ├── tests/                  # Vitest (46 tests รวมถึง parity 55×9 รอบระหว่าง Python ↔ Worker, S-wave gate, 48h latch, AK135 0–700 กม.)
+│   ├── tests/                  # Vitest (47 tests รวมถึง parity 55×9 รอบ, S-wave downstream gate, lat/lon revision, ACK auth, AK135 0–700 กม.)
 │   └── src/                    # REST API, Feed Fetcher (USGS/EMSC/TMD), Dedup, AK135, Alert Engine, ML Inference
 ├── frontend-web/               # [React + Vite] Tailwind CSS + daisyUI + Leaflet + Chart.js
 │   ├── public/data/faults.geojson
@@ -100,17 +101,17 @@ AIoT-AfterShock-1/
 - **การจัดอันดับและกรองข้อมูล (`backend-api/src/services/alertEngine.ts`):**
   - ลำดับความสำคัญแหล่งข้อมูล: `USGS > TMD > EMSC` (อัปเดตเมื่อแหล่งสำคัญกว่าหรือมี revision ใหม่กว่า)
   - **S-wave Pre-Arrival Gate (Type A vs Type B):**
-    - **Type A (`PRE_ARRIVAL`):** ยิง Buzzer (`SHAKE_CRITICAL` = 3 / `SHAKE_ALERT` = 2, `alertId = shake:{id}:s{severity}`) **เฉพาะเมื่อ** `!blindZone && remainingSSec > systemLatencySec + 5s` โดย `systemLatencySec` อ้างอิง `p50` ที่วัดได้จริงจาก `feed_receipts` ย้อนหลัง 7 วัน (fallback แบบระมัดระวัง `30s` เมื่อตัวอย่าง `< 3`)
+    - **Type A (`PRE_ARRIVAL`):** ยิง Buzzer (`SHAKE_CRITICAL` = 3 / `SHAKE_ALERT` = 2, `alertId = shake:{id}:s{severity}`) **เฉพาะเมื่อ** `!blindZone && remainingSSec > downstreamLatencySec + 5s` โดย `downstreamLatencySec` วัดเฉพาะช่วงปลายทาง **Worker → ESP32 (`p95` จาก `alert_acks`)** หรือ fallback `20s` (poll 15s + margin 5s) — **ไม่นำ `origin → Worker receipt` มานับซ้ำ** เพราะ `remainingSSec` หักเวลาตั้งแต่เกิดเหตุไปแล้ว
     - **Type B (`POST_ARRIVAL`):** หากคลื่น S มาถึงแล้วหรืออยู่ใน Blind Zone จะรายงาน `alertReason: 'SHAKE_POST_ARRIVAL'`, `preArrivalWarning: false`, `buzzer: 0` (แสดงผลกระทบเหตุการณ์ตรงไปตรงมา ไม่อ้างว่าเตือนก่อนคลื่นถึง)
   - **Persisted 48h `ELEVATED` Latch (`elevated_latches`):** เมื่อเหตุหลักเข้า `ELEVATED` ครั้งแรกภายใน 48 ชม. จะบันทึกค้างไว้ใน D1 และเก็บ `max_probability` แม้รอบถัดไปคะแนนลดลงมาที่ `WATCH` ก็ไม่ลบสถานะเดิม (`AFTERSHOCK_ELEVATED`, `buzzer: 2` ในรัศมี 300 กม. หรือ `MMI ≥ 3.0`)
-  - **Event Revision Upsert (`alert_events`):** ใช้ `ON CONFLICT(alert_key) DO UPDATE` แทน `INSERT OR IGNORE` โดยเพิ่ม `revision` เมื่อ `severity`, `|Δmag| ≥ 0.05`, `|Δdepth| ≥ 1 กม.` หรือ `place` เปลี่ยน และใส่ `s{severity}` ใน `alertId` ของการสั่นเพื่อให้อุปกรณ์แจ้งเตือนซ้ำได้เฉพาะตอนยกระดับความรุนแรง (เช่น `2 → 3`)
+  - **Event Revision Upsert (`alert_events`):** ใช้ `ON CONFLICT(alert_key) DO UPDATE` แทน `INSERT OR IGNORE` โดยเพิ่ม `revision` เมื่อ `severity`, `|Δmag| ≥ 0.05`, `|Δdepth| ≥ 1 กม.`, `|Δlat| ≥ 0.01°`, `|Δlon| ≥ 0.01°` หรือ `place` เปลี่ยน และใส่ `s{severity}` ใน `alertId` ของการสั่นเพื่อให้อุปกรณ์แจ้งเตือนซ้ำได้เฉพาะตอนยกระดับความรุนแรง (เช่น `2 → 3`)
   - `WATCH` และเหตุเก่า/ข้อมูลค้าง (`stale`) **ไม่ส่งเสียงเตือน**
 - **Latency & Device Ack (`GET /api/latency`, `POST /api/iot/ack`):**
-  - ดึงข้อมูลย้อนหลัง **7 วัน** (สูงสุด 2,000 แถว) แยก `excludedBackfillCount` (`> 2 ชม.` หรือ `clock skew < -60 วินาที`) คำนวณ `p50 / p95 / max`, `publishP50Sec`, `publishToReceiptP50Sec` และ `slaStatus` (`ok ≤ 300s`, `warn ≤ 600s`, `critical > 600s`)
-  - เตรียม `POST /api/iot/ack` และตาราง `alert_acks` รองรับการยืนยันรับสัญญาณจากบอร์ด ESP32 จริง
+  - แยกชัดระหว่าง **`sourceLatencyP50Sec / sourceLatencyP95Sec`** (`origin → Worker receipt`, 7 วัน สูงสุด 2,000 แถว, กรอง backfill `> 2 ชม.`) กับ **`downstreamLatencyP95Sec`** (`Worker → ESP32`, จาก `alert_acks.delivery_lag_ms`) พร้อม `publishP50Sec` และ `publishToReceiptP50Sec`
+  - `POST /api/iot/ack` รองรับ `ackStatus` (`received` / `accepted` / `buzzer_fired` / `muted`), `deliveryLagMs` และรองรับ Bearer token แบบ optional ผ่าน secret `IOT_DEVICE_TOKEN` (ถ้าตั้งค่าไว้บน Worker จะบังคับตรวจ timing-safe `401`)
 - **Firmware (`firmware/esp32_alert_node/esp32_alert_node.ino`):**
   - ฝัง `ISRG Root X2` CA PEM + NTP (`configTime`) ไม่ปิดการตรวจ TLS
-  - จำ `lastAlertId` ลง NVS (`Preferences`) กันเตือนซ้ำหลังไฟดับ/รีบูต
+  - จำ `lastAlertId` ลง NVS (`Preferences`) กันเตือนซ้ำหลังไฟดับ/รีบูต และส่ง **`POST /api/iot/ack`** กลับพร้อม `ackStatus` / `buzzerFired` / `serverSentMs` (รองรับ `DEVICE_TOKEN` แบบ optional)
   - `esp_task_wdt` 60 วินาที, WiFi timeout/reconnect, ไฟเหลืองกะพริบเมื่อออฟไลน์/ข้อมูลค้าง, ปุ่ม `MUTE` ตอบสนองระหว่างดัง
   - **สถานะ:** โค้ดยัง **ไม่ได้ compile ใน CI หรือแฟลชทดสอบบนบอร์ด ESP32 จริง**
 
@@ -171,4 +172,4 @@ VITE_API_BASE_URL=https://asean-aftershock-api.syncspace-api.workers.dev npm run
 
 ### CI/CD อัตโนมัติ (`.github/workflows/deploy-cloudflare.yml`)
 - ทุกครั้งที่ `push` หรือเปิด Pull Request เข้า `main` ระบบจะรัน `typecheck`, `vitest` (Backend + Frontend), `vite build` และ `pytest` (`ml-pipeline`) อัตโนมัติ
-- เมื่อ `push` เข้า `main` จะ Deploy ทั้ง Backend Worker + D1 Schema และ Frontend Static Assets ขึ้น Cloudflare อัตโนมัติด้วย Secret `CLOUDFLARE_API_TOKEN` *(ยืนยันแล้วผ่าน GitHub Actions run `#50525713243`)*
+- เมื่อ `push` เข้า `main` จะตรวจ `PRAGMA table_info` เพื่อ migrate คอลัมน์ D1 แบบ idempotent และ Deploy ทั้ง Backend Worker + Frontend Static Assets ขึ้น Cloudflare อัตโนมัติด้วย Secret `CLOUDFLARE_API_TOKEN` *(ยืนยันแล้วผ่าน GitHub Actions run `#50525713243`)*

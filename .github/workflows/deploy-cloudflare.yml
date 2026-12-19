@@ -90,6 +90,21 @@ jobs:
         run: |
           npm ci
           npx wrangler d1 execute asean-aftershock-db --remote --file=./schema.sql --yes
+          ensure_column() {
+            local table="$1"
+            local col="$2"
+            local def="$3"
+            local existing
+            existing=$(npx wrangler d1 execute asean-aftershock-db --remote --json --command "PRAGMA table_info(${table});" | node -e "const d=JSON.parse(require('fs').readFileSync(0,'utf8')); const rows=(d[0]&&d[0].results)||[]; console.log(rows.some(r=>r.name==='${col}')?'yes':'no');")
+            if [ "$existing" != "yes" ]; then
+              echo "Adding missing column ${table}.${col}"
+              npx wrangler d1 execute asean-aftershock-db --remote --command "ALTER TABLE ${table} ADD COLUMN ${col} ${def};" --yes
+            fi
+          }
+          ensure_column alert_events updated_ms "INTEGER NOT NULL DEFAULT 0"
+          ensure_column alert_events revision "INTEGER NOT NULL DEFAULT 1"
+          ensure_column alert_acks ack_status "TEXT NOT NULL DEFAULT 'received'"
+          ensure_column alert_acks delivery_lag_ms "INTEGER"
           npx wrangler deploy
 
       - name: Build & Deploy Frontend Static Assets to Cloudflare

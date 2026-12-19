@@ -48,6 +48,9 @@ static const char* ROOT_CA_PEM =
 const char* WIFI_SSID     = "YOUR_WIFI_SSID";
 const char* WIFI_PASS     = "YOUR_WIFI_PASSWORD";
 const char* API_BASE_URL  = "https://asean-aftershock-api.syncspace-api.workers.dev";
+const char* DEVICE_ID     = "esp32-node-01";
+// Optional Bearer token matching Cloudflare Worker secret IOT_DEVICE_TOKEN (leave empty if unset).
+const char* DEVICE_TOKEN  = "";
 const float DEVICE_LAT    = 13.7563;   // Default: Bangkok soft-soil basin
 const float DEVICE_LON    = 100.5018;
 const unsigned long POLL_INTERVAL_MS = 15000;
@@ -153,7 +156,64 @@ void playOneShotTone(int buzzerMode) {
   noTone(PIN_BUZZER);
 }
 
-void setAlertOutputs(int level, bool shouldAlert, const String& alertId, int buzzerMode) {
+void sendAlertAck(
+  const String& alertId,
+  const String& eventId,
+  const char* ackStatus,
+  bool buzzerFired,
+  long long serverSentMs
+) {
+  if (WiFi.status() != WL_CONNECTED || alertId.length() == 0) return;
+
+  WiFiClientSecure client;
+#if USE_INSECURE_TLS
+  client.setInsecure();
+#else
+  client.setCACert(ROOT_CA_PEM);
+#endif
+
+  HTTPClient http;
+  String url = String(API_BASE_URL) + "/api/iot/ack";
+  http.setTimeout(5000);
+  if (!http.begin(client, url)) {
+    Serial.println("[ACK] HTTP begin failed");
+    return;
+  }
+  http.addHeader("Content-Type", "application/json");
+  if (strlen(DEVICE_TOKEN) > 0) {
+    http.addHeader("Authorization", String("Bearer ") + DEVICE_TOKEN);
+  }
+
+  JsonDocument ackDoc;
+  ackDoc["alertId"] = alertId;
+  ackDoc["deviceId"] = DEVICE_ID;
+  ackDoc["eventId"] = eventId;
+  ackDoc["ackStatus"] = ackStatus;
+  ackDoc["buzzerFired"] = buzzerFired;
+  if (serverSentMs > 0) {
+    ackDoc["serverSentMs"] = serverSentMs;
+  }
+  time_t nowSec = time(nullptr);
+  if (nowSec >= 1700000000) {
+    ackDoc["deviceReceivedMs"] = (long long)nowSec * 1000LL;
+  }
+
+  String body;
+  serializeJson(ackDoc, body);
+  int code = http.POST(body);
+  http.end();
+  Serial.printf("[ACK] status=%s alertId=%s http=%d\n", ackStatus, alertId.c_str(), code);
+}
+
+void setAlertOutputs(
+  int level,
+  bool shouldAlert,
+  const String& alertId,
+  const String& eventId,
+  const char* deliveryPhase,
+  int buzzerMode,
+  long long serverSentMs
+) {
   failSafeActive = false;
   digitalWrite(PIN_LED_GREEN,  level == 0 ? HIGH : LOW);
   digitalWrite(PIN_LED_YELLOW, (level == 1 || level == 2) ? HIGH : LOW);
@@ -164,8 +224,13 @@ void setAlertOutputs(int level, bool shouldAlert, const String& alertId, int buz
     muted = false;
     Serial.printf("[ALERT] Firing one-shot buzzer=%d for alertId=%s\n", buzzerMode, alertId.c_str());
     playOneShotTone(buzzerMode);
+    sendAlertAck(alertId, eventId, muted ? "muted" : "buzzer_fired", !muted, serverSentMs);
   } else {
     noTone(PIN_BUZZER);
+    if (strcmp(deliveryPhase, "POST_ARRIVAL") == 0 && alertId.length() > 0 && alertId != lastAlertId) {
+      persistLastAlertId(alertId);
+      sendAlertAck(alertId, eventId, "received", false, serverSentMs);
+    }
   }
 }
 
@@ -233,17 +298,20 @@ void pollAftershockStatus() {
   int buzzer         = doc["buzzer"] | 0;
   bool shouldAlert   = doc["shouldAlert"] | false;
   String alertId     = doc["alertId"].is<const char*>() ? String(doc["alertId"].as<const char*>()) : "";
+  String eventId     = doc["eventId"].is<const char*>() ? String(doc["eventId"].as<const char*>()) : "";
   const char* reason = doc["alertReason"] | "NORMAL";
+  const char* phase  = doc["deliveryPhase"] | "NONE";
   const char* watch  = doc["watchLevel"].is<const char*>() ? doc["watchLevel"].as<const char*>() : "NONE";
+  long long sentMs   = doc["updatedMs"] | 0LL;
   float mag          = doc["mag"] | 0.0f;
   float mmi          = doc["mmi"] | 1.0f;
   float distKm       = doc["distKm"] | 0.0f;
   float asProb24h    = doc["asProb24hM4"] | 0.0f;
 
-  Serial.printf("[AIOT] %s(L%d) Watch=%s Reason=%s | M%.1f Dist=%.1fkm MMI=%.2f AS24h=%.1f%% AlertId=%s\n",
-                lbl, level, watch, reason, mag, distKm, mmi, asProb24h * 100.0f, alertId.c_str());
+  Serial.printf("[AIOT] %s(L%d) Watch=%s Phase=%s Reason=%s | M%.1f Dist=%.1fkm MMI=%.2f AS24h=%.1f%% AlertId=%s\n",
+                lbl, level, watch, phase, reason, mag, distKm, mmi, asProb24h * 100.0f, alertId.c_str());
 
-  setAlertOutputs(level, shouldAlert, alertId, buzzer);
+  setAlertOutputs(level, shouldAlert, alertId, eventId, phase, buzzer, sentMs);
 }
 
 void setup() {

@@ -109,19 +109,44 @@ export function summarizeFeedLatency(rows: ReceiptLatencyRow[]): SourceLatencySu
 }
 
 /**
- * Derive conservative measured system latency (seconds) from live 7-day receipts.
- * Uses the median across sources that have >= 3 live samples, or null when insufficient data.
+ * Derive upstream source latency (origin -> Worker receipt) in seconds across sources
+ * with >= minSamples live events. Used for SLA monitoring & back-testing ONLY —
+ * never subtract this from remainingSSec (which already includes elapsed time since origin).
  */
+export function estimateSourceLatencySec(
+  summary: SourceLatencySummary[],
+  metric: 'p50Sec' | 'p95Sec' = 'p95Sec',
+  minSamples = 3
+): number | null {
+  const candidates = summary
+    .filter((s) => s.sampleCount >= minSamples && s[metric] !== null)
+    .map((s) => s[metric]!)
+    .sort((a, b) => a - b);
+  if (candidates.length === 0) return null;
+  return Number(percentile(candidates, 50).toFixed(1));
+}
+
+/**
+ * Derive downstream Worker -> ESP32 delivery latency (p95 seconds) from real alert_acks.
+ * Returns null when fewer than minSamples valid delivery lag measurements exist.
+ */
+export function estimateDownstreamLatencyP95Sec(
+  deliveryLagMsList: number[],
+  minSamples = 3
+): number | null {
+  const valid = deliveryLagMsList
+    .filter((ms) => Number.isFinite(ms) && ms >= 0 && ms <= 600_000)
+    .sort((a, b) => a - b);
+  if (valid.length < minSamples) return null;
+  return Number((percentile(valid, 95) / 1000).toFixed(1));
+}
+
+/** @deprecated Use estimateSourceLatencySec(summary, 'p50Sec', minSamples). */
 export function estimateMeasuredSystemLatencySec(
   summary: SourceLatencySummary[],
   minSamples = 3
 ): number | null {
-  const candidates = summary
-    .filter((s) => s.sampleCount >= minSamples && s.p50Sec !== null)
-    .map((s) => s.p50Sec!)
-    .sort((a, b) => a - b);
-  if (candidates.length === 0) return null;
-  return Number(percentile(candidates, 50).toFixed(1));
+  return estimateSourceLatencySec(summary, 'p50Sec', minSamples);
 }
 
 // Log before cross-agency deduplication, preserving independently observed delays.
