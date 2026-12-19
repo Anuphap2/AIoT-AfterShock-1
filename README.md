@@ -22,9 +22,10 @@ AIoT-AfterShock-1/
 │   ├── export_primary.py       # ฝึกและส่งออก LogReg-55 + Spatial ETAS + b-positive (y48)
 │   ├── eval_elevated_latch.py  # ทำซ้ำผลทดสอบ ELEVATED Latch 48 ชม. (126/48/112) จากโมเดลและเกณฑ์เดียวกัน
 │   ├── eval_shadow_candidate.py # ตรวจเชิงสถิติ Phase 1 (Bootstrap 95% CI, McNemar, รายเหตุการณ์) สำหรับ +0.05
+│   ├── exp_moment_tensor.py    # งานวิจัย Offline: ทดลอง Optional USGS Moment Tensor สำหรับ M≥5.6
 │   ├── train_watch.py          # โครงสร้างรอบพยากรณ์และการคำนวณ coverage()
 │   ├── tests/                  # pytest (22 tests รวมตรวจ parity elevated_latch_report.json ↔ primary_report.json)
-│   └── output/                 # primary_model.json, primary_report.json, elevated_latch_report.json, shadow_candidate_report.json, travel_time_ak135.json
+│   └── output/                 # primary_model.json, primary_report.json, elevated_latch_report.json, shadow_candidate_report.json, moment_tensor_report.json, travel_time_ak135.json
 ├── backend-api/                # [TypeScript] Cloudflare Workers + Hono + D1 (SQLite) + Cron (* * * * *)
 │   ├── schema.sql              # ตาราง earthquakes, sequences, ingestion_runs, feed_receipts, feed_polls, alert_events, elevated_latches, alert_acks
 │   ├── migrations/             # 0001_alert_revisions_latches_acks.sql (พร้อม idempotent PRAGMA check ใน CI)
@@ -100,7 +101,7 @@ AIoT-AfterShock-1/
 | `M6.1–6.5` | 24 | **15 / 15 (100.0%)** | 3 | 83.3% |
 | `M6.6+` | 13 | **9 / 9 (100.0%)** | 4 | 69.2% |
 
-> **ข้อสังเกตสำคัญ:** เสียงดังฟรี 32 จาก 48 ครั้ง (**67%**) มาจากเหตุเล็ก `M4.8–5.2` ผลตรวจเชิงสถิติ Phase 1 (`ml-pipeline/eval_shadow_candidate.py` → `ml-pipeline/output/shadow_candidate_report.json`) พบว่า **`M4.8–5.2 (+0.05)`** ลดดังฟรีได้ `48 → 43` (McNemar exact `p = 0.0625`, ยังไม่ถึง `p < 0.05`) และคง `M6.1+` ไว้ `24/24` **แต่** ทำให้เหตุตื้น `M4.9–5.0 (ลึก 10 กม.)` **เตือนช้าลงเกือบ 6 ชม.** (พลาดลูก `M4.5–4.7` เพิ่ม 5 ลูก และมีเหตุช้าสุด `+719 นาที`) จึง **คง Baseline `126 / 48 / 112` ไว้ใน Production และยังไม่เปลี่ยนเกณฑ์** ส่วน `crustal/subduction` split ทำให้ `M6.1+` หลุดเหลือ `23/24` และ USGS Moment Tensor มี coverage รวมเพียง `21.4%` (`M4.8–5.2: 8.7%`, แต่ `M5.6+: 84–100%`)
+> **ข้อสังเกตสำคัญ:** เสียงดังฟรี 32 จาก 48 ครั้ง (**67%**) มาจากเหตุเล็ก `M4.8–5.2` ผลตรวจเชิงสถิติ Phase 1 (`ml-pipeline/eval_shadow_candidate.py` → `ml-pipeline/output/shadow_candidate_report.json`) พบว่า **`M4.8–5.2 (+0.05)`** ลดดังฟรีได้ `48 → 43` (McNemar exact `p = 0.0625`, ยังไม่ถึง `p < 0.05`) และคง `M6.1+` ไว้ `24/24` **แต่** ทำให้เหตุตื้น `M4.9–5.0 (ลึก 10 กม.)` **เตือนช้าลงเกือบ 6 ชม.** (พลาดลูก `M4.5–4.7` เพิ่ม 5 ลูก และมีเหตุช้าสุด `+719 นาที`) จึง **คง Baseline `126 / 48 / 112` ไว้ใน Production และยังไม่เปลี่ยนเกณฑ์** ส่วน `crustal/subduction` split ทำให้ `M6.1+` หลุดเหลือ `23/24`, `LR-65` ไม่ต่างอย่างมีนัยสำคัญ (`AUC 0.8858` เท่ากัน), และ **Optional USGS Moment Tensor** สำหรับ `M ≥ 5.6` (`exp_moment_tensor.py` → `moment_tensor_report.json`, coverage `91.8%` ใน test) **อยู่ในสถานะ `Research Only`** เพราะ 95% CI คร่อมศูนย์ทั้งหมด, `0/1,022` แสดง `creation-time` ย้อนหลัง, และ `EvMiss` เพิ่มเล็กน้อย (`29 → 30–33/846`)
 
 ## กฎเสียงเตือน IoT และฮาร์ดแวร์ ESP32
 

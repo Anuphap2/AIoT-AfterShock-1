@@ -1,0 +1,469 @@
+{
+  "model": "LogReg-55 + Spatial ETAS + b-positive",
+  "status": "OFFLINE_RESEARCH_ONLY",
+  "coverage": {
+    "allM56Count": 1078,
+    "allM56WithMT": 1022,
+    "allM56CoveragePct": 94.8,
+    "testM56Count": 122,
+    "testM56WithMT": 112,
+    "testM56MissingMT": 10,
+    "exposesCreationTimeCount": 0,
+    "availabilityNote": "USGS FDSN GeoJSON exposes `updateTime` (final review timestamp), NOT initial W-phase creation time. Real-time MT arrival latency must be measured prospectively.",
+    "availableByUpdateTimeAtCheckpoints": {
+      "1m": 0,
+      "3m": 0,
+      "5m": 0,
+      "15m": 0,
+      "30m": 4,
+      "60m": 27,
+      "360m": 61,
+      "720m": 73,
+      "1440m": 87
+    }
+  },
+  "retrospectiveResults": {
+    "LR-55 (Baseline)": {
+      "allTest": {
+        "n": 1120,
+        "auc": 0.8858,
+        "ap": 0.7258,
+        "brier": 0.0923,
+        "logloss": 0.3065,
+        "ecePooled": 0.0055,
+        "tp": 126,
+        "fp": 48,
+        "fn": 112,
+        "tn": 834,
+        "precision": 0.7241,
+        "recall": 0.5294,
+        "evMissM4": 162,
+        "evTotalM4": 1098,
+        "evMissM45": 76,
+        "evTotalM45": 637,
+        "m61": {
+          "tp": 24,
+          "pos": 24,
+          "fp": 7
+        }
+      },
+      "m56All": {
+        "n": 122,
+        "auc": 0.8818,
+        "ap": 0.8716,
+        "brier": 0.1413,
+        "logloss": 0.4235,
+        "ecePooled": 0.0381,
+        "tp": 49,
+        "fp": 12,
+        "fn": 16,
+        "tn": 45,
+        "precision": 0.8033,
+        "recall": 0.7538,
+        "evMissM4": 29,
+        "evTotalM4": 847,
+        "evMissM45": 16,
+        "evTotalM45": 496,
+        "m61": {
+          "tp": 24,
+          "pos": 24,
+          "fp": 7
+        }
+      },
+      "m56WithMT": {
+        "n": 112,
+        "auc": 0.8684,
+        "ap": 0.8365,
+        "brier": 0.147,
+        "logloss": 0.4389,
+        "ecePooled": 0.0375,
+        "tp": 39,
+        "fp": 12,
+        "fn": 16,
+        "tn": 45,
+        "precision": 0.7647,
+        "recall": 0.7091,
+        "evMissM4": 29,
+        "evTotalM4": 846,
+        "evMissM45": 16,
+        "evTotalM45": 496,
+        "m61": {
+          "tp": 22,
+          "pos": 22,
+          "fp": 7
+        }
+      }
+    },
+    "LR-55 + mt_tensor (11)": {
+      "allTest": {
+        "n": 1120,
+        "auc": 0.8849,
+        "ap": 0.7247,
+        "brier": 0.0926,
+        "logloss": 0.3074,
+        "ecePooled": 0.0057,
+        "tp": 130,
+        "fp": 54,
+        "fn": 108,
+        "tn": 828,
+        "precision": 0.7065,
+        "recall": 0.5462,
+        "evMissM4": 162,
+        "evTotalM4": 1098,
+        "evMissM45": 75,
+        "evTotalM45": 637,
+        "m61": {
+          "tp": 24,
+          "pos": 24,
+          "fp": 7
+        }
+      },
+      "m56All": {
+        "n": 122,
+        "auc": 0.8777,
+        "ap": 0.8698,
+        "brier": 0.1438,
+        "logloss": 0.4298,
+        "ecePooled": 0.0454,
+        "tp": 52,
+        "fp": 13,
+        "fn": 13,
+        "tn": 44,
+        "precision": 0.8,
+        "recall": 0.8,
+        "evMissM4": 30,
+        "evTotalM4": 847,
+        "evMissM45": 16,
+        "evTotalM45": 496,
+        "m61": {
+          "tp": 24,
+          "pos": 24,
+          "fp": 7
+        }
+      },
+      "m56WithMT": {
+        "n": 112,
+        "auc": 0.8637,
+        "ap": 0.8345,
+        "brier": 0.1499,
+        "logloss": 0.4464,
+        "ecePooled": 0.0576,
+        "tp": 42,
+        "fp": 13,
+        "fn": 13,
+        "tn": 44,
+        "precision": 0.7636,
+        "recall": 0.7636,
+        "evMissM4": 30,
+        "evTotalM4": 846,
+        "evMissM45": 16,
+        "evTotalM45": 496,
+        "m61": {
+          "tp": 22,
+          "pos": 22,
+          "fp": 7
+        }
+      }
+    },
+    "LR-55 + mt_sdr (10)": {
+      "allTest": {
+        "n": 1120,
+        "auc": 0.8853,
+        "ap": 0.7257,
+        "brier": 0.0924,
+        "logloss": 0.3067,
+        "ecePooled": 0.006,
+        "tp": 130,
+        "fp": 46,
+        "fn": 108,
+        "tn": 836,
+        "precision": 0.7386,
+        "recall": 0.5462,
+        "evMissM4": 163,
+        "evTotalM4": 1098,
+        "evMissM45": 77,
+        "evTotalM45": 637,
+        "m61": {
+          "tp": 24,
+          "pos": 24,
+          "fp": 6
+        }
+      },
+      "m56All": {
+        "n": 122,
+        "auc": 0.8806,
+        "ap": 0.8719,
+        "brier": 0.1417,
+        "logloss": 0.4255,
+        "ecePooled": 0.037,
+        "tp": 52,
+        "fp": 10,
+        "fn": 13,
+        "tn": 47,
+        "precision": 0.8387,
+        "recall": 0.8,
+        "evMissM4": 31,
+        "evTotalM4": 847,
+        "evMissM45": 18,
+        "evTotalM45": 496,
+        "m61": {
+          "tp": 24,
+          "pos": 24,
+          "fp": 6
+        }
+      },
+      "m56WithMT": {
+        "n": 112,
+        "auc": 0.8667,
+        "ap": 0.8365,
+        "brier": 0.1477,
+        "logloss": 0.4419,
+        "ecePooled": 0.0373,
+        "tp": 42,
+        "fp": 10,
+        "fn": 13,
+        "tn": 47,
+        "precision": 0.8077,
+        "recall": 0.7636,
+        "evMissM4": 31,
+        "evTotalM4": 846,
+        "evMissM45": 18,
+        "evTotalM45": 496,
+        "m61": {
+          "tp": 22,
+          "pos": 22,
+          "fp": 6
+        }
+      }
+    },
+    "LR-55 + mt_all (18)": {
+      "allTest": {
+        "n": 1120,
+        "auc": 0.885,
+        "ap": 0.7249,
+        "brier": 0.0925,
+        "logloss": 0.3074,
+        "ecePooled": 0.0049,
+        "tp": 129,
+        "fp": 46,
+        "fn": 109,
+        "tn": 836,
+        "precision": 0.7371,
+        "recall": 0.542,
+        "evMissM4": 167,
+        "evTotalM4": 1098,
+        "evMissM45": 81,
+        "evTotalM45": 637,
+        "m61": {
+          "tp": 24,
+          "pos": 24,
+          "fp": 7
+        }
+      },
+      "m56All": {
+        "n": 122,
+        "auc": 0.8798,
+        "ap": 0.8705,
+        "brier": 0.1424,
+        "logloss": 0.4293,
+        "ecePooled": 0.037,
+        "tp": 53,
+        "fp": 11,
+        "fn": 12,
+        "tn": 46,
+        "precision": 0.8281,
+        "recall": 0.8154,
+        "evMissM4": 33,
+        "evTotalM4": 847,
+        "evMissM45": 20,
+        "evTotalM45": 496,
+        "m61": {
+          "tp": 24,
+          "pos": 24,
+          "fp": 7
+        }
+      },
+      "m56WithMT": {
+        "n": 112,
+        "auc": 0.8664,
+        "ap": 0.8359,
+        "brier": 0.1485,
+        "logloss": 0.4461,
+        "ecePooled": 0.0473,
+        "tp": 43,
+        "fp": 11,
+        "fn": 12,
+        "tn": 46,
+        "precision": 0.7963,
+        "recall": 0.7818,
+        "evMissM4": 33,
+        "evTotalM4": 846,
+        "evMissM45": 20,
+        "evTotalM45": 496,
+        "m61": {
+          "tp": 22,
+          "pos": 22,
+          "fp": 7
+        }
+      }
+    }
+  },
+  "m56SpecialistBlend50_50": {
+    "m56All": {
+      "n": 122,
+      "auc": 0.8838,
+      "ap": 0.8736,
+      "brier": 0.1398,
+      "logloss": 0.4206,
+      "ecePooled": 0.034,
+      "tp": 51,
+      "fp": 11,
+      "fn": 14,
+      "tn": 46,
+      "precision": 0.8226,
+      "recall": 0.7846,
+      "evMissM4": 32,
+      "evTotalM4": 847,
+      "evMissM45": 18,
+      "evTotalM45": 496,
+      "m61": {
+        "tp": 24,
+        "pos": 24,
+        "fp": 7
+      }
+    },
+    "m56WithMT": {
+      "n": 112,
+      "auc": 0.8706,
+      "ap": 0.8389,
+      "brier": 0.1454,
+      "logloss": 0.4358,
+      "ecePooled": 0.033,
+      "tp": 41,
+      "fp": 11,
+      "fn": 14,
+      "tn": 46,
+      "precision": 0.7885,
+      "recall": 0.7455,
+      "evMissM4": 32,
+      "evTotalM4": 846,
+      "evMissM45": 18,
+      "evTotalM45": 496,
+      "m61": {
+        "tp": 22,
+        "pos": 22,
+        "fp": 7
+      }
+    }
+  },
+  "bootstrap95CI_M56WithMT": {
+    "LR-55 + mt_tensor (11)": {
+      "dAUC95CI": [
+        -0.0168,
+        0.0058
+      ],
+      "dAP95CI": [
+        -0.0141,
+        0.0104
+      ],
+      "dBrier95CI": [
+        -0.003,
+        0.0092
+      ]
+    },
+    "LR-55 + mt_sdr (10)": {
+      "dAUC95CI": [
+        -0.0107,
+        0.0067
+      ],
+      "dAP95CI": [
+        -0.0095,
+        0.0094
+      ],
+      "dBrier95CI": [
+        -0.0039,
+        0.0056
+      ]
+    },
+    "LR-55 + mt_all (18)": {
+      "dAUC95CI": [
+        -0.0154,
+        0.0119
+      ],
+      "dAP95CI": [
+        -0.0157,
+        0.0151
+      ],
+      "dBrier95CI": [
+        -0.0064,
+        0.0094
+      ]
+    },
+    "M5.6+ Blend 50/50 (LR-55 + MT_spec)": {
+      "dAUC95CI": [
+        -0.0042,
+        0.0089
+      ],
+      "dAP95CI": [
+        -0.0037,
+        0.0106
+      ],
+      "dBrier95CI": [
+        -0.0066,
+        0.0021
+      ]
+    }
+  },
+  "missingTestM56Events": [
+    {
+      "eventId": "us6000qulk",
+      "mag": 5.6,
+      "depthKm": 10.0
+    },
+    {
+      "eventId": "us6000rfx2",
+      "mag": 5.9,
+      "depthKm": 63.4
+    },
+    {
+      "eventId": "us7000srbe",
+      "mag": 6.1,
+      "depthKm": 44.7
+    },
+    {
+      "eventId": "us7000src3",
+      "mag": 6.0,
+      "depthKm": 35.0
+    },
+    {
+      "eventId": "us7000stu3",
+      "mag": 5.7,
+      "depthKm": 69.9
+    },
+    {
+      "eventId": "us7000srci",
+      "mag": 5.8,
+      "depthKm": 64.9
+    },
+    {
+      "eventId": "us7000srds",
+      "mag": 5.6,
+      "depthKm": 35.0
+    },
+    {
+      "eventId": "us6000tkta",
+      "mag": 5.9,
+      "depthKm": 10.0
+    },
+    {
+      "eventId": "us6000tku7",
+      "mag": 5.6,
+      "depthKm": 10.0
+    },
+    {
+      "eventId": "us6000tkuc",
+      "mag": 6.1,
+      "depthKm": 10.0
+    }
+  ]
+}
