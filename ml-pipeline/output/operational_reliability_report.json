@@ -1,0 +1,74 @@
+{
+  "audit": "Workstream C — Operational Observability Correction (Phase A) & Prospective MT Logging (Phase B)",
+  "capturedAtUtc": "2026-12-19T20:46:00Z",
+  "commits": {
+    "phaseA": { "sha": "47b84f6", "ciRunId": 50537299415, "conclusion": "success", "verdict": "VALIDATED" },
+    "phaseB": { "sha": "f48175c", "ciRunId": 50537489355, "conclusion": "success", "verdict": "VALIDATED" }
+  },
+  "productionBehaviorChanged": {
+    "mlModel": false,
+    "thresholds": false,
+    "preArrivalPostArrivalBlindZone": false,
+    "alertDeliveryLogic": false,
+    "firmware": false
+  },
+  "tests": {
+    "backendTypecheck": "tsc --noEmit (exit 0)",
+    "backendVitest": "52 passed (5 files)",
+    "ciStatus": "Both Phase A (#50537299415) and Phase B (#50537489355) passed Typecheck, Unit Tests, Build, pytest, and Cloudflare Deploy"
+  },
+  "phaseA_LatencyBeforeAfter": {
+    "populationRules": {
+      "live_ingestion": "first_received_ms > trackingStartMs + 5s AND -60s <= origin_to_receipt_ms <= 2h",
+      "deploy_backfill": "first_received_ms <= trackingStartMs + 5s (excluded regardless of age)",
+      "historical_update": "first_received_ms > trackingStartMs + 5s AND origin_to_receipt_ms > 2h",
+      "invalid_clock": "non-finite or origin_to_receipt_ms < -60s",
+      "minP95Samples": 5
+    },
+    "trackingStartBySource": {
+      "EMSC": 1797702106469,
+      "TMD": 1797702105116,
+      "USGS": 1797702105240
+    },
+    "EMSC": {
+      "before": { "sampleCount": 7, "p50Sec": 631.8, "p95Sec": 6101.5, "slaStatus": "critical", "excludedBackfillCount": 119 },
+      "after": { "sampleCount": 7, "deployBackfillCount": 120, "historicalUpdateCount": 0, "p50Sec": 489.4, "p95Sec": 807.6, "maxSec": 807.6, "slaStatus": "critical", "note": "True live sample now includes emsc_20261219_0000256 (169.0s); deploy-backfill leak (6,101.5s) eliminated." }
+    },
+    "TMD": {
+      "before": { "sampleCount": 2, "p50Sec": 441.4, "p95Sec": 4248.1, "slaStatus": "critical", "excludedBackfillCount": 9 },
+      "after": { "sampleCount": 1, "deployBackfillCount": 10, "historicalUpdateCount": 0, "p50Sec": 441.4, "p95Sec": null, "publishP50Sec": 378.0, "publishToReceiptP50Sec": 63.4, "slaStatus": "insufficient_sample", "note": "Deploy-backfill spike (4,248.1s) removed; P95 suppressed because n=1 < 5." }
+    },
+    "USGS": {
+      "before": { "sampleCount": 0, "p50Sec": null, "p95Sec": null, "slaStatus": "no_data", "excludedBackfillCount": 5 },
+      "after": { "sampleCount": 0, "deployBackfillCount": 5, "p50Sec": null, "p95Sec": null, "slaStatus": "no_data" }
+    }
+  },
+  "phaseB_ProspectiveMtLogging": {
+    "migrationFile": "backend-api/migrations/0003_mt_observations.sql",
+    "rollbackSql": "DROP TABLE IF EXISTS mt_observations;",
+    "appendOnly": true,
+    "d1SizeBytesAfterDeploy": 266240,
+    "liveEndpoint": "GET /api/mt/observations (HTTP 200, 168ms)",
+    "firstCronSnapshot": {
+      "checkedAtMs": 1797713152211,
+      "totalObservationsReturned": 2,
+      "totalEventsTracked": 2,
+      "summaryByStatus": {
+        "mt_found": 0,
+        "mt_not_found": 1,
+        "fetch_error": 0,
+        "no_usgs_id": 1
+      },
+      "events": [
+        { "eventId": "emsc_20261219_0000072", "source": "USGS", "usgsEventId": "us7000u78j", "latestStatus": "mt_not_found", "ageHoursAtCheck": 14.7, "firstSeenIsDeployPoll": true },
+        { "eventId": "emsc_20261218_0000076", "source": "EMSC", "usgsEventId": null, "latestStatus": "no_usgs_id", "ageHoursAtCheck": 37.6, "firstSeenIsDeployPoll": true }
+      ]
+    },
+    "note": "Both events predate trackingStartMs (first_seen_at_ms == initial deploy poll timestamp). Future fresh M>=5.6 events will provide clean post-deploy availability curves."
+  },
+  "remainingGaps": [
+    "feed_polls still stores only latest row per source (PRIMARY KEY source); historical uptime relies on ingestion_runs.",
+    "alert_acks = 0 (simulation prototype without physical ESP32 hardware), so downstreamLatencyP95Sec remains null (20s fallback).",
+    "USGS has 0 post-deploy M>=4 live samples in ASEAN so far; TMD has only 1."
+  ]
+}
