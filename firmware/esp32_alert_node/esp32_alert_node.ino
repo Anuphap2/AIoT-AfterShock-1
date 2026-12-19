@@ -24,6 +24,9 @@ const char* API_BASE_URL  = "https://asean-aftershock-api.syncspace-api.workers.
 const float DEVICE_LAT    = 13.7563;   // Default: Bangkok soft-soil basin
 const float DEVICE_LON    = 100.5018;
 const unsigned long POLL_INTERVAL_MS = 15000;
+const unsigned long WIFI_CONNECT_TIMEOUT_MS = 20000;
+const unsigned long WIFI_RETRY_INTERVAL_MS = 30000;
+const unsigned long FAILSAFE_BLINK_MS = 500;
 
 // --- GPIO Pinout (ESP32 DevKit v1) ---
 const int PIN_LED_GREEN   = 25;
@@ -33,15 +36,42 @@ const int PIN_BUZZER      = 14;
 const int PIN_BTN_MUTE    = 13;        // Active-low tactile button to silence alarm
 
 unsigned long lastPollMs = 0;
+unsigned long lastWifiRetryMs = 0;
+unsigned long lastBlinkMs = 0;
+bool failSafeActive = true;
+bool failSafeBlinkOn = false;
 String lastAlertId = "";
 bool muted = false;
 
 void setStaleFailSafe() {
-  // Never display GREEN safe state when upstream data is stale or unreachable.
+  // Never display GREEN safe state or solid YELLOW (L1 WATCH) when stale/offline.
+  failSafeActive = true;
   digitalWrite(PIN_LED_GREEN, LOW);
-  digitalWrite(PIN_LED_YELLOW, HIGH);
   digitalWrite(PIN_LED_RED, LOW);
+  digitalWrite(PIN_LED_YELLOW, failSafeBlinkOn ? HIGH : LOW);
   noTone(PIN_BUZZER);
+}
+
+void serviceFailSafeBlink(unsigned long now) {
+  if (!failSafeActive) return;
+  if (now - lastBlinkMs >= FAILSAFE_BLINK_MS) {
+    lastBlinkMs = now;
+    failSafeBlinkOn = !failSafeBlinkOn;
+    digitalWrite(PIN_LED_YELLOW, failSafeBlinkOn ? HIGH : LOW);
+  }
+}
+
+bool waitResponsive(unsigned long durationMs) {
+  unsigned long start = millis();
+  while (millis() - start < durationMs) {
+    if (digitalRead(PIN_BTN_MUTE) == LOW) {
+      muted = true;
+      noTone(PIN_BUZZER);
+      return false;
+    }
+    delay(10);
+  }
+  return true;
 }
 
 void playOneShotTone(int buzzerMode) {
@@ -51,21 +81,26 @@ void playOneShotTone(int buzzerMode) {
   }
   if (buzzerMode >= 3) {
     // Critical 3-pulse warning pattern
-    for (int i = 0; i < 3; i++) {
-      tone(PIN_BUZZER, 1100, 350);
-      delay(450);
+    for (int i = 0; i < 3 && !muted; i++) {
+      tone(PIN_BUZZER, 1100);
+      if (!waitResponsive(350)) break;
+      noTone(PIN_BUZZER);
+      if (!waitResponsive(100)) break;
     }
   } else {
     // Alert 2-pulse warning pattern
-    for (int i = 0; i < 2; i++) {
-      tone(PIN_BUZZER, 780, 220);
-      delay(300);
+    for (int i = 0; i < 2 && !muted; i++) {
+      tone(PIN_BUZZER, 780);
+      if (!waitResponsive(220)) break;
+      noTone(PIN_BUZZER);
+      if (!waitResponsive(80)) break;
     }
   }
   noTone(PIN_BUZZER);
 }
 
 void setAlertOutputs(int level, bool shouldAlert, const String& alertId, int buzzerMode) {
+  failSafeActive = false;
   digitalWrite(PIN_LED_GREEN,  level == 0 ? HIGH : LOW);
   digitalWrite(PIN_LED_YELLOW, (level == 1 || level == 2) ? HIGH : LOW);
   digitalWrite(PIN_LED_RED,    (level >= 2) ? HIGH : LOW);
@@ -84,6 +119,12 @@ void pollAftershockStatus() {
   if (WiFi.status() != WL_CONNECTED) {
     Serial.println("[WARN] WiFi disconnected; entering stale fail-safe.");
     setStaleFailSafe();
+    unsigned long now = millis();
+    if (now - lastWifiRetryMs >= WIFI_RETRY_INTERVAL_MS) {
+      lastWifiRetryMs = now;
+      WiFi.disconnect();
+      WiFi.begin(WIFI_SSID, WIFI_PASS);
+    }
     return;
   }
 
@@ -157,11 +198,18 @@ void setup() {
 
   WiFi.begin(WIFI_SSID, WIFI_PASS);
   Serial.print("Connecting to WiFi");
-  while (WiFi.status() != WL_CONNECTED) {
-    delay(500);
+  unsigned long connectStart = millis();
+  while (WiFi.status() != WL_CONNECTED && millis() - connectStart < WIFI_CONNECT_TIMEOUT_MS) {
+    serviceFailSafeBlink(millis());
+    delay(250);
     Serial.print(".");
   }
-  Serial.println("\nWiFi connected.");
+  if (WiFi.status() == WL_CONNECTED) {
+    Serial.println("\nWiFi connected.");
+  } else {
+    Serial.println("\n[WARN] WiFi connect timeout; continuing in fail-safe retry loop.");
+  }
+  lastWifiRetryMs = millis();
   pollAftershockStatus();
 }
 
@@ -171,6 +219,7 @@ void loop() {
     noTone(PIN_BUZZER);
   }
   unsigned long now = millis();
+  serviceFailSafeBlink(now);
   if (now - lastPollMs >= POLL_INTERVAL_MS) {
     lastPollMs = now;
     pollAftershockStatus();

@@ -6,12 +6,36 @@ const DEDUP_MAX_DIST_KM = 50.0; // 50 km
 const DEFAULT_WATCH_DAYS = 14;
 const DAY_MS = 86_400_000;
 
-const SOURCE_PRIORITY: Record<string, number> = {
+export const SOURCE_PRIORITY: Record<string, number> = {
   USGS: 0,
   TMD: 1,
   EMSC: 2,
   SIM: 3,
 };
+
+export function shouldReplaceDuplicateFields(
+  existing: Pick<StoredQuake, 'source' | 'mag' | 'magType' | 'lat' | 'lon' | 'depth' | 'place' | 'timeMs' | 'updatedMs' | 'detailUrl'>,
+  incoming: Pick<StoredQuake, 'source' | 'mag' | 'magType' | 'lat' | 'lon' | 'depth' | 'place' | 'timeMs' | 'sourceUpdatedMs' | 'updatedMs' | 'detailUrl'>
+): boolean {
+  const existingPri = SOURCE_PRIORITY[existing.source] ?? 9;
+  const incomingPri = SOURCE_PRIORITY[incoming.source] ?? 9;
+  if (incomingPri < existingPri) return true;
+  if (incomingPri > existingPri) return false;
+
+  const incomingRevMs = incoming.sourceUpdatedMs ?? 0;
+  if (incomingRevMs <= existing.updatedMs) return false;
+
+  return (
+    incoming.mag !== existing.mag ||
+    incoming.magType !== existing.magType ||
+    incoming.lat !== existing.lat ||
+    incoming.lon !== existing.lon ||
+    incoming.depth !== existing.depth ||
+    incoming.place !== existing.place ||
+    incoming.timeMs !== existing.timeMs ||
+    (incoming.detailUrl !== undefined && incoming.detailUrl !== existing.detailUrl)
+  );
+}
 
 export function isDuplicateEvent(a: Pick<RawQuakeEvent, 'timeMs' | 'lat' | 'lon'>, b: Pick<RawQuakeEvent, 'timeMs' | 'lat' | 'lon'>): boolean {
   if (Math.abs(a.timeMs - b.timeMs) > DEDUP_MAX_TIME_MS) return false;
@@ -26,6 +50,8 @@ export function deduplicateIncoming(rawEvents: RawQuakeEvent[]): StoredQuake[] {
   const sorted = [...rawEvents].sort((a, b) => {
     const pDiff = (SOURCE_PRIORITY[a.source] ?? 9) - (SOURCE_PRIORITY[b.source] ?? 9);
     if (pDiff !== 0) return pDiff;
+    const revDiff = (b.sourceUpdatedMs ?? 0) - (a.sourceUpdatedMs ?? 0);
+    if (revDiff !== 0) return revDiff;
     return a.timeMs - b.timeMs;
   });
 

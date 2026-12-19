@@ -1,16 +1,24 @@
 import {
+  ELEVATED_FRESH_MS,
   buildElevatedAlert,
   buildIngestionAlerts,
+  compareIoTCandidateRanks,
   evaluateIoTAlert,
+  rankIoTCandidate,
   recordAlertEvents,
   type IngestionAlertCandidate,
 } from './services/alertEngine';
 import { recordReceipts } from './services/receipts';
 import { catalogEnd, historyStart, HOUR, localHistory, observationWindow, type HistoryRow } from './services/forecastContext';
-import { haversineKm, computeSiteImpact } from './services/seismic';
+import { classifyRegime, haversineKm, computeSiteImpact } from './services/seismic';
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
-import { assignClusterAndRole, deduplicateIncoming, isDuplicateEvent } from './services/dedup';
+import {
+  assignClusterAndRole,
+  deduplicateIncoming,
+  isDuplicateEvent,
+  shouldReplaceDuplicateFields,
+} from './services/dedup';
 import { fetchAllFeeds } from './services/fetcher';
 import { backtestMetrics, modelParams, runHybridPrediction, vs30Grid } from './services/mlInference';
 import type { QuakeSource, SequenceRecord, StoredQuake, TectonicRegime } from './types';
@@ -152,13 +160,72 @@ export async function runIngestionCycle(env: Env): Promise<{
     const dup = existingRecent.find((ex) => ex.id === ev.id || isDuplicateEvent(ex, ev));
     if (dup) {
       const unionSources = Array.from(new Set([...dup.mergedSources, ...ev.mergedSources]));
-      if (unionSources.length !== dup.mergedSources.length || (ev.sourceUpdatedMs ?? 0) > dup.updatedMs) {
+      const replaceFields = shouldReplaceDuplicateFields(dup, ev);
+      const nextUpdatedMs = Math.max(dup.updatedMs, ev.updatedMs);
+      if (replaceFields) {
+        const nextDetailUrl = ev.detailUrl ?? dup.detailUrl ?? null;
+        await env.DB.prepare(
+          `UPDATE earthquakes
+           SET source = ?, merged_sources = ?, mag = ?, mag_type = ?, lat = ?, lon = ?,
+               depth = ?, place = ?, time_ms = ?, updated_ms = ?, detail_url = ?
+           WHERE id = ?`
+        )
+          .bind(
+            ev.source,
+            JSON.stringify(unionSources),
+            ev.mag,
+            ev.magType,
+            ev.lat,
+            ev.lon,
+            ev.depth,
+            ev.place,
+            ev.timeMs,
+            nextUpdatedMs,
+            nextDetailUrl,
+            dup.id
+          )
+          .run();
+
+        dup.source = ev.source;
+        dup.mergedSources = unionSources;
+        dup.mag = ev.mag;
+        dup.magType = ev.magType;
+        dup.lat = ev.lat;
+        dup.lon = ev.lon;
+        dup.depth = ev.depth;
+        dup.place = ev.place;
+        dup.timeMs = ev.timeMs;
+        dup.updatedMs = nextUpdatedMs;
+        dup.detailUrl = nextDetailUrl ?? undefined;
+
+        const ownSeq = activeSequences.find((s) => s.mainshockId === dup.id);
+        if (ownSeq) {
+          const nextRegime = classifyRegime(dup.lat, dup.lon, dup.depth);
+          await env.DB.prepare(
+            `UPDATE sequences
+             SET main_mag = ?, lat = ?, lon = ?, depth = ?, tectonic_regime = ?, updated_ms = ?
+             WHERE cluster_id = ?`
+          )
+            .bind(dup.mag, dup.lat, dup.lon, dup.depth, nextRegime, Math.max(ownSeq.updatedMs, dup.timeMs), ownSeq.clusterId)
+            .run();
+          ownSeq.mainMag = dup.mag;
+          ownSeq.lat = dup.lat;
+          ownSeq.lon = dup.lon;
+          ownSeq.depth = dup.depth;
+          ownSeq.tectonicRegime = nextRegime;
+          ownSeq.updatedMs = Math.max(ownSeq.updatedMs, dup.timeMs);
+        }
+
+        alertCandidates.push({ event: { ...dup }, escalated: false });
+        merged++;
+      } else if (unionSources.length !== dup.mergedSources.length || (ev.sourceUpdatedMs ?? 0) > dup.updatedMs) {
         await env.DB.prepare(
           'UPDATE earthquakes SET merged_sources = ?, updated_ms = ? WHERE id = ?'
         )
-          .bind(JSON.stringify(unionSources), Math.max(dup.updatedMs, ev.updatedMs), dup.id)
+          .bind(JSON.stringify(unionSources), nextUpdatedMs, dup.id)
           .run();
         dup.mergedSources = unionSources;
+        dup.updatedMs = nextUpdatedMs;
         merged++;
       }
       continue;
@@ -260,6 +327,23 @@ export async function runIngestionCycle(env: Env): Promise<{
     alertsCreated = await recordAlertEvents(env.DB, newAlerts);
   } catch (err) {
     logJson('error', { message: 'alert_record_failed', error: err instanceof Error ? err.message : String(err) });
+  }
+
+  // Record ELEVATED aftershock alerts for up to 3 active major mainshocks even if no IoT device polls.
+  try {
+    const activeMajor = existingRecent
+      .filter((q) => q.role === 'mainshock' && q.mag >= 4.8 && nowMs - q.timeMs <= ELEVATED_FRESH_MS && nowMs >= q.timeMs)
+      .sort((a, b) => b.mag - a.mag || b.timeMs - a.timeMs)
+      .slice(0, 3);
+    for (const q of activeMajor) {
+      const forecast = await liveForecast(env.DB, q, q.lat, q.lon);
+      const elevated = buildElevatedAlert(forecast, nowMs);
+      if (elevated) {
+        alertsCreated += await recordAlertEvents(env.DB, [elevated]);
+      }
+    }
+  } catch (err) {
+    logJson('error', { message: 'elevated_alert_check_failed', error: err instanceof Error ? err.message : String(err) });
   }
 
   const status =
@@ -714,26 +798,58 @@ app.get('/api/iot/status', async (c) => {
 
   const eventId = c.req.query('eventId');
   let quake: StoredQuake | undefined;
+  let nearbyMainshocks: StoredQuake[] = [];
   if (eventId) {
     const row = await c.env.DB.prepare('SELECT * FROM earthquakes WHERE id = ?').bind(eventId).first<QuakeRow>();
     if (!row) return c.json({ error: 'Earthquake event not found' }, 404);
     quake = rowToQuake(row);
   } else {
     const nowMs = Date.now();
-    const rows = await c.env.DB.prepare(
-      'SELECT * FROM earthquakes WHERE time_ms >= ? AND mag >= 3.5 ORDER BY mag DESC, time_ms DESC LIMIT 10'
-    ).bind(nowMs - 72 * HOUR).all<QuakeRow>();
-    let highest = -1;
-    for (const row of rows.results) {
-      const { estimatedMmi } = computeSiteImpact({
+    const sinceMs = nowMs - 72 * HOUR;
+    const [recentRes, largestRes] = await Promise.all([
+      c.env.DB.prepare(
+        'SELECT * FROM earthquakes WHERE time_ms >= ? AND mag >= 3.5 ORDER BY time_ms DESC LIMIT 100'
+      ).bind(sinceMs).all<QuakeRow>(),
+      c.env.DB.prepare(
+        'SELECT * FROM earthquakes WHERE time_ms >= ? AND mag >= 3.5 ORDER BY mag DESC, time_ms DESC LIMIT 25'
+      ).bind(sinceMs).all<QuakeRow>(),
+    ]);
+    const uniqueRows = new Map<string, QuakeRow>();
+    for (const row of [...(recentRes.results ?? []), ...(largestRes.results ?? [])]) {
+      uniqueRows.set(row.id, row);
+    }
+
+    let bestRank: ReturnType<typeof rankIoTCandidate> | null = null;
+    const scoredNearbyMainshocks: Array<{ quake: StoredQuake; mmi: number }> = [];
+    for (const row of uniqueRows.values()) {
+      const impact = computeSiteImpact({
         eventLat: row.lat, eventLon: row.lon, eventDepthKm: row.depth, eventMag: row.mag,
         eventTimeMs: row.time_ms, nowMs, userLat: lat, userLon: lon, vs30Grid,
       });
-      if (estimatedMmi > highest) {
-        highest = estimatedMmi;
+      const rank = rankIoTCandidate({
+        mag: row.mag,
+        timeMs: row.time_ms,
+        estimatedMmi: impact.estimatedMmi,
+        epicentralDistKm: impact.epicentralDistKm,
+        nowMs,
+      });
+      if (!bestRank || compareIoTCandidateRanks(rank, bestRank) > 0) {
+        bestRank = rank;
         quake = rowToQuake(row);
       }
+      if (
+        row.role === 'mainshock' &&
+        row.mag >= 4.8 &&
+        nowMs - row.time_ms <= ELEVATED_FRESH_MS &&
+        (impact.epicentralDistKm <= 300 || impact.estimatedMmi >= 3.0)
+      ) {
+        scoredNearbyMainshocks.push({ quake: rowToQuake(row), mmi: impact.estimatedMmi });
+      }
     }
+    nearbyMainshocks = scoredNearbyMainshocks
+      .sort((a, b) => b.mmi - a.mmi || b.quake.timeMs - a.quake.timeMs)
+      .map((item) => item.quake)
+      .slice(0, 2);
   }
   if (!quake) {
     return c.json({
@@ -748,7 +864,39 @@ app.get('/api/iot/status', async (c) => {
     });
   }
   const nowMs = Date.now();
-  const top = await liveForecast(c.env.DB, quake, lat, lon);
+  let top = await liveForecast(c.env.DB, quake, lat, lon);
+  let decision = evaluateIoTAlert({
+    event: quake,
+    estimatedMmi: top.siteImpact.estimatedMmi,
+    epicentralDistKm: top.siteImpact.epicentralDistKm,
+    watchLevel: top.mlComparison.watch?.level ?? null,
+    stale: top.mlComparison.stale,
+    nowMs,
+  });
+
+  // If the primary event isn't alerting, check up to 2 nearby active mainshocks so an
+  // ELEVATED aftershock warning is never silenced by an unrelated distant historical event.
+  if (!eventId && !decision.shouldAlert && !top.mlComparison.stale) {
+    for (const candidate of nearbyMainshocks) {
+      if (candidate.id === quake.id) continue;
+      const candForecast = await liveForecast(c.env.DB, candidate, lat, lon);
+      const candDecision = evaluateIoTAlert({
+        event: candidate,
+        estimatedMmi: candForecast.siteImpact.estimatedMmi,
+        epicentralDistKm: candForecast.siteImpact.epicentralDistKm,
+        watchLevel: candForecast.mlComparison.watch?.level ?? null,
+        stale: candForecast.mlComparison.stale,
+        nowMs,
+      });
+      if (candDecision.shouldAlert) {
+        quake = candidate;
+        top = candForecast;
+        decision = candDecision;
+        break;
+      }
+    }
+  }
+
   const { mlComparison: ml, siteImpact: site } = top;
   const elevatedAlert = buildElevatedAlert(top, nowMs);
   if (elevatedAlert) {
@@ -758,14 +906,6 @@ app.get('/api/iot/status', async (c) => {
       // Non-fatal in mock/read-only DB contexts
     }
   }
-  const decision = evaluateIoTAlert({
-    event: quake,
-    estimatedMmi: site.estimatedMmi,
-    epicentralDistKm: site.epicentralDistKm,
-    watchLevel: ml.watch?.level ?? null,
-    stale: ml.stale,
-    nowMs,
-  });
   const ledMap = ['GREEN', 'YELLOW', 'ORANGE', 'RED'] as const;
   return c.json({
     level: site.alertLevel, label: ml.stale ? 'STALE' : site.alertLabel,

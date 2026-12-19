@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { assignClusterAndRole, deduplicateIncoming } from '../src/services/dedup';
+import {
+  assignClusterAndRole,
+  deduplicateIncoming,
+  shouldReplaceDuplicateFields,
+} from '../src/services/dedup';
 import { parseEmscGeoJson, parseTmdRssXml, parseUsgsGeoJson } from '../src/services/fetcher';
 import { runHybridPrediction, vs30Grid } from '../src/services/mlInference';
 import {
@@ -253,6 +257,88 @@ describe('Deduplication, Feed Parsers, and Sequence Escalation', () => {
     expect(tmd).toHaveLength(1);
     expect(tmd[0].source).toBe('TMD');
     expect(tmd[0].mag).toBeCloseTo(3.2, 2);
+  });
+
+  it('replaces preliminary duplicate fields on higher-priority agency or newer same-source revision only', () => {
+    const t0 = 1743140000000;
+    const base = {
+      mergedSources: ['EMSC'],
+      mag: 5.2,
+      magType: 'Mb',
+      lat: 19.70,
+      lon: 99.70,
+      depth: 10,
+      place: 'Preliminary region',
+      timeMs: t0,
+      updatedMs: t0 + 10_000,
+      clusterId: 'seq_1',
+      role: 'mainshock' as const,
+      isProvisional: true,
+    };
+
+    const existingEmsc = { ...base, id: 'emsc_1', source: 'EMSC' as const };
+    const incomingUsgs = {
+      ...base,
+      id: 'usgs_1',
+      source: 'USGS' as const,
+      mergedSources: ['USGS'],
+      mag: 6.2,
+      magType: 'mww',
+      depth: 7,
+      updatedMs: t0 + 20_000,
+    };
+    expect(shouldReplaceDuplicateFields(existingEmsc, incomingUsgs)).toBe(true);
+    // Lower-priority EMSC must never overwrite authoritative USGS fields
+    expect(shouldReplaceDuplicateFields(incomingUsgs, existingEmsc)).toBe(false);
+
+    // Same-source newer revision with changed magnitude MUST replace
+    const revisedUsgs = {
+      ...incomingUsgs,
+      mag: 6.4,
+      sourceUpdatedMs: t0 + 60_000,
+      updatedMs: t0 + 60_000,
+    };
+    expect(shouldReplaceDuplicateFields(incomingUsgs, revisedUsgs)).toBe(true);
+    // Stale same-source update without newer sourceUpdatedMs MUST NOT replace
+    const staleUsgs = {
+      ...incomingUsgs,
+      mag: 6.0,
+      sourceUpdatedMs: t0 + 5_000,
+      updatedMs: t0 + 5_000,
+    };
+    expect(shouldReplaceDuplicateFields(incomingUsgs, staleUsgs)).toBe(false);
+
+    // Within same batch, newer same-source revision wins
+    const batch = deduplicateIncoming([
+      {
+        id: 'usgs_r1',
+        source: 'USGS',
+        mag: 5.1,
+        magType: 'mb',
+        lat: 19.75,
+        lon: 99.72,
+        depth: 10,
+        place: 'Chiang Rai',
+        timeMs: t0,
+        sourceUpdatedMs: t0 + 10_000,
+        updatedMs: t0 + 10_000,
+      },
+      {
+        id: 'usgs_r1',
+        source: 'USGS',
+        mag: 6.1,
+        magType: 'mww',
+        lat: 19.76,
+        lon: 99.73,
+        depth: 8,
+        place: 'Mae Lao, Chiang Rai',
+        timeMs: t0,
+        sourceUpdatedMs: t0 + 45_000,
+        updatedMs: t0 + 45_000,
+      },
+    ]);
+    expect(batch).toHaveLength(1);
+    expect(batch[0].mag).toBeCloseTo(6.1, 2);
   });
 });
 

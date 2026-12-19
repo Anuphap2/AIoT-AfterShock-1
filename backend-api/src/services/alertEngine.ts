@@ -149,6 +149,46 @@ export function evaluateIoTAlert(params: {
   };
 }
 
+export interface IoTCandidateRank {
+  /** 3 = fresh critical shaking, 2 = fresh alert shaking, 1 = fresh event, 0 = historical */
+  tier: 0 | 1 | 2 | 3;
+  estimatedMmi: number;
+  timeMs: number;
+}
+
+/**
+ * Rank candidate events for ESP32 /api/iot/status selection when no eventId is passed.
+ * Ensures a fresh actionable shaking alert is never masked by an older higher-MMI event.
+ */
+export function rankIoTCandidate(params: {
+  mag: number;
+  timeMs: number;
+  estimatedMmi: number;
+  epicentralDistKm: number;
+  nowMs: number;
+}): IoTCandidateRank {
+  const { mag, timeMs, estimatedMmi, epicentralDistKm, nowMs } = params;
+  const ageMs = nowMs - timeMs;
+  const freshMainshock = ageMs >= -60_000 && ageMs <= MAINSHOCK_FRESH_MS;
+
+  let tier: 0 | 1 | 2 | 3 = 0;
+  if (freshMainshock && (estimatedMmi >= 5.0 || (mag >= CRITICAL_MAINSHOCK_MAG && epicentralDistKm <= 500))) {
+    tier = 3;
+  } else if (freshMainshock && (estimatedMmi >= 4.0 || (mag >= MAJOR_MAINSHOCK_MAG && epicentralDistKm <= 300))) {
+    tier = 2;
+  } else if (freshMainshock && estimatedMmi >= 2.5) {
+    tier = 1;
+  }
+
+  return { tier, estimatedMmi, timeMs };
+}
+
+export function compareIoTCandidateRanks(a: IoTCandidateRank, b: IoTCandidateRank): number {
+  if (a.tier !== b.tier) return a.tier - b.tier;
+  if (Math.abs(a.estimatedMmi - b.estimatedMmi) > 1e-6) return a.estimatedMmi - b.estimatedMmi;
+  return a.timeMs - b.timeMs;
+}
+
 /**
  * Derive deduplicated regional alert records from newly ingested events.
  * Filters out historical/backfilled catalog events automatically.
