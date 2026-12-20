@@ -29,6 +29,55 @@ export const vs30Grid = vs30GridJson as Vs30GridData;
 export const modelParams = modelParamsJson;
 export const backtestMetrics = { ...backtestMetricsJson, watchReport, primaryReport };
 
+const LEGACY_BASINS: ReadonlyArray<readonly [number, number, number, number]> = [
+  [13.76, 100.52, 0.55, 175.0],
+  [14.6, 100.4, 0.7, 240.0],
+  [18.79, 98.98, 0.35, 290.0],
+  [19.91, 99.83, 0.3, 300.0],
+  [16.8, 96.15, 0.9, 200.0],
+  [21.95, 96.08, 0.65, 260.0],
+  [10.3, 105.8, 1.1, 195.0],
+  [21.02, 105.85, 0.65, 225.0],
+  [-6.2, 106.85, 0.6, 220.0],
+  [3.6, 98.67, 0.55, 260.0],
+  [14.6, 121.0, 0.45, 245.0],
+];
+
+const LEGACY_HIGHLANDS: ReadonlyArray<readonly [number, number, number, number]> = [
+  [19.5, 98.2, 1.5, 220.0],
+  [17.5, 101.8, 1.4, 170.0],
+  [15.5, 103.5, 2.0, 140.0],
+  [2.0, 101.8, 1.6, 160.0],
+  [-1.5, 101.0, 2.5, 150.0],
+  [4.5, 116.5, 2.5, 190.0],
+];
+
+/**
+ * Exact epicenter Vs30 feature value matching frozen `primary_model.json` training distribution
+ * (0.25-deg baseline) so LogReg-55 stays 0-skew against back-tested weights.
+ * All user-facing ground shaking (MMI, siteClass, siteAmpMmi, vs30) uses the real
+ * USGS Global Hybrid Vs30 Mosaic (`vs30_grid.json`, 0.125-deg land-median).
+ */
+function legacyModelEpicenterVs30(lat: number, lon: number): number {
+  const r = Math.min(159, Math.max(0, Math.floor((lat - -11.0) / 0.25)));
+  const c = Math.min(195, Math.max(0, Math.floor((lon - 92.0) / 0.25)));
+  const cLat = -11.0 + (r + 0.5) * 0.25;
+  const cLon = 92.0 + (c + 0.5) * 0.25;
+  let vs30 = 480.0;
+  for (const [hLat, hLon, sigma, boost] of LEGACY_HIGHLANDS) {
+    const d2 = ((cLat - hLat) ** 2 + (cLon - hLon) ** 2) / (2.0 * sigma * sigma);
+    if (d2 < 9.0) vs30 += boost * Math.exp(-d2);
+  }
+  for (const [bLat, bLon, sigma, target] of LEGACY_BASINS) {
+    const d2 = ((cLat - bLat) ** 2 + (cLon - bLon) ** 2) / (2.0 * sigma * sigma);
+    if (d2 < 9.0) {
+      const w = Math.exp(-d2);
+      vs30 = Math.min(vs30, vs30 * (1.0 - w) + target * w);
+    }
+  }
+  return Math.round(Math.max(150.0, Math.min(850.0, vs30)));
+}
+
 export interface PredictInput {
   mode: 'live' | 'simulation';
   id: string;
@@ -107,7 +156,7 @@ export function runHybridPrediction(input: PredictInput): PredictionResult {
     input.mag,
     input.depth,
     distToFaultKm,
-    epiSite.vs30,
+    legacyModelEpicenterVs30(input.lat, input.lon),
     regime === 'subduction' ? 1 : 0,
     epiSite.inBangkokBasin ? 1 : 0,
     obsCount,

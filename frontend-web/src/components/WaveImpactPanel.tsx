@@ -115,7 +115,7 @@ export function WaveImpactPanel({ prediction }: WaveImpactPanelProps) {
               <div className="font-semibold mt-0.5">{siteImpact.hypocentralDistKm} กม.</div>
             </div>
             <div className="bg-base-100 border border-base-300 rounded p-2">
-              <div className="text-[11px] text-base-content/70 font-sans">ชั้นดิน Vs30</div>
+              <div className="text-[11px] text-base-content/70 font-sans">ชั้นดิน Vs30 (USGS)</div>
               <div className="font-semibold mt-0.5">{siteImpact.vs30} m/s</div>
               <div className="text-[10px] text-base-content/65 font-sans truncate" title={siteImpact.siteClass}>
                 {siteImpact.siteClass}

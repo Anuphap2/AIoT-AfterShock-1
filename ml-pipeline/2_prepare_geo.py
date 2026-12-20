@@ -24,6 +24,7 @@ ROOT_DIR = Path(__file__).parent
 DATA_DIR = ROOT_DIR / "data"
 OUTPUT_DIR = ROOT_DIR / "output"
 FRONTEND_DATA_DIR = ROOT_DIR.parent / "frontend-web" / "public" / "data"
+BACKEND_MODEL_DIR = ROOT_DIR.parent / "backend-api" / "src" / "model"
 
 ASEAN_BOUNDS = (-11.0, 29.0, 92.0, 141.0)  # lat_min, lat_max, lon_min, lon_max
 GEM_FAULTS_URL = (
@@ -302,10 +303,12 @@ def _geotechnical_vs30_asean(lat: float, lon: float) -> int:
     return int(round(max(150.0, min(850.0, vs30))))
 
 
-def build_vs30_grid(step: float = 0.25) -> Path:
+def build_vs30_grid(step: float = 0.125) -> Path:
     """
-    Build compact flat-array Vs30 lookup grid (0.25 deg) for O(1) Worker inference.
-    Uses rasterio crop if data/global_vs30.tif is present; otherwise geotechnical proxy.
+    Build compact flat-array Vs30 lookup grid for O(1) Worker inference.
+    Uses land-preferring median aggregation from USGS Global Hybrid Vs30 GeoTIFF
+    when data/global_vs30.tif is present (ignoring ocean/ice/lake flags 600-603
+    whenever land pixels exist in the cell); otherwise falls back to proxy.
     """
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
     lat_min, lat_max, lon_min, lon_max = ASEAN_BOUNDS
@@ -319,19 +322,44 @@ def build_vs30_grid(step: float = 0.25) -> Path:
     if tif_path.exists():
         import rasterio
 
-        print(f"[GEO] Cropping USGS Global Vs30 GeoTIFF from {tif_path}...")
+        print(f"[GEO] Aggregating USGS Global Hybrid Vs30 GeoTIFF ({step} deg land-median) from {tif_path}...")
         with rasterio.open(tif_path) as src:
-            lats = [lat_min + (r + 0.5) * step for r in range(rows)]
-            lons = [lon_min + (c + 0.5) * step for c in range(cols)]
-            coords = [(lon, lat) for lat in lats for lon in lons]
-            for sample in src.sample(coords):
-                val = float(sample[0])
-                if not math.isfinite(val) or val <= 0:
-                    val = 450.0
-                values.append(int(round(max(150.0, min(1200.0, val)))))
-        provenance = "USGS Global Vs30 GeoTIFF cropped to ASEAN (0.25 deg)"
+            arr = src.read(1)
+            height, width = arr.shape
+            for r in range(rows):
+                cell_lat_south = lat_min + r * step
+                cell_lat_north = cell_lat_south + step
+                py0, _ = src.index(lon_min, cell_lat_north)
+                py1, _ = src.index(lon_min, cell_lat_south)
+                y0 = max(0, min(height - 1, min(py0, py1)))
+                y1 = max(y0 + 1, min(height, max(py0, py1)))
+                for c in range(cols):
+                    cell_lon_west = lon_min + c * step
+                    cell_lon_east = cell_lon_west + step
+                    _, px0 = src.index(cell_lon_west, cell_lat_north)
+                    _, px1 = src.index(cell_lon_east, cell_lat_north)
+                    x0 = max(0, min(width - 1, min(px0, px1)))
+                    x1 = max(x0 + 1, min(width, max(px0, px1)))
+
+                    sub = arr[y0:y1, x0:x1]
+                    valid = sub[np.isfinite(sub) & (sub > 0)]
+                    if valid.size == 0:
+                        val = 450.0
+                    else:
+                        # Exclude USGS special water/ice flags (600 ocean, 601-603 ice/glacier/lake)
+                        # whenever at least 10% of the cell is land so coastal cities stay accurate.
+                        land = valid[(valid < 599.5) | (valid > 603.5)]
+                        if land.size >= max(1, int(0.10 * valid.size)):
+                            val = float(np.median(land))
+                        else:
+                            val = float(np.median(valid))
+                    values.append(int(round(max(100.0, min(1200.0, val)))))
+        provenance = (
+            f"USGS Global Hybrid Vs30 Mosaic (Wald & Allen 2007 / Heath et al. 2020) "
+            f"cropped to ASEAN ({step} deg land-median)"
+        )
     else:
-        print("[GEO] Building compact 0.25-deg ASEAN Vs30 lookup grid...")
+        print("[GEO] Building compact ASEAN Vs30 lookup grid (proxy fallback)...")
         for r in range(rows):
             lat = lat_min + (r + 0.5) * step
             for c in range(cols):
@@ -359,6 +387,8 @@ def build_vs30_grid(step: float = 0.25) -> Path:
 
     out_path = OUTPUT_DIR / "vs30_grid.json"
     out_path.write_text(json.dumps(grid, separators=(",", ":")), encoding="utf-8")
+    if BACKEND_MODEL_DIR.exists():
+        shutil.copy2(out_path, BACKEND_MODEL_DIR / "vs30_grid.json")
     size_kb = out_path.stat().st_size / 1024.0
     print(f"[GEO] Wrote vs30_grid.json ({rows}x{cols} = {len(values):,} cells, {size_kb:.1f} KB)")
     return out_path
@@ -366,7 +396,7 @@ def build_vs30_grid(step: float = 0.25) -> Path:
 
 def main() -> None:
     build_faults_geojson()
-    build_vs30_grid(step=0.25)
+    build_vs30_grid(step=0.125)
 
 
 if __name__ == "__main__":

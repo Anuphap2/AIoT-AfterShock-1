@@ -76,11 +76,26 @@ describe('Seismological Formulas (USGS Standards)', () => {
     expect(Math.abs(inverted - 4.5)).toBeLessThan(0.01);
   });
 
-  it('Bangkok Soft-Soil Basin lookup applies low Vs30 and +0.25 MMI basin offset', () => {
+  it('Bangkok Soft-Soil Basin lookup applies low Vs30 and +0.25 MMI basin offset (real USGS Global Vs30)', () => {
+    expect(vs30Grid.step).toBe(0.125);
+    expect(vs30Grid.provenance).toContain('USGS Global Hybrid Vs30');
+
     const bkk = lookupVs30AndBasin(vs30Grid, 13.7563, 100.5018);
     expect(bkk.inBangkokBasin).toBe(true);
     expect(bkk.basinOffsetMmi).toBeCloseTo(0.25, 2);
     expect(bkk.vs30).toBeLessThan(240);
+
+    // Coastal cities must use land-median (not USGS ocean mask 600 m/s)
+    const manila = lookupVs30AndBasin(vs30Grid, 14.5995, 120.9842);
+    expect(manila.vs30).toBeLessThan(300);
+
+    const phuket = lookupVs30AndBasin(vs30Grid, 7.8804, 98.3923);
+    expect(phuket.vs30).toBeGreaterThan(220);
+    expect(phuket.vs30).toBeLessThan(450);
+
+    // Steep crystalline mountain peak (Doi Inthanon) must reflect high bedrock Vs30
+    const inthanon = lookupVs30AndBasin(vs30Grid, 18.5875, 98.4867);
+    expect(inthanon.vs30).toBeGreaterThan(600);
 
     const cm = lookupVs30AndBasin(vs30Grid, 18.7883, 98.9853);
     expect(cm.inBangkokBasin).toBe(false);

@@ -8,7 +8,7 @@ import {
   PointElement,
   Tooltip,
 } from 'chart.js';
-import { AlertCircle, BellRing, CheckCircle2, ChevronDown, Eye, Radio, ShieldCheck, Waves } from 'lucide-react';
+import { AlertCircle, BellRing, CheckCircle2, ChevronDown, Clock, Radio, Waves } from 'lucide-react';
 import { useState } from 'react';
 import { Bar, Line } from 'react-chartjs-2';
 import { timeLabel } from '../lib/checkpoints';
@@ -68,6 +68,7 @@ const TEN_YEAR_SUMMARY = {
   watchTotalPos: 1001,
   watchMissed: 56,
   watchFP: 2947,
+  watchTN: 1210,
   watchChildrenCovered: 4065,
   watchChildrenMissed: 59,
   watchRecallPct: 94.4,
@@ -78,6 +79,7 @@ const TEN_YEAR_SUMMARY = {
   elevCaught: 477,
   elevMissed: 524,
   elevAlertsTotal: 641,
+  elevChildrenCovered: 3387,
   elevChildrenMissed: 737,
   fpBefore: 244,
   fpAfter: 164,
@@ -101,7 +103,7 @@ const TEN_YEAR_SUMMARY = {
       depthKm: 10,
       actualAftershocks: 21,
       predictedPct: 99.9,
-      systemAction: 'เปิดเสียงเตือนระดับสูง (นาทีที่ 1)',
+      systemAction: 'เปิดเสียงเตือนตั้งแต่นาทีแรก',
       outcome: 'hit',
       outcomeLabel: 'จับได้ตรง',
     },
@@ -113,7 +115,7 @@ const TEN_YEAR_SUMMARY = {
       depthKm: 20,
       actualAftershocks: 63,
       predictedPct: 100.0,
-      systemAction: 'เปิดเสียงเตือนระดับสูง (นาทีที่ 1)',
+      systemAction: 'เปิดเสียงเตือนตั้งแต่นาทีแรก',
       outcome: 'hit',
       outcomeLabel: 'จับได้ตรง',
     },
@@ -125,7 +127,7 @@ const TEN_YEAR_SUMMARY = {
       depthKm: 40,
       actualAftershocks: 393,
       predictedPct: 100.0,
-      systemAction: 'เปิดเสียงเตือนระดับสูง (นาทีที่ 1)',
+      systemAction: 'เปิดเสียงเตือนตั้งแต่นาทีแรก',
       outcome: 'hit',
       outcomeLabel: 'จับได้ตรง',
     },
@@ -137,7 +139,7 @@ const TEN_YEAR_SUMMARY = {
       depthKm: 40,
       actualAftershocks: 115,
       predictedPct: 100.0,
-      systemAction: 'เปิดเสียงเตือนระดับสูง (นาทีที่ 1)',
+      systemAction: 'เปิดเสียงเตือนตั้งแต่นาทีแรก',
       outcome: 'hit',
       outcomeLabel: 'จับได้ตรง',
     },
@@ -149,7 +151,7 @@ const TEN_YEAR_SUMMARY = {
       depthKm: 34,
       actualAftershocks: 44,
       predictedPct: 99.9,
-      systemAction: 'เปิดเสียงเตือนระดับสูง (นาทีที่ 1)',
+      systemAction: 'เปิดเสียงเตือนตั้งแต่นาทีแรก',
       outcome: 'hit',
       outcomeLabel: 'จับได้ตรง',
     },
@@ -161,7 +163,7 @@ const TEN_YEAR_SUMMARY = {
       depthKm: 57,
       actualAftershocks: 175,
       predictedPct: 100.0,
-      systemAction: 'เปิดเสียงเตือนระดับสูง (นาทีที่ 1)',
+      systemAction: 'เปิดเสียงเตือนตั้งแต่นาทีแรก',
       outcome: 'hit',
       outcomeLabel: 'จับได้ตรง',
     },
@@ -173,7 +175,7 @@ const TEN_YEAR_SUMMARY = {
       depthKm: 35,
       actualAftershocks: 184,
       predictedPct: 100.0,
-      systemAction: 'เปิดเสียงเตือนระดับสูง (นาทีที่ 1)',
+      systemAction: 'เปิดเสียงเตือนตั้งแต่นาทีแรก',
       outcome: 'hit',
       outcomeLabel: 'จับได้ตรง',
     },
@@ -185,9 +187,9 @@ const TEN_YEAR_SUMMARY = {
       depthKm: 59,
       actualAftershocks: 0,
       predictedPct: 13.3,
-      systemAction: 'จับตาดูเงียบ ๆ (ไม่เปิดเสียง)',
+      systemAction: 'จับตาดูเงียบ ๆ ไม่เปิดเสียง',
       outcome: 'correct_quiet',
-      outcomeLabel: 'ไม่ดังฟรี · ถูกต้อง',
+      outcomeLabel: 'เงียบถูกต้อง',
     },
     {
       id: 'us6000sasz',
@@ -197,9 +199,9 @@ const TEN_YEAR_SUMMARY = {
       depthKm: 629,
       actualAftershocks: 0,
       predictedPct: 59.0,
-      systemAction: 'เปิดเสียงเตือนระดับสูง (นาทีที่ 3)',
+      systemAction: 'เปิดเสียงเตือนที่นาทีที่ 3 (ไม่มีลูกตาม)',
       outcome: 'false_alarm',
-      outcomeLabel: 'ตัวอย่างเตือนหลอก',
+      outcomeLabel: 'เตือนพลาด',
     },
   ] as VerifiedCase[],
 };
@@ -215,6 +217,7 @@ const TWO_YEAR_SUMMARY = {
   watchTotalPos: 238,
   watchMissed: 5,
   watchFP: 740,
+  watchTN: 142,
   watchChildrenCovered: 1092,
   watchChildrenMissed: 6,
   watchRecallPct: 97.9,
@@ -225,6 +228,7 @@ const TWO_YEAR_SUMMARY = {
   elevCaught: 124,
   elevMissed: 114,
   elevAlertsTotal: 150,
+  elevChildrenCovered: 927,
   elevChildrenMissed: 171,
   fpBefore: 48,
   fpAfter: 26,
@@ -250,7 +254,7 @@ const TWO_YEAR_SUMMARY = {
       depthKm: 10,
       actualAftershocks: 139,
       predictedPct: 100.0,
-      systemAction: 'เปิดเสียงเตือนระดับสูง (นาทีที่ 1)',
+      systemAction: 'เปิดเสียงเตือนตั้งแต่นาทีแรก',
       outcome: 'hit',
       outcomeLabel: 'จับได้ตรง',
     },
@@ -263,7 +267,7 @@ const TWO_YEAR_SUMMARY = {
       depthKm: 10,
       actualAftershocks: 32,
       predictedPct: 99.9,
-      systemAction: 'เปิดเสียงเตือนระดับสูง (นาทีที่ 1)',
+      systemAction: 'เปิดเสียงเตือนตั้งแต่นาทีแรก',
       outcome: 'hit',
       outcomeLabel: 'จับได้ตรง',
     },
@@ -275,7 +279,7 @@ const TWO_YEAR_SUMMARY = {
       depthKm: 11,
       actualAftershocks: 16,
       predictedPct: 98.8,
-      systemAction: 'เปิดเสียงเตือนระดับสูง (นาทีที่ 1)',
+      systemAction: 'เปิดเสียงเตือนตั้งแต่นาทีแรก',
       outcome: 'hit',
       outcomeLabel: 'จับได้ตรง',
     },
@@ -288,9 +292,9 @@ const TWO_YEAR_SUMMARY = {
       depthKm: 372,
       actualAftershocks: 0,
       predictedPct: 38.0,
-      systemAction: 'จับตาดูเงียบ ๆ (ไม่เปิดเสียง)',
+      systemAction: 'จับตาดูเงียบ ๆ ไม่เปิดเสียง',
       outcome: 'correct_quiet',
-      outcomeLabel: 'ไม่ดังฟรี · ถูกต้อง',
+      outcomeLabel: 'เงียบถูกต้อง',
     },
     TEN_YEAR_SUMMARY.cases[8],
   ] as VerifiedCase[],
@@ -313,12 +317,26 @@ function Cells({ counts, watched }: { counts: Counts; watched?: number }) {
 
 export function WatchResults({ report }: { report: PrimaryReport }) {
   const [windowSpan, setWindowSpan] = useState<'10y' | '2y'>('10y');
+  const [caseFilter, setCaseFilter] = useState<'all' | 'hit' | 'correct_quiet' | 'false_alarm'>('all');
   const [tier, setTier] = useState<'watch' | 'elevated'>('watch');
   const [delay, setDelay] = useState(0);
   const [mode, setMode] = useState<'walk' | 'fixed'>('walk');
   const [detail, setDetail] = useState<'rf' | 'xgb' | 'lgb'>('rf');
 
   const active = windowSpan === '10y' ? TEN_YEAR_SUMMARY : TWO_YEAR_SUMMARY;
+
+  // Exact disjoint breakdown that sums to 100% of totalMainshocks
+  const posRed = active.elevCaught;
+  const posYellowOnly = active.watchCaught - active.elevCaught;
+  const posMissed = active.watchMissed;
+  const negGreen = active.watchTN;
+  const negYellowOnly = active.watchFP - active.fpAfter;
+  const negRed = active.fpAfter;
+  const negQuietPct = ((active.totalNegative - active.fpAfter) / active.totalNegative) * 100;
+  const fpDropPct = Math.round(((active.fpBefore - active.fpAfter) / active.fpBefore) * 100);
+
+  const filteredCases =
+    caseFilter === 'all' ? active.cases : active.cases.filter((c) => c.outcome === caseFilter);
 
   const names = {
     rf: 'LogReg-55 + Spatial ETAS + b-positive (หลัก)',
@@ -346,12 +364,29 @@ export function WatchResults({ report }: { report: PrimaryReport }) {
     </>
   );
 
-  // Chart 1: 10-year yearly stability OR Before vs After
+  const byMagChart = {
+    labels: active.magBins.map((b) => b.label),
+    datasets: [
+      {
+        label: 'เปิดเสียงแล้วเกิดจริง (%)',
+        data: active.magBins.map((b) => b.precision),
+        backgroundColor: '#0f5c63',
+        borderRadius: 4,
+      },
+      {
+        label: 'เหตุที่เกิดจริงแล้วเปิดเสียงทัน (%)',
+        data: active.magBins.map((b) => b.recall),
+        backgroundColor: '#d97706',
+        borderRadius: 4,
+      },
+    ],
+  };
+
   const yearlyTrendChart = {
     labels: TEN_YEAR_YEARLY.map((y) => y.year),
     datasets: [
       {
-        label: 'จับเหตุในโหมดเงียบ (%)',
+        label: 'โหมดเงียบจับทัน (%)',
         data: TEN_YEAR_YEARLY.map((y) => y.watchRec),
         borderColor: '#d97706',
         backgroundColor: '#d97706',
@@ -359,7 +394,7 @@ export function WatchResults({ report }: { report: PrimaryReport }) {
         pointRadius: 3,
       },
       {
-        label: 'ส่งเสียงเตือนแล้วเกิดจริง — แบบใหม่ (%)',
+        label: 'เปิดเสียงแล้วเกิดจริง — แบบใหม่ (%)',
         data: TEN_YEAR_YEARLY.map((y) => y.precAfter),
         borderColor: '#0f5c63',
         backgroundColor: '#0f5c63',
@@ -367,7 +402,7 @@ export function WatchResults({ report }: { report: PrimaryReport }) {
         pointRadius: 3,
       },
       {
-        label: 'ส่งเสียงเตือนแล้วเกิดจริง — แบบเดิม (%)',
+        label: 'เปิดเสียงแล้วเกิดจริง — แบบเดิม (%)',
         data: TEN_YEAR_YEARLY.map((y) => y.precBefore),
         borderColor: '#94a3b8',
         backgroundColor: '#94a3b8',
@@ -378,63 +413,45 @@ export function WatchResults({ report }: { report: PrimaryReport }) {
     ],
   };
 
-  // Chart 2: Performance by earthquake magnitude (10y or 2y)
-  const byMagChart = {
-    labels: active.magBins.map((b) => b.label),
-    datasets: [
-      {
-        label: 'เตือนแล้วเกิดจริง (%)',
-        data: active.magBins.map((b) => b.precision),
-        backgroundColor: '#0f5c63',
-        borderRadius: 5,
-      },
-      {
-        label: 'เหตุที่เกิดจริงแล้วจับได้ (%)',
-        data: active.magBins.map((b) => b.recall),
-        backgroundColor: '#d97706',
-        borderRadius: 5,
-      },
-    ],
-  };
-
-  const fpDropPct = Math.round(((active.fpBefore - active.fpAfter) / active.fpBefore) * 100);
-
   return (
-    <div className="space-y-5">
-      {/* 1. Plain-Thai Everyday Summary Hero */}
-      <section className="bg-base-100 border border-base-300 rounded-box p-5 sm:p-6 space-y-5">
-        <div className="flex flex-wrap items-start justify-between gap-3">
+    <div className="space-y-6">
+      {/* SECTION 1: 10-Second Verdict + Full Visual Outcome Breakdown */}
+      <section className="bg-base-100 border border-base-300 rounded-box p-5 sm:p-6 space-y-6">
+        <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-1.5 max-w-2xl">
-            <h2 className="text-lg sm:text-xl font-bold text-base-content">
-              ระบบนี้เชื่อถือได้แค่ไหน?
+            <h2 className="text-xl sm:text-2xl font-bold text-base-content">
+              ผลทดสอบย้อนหลังกับแผ่นดินไหวจริง
             </h2>
-            <p className="text-xs sm:text-sm text-base-content/75 leading-relaxed">
-              ทดสอบกับแผ่นดินไหวจริงในอาเซียน{' '}
-              <strong className="text-base-content">{active.spanLabel}</strong> รวมทั้งหมด{' '}
+            <p className="text-sm text-base-content/75 leading-relaxed">
+              ทดสอบกับแผ่นดินไหวในอาเซียน{' '}
+              <strong className="text-base-content">{active.spanLabel}</strong> ทั้งหมด{' '}
               <strong className="font-data text-base-content">
                 {active.totalMainshocks.toLocaleString()} ครั้ง
               </strong>{' '}
-              โดยฝึกจากอดีตแล้วทดสอบทีละปีแบบไม่แอบดูเฉลยล่วงหน้า
+              โดยฝึกจากข้อมูลอดีตแล้วทดสอบทีละปี ไม่แอบดูเฉลยล่วงหน้า
             </p>
           </div>
 
-          {/* 1-Click 10-Year vs 2-Year Switcher */}
-          <div className="join border border-base-300 rounded-box shrink-0" role="group" aria-label="เลือกช่วงเวลาทดสอบ">
+          <div
+            className="join border border-base-300 rounded-box shrink-0"
+            role="group"
+            aria-label="เลือกช่วงเวลาทดสอบ"
+          >
             <button
               type="button"
               onClick={() => setWindowSpan('10y')}
               aria-pressed={windowSpan === '10y'}
-              className={`btn btn-sm join-item min-h-[38px] ${
+              className={`btn btn-sm join-item min-h-[40px] ${
                 windowSpan === '10y' ? 'btn-primary' : 'btn-ghost'
               }`}
             >
-              ย้อนหลัง 10 ปี (5,158 เหตุ)
+              10 ปี (5,158 เหตุ)
             </button>
             <button
               type="button"
               onClick={() => setWindowSpan('2y')}
               aria-pressed={windowSpan === '2y'}
-              className={`btn btn-sm join-item min-h-[38px] ${
+              className={`btn btn-sm join-item min-h-[40px] ${
                 windowSpan === '2y' ? 'btn-primary' : 'btn-ghost'
               }`}
             >
@@ -443,194 +460,376 @@ export function WatchResults({ report }: { report: PrimaryReport }) {
           </div>
         </div>
 
-        {/* 3 Big Everyday Score Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-          <div className="rounded-box bg-warning/[0.07] border border-warning/35 p-4 space-y-1.5">
-            <div className="flex items-center gap-2 text-xs font-semibold text-base-content/80">
-              <Eye className="w-4 h-4 text-warning shrink-0" />
-              โหมดจับตาดูเงียบ ๆ (ไม่ส่งเสียง)
+        {/* 3 Clean Headline Metrics (no card clutter) */}
+        <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-base-300 border-y border-base-300 py-4 gap-4 md:gap-0">
+          <div className="md:pr-6 space-y-1">
+            <div className="text-xs font-medium text-base-content/70">
+              แผ่นดินไหวรุนแรง (ขนาด 6.1 ขึ้นไป)
             </div>
-            <div className="font-data text-3xl font-bold text-base-content">
-              {active.watchRecallPct.toFixed(1)}%
+            <div className="font-data text-3xl font-bold text-success">
+              {active.major61Caught}/{active.major61Total}{' '}
+              <span className="text-xl">({active.major61RecallPct.toFixed(1)}%)</span>
             </div>
-            <p className="text-xs text-base-content/75 leading-relaxed">
-              จับเหตุที่มีแรงสั่นตามมาได้{' '}
-              <strong className="font-data text-base-content">
-                {active.watchCaught.toLocaleString()} จาก {active.watchTotalPos.toLocaleString()} ครั้ง
-              </strong>{' '}
-              (ครอบคลุมลูกอาฟเตอร์ช็อก {active.watchChildCatchPct.toFixed(1)}%)
+            <p className="text-xs text-base-content/70">
+              {windowSpan === '10y'
+                ? 'ขนาด 6.6+ จับได้ถึง 52 จาก 54 ครั้ง (96.3%)'
+                : '2 ปีล่าสุดจับได้ครบทุกครั้ง · ดู 10 ปีจะมี 135 เหตุ'}
             </p>
           </div>
 
-          <div className="rounded-box bg-primary/[0.06] border border-primary/30 p-4 space-y-1.5">
-            <div className="flex items-center gap-2 text-xs font-semibold text-base-content/80">
-              <BellRing className="w-4 h-4 text-primary shrink-0" />
-              ส่งเสียงเตือนแล้วเกิดจริง
+          <div className="pt-4 md:pt-0 md:px-6 space-y-1">
+            <div className="text-xs font-medium text-base-content/70">
+              เวลาเปิดเสียงเตือน แล้วเกิดอาฟเตอร์ช็อกจริง
             </div>
             <div className="font-data text-3xl font-bold text-primary">
               {active.elevPrecAfter.toFixed(1)}%
             </div>
-            <p className="text-xs text-base-content/75 leading-relaxed">
-              เพิ่มขึ้นจากแบบเดิม ({active.elevPrecBefore.toFixed(1)}%) และลดการดังฟรีลง{' '}
-              <strong className="font-data text-base-content">{fpDropPct}%</strong> (จาก{' '}
-              {active.fpBefore} เหลือ {active.fpAfter} ครั้ง)
+            <p className="text-xs text-base-content/70">
+              เปิดเสียง {active.elevAlertsTotal} ครั้ง · เกิดจริง {active.elevCaught} · ดังฟรี {active.fpAfter}{' '}
+              (ลดลง {fpDropPct}% จาก {active.fpBefore})
             </p>
           </div>
 
-          <div className="rounded-box bg-success/[0.06] border border-success/35 p-4 space-y-1.5">
-            <div className="flex items-center gap-2 text-xs font-semibold text-base-content/80">
-              <ShieldCheck className="w-4 h-4 text-success shrink-0" />
-              แผ่นดินไหวรุนแรง (ขนาด 6.1 ขึ้นไป)
+          <div className="pt-4 md:pt-0 md:pl-6 space-y-1">
+            <div className="text-xs font-medium text-base-content/70">
+              โหมดจับตาดูเงียบ ๆ (ไฟเหลือง ไม่เปิดเสียง)
             </div>
-            <div className="font-data text-3xl font-bold text-success">
-              {active.major61Caught} / {active.major61Total}{' '}
-              <span className="text-lg">({active.major61RecallPct.toFixed(0)}%)</span>
+            <div className="font-data text-3xl font-bold text-base-content">
+              {active.watchRecallPct.toFixed(1)}%
             </div>
-            <p className="text-xs text-base-content/75 leading-relaxed">
-              {windowSpan === '10y'
-                ? 'ตลอด 10 ปี มีเหตุขนาด 6.1+ ที่มีแรงสั่นตามมา 135 ครั้ง ระบบจับได้ถึง 124 ครั้ง (ขนาด 6.6+ จับได้ 96.3%)'
-                : 'ช่วง 2 ปีล่าสุดจับได้ครบทุกครั้ง (ดูภาพรวม 10 ปีจะมีตัวอย่างใหญ่ถึง 135 เหตุ)'}
+            <p className="text-xs text-base-content/70">
+              จับทัน {active.watchCaught.toLocaleString()}/{active.watchTotalPos.toLocaleString()} เหตุ ·
+              ครอบคลุมลูกอาฟเตอร์ช็อก {active.watchChildrenCovered.toLocaleString()}/
+              {active.totalChildrenM4.toLocaleString()} ({active.watchChildCatchPct.toFixed(1)}%)
             </p>
           </div>
         </div>
 
-        {/* 2 Core Pillars of the Project (P-wave/S-wave + Aftershock) */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-          <div className="rounded-box bg-info/[0.06] border border-info/30 p-4 space-y-2">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2 text-xs sm:text-sm font-bold text-base-content">
-                <Waves className="w-4 h-4 text-info shrink-0" />
-                แกนหลักที่ 1: จับคลื่นนำหน้า (P-wave) &amp; แรงสั่น (S-wave)
-              </div>
-              <span className="badge badge-info badge-outline badge-xs font-data">±0.10 วิ</span>
+        {/* Visual Proportion Bars — ALL 5,158 (or 1,120) outcomes explained at one glance */}
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h3 className="text-sm font-semibold text-base-content">
+              แยกให้เห็นครบทั้ง {active.totalMainshocks.toLocaleString()} ครั้ง เกิดอะไรขึ้นบ้าง?
+            </h3>
+            <span className="text-xs text-base-content/65 font-data">
+              ความคลาดเคลื่อนของเลข % เฉลี่ย ±{active.ecePct.toFixed(2)}%
+            </span>
+          </div>
+
+          {/* Bar A: Events that ACTUALLY had aftershocks */}
+          <div className="space-y-1.5">
+            <div className="flex flex-wrap items-baseline justify-between gap-2 text-xs">
+              <span className="font-semibold text-base-content">
+                กลุ่มที่ 1: เหตุที่มีอาฟเตอร์ช็อกตามมาจริง ({active.watchTotalPos.toLocaleString()} ครั้ง)
+              </span>
+              <span className="text-base-content/75 font-data">
+                จับได้รวม {active.watchCaught.toLocaleString()} ({active.watchRecallPct.toFixed(1)}%) · หลุด {posMissed}
+              </span>
             </div>
-            <p className="text-xs text-base-content/80 leading-relaxed">
-              คลื่น P วิ่งเร็วกว่าแต่สั่นเบา ส่วนคลื่น S วิ่งช้ากว่าและทำให้ตึกสั่นแรง ระบบคำนวณเวลาเดินทางของทั้ง 2 คลื่น
-              เพื่อหา <strong>ช่วงเวลาเตรียมตัว (S − P)</strong> ณ ตำแหน่งของคุณ
-            </p>
-            <div className="grid grid-cols-2 gap-2 text-[11px] font-data pt-0.5">
-              <div className="bg-base-100 border border-base-300 rounded px-2.5 py-1.5">
-                <span className="font-sans text-base-content/65 block">ความแม่นเวลาคลื่น P (เทียบ TauP)</span>
-                <strong className="text-info text-sm">คลาดเคลื่อน ±0.10 วินาที</strong>
+            <div
+              className="w-full h-7 rounded-md overflow-hidden flex bg-base-200 border border-base-300 font-data text-[11px] font-semibold"
+              role="img"
+              aria-label={`เหตุที่มีอาฟเตอร์ช็อก ${active.watchTotalPos} ครั้ง: เปิดเสียงเตือน ${posRed}, จับตาเงียบ ${posYellowOnly}, หลุด ${posMissed}`}
+            >
+              <div
+                className="bg-error text-error-content flex items-center justify-center px-1.5 truncate"
+                style={{ width: `${(posRed / active.watchTotalPos) * 100}%` }}
+                title={`เปิดเสียงเตือนทัน: ${posRed} ครั้ง (${((posRed / active.watchTotalPos) * 100).toFixed(1)}%)`}
+              >
+                เสียงเตือน {posRed}
               </div>
-              <div className="bg-base-100 border border-base-300 rounded px-2.5 py-1.5">
-                <span className="font-sans text-base-content/65 block">ความแม่นเวลาคลื่น S (เทียบ TauP)</span>
-                <strong className="text-error text-sm">คลาดเคลื่อน ±0.11 วินาที</strong>
+              <div
+                className="bg-warning text-warning-content flex items-center justify-center px-1.5 truncate"
+                style={{ width: `${(posYellowOnly / active.watchTotalPos) * 100}%` }}
+                title={`จับตาดูเงียบ ๆ (ไฟเหลือง): ${posYellowOnly} ครั้ง (${((posYellowOnly / active.watchTotalPos) * 100).toFixed(1)}%)`}
+              >
+                จับตาเงียบ {posYellowOnly}
+              </div>
+              <div
+                className="bg-base-300 text-base-content flex items-center justify-center px-1 truncate"
+                style={{ width: `${Math.max(3, (posMissed / active.watchTotalPos) * 100)}%` }}
+                title={`หลุดไม่เตือน: ${posMissed} ครั้ง`}
+              >
+                {posMissed}
               </div>
             </div>
-            <p className="text-[11px] text-base-content/65">
-              *ตรวจเทียบ 3,007 จุด (ระยะ 0–6,000 กม.) หมายเหตุ: ฟีดสาธารณะปัจจุบันรายงานช้าระดับนาที จึงใช้ประเมินผลกระทบและจำลอง ส่วนการเตือนก่อนคลื่น S จริงต้องต่อเซ็นเซอร์หน้างานในอนาคต
+            <p className="text-xs text-base-content/70">
+              เปิดเสียงเตือนตรง <strong className="font-data text-base-content">{posRed}</strong> ครั้ง ·
+              เฝ้าดูเงียบ ๆ (ไม่ได้เปิดเสียง) <strong className="font-data text-base-content">{posYellowOnly}</strong> ครั้ง ·
+              หลุดทั้งสองระดับ <strong className="font-data text-base-content">{posMissed}</strong> ครั้ง
+              (ลูกอาฟเตอร์ช็อกที่หลุดจากโหมดเสียง {active.elevChildrenMissed.toLocaleString()} ลูก / จากโหมดเงียบ {active.watchChildrenMissed} ลูก)
             </p>
           </div>
 
-          <div className="rounded-box bg-primary/[0.05] border border-primary/25 p-4 space-y-2">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2 text-xs sm:text-sm font-bold text-base-content">
-                <Radio className="w-4 h-4 text-primary shrink-0" />
-                แกนหลักที่ 2: พยากรณ์อาฟเตอร์ช็อก (Aftershock) 3 ระดับ
-              </div>
-              <span className="badge badge-primary badge-outline badge-xs font-data">อัปเดต 9 รอบ</span>
+          {/* Bar B: Events that had NO aftershocks */}
+          <div className="space-y-1.5">
+            <div className="flex flex-wrap items-baseline justify-between gap-2 text-xs">
+              <span className="font-semibold text-base-content">
+                กลุ่มที่ 2: เหตุที่ไม่มีอาฟเตอร์ช็อกตามมา ({active.totalNegative.toLocaleString()} ครั้ง)
+              </span>
+              <span className="text-base-content/75 font-data">
+                ไม่ส่งเสียงรบกวน {(active.totalNegative - negRed).toLocaleString()} ({negQuietPct.toFixed(1)}%) · ดังฟรี {negRed}
+              </span>
             </div>
-            <p className="text-xs text-base-content/80 leading-relaxed">
-              หลังเกิดแผ่นดินไหวหลัก ระบบคำนวณโอกาสเกิดแรงสั่นตามมา (ขนาด 4.0+) ในช่วง 48 ชม.
-              และอัปเดตซ้ำอัตโนมัติเมื่อมีเหตุย่อยตามมา เพื่อแยก <strong>จับตาดูเงียบ ๆ</strong> ออกจาก{' '}
-              <strong>เปิดเสียงเตือนจริง</strong>
+            <div
+              className="w-full h-7 rounded-md overflow-hidden flex bg-base-200 border border-base-300 font-data text-[11px] font-semibold"
+              role="img"
+              aria-label={`เหตุที่ไม่มีอาฟเตอร์ช็อก ${active.totalNegative} ครั้ง: ปกติ ${negGreen}, จับตาเงียบ ${negYellowOnly}, ดังฟรี ${negRed}`}
+            >
+              <div
+                className="bg-success text-success-content flex items-center justify-center px-1.5 truncate"
+                style={{ width: `${(negGreen / active.totalNegative) * 100}%` }}
+                title={`สีเขียว ปกติ: ${negGreen} ครั้ง`}
+              >
+                ปกติ {negGreen.toLocaleString()}
+              </div>
+              <div
+                className="bg-warning/75 text-warning-content flex items-center justify-center px-1.5 truncate"
+                style={{ width: `${(negYellowOnly / active.totalNegative) * 100}%` }}
+                title={`สีเหลือง จับตาเงียบ (ไม่ส่งเสียง): ${negYellowOnly} ครั้ง`}
+              >
+                จับตาเงียบ {negYellowOnly.toLocaleString()}
+              </div>
+              <div
+                className="bg-error/85 text-error-content flex items-center justify-center px-1 truncate"
+                style={{ width: `${Math.max(4, (negRed / active.totalNegative) * 100)}%` }}
+                title={`สีแดง เตือนพลาด (ดังฟรี): ${negRed} ครั้ง`}
+              >
+                {negRed}
+              </div>
+            </div>
+            <p className="text-xs text-base-content/70">
+              สีเขียวปกติ <strong className="font-data text-base-content">{negGreen.toLocaleString()}</strong> ครั้ง ·
+              สีเหลืองจับตาเงียบไม่เปิดเสียง <strong className="font-data text-base-content">{negYellowOnly.toLocaleString()}</strong> ครั้ง ·
+              สีแดงดังฟรี <strong className="font-data text-error">{negRed}</strong> ครั้ง (จากเดิม {active.fpBefore} ครั้ง)
             </p>
-            <div className="grid grid-cols-2 gap-2 text-[11px] font-data pt-0.5">
-              <div className="bg-base-100 border border-base-300 rounded px-2.5 py-1.5">
-                <span className="font-sans text-base-content/65 block">โหมดเงียบ ({active.spanLabel})</span>
-                <strong className="text-warning text-sm">จับได้ {active.watchRecallPct.toFixed(1)}%</strong>
-              </div>
-              <div className="bg-base-100 border border-base-300 rounded px-2.5 py-1.5">
-                <span className="font-sans text-base-content/65 block">เตือนเสียงแล้วเกิดจริง</span>
-                <strong className="text-primary text-sm">{active.elevPrecAfter.toFixed(1)}%</strong>
-              </div>
+          </div>
+
+          {/* Compact 3-Color Meaning Legend */}
+          <div className="flex flex-wrap gap-x-6 gap-y-2 pt-2 border-t border-base-300/70 text-xs text-base-content/75">
+            <span className="inline-flex items-center gap-1.5">
+              <span className="w-2.5 h-2.5 rounded-full bg-success" aria-hidden="true" />
+              <strong>สีเขียว (ปกติ):</strong> เสี่ยงต่ำ ใช้ชีวิตปกติ
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="w-2.5 h-2.5 rounded-full bg-warning" aria-hidden="true" />
+              <strong>สีเหลือง (จับตาเงียบ):</strong> ขึ้นบนเว็บ/ไฟเหลือง ไม่เปิดเสียง
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="w-2.5 h-2.5 rounded-full bg-error" aria-hidden="true" />
+              <strong>สีแดง (เฝ้าระวังสูง):</strong> เปิดเสียงเตือน 1 ครั้งและติดตามต่อเนื่อง
+            </span>
+          </div>
+        </div>
+      </section>
+
+      {/* SECTION 2: 2 Core Capabilities + Real End-to-End Speed */}
+      <section className="bg-base-100 border border-base-300 rounded-box p-5 sm:p-6 space-y-5">
+        <h3 className="text-base sm:text-lg font-bold text-base-content">
+          ระบบทำ 2 งานหลักอะไรบ้าง และทำงานเร็วจริงแค่ไหน?
+        </h3>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div className="space-y-2 border-l-4 border-info pl-4">
+            <div className="flex items-center gap-2 text-sm font-bold text-base-content">
+              <Waves className="w-4 h-4 text-info shrink-0" />
+              1. คำนวณเวลาคลื่นนำหน้า (P-wave) และคลื่นแรงสั่น (S-wave)
             </div>
-            <p className="text-[11px] text-base-content/65">
-              *พร้อมรองรับส่งแจ้งเตือนออกอุปกรณ์ ESP32 และเชื่อมต่อ Discord / LINE ในอนาคต
+            <p className="text-xs sm:text-sm text-base-content/80 leading-relaxed">
+              คลื่น P มาถึงก่อนแต่สั่นเบา คลื่น S ตามมาทีหลังและทำให้ตึกสั่นแรง ระบบคำนวณส่วนต่าง{' '}
+              <strong>S − P</strong> ให้คุณรู้ช่วงเวลาเตรียมตัว ณ จุดที่อยู่
+            </p>
+            <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs font-data text-base-content pt-0.5">
+              <span>
+                คลื่น P: <strong className="text-info">คลาดเคลื่อน ±0.10 วิ</strong>
+              </span>
+              <span>
+                คลื่น S: <strong className="text-error">คลาดเคลื่อน ±0.11 วิ</strong>
+              </span>
+              <span className="text-base-content/65 font-sans">(ตรวจเทียบ TauP 3,007 จุด)</span>
+            </div>
+            <p className="text-xs text-base-content/65">
+              ข้อจำกัดจริง: ฟีดสาธารณะปัจจุบันรายงานช้าระดับนาที จึงใช้ประเมินผลกระทบและจำลองเหตุ
+              การเตือนก่อนคลื่น S มาถึงจริงต้องต่อเซ็นเซอร์หน้างานในอนาคต
+            </p>
+          </div>
+
+          <div className="space-y-2 border-l-4 border-primary pl-4">
+            <div className="flex items-center gap-2 text-sm font-bold text-base-content">
+              <Radio className="w-4 h-4 text-primary shrink-0" />
+              2. พยากรณ์อาฟเตอร์ช็อก (Aftershock) ภายใน 48 ชั่วโมง
+            </div>
+            <p className="text-xs sm:text-sm text-base-content/80 leading-relaxed">
+              หลังแผ่นดินไหวหลัก ระบบคำนวณโอกาสเกิดแรงสั่นตามมา (ขนาด 4.0+) และอัปเดตซ้ำอัตโนมัติ 9 รอบ
+              เมื่อมีเหตุย่อยตามมา เพื่อแยกเหตุเงียบออกจากเหตุที่ต้องเปิดเสียงเตือน
+            </p>
+            <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs font-data text-base-content pt-0.5">
+              <span>
+                ความตรงของเลข %: <strong className="text-primary">คลาดเฉลี่ย ±{active.ecePct.toFixed(2)}%</strong>
+              </span>
+              <span className="text-base-content/65 font-sans">รองรับ ESP32 · Discord · LINE</span>
+            </div>
+            <p className="text-xs text-base-content/65">
+              ข้อจำกัดจริง: ระบบประเมินความเสี่ยง <em>หลังเกิดเหตุหลักแล้ว</em> ไม่ใช่การทำนายแผ่นดินไหวล่วงหน้า
             </p>
           </div>
         </div>
 
-        {/* 3-Level Simple Visual Guide */}
-        <div className="rounded-box bg-base-200/50 border border-base-300 p-4 space-y-2.5">
-          <div className="text-xs sm:text-sm font-semibold text-base-content">
-            วิธีอ่านระดับแจ้งเตือน 3 สีของระบบ
+        {/* Clean 4-step measured real speed strip */}
+        <div className="pt-4 border-t border-base-300 space-y-2.5">
+          <div className="flex items-center gap-1.5 text-xs font-semibold text-base-content/80">
+            <Clock className="w-3.5 h-3.5 text-primary shrink-0" />
+            เวลาทำงานจริงวัดจากระบบออนไลน์ (ต้นทาง → เว็บ → กล่อง ESP32)
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5 text-xs">
-            <div className="bg-base-100 border border-base-300 rounded-box p-3 flex items-start gap-2.5">
-              <span className="w-3 h-3 rounded-full bg-success shrink-0 mt-1" aria-hidden="true" />
-              <div>
-                <div className="font-semibold text-base-content">สีเขียว · ปกติ</div>
-                <p className="text-base-content/70 mt-0.5">
-                  โอกาสเกิดแรงสั่นตามมาต่ำ ใช้ชีวิตได้ตามปกติ
-                </p>
-              </div>
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+            <div className="rounded-box bg-base-200/50 px-3 py-2.5">
+              <div className="text-base-content/65">ฟีดกรมอุตุฯ (TMD)</div>
+              <div className="font-data text-base font-bold text-base-content mt-0.5">~7.4 นาที</div>
+              <div className="text-[11px] text-base-content/65">ประกาศ 6.3 + รับเข้า 1.1 นาที</div>
             </div>
-            <div className="bg-base-100 border border-base-300 rounded-box p-3 flex items-start gap-2.5">
-              <span className="w-3 h-3 rounded-full bg-warning shrink-0 mt-1" aria-hidden="true" />
-              <div>
-                <div className="font-semibold text-base-content">สีเหลือง · จับตาดูเงียบ ๆ</div>
-                <p className="text-base-content/70 mt-0.5">
-                  แสดงบนเว็บและไฟสีเหลือง <strong>ไม่เปิดเสียงเตือน</strong> เพื่อไม่ให้รำคาญ
-                </p>
-              </div>
+            <div className="rounded-box bg-base-200/50 px-3 py-2.5">
+              <div className="text-base-content/65">ฟีดยุโรป (EMSC)</div>
+              <div className="font-data text-base font-bold text-base-content mt-0.5">~8.2 นาที</div>
+              <div className="text-[11px] text-base-content/65">เร็วสุด 2.8 · ช้าสุด 13.5 นาที</div>
             </div>
-            <div className="bg-base-100 border border-base-300 rounded-box p-3 flex items-start gap-2.5">
-              <span className="w-3 h-3 rounded-full bg-error shrink-0 mt-1" aria-hidden="true" />
-              <div>
-                <div className="font-semibold text-base-content">สีแดง · เฝ้าระวังสูง</div>
-                <p className="text-base-content/70 mt-0.5">
-                  โอกาสสูงหรือเป็นเหตุใหญ่ตื้น <strong>เปิดเสียงเตือน 1 ครั้ง</strong> และติดตามต่อเนื่อง
-                </p>
-              </div>
+            <div className="rounded-box bg-primary/[0.06] px-3 py-2.5">
+              <div className="text-base-content/70">เซิร์ฟเวอร์ประมวลผล</div>
+              <div className="font-data text-base font-bold text-primary mt-0.5">~17 วินาที</div>
+              <div className="text-[11px] text-base-content/65">ดึงทุก 60 วิ · เสถียร 99.0%</div>
+            </div>
+            <div className="rounded-box bg-primary/[0.06] px-3 py-2.5">
+              <div className="text-base-content/70">ส่งถึงกล่อง ESP32</div>
+              <div className="font-data text-base font-bold text-primary mt-0.5">~20 วินาที</div>
+              <div className="text-[11px] text-base-content/65">เช็กทุก 15 วิ + เผื่อเน็ต 5 วิ</div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* 2. Visual Charts Section (10-Year Stability Trend + Per-Magnitude Accuracy) */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <section className="bg-base-100 border border-base-300 rounded-box p-4 sm:p-5 space-y-3">
+      {/* SECTION 3: Real Verified Earthquake Cases (Filterable & Scannable) */}
+      <section className="bg-base-100 border border-base-300 rounded-box p-5 sm:p-6 space-y-4">
+        <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h3 className="font-semibold text-sm sm:text-base text-base-content">
-              ความนิ่งของความแม่นยำรายปี ตลอด 10 ปี (2017–2026)
+            <h3 className="text-base sm:text-lg font-bold text-base-content">
+              เหตุการณ์จริงที่ระบบเคยเจอ ({active.spanLabel})
             </h3>
-            <p className="text-xs text-base-content/70 mt-0.5">
-              เส้นสีเขียวเข้ม (ระบบใหม่) แม่นกว่าเส้นประ (แบบเดิม) เกือบทุกปี และโหมดเงียบจับได้สูงสม่ำเสมอ
+            <p className="text-xs sm:text-sm text-base-content/70 mt-0.5">
+              คัดมาให้ดูครบทั้งเคสใหญ่ที่จับได้ เคสที่เงียบได้ถูกต้อง และเคสที่เตือนพลาด
             </p>
           </div>
-          <div className="h-64">
-            <Line
-              data={yearlyTrendChart}
-              options={{
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: {
-                  legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } },
-                },
-                scales: {
-                  y: {
-                    min: 40,
-                    max: 105,
-                    ticks: { callback: (v) => `${v}%` },
-                  },
-                },
-              }}
-            />
-          </div>
-        </section>
 
-        <section className="bg-base-100 border border-base-300 rounded-box p-4 sm:p-5 space-y-3">
-          <div>
-            <h3 className="font-semibold text-sm sm:text-base text-base-content">
-              ความแม่นยำแยกตามขนาดแผ่นดินไหว ({active.spanLabel})
-            </h3>
-            <p className="text-xs text-base-content/70 mt-0.5">
-              ยิ่งแผ่นดินไหวขนาดใหญ่ ระบบยิ่งจับเหตุที่มีแรงสั่นตามมาได้ครบมากขึ้น
-            </p>
+          <div className="flex flex-wrap gap-1.5" role="group" aria-label="กรองตัวอย่างเหตุการณ์">
+            {(
+              [
+                ['all', `ทั้งหมด (${active.cases.length})`],
+                ['hit', `จับได้ตรง (${active.cases.filter((c) => c.outcome === 'hit').length})`],
+                ['correct_quiet', `เงียบถูกต้อง (${active.cases.filter((c) => c.outcome === 'correct_quiet').length})`],
+                ['false_alarm', `เตือนพลาด (${active.cases.filter((c) => c.outcome === 'false_alarm').length})`],
+              ] as const
+            ).map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setCaseFilter(key)}
+                aria-pressed={caseFilter === key}
+                className={`btn btn-xs min-h-[32px] ${
+                  caseFilter === key ? 'btn-primary' : 'btn-ghost border border-base-300'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
           </div>
-          <div className="h-64">
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+          {filteredCases.map((c) => {
+            const badgeClass =
+              c.outcome === 'hit'
+                ? 'badge-success'
+                : c.outcome === 'correct_quiet'
+                  ? 'badge-info'
+                  : 'badge-warning';
+            const barClass =
+              c.outcome === 'hit'
+                ? 'bg-primary'
+                : c.outcome === 'correct_quiet'
+                  ? 'bg-info'
+                  : 'bg-warning';
+            return (
+              <article
+                key={c.id}
+                className={`rounded-box border p-4 space-y-3 text-xs ${
+                  c.outcome === 'false_alarm'
+                    ? 'border-warning/50 bg-warning/[0.04]'
+                    : 'border-base-300 bg-base-100'
+                }`}
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <h4 className="font-semibold text-sm text-base-content truncate" title={c.title}>
+                      {c.title}
+                    </h4>
+                    <div className="text-[11px] text-base-content/65 font-data mt-0.5">
+                      {c.date} · M{c.mag.toFixed(1)} · ลึก {c.depthKm} กม.
+                    </div>
+                  </div>
+                  <span className={`badge badge-sm shrink-0 font-medium ${badgeClass}`}>
+                    {c.outcome === 'false_alarm' ? (
+                      <AlertCircle className="w-3 h-3 mr-1" />
+                    ) : c.outcome === 'hit' ? (
+                      <CheckCircle2 className="w-3 h-3 mr-1" />
+                    ) : (
+                      <BellRing className="w-3 h-3 mr-1" />
+                    )}
+                    {c.outcomeLabel}
+                  </span>
+                </div>
+
+                {/* Probability bar + actual outcome side by side */}
+                <div className="space-y-1.5">
+                  <div className="flex items-baseline justify-between text-[11px]">
+                    <span className="text-base-content/70">
+                      ระบบประเมิน{' '}
+                      <strong className="font-data text-sm text-base-content">
+                        {c.predictedPct.toFixed(1)}%
+                      </strong>
+                    </span>
+                    <span className="text-base-content/70">
+                      เกิดจริง{' '}
+                      <strong className="font-data text-sm text-base-content">
+                        {c.actualAftershocks > 0 ? `${c.actualAftershocks} ครั้ง` : '0 ครั้ง'}
+                      </strong>
+                    </span>
+                  </div>
+                  <div className="w-full h-1.5 rounded-full bg-base-200 overflow-hidden">
+                    <div
+                      className={`h-full rounded-full ${barClass}`}
+                      style={{ width: `${Math.max(4, Math.min(100, c.predictedPct))}%` }}
+                    />
+                  </div>
+                </div>
+
+                <div className="text-xs text-base-content/80 pt-0.5">{c.systemAction}</div>
+              </article>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* SECTION 4A: Paired Chart + Full Table — Breakdown by Earthquake Size */}
+      <section className="bg-base-100 border border-base-300 rounded-box p-5 sm:p-6 space-y-4">
+        <div>
+          <h3 className="text-base sm:text-lg font-bold text-base-content">
+            ความแม่นยำแยกตามขนาดแผ่นดินไหว ({active.spanLabel})
+          </h3>
+          <p className="text-xs sm:text-sm text-base-content/70 mt-0.5">
+            เหตุขนาดเล็ก (4.8–5.2) มักไม่เกิดอาฟเตอร์ช็อก ระบบจึงเน้นไม่ให้ดังฟรี ส่วนเหตุขนาดใหญ่ (5.8 ขึ้นไป) ระบบจับได้เกือบครบ
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-center">
+          <div className="xl:col-span-4 min-w-0 h-64">
             <Bar
               data={byMagChart}
               options={{
@@ -649,171 +848,19 @@ export function WatchResults({ report }: { report: PrimaryReport }) {
               }}
             />
           </div>
-        </section>
-      </div>
 
-      {/* 2.5 Real Verified Earthquake Cases Caught */}
-      <section className="bg-base-100 border border-base-300 rounded-box p-4 sm:p-5 space-y-4">
-        <div className="flex flex-wrap items-start justify-between gap-2">
-          <div>
-            <h3 className="font-semibold text-sm sm:text-base text-base-content">
-              ตัวอย่างเหตุการณ์จริงที่เราจับได้ ({active.spanLabel})
-            </h3>
-            <p className="text-xs text-base-content/70 mt-0.5">
-              แสดงทั้งเหตุใหญ่ที่แจ้งเตือนได้ตรง เหตุที่เงียบได้ถูกต้องไม่ดังฟรี และตัวอย่างที่เตือนหลอกอย่างตรงไปตรงมา
-            </p>
-          </div>
-          <span className="badge badge-outline text-xs font-data">
-            เตือนถูกทั้งหมด {active.elevPrecAfter.toFixed(1)}% ({active.elevCaught}/{active.elevAlertsTotal})
-          </span>
-        </div>
-
-        {/* Simple per-magnitude catch summary pills */}
-        <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 text-xs">
-          {active.magBins
-            .slice()
-            .reverse()
-            .map((b) => (
-              <div
-                key={b.label}
-                className="rounded-box bg-base-200/60 border border-base-300 px-3 py-2 space-y-0.5"
-              >
-                <div className="font-semibold text-base-content">{b.label}</div>
-                <div className="font-data text-primary font-bold">
-                  จับได้ {b.caught}/{b.totalPos} ({b.recall.toFixed(0)}%)
-                </div>
-                <div className="text-[11px] text-base-content/70">
-                  เตือนถูก {b.precision.toFixed(0)}%
-                </div>
-              </div>
-            ))}
-        </div>
-
-        {/* Real verified cases list */}
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
-          {active.cases.map((c) => {
-            const badgeClass =
-              c.outcome === 'hit'
-                ? 'badge-success'
-                : c.outcome === 'correct_quiet'
-                  ? 'badge-info'
-                  : 'badge-warning';
-            const cardTint =
-              c.outcome === 'false_alarm'
-                ? 'border-warning/40 bg-warning/[0.04]'
-                : 'border-base-300 bg-base-200/35';
-            return (
-              <div key={c.id} className={`rounded-box border p-3.5 space-y-2 text-xs ${cardTint}`}>
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <div className="font-semibold text-sm text-base-content truncate" title={c.title}>
-                      {c.title}
-                    </div>
-                    <div className="text-[11px] text-base-content/65 font-data mt-0.5">
-                      {c.date} · ขนาด {c.mag.toFixed(1)} · ลึก {c.depthKm} กม.
-                    </div>
-                  </div>
-                  <span className={`badge badge-sm shrink-0 font-medium ${badgeClass}`}>
-                    {c.outcome === 'false_alarm' && <AlertCircle className="w-3 h-3 mr-1" />}
-                    {c.outcomeLabel}
-                  </span>
-                </div>
-
-                <div className="grid grid-cols-2 gap-2 pt-1 text-[11px]">
-                  <div className="bg-base-100 border border-base-300 rounded px-2.5 py-1.5">
-                    <div className="text-base-content/65">ระบบประเมิน</div>
-                    <div className="font-data font-bold text-sm text-primary">
-                      {c.predictedPct.toFixed(1)}%
-                    </div>
-                  </div>
-                  <div className="bg-base-100 border border-base-300 rounded px-2.5 py-1.5">
-                    <div className="text-base-content/65">แรงสั่นตามมาจริง (48 ชม.)</div>
-                    <div className="font-data font-bold text-sm text-base-content">
-                      {c.actualAftershocks > 0 ? `${c.actualAftershocks} ครั้ง` : 'ไม่มี (0 ครั้ง)'}
-                    </div>
-                  </div>
-                </div>
-
-                <div className="text-[11px] text-base-content/75">
-                  การตอบสนองของระบบ: <strong className="text-base-content">{c.systemAction}</strong>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* 2.6 Full Open Scoreboard — All Numbers Shown Plainly Without Holding Back */}
-      <section className="bg-base-100 border border-base-300 rounded-box p-4 sm:p-5 space-y-5">
-        <div>
-          <h3 className="font-semibold text-sm sm:text-base text-base-content">
-            ตัวเลขจริงทั้งหมดแบบเปิดเผยครบทุกช่อง ({active.spanLabel})
-          </h3>
-          <p className="text-xs text-base-content/70 mt-0.5">
-            แสดงครบทั้งจำนวนที่ทายถูก ดังฟรี พลาดไม่เปิดเสียง และความเร็วการรับข้อมูลจริง เพื่อให้ประเมินข้อดี–ข้อจำกัดได้ตรงไปตรงมา
-          </p>
-        </div>
-
-        {/* Complete 8-Number Plain-Thai Scoreboard */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
-          <div className="rounded-box bg-base-200/50 border border-base-300 p-3">
-            <div className="text-base-content/70">เหตุทั้งหมดที่นำมาทดสอบ</div>
-            <div className="font-data text-xl font-bold text-base-content mt-0.5">
-              {active.totalMainshocks.toLocaleString()} ครั้ง
-            </div>
-            <div className="text-[11px] text-base-content/65">
-              มีลูกตามจริง {active.watchTotalPos.toLocaleString()} · ไม่มี {active.totalNegative.toLocaleString()}
-            </div>
-          </div>
-
-          <div className="rounded-box bg-base-200/50 border border-base-300 p-3">
-            <div className="text-base-content/70">ลูกอาฟเตอร์ช็อก M4+ รวมทั้งหมด</div>
-            <div className="font-data text-xl font-bold text-base-content mt-0.5">
-              {active.totalChildrenM4.toLocaleString()} ลูก
-            </div>
-            <div className="text-[11px] text-base-content/65">
-              โหมดเงียบจับทัน {active.watchChildrenCovered.toLocaleString()} · หลุด {active.watchChildrenMissed} ลูก
-            </div>
-          </div>
-
-          <div className="rounded-box bg-primary/[0.06] border border-primary/25 p-3">
-            <div className="text-base-content/70">ส่งเสียงเตือนจริงทั้งหมด</div>
-            <div className="font-data text-xl font-bold text-primary mt-0.5">
-              {active.elevAlertsTotal.toLocaleString()} ครั้ง
-            </div>
-            <div className="text-[11px] text-base-content/70">
-              เกิดจริง <strong className="text-base-content">{active.elevCaught}</strong> ({active.elevPrecAfter.toFixed(1)}%) · ดังฟรี <strong className="text-warning">{active.fpAfter}</strong>
-            </div>
-          </div>
-
-          <div className="rounded-box bg-warning/[0.06] border border-warning/30 p-3">
-            <div className="text-base-content/70">เหตุที่มีลูกตามแต่ไม่ได้เปิดเสียง</div>
-            <div className="font-data text-xl font-bold text-base-content mt-0.5">
-              {active.elevMissed.toLocaleString()} ครั้ง
-            </div>
-            <div className="text-[11px] text-base-content/70">
-              จับได้ด้วยเสียง {active.elevRecallAfter.toFixed(1)}% · โหมดเงียบพลาดแค่ {active.watchMissed} ครั้ง
-            </div>
-          </div>
-        </div>
-
-        {/* Full Per-Magnitude Table in Plain Thai */}
-        <div className="space-y-2">
-          <h4 className="font-semibold text-xs sm:text-sm text-base-content">
-            รายละเอียดครบทุกช่วงขนาดแผ่นดินไหว ({active.spanLabel})
-          </h4>
-          <div className="overflow-x-auto">
+          <div className="xl:col-span-8 min-w-0 overflow-x-auto">
             <table className="table table-xs border border-base-300 text-right font-data">
               <thead>
                 <tr className="bg-base-200/70 font-sans">
                   <th className="text-left">ขนาด</th>
-                  <th>ทั้งหมด</th>
-                  <th>มีลูกตาม</th>
-                  <th>จับได้</th>
-                  <th>แม่นเมื่อดัง</th>
+                  <th>เหตุ</th>
+                  <th>เกิดจริง</th>
+                  <th>เปิดเสียงทัน</th>
+                  <th>แม่น</th>
                   <th>ดังฟรี</th>
                   <th>เงียบไว้</th>
-                  <th>ลูกหลงหลุด</th>
+                  <th>ลูกที่หลุด</th>
                 </tr>
               </thead>
               <tbody>
@@ -840,21 +887,49 @@ export function WatchResults({ report }: { report: PrimaryReport }) {
             </table>
           </div>
         </div>
+      </section>
 
-        {/* Full 10-Year Table (2017-2026) */}
-        <div className="space-y-2">
-          <h4 className="font-semibold text-xs sm:text-sm text-base-content">
-            ผลทดสอบจริงครบทั้ง 10 ปี แยกรายปี (2017–2026)
-          </h4>
-          <div className="overflow-x-auto">
+      {/* SECTION 4B: Paired Chart + Full Table — 10-Year Stability (2017–2026) */}
+      <section className="bg-base-100 border border-base-300 rounded-box p-5 sm:p-6 space-y-4">
+        <div>
+          <h3 className="text-base sm:text-lg font-bold text-base-content">
+            ความสม่ำเสมอรายปีตลอด 10 ปี (2017–2026)
+          </h3>
+          <p className="text-xs sm:text-sm text-base-content/70 mt-0.5">
+            เส้นสีเขียวเข้ม (ระบบใหม่) แม่นกว่าเส้นประ (แบบเดิม) แทบทุกปี และลดการเตือนพลาดลงได้ต่อเนื่อง
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-center">
+          <div className="xl:col-span-5 min-w-0 h-64">
+            <Line
+              data={yearlyTrendChart}
+              options={{
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                  legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } },
+                },
+                scales: {
+                  y: {
+                    min: 40,
+                    max: 105,
+                    ticks: { callback: (v) => `${v}%` },
+                  },
+                },
+              }}
+            />
+          </div>
+
+          <div className="xl:col-span-7 min-w-0 overflow-x-auto">
             <table className="table table-xs table-zebra border border-base-300 text-right font-data">
               <thead>
                 <tr className="bg-base-200/70 font-sans">
                   <th className="text-left">ปี</th>
                   <th>เหตุ</th>
-                  <th>มีลูกตาม</th>
-                  <th>เงียบจับได้</th>
-                  <th>เสียงจับได้</th>
+                  <th>มีอาฟเตอร์ช็อก</th>
+                  <th>โหมดเงียบจับทัน</th>
+                  <th>เปิดเสียงทัน</th>
                   <th>แม่น (เดิม→ใหม่)</th>
                   <th>ดังฟรี (เดิม→ใหม่)</th>
                 </tr>
@@ -883,57 +958,17 @@ export function WatchResults({ report }: { report: PrimaryReport }) {
             </table>
           </div>
         </div>
-
-        {/* Real Measured System Speed & Feed Latency */}
-        <div className="space-y-2">
-          <h4 className="font-semibold text-xs sm:text-sm text-base-content">
-            เวลาทำงานจริงของระบบในแต่ละขั้นตอน (วัดจากการทำงานออนไลน์จริง)
-          </h4>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs font-data">
-            <div className="rounded-box bg-base-200/50 border border-base-300 p-3">
-              <div className="font-sans text-base-content/70">ฟีดต้นทาง EMSC → ระบบเรา</div>
-              <div className="text-lg font-bold text-base-content mt-0.5">~8.2 นาที</div>
-              <div className="font-sans text-[11px] text-base-content/65">เร็วสุด 2.8 / ช้าสุด 13.5 นาที</div>
-            </div>
-            <div className="rounded-box bg-base-200/50 border border-base-300 p-3">
-              <div className="font-sans text-base-content/70">ฟีดกรมอุตุฯ (TMD) → ระบบเรา</div>
-              <div className="text-lg font-bold text-base-content mt-0.5">~7.4 นาที</div>
-              <div className="font-sans text-[11px] text-base-content/65">ประกาศ 6.3 + ระบบรับ 1.1 นาที</div>
-            </div>
-            <div className="rounded-box bg-base-200/50 border border-base-300 p-3">
-              <div className="font-sans text-base-content/70">เซิร์ฟเวอร์หลังบ้านของเรา</div>
-              <div className="text-lg font-bold text-primary mt-0.5">~17 วินาที</div>
-              <div className="font-sans text-[11px] text-base-content/65">เช็กฟีดทุก 60 วิ · เสถียร 99.0%</div>
-            </div>
-            <div className="rounded-box bg-base-200/50 border border-base-300 p-3">
-              <div className="font-sans text-base-content/70">ส่งถึงกล่องแจ้งเตือน (ESP32)</div>
-              <div className="text-lg font-bold text-primary mt-0.5">~20 วินาที</div>
-              <div className="font-sans text-[11px] text-base-content/65">ดึงทุก 15 วิ + เผื่อเน็ต 5 วิ</div>
-            </div>
-          </div>
-        </div>
       </section>
 
-      {/* Simple honesty note */}
-      <div className="bg-base-100 border border-base-300 rounded-box px-4 py-3 text-xs text-base-content/75 flex items-start gap-2.5">
-        <CheckCircle2 className="w-4 h-4 text-primary shrink-0 mt-0.5" />
-        <p className="leading-relaxed">
-          <strong>ความตรงไปตรงมาของตัวเลข %:</strong> ตัวเลขเปอร์เซ็นต์ที่แสดงบนหน้าจอมีความคลาดเคลื่อนเฉลี่ยเพียง{' '}
-          <strong className="font-data text-base-content">±{active.ecePct.toFixed(2)}%</strong>{' '}
-          (เช่น ถ้าระบบบอกว่าโอกาส 30% ในอดีตเกิดจริงประมาณ 29%–31%) อย่างไรก็ตาม ระบบนี้เป็นการประเมินความเสี่ยง{' '}
-          <em>หลังเกิดเหตุ</em> ไม่ใช่การทำนายแผ่นดินไหวล่วงหน้า
-        </p>
-      </div>
-
-      {/* 3. Progressive Disclosure: Deep Academic & Researcher Tables (Hidden by default) */}
+      {/* SECTION 5: Researcher Deep-Dive Drawer (Collapsed by default) */}
       <details className="group bg-base-100 border border-base-300 rounded-box">
         <summary className="cursor-pointer select-none px-5 py-4 flex flex-wrap items-center justify-between gap-2 list-none">
           <div>
             <span className="font-semibold text-sm sm:text-base text-base-content">
-              ดูตารางผลทดสอบเชิงลึก (สำหรับผู้สนใจ / นักวิจัย)
+              ข้อมูลเชิงลึกสำหรับนักวิจัยและกรรมการประเมิน
             </span>
             <span className="block text-xs text-base-content/65 mt-0.5">
-              ค่า TN / TP / FP / FN, Brier Score, ECE, จำลองความล่าช้าฟีด และผลแยก 9 รอบประเมิน
+              ตาราง TN / TP / FP / FN ดิบ, เปรียบเทียบ LogReg-55 vs XGBoost vs LightGBM, จำลองฟีดช้า และผล 9 รอบ (Brier / ECE)
             </span>
           </div>
           <ChevronDown className="w-4 h-4 text-base-content/70 transition-transform group-open:rotate-180 shrink-0" />
