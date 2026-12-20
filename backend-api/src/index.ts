@@ -9,8 +9,14 @@ import {
   rankIoTCandidate,
   recordAlertEvents,
   upsertElevatedLatch,
+  type AlertEventRecord,
   type IngestionAlertCandidate,
 } from './services/alertEngine';
+import {
+  dispatchAlertNotifications,
+  getNotificationChannelStatus,
+  type NotificationEnv,
+} from './services/notifier';
 import {
   MIN_P95_SAMPLES,
   classifyReceipt,
@@ -491,9 +497,11 @@ export async function runIngestionCycle(env: Env): Promise<{
   }
 
   let alertsCreated = 0;
+  const alertsToDispatch: AlertEventRecord[] = [];
   try {
     const newAlerts = buildIngestionAlerts(alertCandidates, nowMs);
     alertsCreated = await recordAlertEvents(env.DB, newAlerts);
+    alertsToDispatch.push(...newAlerts);
   } catch (err) {
     logJson('error', { message: 'alert_record_failed', error: err instanceof Error ? err.message : String(err) });
   }
@@ -518,11 +526,28 @@ export async function runIngestionCycle(env: Env): Promise<{
         });
         if (elevated) {
           alertsCreated += await recordAlertEvents(env.DB, [elevated]);
+          alertsToDispatch.push(elevated);
         }
       }
     }
   } catch (err) {
     logJson('error', { message: 'elevated_alert_check_failed', error: err instanceof Error ? err.message : String(err) });
+  }
+
+  // Idempotent external push dispatch (Discord / LINE); zero-op when secrets are unset.
+  if (alertsToDispatch.length > 0) {
+    try {
+      const dispatchRes = await dispatchAlertNotifications(
+        env.DB,
+        alertsToDispatch,
+        env as unknown as NotificationEnv
+      );
+      if (dispatchRes.sent > 0 || dispatchRes.failed > 0) {
+        logJson('info', { message: 'notification_dispatch', ...dispatchRes });
+      }
+    } catch (err) {
+      logJson('error', { message: 'notification_dispatch_failed', error: err instanceof Error ? err.message : String(err) });
+    }
   }
 
   // Prospective append-only Moment Tensor availability logging (M >= 5.6; strictly observational).
@@ -969,6 +994,7 @@ app.get('/api/health', async (c) => {
       travelTimeModel: 'AK135-1D (0-6000km, depth 0-700km)',
     },
     mcEstimated: modelParams.mcEstimated,
+    notificationChannels: getNotificationChannelStatus(c.env as unknown as NotificationEnv),
     storedEvents: countRow?.total ?? 0,
     lastIngestion: lastRun
       ? {

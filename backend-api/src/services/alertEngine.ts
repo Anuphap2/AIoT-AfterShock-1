@@ -118,7 +118,7 @@ export function evaluateAlertTier(ctx: AlertTierContext): AlertTierDecision {
     return {
       tier: 'ELEVATED',
       triggerCode: 'SAFETY_NET_SHALLOW_MAJOR',
-      reason: `เหตุขนาดใหญ่และตื้น (M${ctx.mag.toFixed(1)}, ลึก ${Math.round(ctx.depthKm)} กม.) — เข้าเกณฑ์นิรภัย`,
+      reason: `แผ่นดินไหวขนาดใหญ่และตื้น (ขนาด ${ctx.mag.toFixed(1)} ลึก ${Math.round(ctx.depthKm)} กม.) ควรระวังแรงสั่นตามมา`,
       latchHours: 48,
       quietAdvisory: false,
       subEventsCount: subCount,
@@ -133,8 +133,8 @@ export function evaluateAlertTier(ctx: AlertTierContext): AlertTierDecision {
         triggerCode: 'ML_HIGH_CONFIDENCE',
         reason:
           ctx.mag < SMALL_MAINSHOCK_GATE_MAG
-            ? `ความเสี่ยงอาฟเตอร์ช็อกสูง (${pct}%) และพบเหตุย่อยยืนยัน ${subCount} ครั้ง`
-            : `ความเสี่ยงอาฟเตอร์ช็อกสูง (${pct}%)`,
+            ? `โอกาสเกิดแรงสั่นตามมาสูง (${pct}%) และเริ่มพบแรงสั่นย่อยแล้ว ${subCount} ครั้ง`
+            : `โอกาสเกิดแรงสั่นตามมาสูง (${pct}%)`,
         latchHours: 48,
         quietAdvisory: false,
         subEventsCount: subCount,
@@ -144,8 +144,8 @@ export function evaluateAlertTier(ctx: AlertTierContext): AlertTierDecision {
       tier: 'WATCH',
       triggerCode: 'WATCH_SMALL_AWAITING_SUBEVENT',
       reason: quiet
-        ? `เฝ้าระวังเงียบ (${pct}%) — ยังไม่พบเหตุย่อยใน 3 ชม. รอยืนยันก่อนส่งเสียงเตือน`
-        : `เฝ้าระวังเงียบ (${pct}%) — เหตุขนาด M${ctx.mag.toFixed(1)} รอเหตุย่อยยืนยันก่อนส่งเสียงเตือน`,
+        ? `ยังไม่พบแรงสั่นตามมาใน 3 ชม. แรก — จับตาดูเงียบ ๆ ก่อนยังไม่ส่งเสียงเตือน`
+        : `แผ่นดินไหวขนาดกลาง (${ctx.mag.toFixed(1)}) — รอเช็กแรงสั่นย่อยก่อนเปิดเสียงเตือน`,
       latchHours: WATCH_LATCH_HOURS,
       quietAdvisory: quiet,
       subEventsCount: subCount,
@@ -157,7 +157,7 @@ export function evaluateAlertTier(ctx: AlertTierContext): AlertTierDecision {
       return {
         tier: 'ELEVATED',
         triggerCode: 'TWO_STAGE_SUBEVENT_UPGRADE',
-        reason: `พบกลุ่มเหตุย่อยตามมา ${subCount} ครั้ง ยืนยันความเสี่ยงระดับสูง`,
+        reason: `พบแรงสั่นตามมาแล้ว ${subCount} ครั้ง โอกาสเกิดซ้ำสูงขึ้น`,
         latchHours: TWO_STAGE_LATCH_HOURS,
         quietAdvisory: false,
         subEventsCount: subCount,
@@ -167,8 +167,8 @@ export function evaluateAlertTier(ctx: AlertTierContext): AlertTierDecision {
       tier: 'WATCH',
       triggerCode: quiet ? 'WATCH_QUIET_ADVISORY' : 'WATCH_MONITORING',
       reason: quiet
-        ? `เฝ้าระวังเงียบ (${pct}%) — ยังไม่พบเหตุย่อยตามมาภายใน 3 ชม. (ความเสี่ยงแนวโน้มลดลง)`
-        : `เฝ้าระวังเงียบ (${pct}%) — รอข้อมูลเหตุย่อยยืนยันภายใน 3 ชม.`,
+        ? `ยังไม่พบแรงสั่นตามมาใน 3 ชม. แรก แนวโน้มความเสี่ยงเริ่มลดลง`
+        : `โอกาสเกิดแรงสั่นตามมา ${pct}% — กำลังจับตาดูและรอข้อมูลยืนยันใน 3 ชม.`,
       latchHours: WATCH_LATCH_HOURS,
       quietAdvisory: quiet,
       subEventsCount: subCount,
@@ -178,7 +178,7 @@ export function evaluateAlertTier(ctx: AlertTierContext): AlertTierDecision {
   return {
     tier: 'NORMAL',
     triggerCode: 'LOW_RISK',
-    reason: 'ความเสี่ยงอาฟเตอร์ช็อกระดับต่ำ',
+    reason: 'โอกาสเกิดแรงสั่นตามมาต่ำ ใช้ชีวิตได้ตามปกติ',
     latchHours: 0,
     quietAdvisory: false,
     subEventsCount: subCount,

@@ -74,9 +74,9 @@ export function SimulationBar({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <FlaskConical className="w-4 h-4 text-accent" />
-          <h2 className="font-semibold text-sm sm:text-base">ทดลองจำลองเหตุการณ์และอาฟเตอร์ช็อก</h2>
+          <h2 className="font-semibold text-sm sm:text-base">ทดลองจำลองเหตุแผ่นดินไหว</h2>
         </div>
-        <span className="badge badge-accent badge-sm font-medium">โหมดจำลอง</span>
+        <span className="badge badge-accent badge-sm font-medium">โหมดจำลอง (ไม่ใช่เหตุจริง)</span>
       </div>
 
       {/* Step 1: Simple 1-click scenarios */}
@@ -111,7 +111,7 @@ export function SimulationBar({
       <div className="rounded-box bg-primary/[0.05] border border-primary/25 p-3.5 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="text-xs sm:text-sm font-semibold text-base-content">
-            2. จำลองอาฟเตอร์ช็อก 48 ชั่วโมง
+            2. ดูตัวอย่างแรงสั่นตามมาในช่วง 2 วันข้างหน้า
           </span>
           <div className="flex flex-wrap items-center gap-2">
             <button
@@ -121,7 +121,7 @@ export function SimulationBar({
               className="btn btn-sm btn-primary min-h-[38px]"
             >
               <Shuffle className="w-4 h-4" />
-              {simulatedAftershocks.length > 0 ? 'สุ่มชุดใหม่' : 'จำลองอาฟเตอร์ช็อก'}
+              {simulatedAftershocks.length > 0 ? 'สุ่มตัวอย่างใหม่' : 'จำลองแรงสั่นตามมา'}
             </button>
 
             {simulatedAftershocks.length > 0 && (
@@ -189,9 +189,9 @@ export function SimulationBar({
                       className={`btn btn-xs font-data min-h-[30px] ${
                         active ? 'btn-accent' : 'btn-outline bg-base-100 border-base-300'
                       }`}
-                      title="คลิกเพื่อปล่อยคลื่นจากลูกนี้บนแผนที่"
+                      title="คลิกเพื่อดูแรงสั่นของลูกนี้บนแผนที่"
                     >
-                      #{item.index} M{item.mag.toFixed(1)} (+{item.hoursAfterMainshock.toFixed(1)} ชม.)
+                      ครั้งที่ {item.index} · ขนาด {item.mag.toFixed(1)} (+{item.hoursAfterMainshock.toFixed(1)} ชม.)
                     </button>
                   );
                 })}

@@ -147,14 +147,14 @@ export function AftershockPanel({ prediction }: AftershockPanelProps) {
           <div className="flex items-start gap-2 min-w-0">
             <Info className="w-4 h-4 shrink-0 mt-0.5 text-primary" />
             <span className="leading-relaxed">
-              <strong className="font-semibold">เหตุผลการตัดสินใจ:</strong> {policyReason}
+              <strong className="font-semibold">สรุปสถานะ:</strong> {policyReason}
             </span>
           </div>
           {activeLatchHours > 0 && (
             <span className="font-data text-[11px] text-base-content/70 whitespace-nowrap">
               {effectiveTier === 'ELEVATED'
-                ? `คงสถานะเตือน ${activeLatchHours} ชม.`
-                : `รอบเฝ้าระวังเงียบ ${activeLatchHours} ชม.`}
+                ? `ติดตามต่อเนื่อง ${activeLatchHours} ชม.`
+                : `จับตาดูเงียบ ๆ ${activeLatchHours} ชม.`}
             </span>
           )}
         </div>
@@ -164,21 +164,21 @@ export function AftershockPanel({ prediction }: AftershockPanelProps) {
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div className="bg-base-200/60 border border-base-300 rounded-box p-3">
           <div className="text-xs text-base-content/70">
-            {watch ? 'โอกาสอาฟเตอร์ช็อก M4+ (48 ชม. หลังเหตุ)' : 'โอกาสเกิด M4+ ใน 24 ชม.'}
+            {watch ? 'โอกาสเกิดแรงสั่นตามมา (ภายใน 2 วัน)' : 'โอกาสเกิดแรงสั่นตามมา (24 ชม.)'}
           </div>
           <div className="font-data text-2xl font-bold text-primary mt-0.5">
             {mlComparison.stale ? '—' : pct(watch?.probability ?? mlComparison.bayesianProb24hM4)}
           </div>
           <div className="text-[11px] text-base-content/70 mt-1">
-            {watch ? 'จากโมเดล LogReg-55 + b-positive' : 'จากสถิติพื้นฐาน'}
+            {watch ? 'ขนาด 4.0 ขึ้นไป · คำนวณจากข้อมูลล่าสุด' : 'ขนาด 4.0 ขึ้นไป · จากสถิติพื้นฐาน'}
           </div>
         </div>
 
         <div className="bg-base-200/60 border border-base-300 rounded-box p-3">
-          <div className="text-xs text-base-content/70">ขนาดลูกใหญ่สุดโดยประมาณ</div>
-          <div className="font-data text-2xl font-bold mt-0.5">M {bathExpectedMaxMag.toFixed(1)}</div>
+          <div className="text-xs text-base-content/70">ขนาดแรงสั่นตามมาที่อาจเจอ</div>
+          <div className="font-data text-2xl font-bold mt-0.5">ขนาด {bathExpectedMaxMag.toFixed(1)}</div>
           <div className="text-[11px] text-base-content/70 mt-1">
-            ค่าเฉลี่ยทางสถิติ ไม่ใช่เพดานสูงสุด
+            ค่าเฉลี่ยโดยประมาณ (อาจแรงกว่านี้ได้ในบางครั้ง)
           </div>
         </div>
 
@@ -235,11 +235,11 @@ export function AftershockPanel({ prediction }: AftershockPanelProps) {
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 font-data">
             <div className="bg-base-100 border border-base-300 rounded px-2.5 py-1.5 flex items-center justify-between">
-              <span className="font-sans text-base-content/75">เวลารอคอยมัธยฐาน (M4+):</span>
+              <span className="font-sans text-base-content/75">ช่วงที่มักเกิดลูกแรก (ขนาด 4.0+):</span>
               <strong className="text-primary">{formatWaitHoursThai(aftershockTiming.medianWaitHoursM4)}</strong>
             </div>
             <div className="bg-base-100 border border-base-300 rounded px-2.5 py-1.5 flex items-center justify-between">
-              <span className="font-sans text-base-content/75">เวลารอคอยมัธยฐาน (M3+):</span>
+              <span className="font-sans text-base-content/75">ช่วงที่มักเกิดลูกแรก (ขนาด 3.0+):</span>
               <strong>{formatWaitHoursThai(aftershockTiming.medianWaitHoursM3)}</strong>
             </div>
           </div>
@@ -249,7 +249,7 @@ export function AftershockPanel({ prediction }: AftershockPanelProps) {
       {/* Progressive Disclosure: Scientific & Model Details */}
       <details className="group border border-base-300 rounded-box bg-base-200/35">
         <summary className="cursor-pointer select-none px-3.5 py-2.5 text-xs font-medium flex items-center justify-between gap-2 list-none">
-          <span>ดูข้อมูลเชิงวิชาการและกราฟการลดทอน (Random Forest, Bayesian, Omori-Utsu)</span>
+          <span>ข้อมูลเชิงลึกสำหรับผู้สนใจ (กราฟการลดทอนและค่าโมเดล LogReg-55 / ETAS)</span>
           <ChevronDown className="w-4 h-4 text-base-content/70 transition-transform group-open:rotate-180 shrink-0" />
         </summary>
 

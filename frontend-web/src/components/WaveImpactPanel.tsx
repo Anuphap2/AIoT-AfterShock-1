@@ -51,17 +51,17 @@ export function WaveImpactPanel({ prediction }: WaveImpactPanelProps) {
           <div className="text-xs text-base-content/70">ระดับแรงสั่นโดยประมาณ</div>
           <div className="font-data text-2xl font-bold mt-0.5">{siteImpact.mmiRangeLabel}</div>
           <div className="text-[11px] text-base-content/70 mt-1">
-            ค่ากลาง {siteImpact.estimatedMmi.toFixed(1)} ตามมาตรวัด MMI
+            ระดับความแรงประมาณ {siteImpact.estimatedMmi.toFixed(1)} (มาตรวัด MMI)
           </div>
         </div>
 
         <div className="bg-base-200/60 border border-base-300 rounded-box p-3">
-          <div className="text-xs text-base-content/70">เวลาคลื่นสั่นหลัก (คลื่น S)</div>
+          <div className="text-xs text-base-content/70">แรงสั่นเดินทางมาถึงใน</div>
           <div className="font-data text-2xl font-bold text-error mt-0.5">
             {formatThaiDuration(siteImpact.sWaveSec)}
           </div>
           <div className="text-[11px] text-base-content/70 mt-1">
-            คลื่นนำหน้า (P) ใช้เวลา {formatThaiDuration(siteImpact.pWaveSec)}
+            สัญญาณนำมาถึงก่อนใน {formatThaiDuration(siteImpact.pWaveSec)}
           </div>
         </div>
       </div>

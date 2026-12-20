@@ -8,7 +8,7 @@ export function timeLabel(hour: number) {
 }
 
 export const watchLabels = {
-  MONITOR: 'ติดตามข้อมูล',
-  WATCH: 'เฝ้าระวังแบบเงียบ',
-  ELEVATED: 'เฝ้าระวังระดับสูง',
+  MONITOR: 'ปกติ · ติดตามทั่วไป',
+  WATCH: 'จับตาดูเงียบ ๆ',
+  ELEVATED: 'เฝ้าระวังสูง · แจ้งเตือน',
 };

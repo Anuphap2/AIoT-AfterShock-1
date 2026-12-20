@@ -9,8 +9,10 @@ import {
   MapPin,
   Menu,
   Moon,
+  Radio,
   RefreshCw,
   Sun,
+  Waves,
   X,
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -150,7 +152,11 @@ export default function App() {
         : 'รอข้อมูลอัปเดตจากระบบ'
       : syncedAgoSec < 60
         ? `อัปเดตล่าสุดเมื่อ ${syncedAgoSec} วินาทีที่แล้ว`
-        : `อัปเดตล่าสุดเมื่อ ${Math.floor(syncedAgoSec / 60)} นาที ${syncedAgoSec % 60} วินาทีที่แล้ว`;
+        : syncedAgoSec < 3600
+          ? `อัปเดตล่าสุดเมื่อ ${Math.floor(syncedAgoSec / 60)} นาที ${syncedAgoSec % 60} วินาทีที่แล้ว`
+          : syncedAgoSec < 86_400
+            ? `อัปเดตล่าสุดเมื่อ ${Math.floor(syncedAgoSec / 3600)} ชม. ที่แล้ว`
+            : `อัปเดตล่าสุดเมื่อ ${Math.floor(syncedAgoSec / 86_400)} วันที่แล้ว`;
 
   const freshnessDotClass =
     quakesData?.stale || (syncedAgoSec !== null && syncedAgoSec > 180)
@@ -584,7 +590,7 @@ export default function App() {
                 }`}
               >
                 <Cpu className="w-4 h-4" />
-                อุปกรณ์เตือน IoT (ESP32)
+                จำลองกล่องแจ้งเตือน (ESP32)
               </button>
               <button
                 type="button"
@@ -597,7 +603,7 @@ export default function App() {
                 }`}
               >
                 <BarChart3 className="w-4 h-4" />
-                ความแม่นยำระบบ (Back-test)
+                ความแม่นยำของระบบ
               </button>
               <div className="border-t border-base-300 my-1" />
               <button
@@ -644,7 +650,7 @@ export default function App() {
               <span className={`w-2 h-2 rounded-full shrink-0 ${freshnessDotClass}`} aria-hidden="true" />
               <span className="font-data font-medium text-base-content">{freshnessLabel}</span>
               <span className="hidden sm:inline text-base-content/60">
-                · ตรวจฟีด USGS / EMSC / TMD อัตโนมัติทุก 60 วินาที
+                · เช็กข้อมูลแผ่นดินไหวอัตโนมัติทุก 1 นาที
               </span>
             </div>
             <button
@@ -677,7 +683,7 @@ export default function App() {
               กลับหน้าเช็กแผ่นดินไหว
             </button>
             <span className="text-xs text-base-content/65">
-              {activeTab === 'iot' ? 'โหมดอุปกรณ์เตือน IoT' : 'ผลทดสอบความแม่นยำย้อนหลัง'}
+              {activeTab === 'iot' ? 'จำลองกล่องแจ้งเตือนแผ่นดินไหว' : 'ระบบนี้เชื่อถือได้แค่ไหน'}
             </span>
           </div>
         )}
@@ -749,46 +755,203 @@ export default function App() {
               </div>
             </div>
 
-            {/* Clean Compact Summary + Progressive Academic Drawer (Zero Duplicate Clutter) */}
+            {/* Two Core Pillars: 1) P-wave -> S-wave Arrival Timeline & 2) Aftershock Forecast */}
             {prediction && (
-              <section className="bg-base-100 border border-base-300 rounded-box p-4 sm:p-5 space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <h3 className="font-semibold text-sm sm:text-base">
-                      แนวโน้มอาฟเตอร์ช็อกระยะยาว (ขนาด M4 ขึ้นไป)
-                    </h3>
-                    <p className="text-xs text-base-content/65">
-                      ประมาณการตามช่วงเวลาหลังเหตุหลักจากสถิติพื้นฐาน
-                    </p>
-                  </div>
-                  <span className="text-xs text-base-content/65">
-                    คลื่นถึงจุดคุณในประมาณ{' '}
-                    <strong className="font-data text-base-content">
-                      {formatThaiDuration(prediction.siteImpact.sWaveSec)}
-                    </strong>{' '}
-                    · ลึก <span className="font-data">{prediction.event.depth.toFixed(0)} กม.</span>
-                  </span>
-                </div>
-
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                  {prediction.windows.map((w) => (
-                    <div
-                      key={w.windowLabel}
-                      className="bg-base-200/50 border border-base-300 rounded-box px-3 py-2.5 text-center"
-                    >
-                      <div className="text-xs text-base-content/70">
-                        {WINDOW_SHORT_THAI[w.windowLabel] ?? w.windowLabel}
+              <section className="bg-base-100 border border-base-300 rounded-box p-4 sm:p-5 space-y-5">
+                {/* Core 1: Visual P-wave -> S-wave Timeline */}
+                <div className="rounded-box bg-base-200/45 border border-base-300 p-4 space-y-3">
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div className="flex items-start gap-2.5">
+                      <div className="w-8 h-8 rounded-box bg-primary/15 text-primary flex items-center justify-center shrink-0 mt-0.5">
+                        <Waves className="w-4 h-4" />
                       </div>
-                      <div className="font-data text-lg sm:text-xl font-bold text-primary mt-0.5">
-                        {(w.probabilities.m4 * 100).toFixed(1)}%
+                      <div>
+                        <h3 className="font-semibold text-sm sm:text-base text-base-content">
+                          1. การจับคลื่นนำหน้า (P-wave) ก่อนแรงสั่นหลัก (S-wave)
+                        </h3>
+                        <p className="text-xs text-base-content/70 mt-0.5">
+                          คลื่น P วิ่งเร็วกว่าแต่สั่นเบา ส่วนคลื่น S ตามมาทีหลังและทำให้รู้สึกสั่นแรง ช่วงห่างระหว่าง 2 คลื่นคือเวลาเตรียมตัว
+                        </p>
                       </div>
                     </div>
-                  ))}
+                    <span className="badge badge-primary badge-outline font-data text-xs shrink-0">
+                      ห่างจุดเกิดเหตุ {Math.round(prediction.siteImpact.epicentralDistKm).toLocaleString()} กม.
+                    </span>
+                  </div>
+
+                  {(() => {
+                    const pSec = Math.max(0, prediction.siteImpact.pWaveSec);
+                    const sSec = Math.max(pSec, prediction.siteImpact.sWaveSec);
+                    const gapSec = Math.max(0, prediction.siteImpact.sMinusPSec);
+                    const pPct = sSec > 0 ? Math.min(95, Math.max(12, Math.round((pSec / sSec) * 100))) : 55;
+                    return (
+                      <div className="space-y-3">
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+                          <div className="bg-base-100 border border-base-300 rounded-box p-3">
+                            <div className="text-base-content/70 flex items-center gap-1.5">
+                              <span className="w-2.5 h-2.5 rounded-full bg-info shrink-0" aria-hidden="true" />
+                              คลื่นนำหน้า (P-wave) มาถึงใน
+                            </div>
+                            <div className="font-data text-xl font-bold text-info mt-0.5">
+                              {formatThaiDuration(pSec)}
+                            </div>
+                            <div className="text-[11px] text-base-content/65">มาถึงก่อน · แรงสั่นเบา</div>
+                          </div>
+
+                          <div className="bg-base-100 border border-base-300 rounded-box p-3">
+                            <div className="text-base-content/70 flex items-center gap-1.5">
+                              <span className="w-2.5 h-2.5 rounded-full bg-error shrink-0" aria-hidden="true" />
+                              คลื่นสั่นหลัก (S-wave) มาถึงใน
+                            </div>
+                            <div className="font-data text-xl font-bold text-error mt-0.5">
+                              {formatThaiDuration(sSec)}
+                            </div>
+                            <div className="text-[11px] text-base-content/65">แรงสั่นหลักที่รู้สึกชัด</div>
+                          </div>
+
+                          <div className="bg-primary/[0.06] border border-primary/30 rounded-box p-3">
+                            <div className="text-base-content/75 font-medium">
+                              ช่วงเวลาเตรียมตัว (S − P)
+                            </div>
+                            <div className="font-data text-xl font-bold text-primary mt-0.5">
+                              {formatThaiDuration(gapSec)}
+                            </div>
+                            <div className="text-[11px] text-base-content/70">
+                              {prediction.siteImpact.blindZone
+                                ? 'อยู่ใกล้ศูนย์กลางมาก (เวลาเตรียมตัวน้อย)'
+                                : 'เวลาก่อนแรงสั่นหลักถึงจุดที่คุณอยู่ (เชิงทฤษฎี)'}
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Exact Seismic Impact Numbers Strip (Nothing Hidden) */}
+                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px] font-data">
+                          <div className="bg-base-100 border border-base-300 rounded px-2.5 py-1.5">
+                            <span className="font-sans text-base-content/65 block">ความแรงจุดที่คุณอยู่</span>
+                            <strong className="text-base-content text-xs">
+                              MMI {prediction.siteImpact.estimatedMmi.toFixed(1)} ({prediction.siteImpact.mmiRangeLabel})
+                            </strong>
+                          </div>
+                          <div className="bg-base-100 border border-base-300 rounded px-2.5 py-1.5">
+                            <span className="font-sans text-base-content/65 block">ระยะแนวราบ / แนวตรง</span>
+                            <strong className="text-base-content text-xs">
+                              {Math.round(prediction.siteImpact.epicentralDistKm).toLocaleString()} / {Math.round(prediction.siteImpact.hypocentralDistKm).toLocaleString()} กม.
+                            </strong>
+                          </div>
+                          <div className="bg-base-100 border border-base-300 rounded px-2.5 py-1.5">
+                            <span className="font-sans text-base-content/65 block">ความลึกจุดเกิดเหตุ</span>
+                            <strong className="text-base-content text-xs">
+                              {prediction.event.depth.toFixed(1)} กม. · ขนาด {prediction.event.mag.toFixed(1)}
+                            </strong>
+                          </div>
+                          <div className="bg-base-100 border border-base-300 rounded px-2.5 py-1.5">
+                            <span className="font-sans text-base-content/65 block">สภาพชั้นดิน (Vs30)</span>
+                            <strong className="text-base-content text-xs">
+                              {prediction.siteImpact.vs30} m/s
+                              {prediction.siteImpact.inBangkokBasin ? ` (+${prediction.siteImpact.basinOffsetMmi.toFixed(2)} ดินอ่อน)` : ''}
+                            </strong>
+                          </div>
+                        </div>
+
+                        {/* Visual 2-Bar P vs S Arrival Comparison */}
+                        <div className="bg-base-100 border border-base-300 rounded-box p-3 space-y-2 text-xs">
+                          <div className="space-y-1">
+                            <div className="flex justify-between text-[11px]">
+                              <span className="font-medium text-info">คลื่นนำหน้า (P-wave)</span>
+                              <span className="font-data text-base-content/75">{formatThaiDuration(pSec)}</span>
+                            </div>
+                            <div className="w-full h-2.5 rounded-full bg-base-200 overflow-hidden" aria-hidden="true">
+                              <div className="h-full rounded-full bg-info" style={{ width: `${pPct}%` }} />
+                            </div>
+                          </div>
+                          <div className="space-y-1">
+                            <div className="flex justify-between text-[11px]">
+                              <span className="font-medium text-error">คลื่นสั่นหลัก (S-wave)</span>
+                              <span className="font-data text-base-content/75">
+                                {formatThaiDuration(sSec)} (+{formatThaiDuration(gapSec)} หลังคลื่น P)
+                              </span>
+                            </div>
+                            <div className="w-full h-2.5 rounded-full bg-base-200 overflow-hidden" aria-hidden="true">
+                              <div className="h-full rounded-full bg-error" style={{ width: '100%' }} />
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })()}
+                </div>
+
+                {/* Core 2: Aftershock Multi-Day Visual Bars */}
+                <div className="space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-start gap-2.5">
+                      <div className="w-8 h-8 rounded-box bg-warning/15 text-warning flex items-center justify-center shrink-0 mt-0.5">
+                        <Radio className="w-4 h-4" />
+                      </div>
+                      <div>
+                        <h3 className="font-semibold text-sm sm:text-base">
+                          2. โอกาสเกิดแรงสั่นตามมา (Aftershock) ในช่วงวันข้างหน้า
+                        </h3>
+                        <p className="text-xs text-base-content/65">
+                          ประเมินโอกาสที่จะมีแผ่นดินไหวขนาด 4.0 ขึ้นไปตามมา · ความลึกเหตุหลัก{' '}
+                          <span className="font-data">{prediction.event.depth.toFixed(0)} กม.</span>
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    {prediction.windows.map((w) => {
+                      const pctVal = Math.round(w.probabilities.m4 * 1000) / 10;
+                      const barColor =
+                        pctVal >= 50 ? 'bg-error' : pctVal >= 20 ? 'bg-warning' : 'bg-primary';
+                      const levelWord =
+                        pctVal >= 50 ? 'โอกาสสูง' : pctVal >= 20 ? 'ควรระวัง' : 'โอกาสต่ำ';
+                      return (
+                        <div
+                          key={w.windowLabel}
+                          className="bg-base-200/50 border border-base-300 rounded-box px-3.5 py-3 space-y-1.5"
+                        >
+                          <div className="flex items-center justify-between gap-1 text-xs text-base-content/75">
+                            <span className="font-medium">
+                              {WINDOW_SHORT_THAI[w.windowLabel] ?? w.windowLabel}
+                            </span>
+                            <span className="text-[11px] text-base-content/60">{levelWord}</span>
+                          </div>
+                          <div className="font-data text-xl sm:text-2xl font-bold text-base-content">
+                            {pctVal.toFixed(1)}%
+                          </div>
+                          <div className="w-full h-2 rounded-full bg-base-300/70 overflow-hidden" aria-hidden="true">
+                            <div
+                              className={`h-full rounded-full transition-all ${barColor}`}
+                              style={{ width: `${Math.min(100, Math.max(4, pctVal))}%` }}
+                            />
+                          </div>
+                          <div className="pt-1 border-t border-base-300/60 grid grid-cols-3 gap-1 text-[10px] font-data text-base-content/75">
+                            <div>
+                              <span className="font-sans text-base-content/55 block">3.0+</span>
+                              {(w.probabilities.m3 * 100).toFixed(0)}%
+                            </div>
+                            <div>
+                              <span className="font-sans text-base-content/55 block">5.0+</span>
+                              {(w.probabilities.m5 * 100).toFixed(1)}%
+                            </div>
+                            <div>
+                              <span className="font-sans text-base-content/55 block">ใหญ่กว่า</span>
+                              <span className="text-warning font-semibold">
+                                {(w.probabilities.largerThanMainshock * 100).toFixed(1)}%
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
                 </div>
 
                 <details className="group border border-base-300 rounded-box bg-base-200/30">
                   <summary className="cursor-pointer select-none px-4 py-3 text-xs sm:text-sm font-medium flex items-center justify-between gap-2 list-none">
-                    <span>ดูรายละเอียดเชิงลึก กราฟการลดทอน และข้อมูลทางธรณีวิทยา (สำหรับผู้สนใจ / นักวิจัย)</span>
+                    <span>ดูข้อมูลเชิงลึกและกราฟ (สำหรับผู้สนใจ / นักวิจัย)</span>
                     <ChevronDown className="w-4 h-4 text-base-content/70 transition-transform group-open:rotate-180 shrink-0" />
                   </summary>
                   <div className="p-4 pt-2 border-t border-base-300/70 grid grid-cols-1 xl:grid-cols-2 gap-5 items-start">
@@ -816,7 +979,7 @@ export default function App() {
       </main>
 
       <footer className="border-t border-base-300 bg-base-100 py-4 px-4 text-center text-xs text-base-content/65 space-y-1">
-        <p>ข้อมูลเปิดจาก USGS, EMSC, กรมอุตุนิยมวิทยา (TMD) และแนวรอยเลื่อน GEM / DMR</p>
+        <p>ข้อมูลจาก USGS, EMSC และกรมอุตุนิยมวิทยา (TMD)</p>
         <p className="text-base-content/55">
           ใช้ติดตามและประเมินความเสี่ยงหลังเกิดเหตุเท่านั้น ไม่ใช่ระบบทำนายแผ่นดินไหวล่วงหน้า
         </p>

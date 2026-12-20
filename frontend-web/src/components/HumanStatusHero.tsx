@@ -150,7 +150,7 @@ export function HumanStatusHero({
         <div className="bg-base-100 border border-base-300 rounded-box p-4 lg:w-72 shrink-0 space-y-2">
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs text-base-content/75">
-              {mlComparison.watch ? 'โอกาสอาฟเตอร์ช็อก (48 ชม. หลังเหตุ)' : 'โอกาสอาฟเตอร์ช็อกใน 24 ชม.'}
+              {mlComparison.watch ? 'โอกาสเกิดแรงสั่นตามมา (ภายใน 2 วัน)' : 'โอกาสเกิดแรงสั่นตามมา (24 ชม.)'}
             </span>
             <span
               className={`badge badge-sm font-medium ${
@@ -165,7 +165,7 @@ export function HumanStatusHero({
             <span className="font-data text-2xl sm:text-3xl font-bold text-base-content">
               {`${mlComparison.stale ? '~' : ''}${probPct.toFixed(1)}%`}
             </span>
-            <span className="text-xs text-base-content/60">(ลูกขนาด M4+)</span>
+            <span className="text-xs text-base-content/60">ขนาด 4.0 ขึ้นไป</span>
           </div>
 
           <div className="w-full h-2 rounded-full bg-base-200 overflow-hidden" aria-hidden="true">
@@ -179,24 +179,24 @@ export function HumanStatusHero({
 
           <p className="text-xs text-base-content/75 leading-relaxed">
             {mlComparison.stale
-              ? 'ค่าประมาณเบื้องต้นระหว่างรอซิงก์ข้อมูลล่าสุด'
+              ? 'ค่าประมาณเบื้องต้นระหว่างรออัปเดตข้อมูลล่าสุด'
               : policyReason
                 ? policyReason
-                : `ควรติดตามต่อประมาณ ${watchWindowDays} วัน`}
+                : aftershock.detail}
           </p>
 
           {!mlComparison.stale && (
             <div className="flex flex-wrap items-center gap-1.5 pt-0.5 text-[11px] text-base-content/65">
               {effectiveWatchLevel === 'ELEVATED' ? (
                 <span className="badge badge-error badge-outline badge-xs font-medium">
-                  เตือนเสียงได้{activeLatchHours > 0 ? ` · คงสถานะ ${activeLatchHours} ชม.` : ''}
+                  เปิดเสียงเตือนได้{activeLatchHours > 0 ? ` · ติดตามต่อเนื่อง ${activeLatchHours} ชม.` : ''}
                 </span>
               ) : effectiveWatchLevel === 'WATCH' ? (
                 <span className="badge badge-warning badge-outline badge-xs font-medium">
-                  เฝ้าระวังเงียบ · ไม่ส่งเสียงเตือน
+                  จับตาดูเงียบ ๆ · ยังไม่ส่งเสียงเตือน
                 </span>
               ) : null}
-              <span>ติดตาม ~{watchWindowDays} วัน</span>
+              <span>ช่วงเฝ้าระวัง ~{watchWindowDays} วัน</span>
             </div>
           )}
         </div>
@@ -204,7 +204,7 @@ export function HumanStatusHero({
 
       {siteImpact.inBangkokBasin && (
         <p className="text-xs text-base-content/75 bg-base-100/80 border border-base-300 rounded-box px-3.5 py-2">
-          จุดที่คุณเลือกอยู่ในเขตดินอ่อนกรุงเทพฯ และปริมณฑล ซึ่งอาจรู้สึกสั่นมากกว่าพื้นที่อื่นหากอยู่บนอาคารสูง
+          จุดที่คุณอยู่เป็นเขตดินอ่อนกรุงเทพฯ และปริมณฑล หากอยู่บนตึกสูงอาจรู้สึกโคลงเคลงชัดกว่าพื้นดิน
         </p>
       )}
     </section>
