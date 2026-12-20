@@ -238,7 +238,6 @@ export async function recordProspectiveMtObservations(
     if (checked >= MT_MAX_CHECKS_PER_CYCLE) break;
 
     let lastState: { lastCheckedAtMs: number; latestStatus: string } | null = null;
-    let earliestMtSeenMs: number | null = null;
     try {
       const latest = await db
         .prepare(
@@ -250,6 +249,17 @@ export async function recordProspectiveMtObservations(
       if (latest) {
         lastState = { lastCheckedAtMs: latest.checked_at_ms, latestStatus: latest.fetch_status };
       }
+    } catch {
+      // Table may not exist on older mocks; abort cleanly
+      break;
+    }
+
+    // Check recheck interval BEFORE querying MIN(first_mt_seen_at_ms) to avoid wasted D1 reads.
+    if (!shouldCheckMtEvent(lastState, nowMs)) continue;
+    checked++;
+
+    let earliestMtSeenMs: number | null = null;
+    try {
       const firstMt = await db
         .prepare(
           `SELECT MIN(first_mt_seen_at_ms) AS first_mt_ms FROM mt_observations
@@ -261,12 +271,8 @@ export async function recordProspectiveMtObservations(
         earliestMtSeenMs = Number(firstMt.first_mt_ms);
       }
     } catch {
-      // Table may not exist on older mocks; abort cleanly
-      break;
+      // Ignore missing column/table edge cases; keep earliestMtSeenMs null
     }
-
-    if (!shouldCheckMtEvent(lastState, nowMs)) continue;
-    checked++;
 
     // Never fabricate first_seen_at_ms: read only real feed_receipts timestamp (or null if absent)
     let firstSeenAtMs: number | null = null;

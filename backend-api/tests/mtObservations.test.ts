@@ -274,4 +274,39 @@ describe('Prospective Moment Tensor Logging (Phase B)', () => {
     expect(shouldCheckMtEvent({ lastCheckedAtMs: NOW, latestStatus: 'mt_found' }, NOW + 29 * 60_000)).toBe(false);
     expect(shouldCheckMtEvent({ lastCheckedAtMs: NOW, latestStatus: 'mt_found' }, NOW + 30 * 60_000)).toBe(true);
   });
+
+  it('skips MIN(first_mt_seen_at_ms) and feed_receipts queries when recheck interval has not elapsed', async () => {
+    const queries: string[] = [];
+    const DB = {
+      prepare(sql: string) {
+        const makeExec = () => ({
+          first: async () => {
+            queries.push(sql);
+            if (sql.includes('ORDER BY checked_at_ms DESC')) {
+              return { checked_at_ms: NOW, fetch_status: 'mt_found' };
+            }
+            return null;
+          },
+          all: async () => ({ results: [] }),
+          run: async () => ({ meta: { changes: 0 } }),
+        });
+        return { ...makeExec(), bind: () => makeExec() };
+      },
+    } as unknown as D1Database;
+
+    const res = await recordProspectiveMtObservations(
+      DB,
+      [{ id: 'usgs_us1', source: 'USGS', mag: 6.0, timeMs: NOW - 10 * 60_000 }],
+      NOW + 60_000,
+      async () => {
+        throw new Error('fetch should not be called');
+      }
+    );
+
+    expect(res).toEqual({ checked: 0, inserted: 0, errors: 0 });
+    expect(queries).toHaveLength(1);
+    expect(queries[0]).toContain('ORDER BY checked_at_ms DESC');
+    expect(queries.some((q) => q.includes('MIN(first_mt_seen_at_ms)'))).toBe(false);
+    expect(queries.some((q) => q.includes('feed_receipts'))).toBe(false);
+  });
 });

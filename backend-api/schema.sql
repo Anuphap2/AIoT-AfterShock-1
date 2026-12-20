@@ -21,6 +21,8 @@ CREATE TABLE IF NOT EXISTS earthquakes (
 CREATE INDEX IF NOT EXISTS idx_earthquakes_time ON earthquakes (time_ms DESC);
 CREATE INDEX IF NOT EXISTS idx_earthquakes_cluster ON earthquakes (cluster_id, time_ms DESC);
 CREATE INDEX IF NOT EXISTS idx_earthquakes_mag ON earthquakes (mag DESC);
+CREATE INDEX IF NOT EXISTS idx_earthquakes_m35_time ON earthquakes (time_ms DESC, mag, lat, lon, depth) WHERE mag >= 3.5;
+CREATE INDEX IF NOT EXISTS idx_earthquakes_m40_time ON earthquakes (time_ms DESC, lat, lon, depth, mag) WHERE mag >= 4.0;
 
 CREATE TABLE IF NOT EXISTS sequences (
   cluster_id TEXT PRIMARY KEY,
@@ -48,6 +50,7 @@ CREATE TABLE IF NOT EXISTS ingestion_runs (
   status TEXT NOT NULL,
   error_json TEXT
 );
+CREATE INDEX IF NOT EXISTS idx_ingestion_runs_ran_at ON ingestion_runs (ran_at_ms DESC);
 
 -- First successful receipt per upstream event. Never replace with the latest poll.
 CREATE TABLE IF NOT EXISTS feed_receipts (
@@ -60,6 +63,7 @@ CREATE TABLE IF NOT EXISTS feed_receipts (
   PRIMARY KEY (source, source_id)
 );
 CREATE INDEX IF NOT EXISTS idx_receipts_received ON feed_receipts(first_received_ms DESC);
+CREATE INDEX IF NOT EXISTS idx_receipts_source_id ON feed_receipts(source_id, first_received_ms);
 
 CREATE TABLE IF NOT EXISTS feed_polls (
   source TEXT PRIMARY KEY,
@@ -144,4 +148,5 @@ CREATE TABLE IF NOT EXISTS mt_observations (
   is_prospective INTEGER NOT NULL DEFAULT 1
 );
 CREATE INDEX IF NOT EXISTS idx_mt_obs_event_time ON mt_observations (event_id, checked_at_ms DESC);
+CREATE INDEX IF NOT EXISTS idx_mt_obs_event_first_mt ON mt_observations (event_id, first_mt_seen_at_ms) WHERE first_mt_seen_at_ms IS NOT NULL;
 CREATE UNIQUE INDEX IF NOT EXISTS idx_mt_obs_dedup ON mt_observations (event_id, checked_at_ms, observation_hash);

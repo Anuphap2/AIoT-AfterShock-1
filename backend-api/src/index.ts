@@ -485,15 +485,18 @@ export async function runIngestionCycle(env: Env): Promise<{
       .filter((q) => q.role === 'mainshock' && q.mag >= 4.8 && nowMs - q.timeMs <= ELEVATED_FRESH_MS && nowMs >= q.timeMs)
       .sort((a, b) => b.mag - a.mag || b.timeMs - a.timeMs)
       .slice(0, 3);
-    for (const q of activeMajor) {
-      const forecast = await liveForecast(env.DB, q, q.lat, q.lon);
-      const latchState = await runLatchCheck(env.DB, forecast, nowMs);
-      const elevated = buildElevatedAlert(forecast, nowMs, {
-        latched: latchState.latched,
-        maxProbability: latchState.maxProbability ?? undefined,
-      });
-      if (elevated) {
-        alertsCreated += await recordAlertEvents(env.DB, [elevated]);
+    if (activeMajor.length > 0) {
+      const lastRun = await getLastIngestionRun(env.DB);
+      for (const q of activeMajor) {
+        const forecast = await liveForecast(env.DB, q, q.lat, q.lon, lastRun);
+        const latchState = await runLatchCheck(env.DB, forecast, nowMs);
+        const elevated = buildElevatedAlert(forecast, nowMs, {
+          latched: latchState.latched,
+          maxProbability: latchState.maxProbability ?? undefined,
+        });
+        if (elevated) {
+          alertsCreated += await recordAlertEvents(env.DB, [elevated]);
+        }
       }
     }
   } catch (err) {
@@ -546,6 +549,18 @@ export async function runIngestionCycle(env: Env): Promise<{
       Object.keys(fetched.errors).length ? JSON.stringify(fetched.errors) : null
     )
     .run();
+
+  // Keep ingestion_runs bounded (30-day retention) once daily at 03:00 UTC.
+  const nowUtc = new Date(nowMs);
+  if (nowUtc.getUTCHours() === 3 && nowUtc.getUTCMinutes() === 0) {
+    try {
+      await env.DB.prepare('DELETE FROM ingestion_runs WHERE ran_at_ms < ?')
+        .bind(nowMs - 30 * 86_400_000)
+        .run();
+    } catch (err) {
+      logJson('error', { message: 'ingestion_runs_prune_failed', error: err instanceof Error ? err.message : String(err) });
+    }
+  }
 
   logJson('info', {
     message: 'ingestion_cycle_complete',
@@ -1010,11 +1025,26 @@ app.get('/api/quakes', async (c) => {
   });
 });
 
-async function liveForecast(db: D1Database, quake: StoredQuake, userLat: number, userLon: number) {
+interface LastIngestionRunRow {
+  ran_at_ms: number;
+  status: string;
+}
+
+async function getLastIngestionRun(db: D1Database): Promise<LastIngestionRunRow | null> {
+  return db
+    .prepare('SELECT ran_at_ms, status FROM ingestion_runs ORDER BY ran_at_ms DESC LIMIT 1')
+    .first<LastIngestionRunRow>();
+}
+
+async function liveForecast(
+  db: D1Database,
+  quake: StoredQuake,
+  userLat: number,
+  userLon: number,
+  prefetchedLastRun?: LastIngestionRunRow | null
+) {
   const nowMs = Date.now();
-  const last = await db.prepare(
-    'SELECT ran_at_ms, status FROM ingestion_runs ORDER BY ran_at_ms DESC LIMIT 1'
-  ).first<{ ran_at_ms: number; status: string }>();
+  const last = prefetchedLastRun !== undefined ? prefetchedLastRun : await getLastIngestionRun(db);
   const stale = !last || nowMs - last.ran_at_ms > 3 * 60_000 || last.status === 'fallback_cached';
   const age = Math.max(0, (nowMs - quake.timeMs) / HOUR);
   const eligible = quake.role === 'mainshock' && quake.mag >= 4.8 && !stale;
@@ -1305,8 +1335,11 @@ app.get('/api/iot/status', async (c) => {
     });
   }
   const nowMs = Date.now();
-  const latencyInfo = await getLatencySnapshot(c.env.DB, nowMs);
-  let top = await liveForecast(c.env.DB, quake, lat, lon);
+  const [latencyInfo, lastRun] = await Promise.all([
+    getLatencySnapshot(c.env.DB, nowMs),
+    getLastIngestionRun(c.env.DB),
+  ]);
+  let top = await liveForecast(c.env.DB, quake, lat, lon, lastRun);
   let latchState = await runLatchCheck(c.env.DB, top, nowMs);
   let decision = evaluateIoTAlert({
     event: quake,
@@ -1327,7 +1360,7 @@ app.get('/api/iot/status', async (c) => {
   if (!eventId && !decision.shouldAlert && !top.mlComparison.stale) {
     for (const candidate of nearbyMainshocks) {
       if (candidate.id === quake.id) continue;
-      const candForecast = await liveForecast(c.env.DB, candidate, lat, lon);
+      const candForecast = await liveForecast(c.env.DB, candidate, lat, lon, lastRun);
       const candLatch = await runLatchCheck(c.env.DB, candForecast, nowMs);
       const candDecision = evaluateIoTAlert({
         event: candidate,
