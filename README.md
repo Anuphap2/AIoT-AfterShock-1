@@ -17,7 +17,7 @@
 | หมวดความสามารถ | สถานะ | ขอบเขตและข้อจำกัดที่ตรวจพบ |
 | :--- | :--- | :--- |
 | **Earthquake Monitoring** | มีแล้ว (Prototype) | `USGS / EMSC / TMD` ผ่าน Cron ทุก 60 วินาที (เสถียร ~99% ใน 811 รอบแรก); ตัวอย่างสด `EMSC` (`n=7`) เป็น **observed live-ingestion latency เบื้องต้น** (`p50=489.4s`, `p95=807.6s` — ยังไม่ถือเป็น SLA ถาวร), `TMD` (`n=1`, `insufficient_sample`), `USGS` (`n=0`, `no_data`) |
-| **Aftershock Forecasting** | ต้นแบบที่มีหลักฐานสนับสนุน | `LogReg-55 + Spatial ETAS + b-positive` (`WATCH` เงียบ, `ELEVATED` + Latch `48 ชม.` `126/48/112`, Recall `52.9%`, Precision `72.4%`) — ไม่ใช่ระบบเตือนภัยชีวิต 80%/80% ทุกขนาด |
+| **Aftershock Forecasting** | ต้นแบบที่มีหลักฐานสนับสนุน | `LogReg-55 + Spatial ETAS + b-positive` + **Policy `V8`** (3-Tier + Two-Stage + Dynamic Latch): `WATCH` เงียบ `97.9%` (`233/238`), `ELEVATED` **`124/26/114`** (**Precision `82.7%`**, Recall `52.1%`, ลด FP `48 → 26` / `−45.8%`) — ไม่ใช่ระบบเตือนภัยชีวิต 80%/80% ทุกขนาด |
 | **Seismic Impact Estimation** | มีแล้ว (1D Uncalibrated) | `Allen (2012)` MMI + `Vs30` + กรอบแอ่งดินอ่อนกรุงเทพฯ + ตาราง `AK135` 1D (`VALIDATED` เทียบ TauP ในโดเมน แต่ยังไม่เทียบสถานีตรวจวัดจริงในไทย/อาเซียน) |
 | **True EEW** | **ยังไม่มี / ยังไม่ผ่านการพิสูจน์** | ข้อมูล Catalog สาธารณะช้ากว่าคลื่น S ระดับนาที จึงไม่สามารถอ้างเป็นการเตือนก่อนคลื่น S ในเหตุจริงได้ |
 
@@ -108,7 +108,8 @@ AIoT-AfterShock-1/
 | แนวทางที่ทดสอบ | ถูก (`TP`) | ดังฟรี (`FP`) | เงียบหลุด (`FN`) | ความแม่นเมื่อดัง | เก็บเหตุได้ | พลาดลูกหลง | ข้อสรุป |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
 | ปัจจุบัน (`LR-55` ไม่ค้างสถานะ) | 103 | 48 | 135 | 68.2% | 43.3% | 219 (19.9%) | ฐานปัจจุบัน |
-| **ค้างสถานะ `ELEVATED` 48 ชม. (Latch)** | **126** | **48** | **112** | **72.4%** | **52.9%** | **162 (14.8%)** | คุ้มที่สุด — **เปิดใช้จริงแล้วใน `elevated_latches`** |
+| **ค้างสถานะ `ELEVATED` 48 ชม. (Baseline Latch)** | 126 | 48 | 112 | 72.4% | 52.9% | 162 (14.8%) | ฐานเดิมก่อนอัปเกรด Policy `V8` |
+| **Policy `V8` (3-Tier + Safety Net + Two-Stage + Dynamic Latch)** | **124** | **26** | **114** | **82.7%** | **52.1%** | **171 (15.6%)** | **เปิดใช้จริงแล้ว** — Validation Precision `81.2%`, Test Precision **`82.7%`** (`+10.3%`), ลด FP **`−45.8%`** (`M4.8–5.2` FP `32 → 6`), `M5.8–6.0` Recall `61.5% → 84.6%`, `M6.1+` คง `24/24` |
 | ยืนยัน 2 รอบติด (Latch เท่ากัน) | 115 | 41 | 123 | 73.7% | 48.3% | 198 (18.0%) | ไม่คุ้ม — `M6.1–6.5` หลุดจาก 15/15 → 12/15 |
 | `ET-55` (200 ต้น, ไม่ Latch) | 92 | 49 | 146 | 65.2% | 38.7% | 229 (20.9%) | ไม่คุ้ม — แพ้ `LR-55` |
 | `XGB-55` (ไม่ Latch) | 100 | 58 | 138 | 63.3% | 42.0% | 220 (20.0%) | ไม่คุ้ม — แพ้ `LR-55` |
@@ -127,7 +128,12 @@ AIoT-AfterShock-1/
 
 > **\*ข้อจำกัดขนาดตัวอย่าง (`M6.1+`):** โมเดลตรวจพบทั้ง 24 positive sequences ในชุดทดสอบ (`M6.1–6.5`: พลาดลูกหลง `5/97` หรือ `5.15%`, `FP=3`; `M6.6+`: พลาดลูกหลง `0/657`, `FP=4`) **แต่จำนวนตัวอย่าง `n = 24` น้อยเกินกว่าจะรับประกัน Recall 100% ในเหตุการณ์อนาคต**
 >
-> **ข้อสรุปเชิงวิจัยจากชุดทดลอง:** เสียงดังฟรี 32 จาก 48 ครั้ง (**67%**) มาจากเหตุเล็ก `M4.8–5.2` ผลตรวจเชิงสถิติ Phase 1 (`ml-pipeline/eval_shadow_candidate.py` → `ml-pipeline/output/shadow_candidate_report.json`) พบว่า **`M4.8–5.2 (+0.05)`** ลดดังฟรีได้ `48 → 43` (McNemar exact `p = 0.0625`) และคง `M6.1+` ไว้ `24/24` **แต่** ทำให้เหตุตื้น `M4.9–5.0 (ลึก 10 กม.)` เตือนช้าลงเกือบ 6 ชม. (สูงสุด `+719 นาที`) จึง **คง Baseline `126 / 48 / 112` ไว้ใน Production** — **Current model-family and feature experiments have shown limited marginal gains (`XGB/HGB/ET`, `LR-65`, `crustal/subduction split`, และ `Optional USGS Moment Tensor` ที่ `95% CI` คร่อมศูนย์ทั้งหมด). Data coverage (e.g., local `M1.5–3.5`) and feature availability are plausible bottlenecks that require further investigation** (ยังไม่ถือเป็นข้อพิสูจน์ว่าการเพิ่ม `M1.5–3.5` จะลด FP ได้จริงจนกว่าจะทดสอบ)
+> **ข้อสรุปเชิงวิจัยจากชุดทดลอง & Ceiling Diagnostic (`ml-pipeline/diagnose_ceiling.py` → `ml-pipeline/output/ceiling_diagnostic_report.json`):**
+> - **Policy `V8` (`eval_policy_upgrade.py` → `policy_upgrade_report.json`):** แก้ปัญหาหลักที่ 43/48 FP เดิมยิงตั้งแต่นาทีที่ 1 (32/48 อยู่ใน `M4.8–5.2`) โดยใช้ Safety Net (`M ≥ 5.8`, ลึก `< 40 กม.`, Latch `48 ชม.`), Small-Event Gate (`M < 5.3` รอเหตุย่อย `M ≥ 3.5` อย่างน้อย 1 ครั้ง), และ Two-Stage Upgrade (`WATCH` + เหตุย่อย ≥ 2 ครั้ง → `ELEVATED`, Latch `24 ชม.`) ทำให้ Test Precision เพิ่มจาก `72.4% → 82.7%` (Val `81.2%`), ลด FP `48 → 26` (`−45.8%`), และคง `WATCH` Recall `97.9%`
+> - **Ceiling Diagnostic (9,109 เหตุ `2009–2026`):**
+>   - *Learning Curve:* Val PR-AUC นิ่งตั้งแต่ 5 ปี (`0.5890`) → 10 ปี (`0.5885`) → 15 ปี `n=7,476` (`0.5890`) — **ไม่ได้ตันที่จำนวนปีข้อมูล**
+>   - *Feature Ablation:* `Top 5` (`0.6672`) แพ้ `55 ตัว` (`0.7248`) เกือบ 6% และตัดตัวแปร Permutation ≤ 0 เหลือ 47 ตัวได้ `0.7242` — **55 ตัวมีสัญญาณจริง (`sp_etas_rate` อันดับ 1)**
+>   - *Model Capacity:* `LightGBM max_depth=3` (`0.7282–0.7290`), `XGBoost` (`0.7252`) และ `Blend LR+LGBM` (`0.7319`) ชนะ `LogReg-55` (`0.7248`, `10.7 KB`) แค่ **`+0.04%` ถึง `+0.71%`** — ยืนยันว่าเป็น *Information Ceiling* ของ Open Catalog (`M ≥ 3.5`) จึงคง `LogReg-55` ใน Production และชี้แนวทาง **Future Work** ไปที่การเพิ่ม Data Resolution (Micro-seismicity `M 1.5–3.4` จาก TMD + Focal Mechanism / CMT)
 
 ### 4. งานวิจัยเชิงพรรณนา Aftershock Migration (Research Only — 2009–2026)
 

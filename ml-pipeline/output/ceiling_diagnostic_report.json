@@ -1,0 +1,441 @@
+{
+  "datasetSummary": {
+    "totalOriginsInFile": 9109,
+    "totalOriginDateRange": [
+      "2009-01-03",
+      "2026-12-12"
+    ],
+    "train10yForVal": {
+      "n": 4843,
+      "range": [
+        "2013-12-10",
+        "2023-12-09"
+      ],
+      "posAt1m": 944,
+      "posRateAt1m": 0.1949
+    },
+    "trainFull15yForVal": {
+      "n": 7476,
+      "range": [
+        "2009-01-03",
+        "2023-12-09"
+      ],
+      "posAt1m": 1422,
+      "posRateAt1m": 0.1902
+    },
+    "validation": {
+      "n": 504,
+      "range": [
+        "2023-12-12",
+        "2024-12-11"
+      ],
+      "posAt1m": 88,
+      "posRateAt1m": 0.1746
+    },
+    "train10yForTest": {
+      "n": 4892,
+      "range": [
+        "2014-12-13",
+        "2024-12-11"
+      ],
+      "posAt1m": 945,
+      "posRateAt1m": 0.1932
+    },
+    "test2y": {
+      "n": 1120,
+      "range": [
+        "2024-12-14",
+        "2026-12-12"
+      ],
+      "posAt1m": 260,
+      "posRateAt1m": 0.2321
+    }
+  },
+  "learningCurve": [
+    {
+      "slice": "25% (~2.5y)",
+      "nTrain": 1211,
+      "pos1m": 274,
+      "meanTrainPR": 0.7239,
+      "meanValPR": 0.5722,
+      "gap": 0.1517,
+      "meanValBrier": 0.082,
+      "keyRounds": {
+        "1m": {
+          "tr_ap": 0.7194,
+          "va_ap": 0.6056
+        },
+        "15m": {
+          "tr_ap": 0.7292,
+          "va_ap": 0.5454
+        },
+        "60m": {
+          "tr_ap": 0.743,
+          "va_ap": 0.611
+        },
+        "360m": {
+          "tr_ap": 0.7448,
+          "va_ap": 0.5745
+        }
+      }
+    },
+    {
+      "slice": "50% (~5.0y)",
+      "nTrain": 2422,
+      "pos1m": 529,
+      "meanTrainPR": 0.7122,
+      "meanValPR": 0.589,
+      "gap": 0.1232,
+      "meanValBrier": 0.0798,
+      "keyRounds": {
+        "1m": {
+          "tr_ap": 0.7219,
+          "va_ap": 0.5934
+        },
+        "15m": {
+          "tr_ap": 0.7222,
+          "va_ap": 0.5791
+        },
+        "60m": {
+          "tr_ap": 0.7265,
+          "va_ap": 0.6126
+        },
+        "360m": {
+          "tr_ap": 0.725,
+          "va_ap": 0.5868
+        }
+      }
+    },
+    {
+      "slice": "75% (~7.5y)",
+      "nTrain": 3633,
+      "pos1m": 735,
+      "meanTrainPR": 0.6898,
+      "meanValPR": 0.5899,
+      "gap": 0.1,
+      "meanValBrier": 0.0793,
+      "keyRounds": {
+        "1m": {
+          "tr_ap": 0.7036,
+          "va_ap": 0.587
+        },
+        "15m": {
+          "tr_ap": 0.6936,
+          "va_ap": 0.5853
+        },
+        "60m": {
+          "tr_ap": 0.7077,
+          "va_ap": 0.6107
+        },
+        "360m": {
+          "tr_ap": 0.7172,
+          "va_ap": 0.5811
+        }
+      }
+    },
+    {
+      "slice": "100% (10y)",
+      "nTrain": 4843,
+      "pos1m": 944,
+      "meanTrainPR": 0.6746,
+      "meanValPR": 0.5885,
+      "gap": 0.0861,
+      "meanValBrier": 0.0791,
+      "keyRounds": {
+        "1m": {
+          "tr_ap": 0.6852,
+          "va_ap": 0.5903
+        },
+        "15m": {
+          "tr_ap": 0.683,
+          "va_ap": 0.5838
+        },
+        "60m": {
+          "tr_ap": 0.696,
+          "va_ap": 0.602
+        },
+        "360m": {
+          "tr_ap": 0.7062,
+          "va_ap": 0.5763
+        }
+      }
+    },
+    {
+      "slice": "Full (~15y, 2009+)",
+      "nTrain": 7476,
+      "pos1m": 1422,
+      "meanTrainPR": 0.6592,
+      "meanValPR": 0.589,
+      "gap": 0.0702,
+      "meanValBrier": 0.0787,
+      "keyRounds": {
+        "1m": {
+          "tr_ap": 0.6724,
+          "va_ap": 0.5965
+        },
+        "15m": {
+          "tr_ap": 0.6686,
+          "va_ap": 0.5774
+        },
+        "60m": {
+          "tr_ap": 0.6816,
+          "va_ap": 0.5936
+        },
+        "360m": {
+          "tr_ap": 0.6731,
+          "va_ap": 0.5851
+        }
+      }
+    }
+  ],
+  "featureAblation": [
+    {
+      "subset": "Top5_Core",
+      "nFeatures": 5,
+      "valMeanPR": 0.5359,
+      "valMeanBrier": 0.0847,
+      "val1mPR": 0.5362,
+      "val60mPR": 0.5337,
+      "testMeanPR": 0.6672,
+      "testMeanBrier": 0.1044,
+      "test1mPR": 0.6337,
+      "test60mPR": 0.6738
+    },
+    {
+      "subset": "Base12",
+      "nFeatures": 12,
+      "valMeanPR": 0.5419,
+      "valMeanBrier": 0.0853,
+      "val1mPR": 0.5403,
+      "val60mPR": 0.5502,
+      "testMeanPR": 0.6129,
+      "testMeanBrier": 0.1122,
+      "test1mPR": 0.5451,
+      "test60mPR": 0.6217
+    },
+    {
+      "subset": "Base27_SpatialETAS",
+      "nFeatures": 27,
+      "valMeanPR": 0.5766,
+      "valMeanBrier": 0.0809,
+      "val1mPR": 0.5814,
+      "val60mPR": 0.5865,
+      "testMeanPR": 0.7164,
+      "testMeanBrier": 0.0946,
+      "test1mPR": 0.7065,
+      "test60mPR": 0.7263
+    },
+    {
+      "subset": "Full55_Production",
+      "nFeatures": 55,
+      "valMeanPR": 0.5885,
+      "valMeanBrier": 0.0791,
+      "val1mPR": 0.5903,
+      "val60mPR": 0.602,
+      "testMeanPR": 0.7248,
+      "testMeanBrier": 0.0926,
+      "test1mPR": 0.712,
+      "test60mPR": 0.7322
+    },
+    {
+      "subset": "PermGt0 (47 feats)",
+      "nFeatures": 47,
+      "valMeanPR": 0.5931,
+      "valMeanBrier": 0.0788,
+      "val1mPR": 0.5946,
+      "val60mPR": 0.6071,
+      "testMeanPR": 0.7242,
+      "testMeanBrier": 0.0927,
+      "test1mPR": 0.7115,
+      "test60mPR": 0.7324
+    },
+    {
+      "subset": "Top20_Perm",
+      "nFeatures": 20,
+      "valMeanPR": 0.586,
+      "valMeanBrier": 0.0786,
+      "val1mPR": 0.5972,
+      "val60mPR": 0.5999,
+      "testMeanPR": 0.7241,
+      "testMeanBrier": 0.0933,
+      "test1mPR": 0.7066,
+      "test60mPR": 0.7286
+    }
+  ],
+  "top15PermutationFeatures": [
+    {
+      "feature": "sp_etas_rate",
+      "valPermPR": 0.10522
+    },
+    {
+      "feature": "rj_bayes_prob24",
+      "valPermPR": 0.02141
+    },
+    {
+      "feature": "log_nbp_100",
+      "valPermPR": 0.01909
+    },
+    {
+      "feature": "log_n40_100km",
+      "valPermPR": 0.01643
+    },
+    {
+      "feature": "log_depth_gt70",
+      "valPermPR": 0.01225
+    },
+    {
+      "feature": "log_n1d_50km",
+      "valPermPR": 0.01082
+    },
+    {
+      "feature": "main_mag",
+      "valPermPR": 0.01068
+    },
+    {
+      "feature": "sp_etas_prior_direct",
+      "valPermPR": 0.00912
+    },
+    {
+      "feature": "near_25km_cnt",
+      "valPermPR": 0.0082
+    },
+    {
+      "feature": "etas_rate",
+      "valPermPR": 0.00774
+    },
+    {
+      "feature": "log_near_samedepth40",
+      "valPermPR": 0.00612
+    },
+    {
+      "feature": "e_2y",
+      "valPermPR": 0.00568
+    },
+    {
+      "feature": "log_min_days",
+      "valPermPR": 0.00527
+    },
+    {
+      "feature": "is_subduction",
+      "valPermPR": 0.00447
+    },
+    {
+      "feature": "gr_ratio",
+      "valPermPR": 0.00433
+    }
+  ],
+  "bottom10PermutationFeatures": [
+    {
+      "feature": "hist_max_mag_2y",
+      "valPermPR": 0.0001
+    },
+    {
+      "feature": "depth_eq_35",
+      "valPermPR": 2e-05
+    },
+    {
+      "feature": "in_bangkok_basin",
+      "valPermPR": 0.0
+    },
+    {
+      "feature": "bp_shift_early",
+      "valPermPR": -4e-05
+    },
+    {
+      "feature": "log_n_m50_as",
+      "valPermPR": -6e-05
+    },
+    {
+      "feature": "dist_fault_km",
+      "valPermPR": -0.00011
+    },
+    {
+      "feature": "max_as_minus_main",
+      "valPermPR": -0.00133
+    },
+    {
+      "feature": "depth_eq_10",
+      "valPermPR": -0.00183
+    },
+    {
+      "feature": "is_shallow_25",
+      "valPermPR": -0.00308
+    },
+    {
+      "feature": "near_25km_7d",
+      "valPermPR": -0.00419
+    }
+  ],
+  "modelCapacity": {
+    "LogReg55": {
+      "valMeanPR": 0.5885,
+      "valMeanROC": 0.833,
+      "valMeanBrier": 0.0791,
+      "val1mPR": 0.5903,
+      "val60mPR": 0.602,
+      "testMeanPR": 0.7248,
+      "testMeanROC": 0.8813,
+      "testMeanBrier": 0.0926,
+      "test1mPR": 0.712,
+      "test60mPR": 0.7322,
+      "testPooledPR": 0.7243,
+      "testPooledROC": 0.8852
+    },
+    "LGBM_d3_n40": {
+      "valMeanPR": 0.5954,
+      "valMeanROC": 0.8369,
+      "valMeanBrier": 0.0786,
+      "val1mPR": 0.6025,
+      "val60mPR": 0.6041,
+      "testMeanPR": 0.7282,
+      "testMeanROC": 0.8859,
+      "testMeanBrier": 0.0941,
+      "test1mPR": 0.7252,
+      "test60mPR": 0.7329,
+      "testPooledPR": 0.7268,
+      "testPooledROC": 0.8866
+    },
+    "LGBM_d3_n80_reg": {
+      "valMeanPR": 0.5999,
+      "valMeanROC": 0.8373,
+      "valMeanBrier": 0.0781,
+      "val1mPR": 0.6052,
+      "val60mPR": 0.6091,
+      "testMeanPR": 0.729,
+      "testMeanROC": 0.8863,
+      "testMeanBrier": 0.0922,
+      "test1mPR": 0.7263,
+      "test60mPR": 0.7354,
+      "testPooledPR": 0.7298,
+      "testPooledROC": 0.8882
+    },
+    "XGB_d3_n60": {
+      "valMeanPR": 0.5986,
+      "valMeanROC": 0.8357,
+      "valMeanBrier": 0.0781,
+      "val1mPR": 0.6143,
+      "val60mPR": 0.6104,
+      "testMeanPR": 0.7252,
+      "testMeanROC": 0.8863,
+      "testMeanBrier": 0.0929,
+      "test1mPR": 0.7228,
+      "test60mPR": 0.7338,
+      "testPooledPR": 0.7265,
+      "testPooledROC": 0.8888
+    },
+    "Blend_LR_LGBM": {
+      "valMeanPR": 0.5978,
+      "valMeanROC": 0.8389,
+      "valMeanBrier": 0.078,
+      "val1mPR": 0.603,
+      "val60mPR": 0.6069,
+      "testMeanPR": 0.7319,
+      "testMeanROC": 0.8859,
+      "testMeanBrier": 0.0913,
+      "test1mPR": 0.7229,
+      "test60mPR": 0.7386,
+      "testPooledPR": 0.7315,
+      "testPooledROC": 0.8891
+    }
+  }
+}
