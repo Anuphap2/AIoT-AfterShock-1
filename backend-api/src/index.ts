@@ -251,26 +251,45 @@ async function getLatencySnapshot(db: D1Database, nowMs: number): Promise<{
   };
 }
 
+function effectiveWatchLevel(
+  prediction: Awaited<ReturnType<typeof liveForecast>>
+): 'MONITOR' | 'WATCH' | 'ELEVATED' | null {
+  if (prediction.mlComparison.stale) return null;
+  const policy = prediction.mlComparison.alertPolicy;
+  if (policy) {
+    return policy.tier === 'NORMAL' ? 'MONITOR' : policy.tier;
+  }
+  return prediction.mlComparison.watch?.level ?? null;
+}
+
 async function runLatchCheck(
   db: D1Database,
   prediction: Awaited<ReturnType<typeof liveForecast>>,
   nowMs: number
 ) {
+  const level = effectiveWatchLevel(prediction);
+  const policy = prediction.mlComparison.alertPolicy;
+  const latchHours = policy && policy.tier === 'ELEVATED' ? policy.latchHours : 48;
   try {
     return await upsertElevatedLatch(db, {
       sequenceId: prediction.event.id,
       originMs: prediction.event.timeMs,
-      level: prediction.mlComparison.stale ? null : (prediction.mlComparison.watch?.level ?? null),
+      level,
       probability: prediction.mlComparison.watch?.probability ?? 0,
       modelVersion: primaryModelName,
       nowMs,
+      latchHours,
+      alertTier: policy?.tier ?? (level === 'ELEVATED' ? 'ELEVATED' : level === 'WATCH' ? 'WATCH' : 'NORMAL'),
+      reason: policy?.reason ?? '',
     });
   } catch {
     return {
-      latched: prediction.mlComparison.watch?.level === 'ELEVATED' && !prediction.mlComparison.stale,
+      latched: level === 'ELEVATED',
       activeUntilMs: null,
       firstElevatedAtMs: null,
       maxProbability: null,
+      latchHours: level === 'ELEVATED' ? latchHours : null,
+      reason: policy?.reason ?? null,
     };
   }
 }
@@ -493,6 +512,9 @@ export async function runIngestionCycle(env: Env): Promise<{
         const elevated = buildElevatedAlert(forecast, nowMs, {
           latched: latchState.latched,
           maxProbability: latchState.maxProbability ?? undefined,
+          latchHours: latchState.latchHours ?? undefined,
+          activeUntilMs: latchState.activeUntilMs,
+          reason: latchState.reason,
         });
         if (elevated) {
           alertsCreated += await recordAlertEvents(env.DB, [elevated]);
@@ -1088,7 +1110,19 @@ app.get('/api/aftershock/:id', async (c) => {
   const row = await c.env.DB.prepare('SELECT * FROM earthquakes WHERE id = ?').bind(id).first<QuakeRow>();
   if (!row) return c.json({ error: 'Earthquake event not found' }, 404);
 
-  return c.json(await liveForecast(c.env.DB, rowToQuake(row), userLat, userLon));
+  const quake = rowToQuake(row);
+  const prediction = await liveForecast(c.env.DB, quake, userLat, userLon);
+  const nowMs = Date.now();
+  if (!prediction.mlComparison.stale && quake.mag >= 4.8 && nowMs - quake.timeMs <= ELEVATED_FRESH_MS) {
+    const latchState = await runLatchCheck(c.env.DB, prediction, nowMs);
+    prediction.mlComparison.latch = {
+      latched: latchState.latched,
+      activeUntilMs: latchState.activeUntilMs,
+      latchHours: latchState.latchHours ?? null,
+      reason: latchState.reason ?? null,
+    };
+  }
+  return c.json(prediction);
 });
 
 app.post('/api/predict', async (c) => {
@@ -1345,7 +1379,7 @@ app.get('/api/iot/status', async (c) => {
     event: quake,
     estimatedMmi: top.siteImpact.estimatedMmi,
     epicentralDistKm: top.siteImpact.epicentralDistKm,
-    watchLevel: top.mlComparison.watch?.level ?? null,
+    watchLevel: effectiveWatchLevel(top),
     stale: top.mlComparison.stale,
     nowMs,
     remainingSSec: top.siteImpact.remainingSSec,
@@ -1366,7 +1400,7 @@ app.get('/api/iot/status', async (c) => {
         event: candidate,
         estimatedMmi: candForecast.siteImpact.estimatedMmi,
         epicentralDistKm: candForecast.siteImpact.epicentralDistKm,
-        watchLevel: candForecast.mlComparison.watch?.level ?? null,
+        watchLevel: effectiveWatchLevel(candForecast),
         stale: candForecast.mlComparison.stale,
         nowMs,
         remainingSSec: candForecast.siteImpact.remainingSSec,
@@ -1389,6 +1423,9 @@ app.get('/api/iot/status', async (c) => {
   const elevatedAlert = buildElevatedAlert(top, nowMs, {
     latched: latchState.latched,
     maxProbability: latchState.maxProbability ?? undefined,
+    latchHours: latchState.latchHours ?? undefined,
+    activeUntilMs: latchState.activeUntilMs,
+    reason: latchState.reason,
   });
   if (elevatedAlert) {
     try {
@@ -1397,10 +1434,27 @@ app.get('/api/iot/status', async (c) => {
       // Non-fatal in mock/read-only DB contexts
     }
   }
-  const ledMap = ['GREEN', 'YELLOW', 'ORANGE', 'RED'] as const;
+  const effectiveLvl = effectiveWatchLevel(top);
+  const alertTier = ml.stale
+    ? 'NORMAL'
+    : latchState.latched || effectiveLvl === 'ELEVATED'
+      ? 'ELEVATED'
+      : effectiveLvl === 'WATCH'
+        ? 'WATCH'
+        : 'NORMAL';
+  const led = ml.stale
+    ? null
+    : alertTier === 'ELEVATED' || site.alertLevel >= 3
+      ? 'RED'
+      : site.alertLevel === 2
+        ? 'ORANGE'
+        : alertTier === 'WATCH' || site.alertLevel === 1
+          ? 'YELLOW'
+          : 'GREEN';
   return c.json({
     level: site.alertLevel, label: ml.stale ? 'STALE' : site.alertLabel,
-    led: ml.stale ? null : ledMap[site.alertLevel],
+    led,
+    tier: alertTier,
     buzzer: decision.buzzer,
     alertId: decision.alertId,
     shouldAlert: decision.shouldAlert,
@@ -1417,7 +1471,7 @@ app.get('/api/iot/status', async (c) => {
     place: Array.from(quake.place).slice(0, 32).join(''),
     mag: top.event.mag, magType: top.event.magType,
     distKm: site.epicentralDistKm, mmi: site.estimatedMmi,
-    watchLevel: latchState.latched ? 'ELEVATED' : (ml.watch?.level ?? null),
+    watchLevel: latchState.latched ? 'ELEVATED' : effectiveLvl,
     asProb48hM4: ml.stale || !ml.watch ? null : Number(ml.watch.probability.toFixed(4)),
     probWindowH: ml.watch ? 48 : 24,
     // Strictly 24h Bayesian RJ89 probability (never mirrors the 48h LogReg-55 model).

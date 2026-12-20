@@ -91,6 +91,7 @@ export default function App() {
   const [syncing, setSyncing] = useState(false);
   const [busyPred, setBusyPred] = useState(false);
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
+  const [nowTickMs, setNowTickMs] = useState(() => Date.now());
 
   const simValidation = useMemo(
     () => validateSimulationInputs(simValues, userLat, userLon),
@@ -130,6 +131,33 @@ export default function App() {
       .then(setBacktest)
       .catch(() => {});
   }, []);
+
+  useEffect(() => {
+    if (mode !== 'live') return;
+    const tick = window.setInterval(() => setNowTickMs(Date.now()), 1000);
+    return () => window.clearInterval(tick);
+  }, [mode]);
+
+  const syncedAgoSec =
+    quakesData?.lastSyncedMs != null
+      ? Math.max(0, Math.floor((nowTickMs - quakesData.lastSyncedMs) / 1000))
+      : null;
+
+  const freshnessLabel =
+    syncedAgoSec === null
+      ? loadingFeed
+        ? 'กำลังเชื่อมต่อฟีดแผ่นดินไหว...'
+        : 'รอข้อมูลอัปเดตจากระบบ'
+      : syncedAgoSec < 60
+        ? `อัปเดตล่าสุดเมื่อ ${syncedAgoSec} วินาทีที่แล้ว`
+        : `อัปเดตล่าสุดเมื่อ ${Math.floor(syncedAgoSec / 60)} นาที ${syncedAgoSec % 60} วินาทีที่แล้ว`;
+
+  const freshnessDotClass =
+    quakesData?.stale || (syncedAgoSec !== null && syncedAgoSec > 180)
+      ? 'bg-error'
+      : syncedAgoSec !== null && syncedAgoSec > 90
+        ? 'bg-warning'
+        : 'bg-success';
 
   useEffect(() => {
     if (mode !== 'live') return;
@@ -610,6 +638,28 @@ export default function App() {
 
       {/* Main Content */}
       <main className="max-w-[1280px] w-full mx-auto px-3 sm:px-6 py-5 space-y-5 flex-1">
+        {mode === 'live' && (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-box bg-base-100 border border-base-300 px-3.5 py-2 text-xs text-base-content/80">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className={`w-2 h-2 rounded-full shrink-0 ${freshnessDotClass}`} aria-hidden="true" />
+              <span className="font-data font-medium text-base-content">{freshnessLabel}</span>
+              <span className="hidden sm:inline text-base-content/60">
+                · ตรวจฟีด USGS / EMSC / TMD อัตโนมัติทุก 60 วินาที
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={handleManualSync}
+              disabled={syncing}
+              className="btn btn-xs btn-ghost gap-1 min-h-[32px]"
+              aria-label="อัปเดตข้อมูลล่าสุด"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${syncing ? 'animate-spin' : ''}`} />
+              <span>{syncing ? 'กำลังอัปเดต...' : 'รีเฟรช'}</span>
+            </button>
+          </div>
+        )}
+
         {errorBanner && (
           <div className="alert alert-error text-xs py-2.5">
             <span>{errorBanner}</span>

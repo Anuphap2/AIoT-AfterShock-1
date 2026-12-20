@@ -1,4 +1,5 @@
 import { primaryModelName, watchForecast, type Parent } from './watch';
+import { evaluateAlertTier } from './alertEngine';
 import primaryReport from '../model/primary_report.json';
 import watchReport from '../model/watch_report.json';
 import { catalogEnd, checkpoints, HOUR, localHistory, nearestFaultKm } from './forecastContext';
@@ -120,6 +121,27 @@ export function runHybridPrediction(input: PredictInput): PredictionResult {
   // Aggregate-only callers cannot invent times of observed parents.
   const watch = checkpointHours !== null && (obsCount === 0 || input.parents?.length === obsCount)
     ? watchForecast(featureVector, checkpointHours, input.parents ?? [], prior, _prior250) : null;
+  const alertPolicy = watch !== null
+    ? evaluateAlertTier({
+        mag: input.mag,
+        depthKm: input.depth,
+        prob48h: watch.probability,
+        lowThreshold: watch.low,
+        highThreshold: watch.high,
+        hoursSinceMainshock: obsHours,
+        subEventsCount: obsCount,
+      })
+    : eligible && obsHours < 48 && input.mag >= 5.8 && input.depth < 40
+      ? evaluateAlertTier({
+          mag: input.mag,
+          depthKm: input.depth,
+          prob48h: bayesProb24,
+          lowThreshold: 0.04,
+          highThreshold: 0.58,
+          hoursSinceMainshock: obsHours,
+          subEventsCount: obsCount,
+        })
+      : null;
   const mlProb24 = checkpointHours !== null && modelParams.observationWindows.includes(checkpointHours)
     ? predictAftershockProb(featureVector, checkpointHours) : null;
   // Physics-informed blend: 60% Bayesian RJ89 + 40% ML model
@@ -199,6 +221,7 @@ export function runHybridPrediction(input: PredictInput): PredictionResult {
     decayCurve,
     mlComparison: {
       watch,
+      alertPolicy,
       modelName: primaryModelName,
       targetWindowHours: 48,
       mlProb48hM4: watch?.probability ?? null,

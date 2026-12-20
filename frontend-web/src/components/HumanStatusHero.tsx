@@ -65,7 +65,18 @@ export function HumanStatusHero({
   const shaking = describeShaking(siteImpact.estimatedMmi);
   const prob = primaryAftershockProb(prediction);
   const probPct = Math.round(prob * 1000) / 10;
-  const aftershock = describeAftershockChance(prob, mlComparison.watch?.level ?? null);
+  const policy = mlComparison.alertPolicy ?? null;
+  const latch = mlComparison.latch ?? null;
+  const effectiveWatchLevel: 'MONITOR' | 'WATCH' | 'ELEVATED' | null = latch?.latched
+    ? 'ELEVATED'
+    : policy
+      ? policy.tier === 'NORMAL'
+        ? 'MONITOR'
+        : policy.tier
+      : (mlComparison.watch?.level ?? null);
+  const aftershock = describeAftershockChance(prob, effectiveWatchLevel);
+  const policyReason = latch?.latched && latch.reason ? latch.reason : (policy?.reason ?? null);
+  const activeLatchHours = latch?.latched ? (latch.latchHours ?? 48) : (policy?.latchHours ?? 0);
   const isSim = prediction.mode === 'simulation';
 
   return (
@@ -166,11 +177,28 @@ export function HumanStatusHero({
             />
           </div>
 
-          <p className="text-xs text-base-content/70 leading-relaxed">
+          <p className="text-xs text-base-content/75 leading-relaxed">
             {mlComparison.stale
               ? 'ค่าประมาณเบื้องต้นระหว่างรอซิงก์ข้อมูลล่าสุด'
-              : `ควรติดตามต่อประมาณ ${watchWindowDays} วัน`}
+              : policyReason
+                ? policyReason
+                : `ควรติดตามต่อประมาณ ${watchWindowDays} วัน`}
           </p>
+
+          {!mlComparison.stale && (
+            <div className="flex flex-wrap items-center gap-1.5 pt-0.5 text-[11px] text-base-content/65">
+              {effectiveWatchLevel === 'ELEVATED' ? (
+                <span className="badge badge-error badge-outline badge-xs font-medium">
+                  เตือนเสียงได้{activeLatchHours > 0 ? ` · คงสถานะ ${activeLatchHours} ชม.` : ''}
+                </span>
+              ) : effectiveWatchLevel === 'WATCH' ? (
+                <span className="badge badge-warning badge-outline badge-xs font-medium">
+                  เฝ้าระวังเงียบ · ไม่ส่งเสียงเตือน
+                </span>
+              ) : null}
+              <span>ติดตาม ~{watchWindowDays} วัน</span>
+            </div>
+          )}
         </div>
       </div>
 

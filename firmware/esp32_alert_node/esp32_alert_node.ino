@@ -318,6 +318,8 @@ void flushOneQueuedAck() {
 
 void setAlertOutputs(
   int level,
+  const char* tier,
+  const char* led,
   bool shouldAlert,
   const String& alertId,
   const String& eventId,
@@ -327,11 +329,21 @@ void setAlertOutputs(
   long long serverSentMs
 ) {
   failSafeActive = false;
-  digitalWrite(PIN_LED_GREEN,  level == 0 ? HIGH : LOW);
-  digitalWrite(PIN_LED_YELLOW, (level == 1 || level == 2) ? HIGH : LOW);
-  digitalWrite(PIN_LED_RED,    (level >= 2) ? HIGH : LOW);
+  bool isElevatedTier = (strcmp(tier, "ELEVATED") == 0);
+  bool isWatchTier    = (strcmp(tier, "WATCH") == 0);
+  bool ledRed         = (strcmp(led, "RED") == 0) || (strcmp(led, "ORANGE") == 0) || level >= 2 || isElevatedTier;
+  bool ledYellow      = !ledRed && ((strcmp(led, "YELLOW") == 0) || level == 1 || isWatchTier);
+  bool ledGreen       = !ledRed && !ledYellow;
 
-  if (shouldAlert && alertId.length() > 0 && alertId != lastAlertId) {
+  digitalWrite(PIN_LED_GREEN,  ledGreen  ? HIGH : LOW);
+  digitalWrite(PIN_LED_YELLOW, ledYellow ? HIGH : LOW);
+  digitalWrite(PIN_LED_RED,    ledRed    ? HIGH : LOW);
+
+  // Strict 3-tier safety rule: WATCH tier is ALWAYS silent (yellow LED only, buzzer off).
+  // Buzzer fires ONLY for ELEVATED tier or verified PRE_ARRIVAL shaking.
+  bool allowBuzzer = shouldAlert && (isElevatedTier || strcmp(deliveryPhase, "PRE_ARRIVAL") == 0);
+
+  if (allowBuzzer && alertId.length() > 0 && alertId != lastAlertId) {
     // Critical path: trigger buzzer IMMEDIATELY before any ACK HTTP POST!
     // Persist `buzzer_started` BEFORE sounding so a power cut mid-alarm re-alerts on reboot.
     setAlertLifecycleState("buzzer_started", alertId);
@@ -429,6 +441,8 @@ void pollAftershockStatus() {
   const char* reason = doc["alertReason"] | "NORMAL";
   const char* phase  = doc["deliveryPhase"] | "NONE";
   const char* watch  = doc["watchLevel"].is<const char*>() ? doc["watchLevel"].as<const char*>() : "NONE";
+  const char* tier   = doc["tier"].is<const char*>() ? doc["tier"].as<const char*>() : watch;
+  const char* led    = doc["led"].is<const char*>() ? doc["led"].as<const char*>() : "GREEN";
   long long sentMs   = doc["updatedMs"] | 0LL;
   float mag          = doc["mag"] | 0.0f;
   float mmi          = doc["mmi"] | 1.0f;
@@ -438,10 +452,10 @@ void pollAftershockStatus() {
     ? (doc["asProb48hM4"] | 0.0f)
     : (doc["asProb24hM4"] | 0.0f);
 
-  Serial.printf("[AIOT] %s(L%d) Watch=%s Phase=%s Reason=%s | M%.1f Dist=%.1fkm MMI=%.2f AS%dh=%.1f%% AlertId=%s DropAck=%lu\n",
-                lbl, level, watch, phase, reason, mag, distKm, mmi, probWinH, displayProb * 100.0f, alertId.c_str(), ackDroppedCount);
+  Serial.printf("[AIOT] %s(L%d) Tier=%s LED=%s Watch=%s Phase=%s Reason=%s | M%.1f Dist=%.1fkm MMI=%.2f AS%dh=%.1f%% AlertId=%s DropAck=%lu\n",
+                lbl, level, tier, led, watch, phase, reason, mag, distKm, mmi, probWinH, displayProb * 100.0f, alertId.c_str(), ackDroppedCount);
 
-  setAlertOutputs(level, shouldAlert, alertId, eventId, phase, buzzer, deviceReceivedMs, sentMs);
+  setAlertOutputs(level, tier, led, shouldAlert, alertId, eventId, phase, buzzer, deviceReceivedMs, sentMs);
 }
 
 void setup() {

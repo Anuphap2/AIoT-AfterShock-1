@@ -8,6 +8,7 @@ import {
 } from '../src/services/receipts';
 import {
   buildIngestionAlerts,
+  evaluateAlertTier,
   evaluateIoTAlert,
   rankIoTCandidate,
   recordAlertEvents,
@@ -877,5 +878,191 @@ describe('Core Level-1 Alert Engine policy', () => {
       { DB, IOT_DEVICE_TOKEN: 'test-secret-token' }
     );
     expect(authOk.status).toBe(200);
+  });
+
+  it('evaluates V8 3-tier policy (Safety Net, Small-Event Gate, Two-Stage Upgrade, Quiet Advisory)', () => {
+    // 1. Safety Net: M >= 5.8 and depth < 40 km -> ELEVATED (48h) regardless of low ML prob
+    const safety = evaluateAlertTier({
+      mag: 5.9,
+      depthKm: 15,
+      prob48h: 0.28,
+      lowThreshold: 0.038,
+      highThreshold: 0.58,
+      hoursSinceMainshock: 0.05,
+      subEventsCount: 0,
+    });
+    expect(safety).toMatchObject({
+      tier: 'ELEVATED',
+      triggerCode: 'SAFETY_NET_SHALLOW_MAJOR',
+      latchHours: 48,
+      quietAdvisory: false,
+    });
+
+    // Deep M5.9 (>= 40 km) must NOT trip Safety Net
+    const deepMajor = evaluateAlertTier({
+      mag: 5.9,
+      depthKm: 120,
+      prob48h: 0.28,
+      lowThreshold: 0.038,
+      highThreshold: 0.58,
+      hoursSinceMainshock: 0.5,
+      subEventsCount: 0,
+    });
+    expect(deepMajor.tier).toBe('WATCH');
+
+    // 2. Small-event gate (M < 5.3) holds single shock in WATCH until 1 sub-event confirms
+    const smallGated = evaluateAlertTier({
+      mag: 5.0,
+      depthKm: 10,
+      prob48h: 0.65,
+      lowThreshold: 0.038,
+      highThreshold: 0.58,
+      hoursSinceMainshock: 0.1,
+      subEventsCount: 0,
+    });
+    expect(smallGated).toMatchObject({
+      tier: 'WATCH',
+      triggerCode: 'WATCH_SMALL_AWAITING_SUBEVENT',
+      latchHours: 6,
+    });
+
+    const smallConfirmed = evaluateAlertTier({
+      mag: 5.0,
+      depthKm: 10,
+      prob48h: 0.65,
+      lowThreshold: 0.038,
+      highThreshold: 0.58,
+      hoursSinceMainshock: 0.5,
+      subEventsCount: 1,
+    });
+    expect(smallConfirmed).toMatchObject({
+      tier: 'ELEVATED',
+      triggerCode: 'ML_HIGH_CONFIDENCE',
+      latchHours: 48,
+    });
+
+    // 3. Two-Stage upgrade: WATCH zone + >= 2 sub-events -> ELEVATED with 24h dynamic latch
+    const upgraded = evaluateAlertTier({
+      mag: 5.4,
+      depthKm: 18,
+      prob48h: 0.35,
+      lowThreshold: 0.035,
+      highThreshold: 0.54,
+      hoursSinceMainshock: 1.5,
+      subEventsCount: 2,
+    });
+    expect(upgraded).toMatchObject({
+      tier: 'ELEVATED',
+      triggerCode: 'TWO_STAGE_SUBEVENT_UPGRADE',
+      latchHours: 24,
+    });
+
+    // 4. Quiet advisory in WATCH when >= 3h elapsed with 0 sub-events
+    const quietWatch = evaluateAlertTier({
+      mag: 5.4,
+      depthKm: 25,
+      prob48h: 0.2,
+      lowThreshold: 0.026,
+      highThreshold: 0.5,
+      hoursSinceMainshock: 4.0,
+      subEventsCount: 0,
+    });
+    expect(quietWatch).toMatchObject({
+      tier: 'WATCH',
+      triggerCode: 'WATCH_QUIET_ADVISORY',
+      latchHours: 6,
+      quietAdvisory: true,
+    });
+
+    // 5. Below T_low -> NORMAL
+    const normal = evaluateAlertTier({
+      mag: 4.9,
+      depthKm: 80,
+      prob48h: 0.01,
+      lowThreshold: 0.035,
+      highThreshold: 0.58,
+      hoursSinceMainshock: 1.0,
+      subEventsCount: 0,
+    });
+    expect(normal).toMatchObject({
+      tier: 'NORMAL',
+      triggerCode: 'LOW_RISK',
+      latchHours: 0,
+    });
+  });
+
+  it('supports dynamic 24h Two-Stage latch and extends to 48h when later upgraded', async () => {
+    let row: Record<string, unknown> | null = null;
+    const DB = {
+      prepare(sql: string) {
+        return {
+          bind(...args: unknown[]) {
+            return {
+              first: async () => (sql.includes('SELECT * FROM elevated_latches') ? row : null),
+              run: async () => {
+                if (sql.includes('INSERT OR IGNORE INTO elevated_latches')) {
+                  row = {
+                    sequence_id: args[0],
+                    first_elevated_at_ms: args[1],
+                    elevated_until_ms: args[2],
+                    max_probability: args[3],
+                    last_probability: args[4],
+                    model_version: args[5],
+                    alert_status: 'ACTIVE',
+                    last_checked_ms: args[6],
+                    alert_tier: args[7],
+                    latch_hours: args[8],
+                    reason: args[9],
+                  };
+                } else if (sql.includes('UPDATE elevated_latches') && row) {
+                  row.max_probability = args[0];
+                  row.last_probability = args[1];
+                  row.model_version = args[2];
+                  row.alert_status = args[3];
+                  row.last_checked_ms = args[4];
+                  row.elevated_until_ms = args[5];
+                  row.alert_tier = args[6];
+                  row.latch_hours = args[7];
+                  row.reason = args[8];
+                }
+                return { meta: { changes: 1 } };
+              },
+            };
+          },
+        };
+      },
+    } as unknown as D1Database;
+
+    const origin = NOW - 2 * 3_600_000;
+    const first24 = await upsertElevatedLatch(DB, {
+      sequenceId: 'seq_dyn',
+      originMs: origin,
+      level: 'ELEVATED',
+      probability: 0.42,
+      modelVersion: 'LogReg-55',
+      nowMs: NOW,
+      latchHours: 24,
+      alertTier: 'ELEVATED',
+      reason: 'พบกลุ่มเหตุย่อยตามมา 2 ครั้ง',
+    });
+    expect(first24.latched).toBe(true);
+    expect(first24.latchHours).toBe(24);
+    expect(first24.activeUntilMs).toBe(NOW + 24 * 3_600_000);
+
+    // Later checkpoint hits ML High (48h) -> extends latch to origin + 48h
+    const extended48 = await upsertElevatedLatch(DB, {
+      sequenceId: 'seq_dyn',
+      originMs: origin,
+      level: 'ELEVATED',
+      probability: 0.78,
+      modelVersion: 'LogReg-55',
+      nowMs: NOW + 3_600_000,
+      latchHours: 48,
+      alertTier: 'ELEVATED',
+      reason: 'ความเสี่ยงอาฟเตอร์ช็อกสูง (78%)',
+    });
+    expect(extended48.latched).toBe(true);
+    expect(extended48.latchHours).toBe(48);
+    expect(extended48.activeUntilMs).toBe(origin + 48 * 3_600_000);
   });
 });

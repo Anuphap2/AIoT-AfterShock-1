@@ -127,6 +127,26 @@ export interface AftershockTimingEstimate {
   scientificNote: string;
 }
 
+export type AlertTier = 'NORMAL' | 'WATCH' | 'ELEVATED';
+
+export type PolicyTriggerCode =
+  | 'SAFETY_NET_SHALLOW_MAJOR'
+  | 'ML_HIGH_CONFIDENCE'
+  | 'TWO_STAGE_SUBEVENT_UPGRADE'
+  | 'WATCH_SMALL_AWAITING_SUBEVENT'
+  | 'WATCH_QUIET_ADVISORY'
+  | 'WATCH_MONITORING'
+  | 'LOW_RISK';
+
+export interface AlertTierDecision {
+  tier: AlertTier;
+  triggerCode: PolicyTriggerCode;
+  reason: string;
+  latchHours: number;
+  quietAdvisory: boolean;
+  subEventsCount: number;
+}
+
 export interface PredictionResult {
   mode: 'live' | 'simulation';
   disclaimer: string;
@@ -167,6 +187,15 @@ export interface PredictionResult {
       high: number | null;
       rate: number;
       direct: number;
+    } | null;
+    /** Validated V8 3-tier alert policy decision (Safety Net + Two-Stage Gate/Upgrade + Dynamic Latch). */
+    alertPolicy?: AlertTierDecision | null;
+    /** Active persisted latch state when checked against D1. */
+    latch?: {
+      latched: boolean;
+      activeUntilMs: number | null;
+      latchHours: number | null;
+      reason: string | null;
     } | null;
     modelName: string;
     /** Target window (hours) for the primary LogReg-55 watch probability (`aftershock_m4_48h_strict` = 48h after mainshock). */

@@ -1,8 +1,15 @@
-import type { PredictionResult, StoredQuake } from '../types';
+import type { AlertTier, AlertTierDecision, PredictionResult, StoredQuake } from '../types';
 
 export const MAINSHOCK_FRESH_MS = 30 * 60 * 1000;
 export const ESCALATION_FRESH_MS = 60 * 60 * 1000;
 export const ELEVATED_FRESH_MS = 48 * 60 * 60 * 1000;
+export const TWO_STAGE_LATCH_HOURS = 24;
+export const WATCH_LATCH_HOURS = 6;
+export const SAFETY_NET_MAG = 5.8;
+export const SAFETY_NET_MAX_DEPTH_KM = 40;
+export const SMALL_MAINSHOCK_GATE_MAG = 5.3;
+export const TWO_STAGE_MIN_SUBEVENTS = 2;
+export const WATCH_QUIET_ADVISORY_HOURS = 3;
 export const MAJOR_MAINSHOCK_MAG = 5.5;
 export const CRITICAL_MAINSHOCK_MAG = 6.5;
 export const DEFAULT_SAFETY_MARGIN_SEC = 5;
@@ -74,6 +81,108 @@ export interface ElevatedLatchState {
   activeUntilMs: number | null;
   firstElevatedAtMs: number | null;
   maxProbability: number | null;
+  latchHours?: number | null;
+  reason?: string | null;
+}
+
+export interface AlertTierContext {
+  mag: number;
+  depthKm: number;
+  prob48h: number;
+  lowThreshold: number;
+  highThreshold: number | null;
+  hoursSinceMainshock: number;
+  subEventsCount: number;
+}
+
+/**
+ * Validated V8 3-tier aftershock alert policy (back-tested on 1,120 out-of-time mainshocks):
+ *   - Val Precision 81.2%, Test Precision 82.7% (+10.3% over baseline), FP 48 -> 26 (-45.8%),
+ *     M5.8-6.0 Recall 61.5% -> 84.6%, M6.1+ Recall 100% (24/24), WATCH Recall 97.9% (233/238).
+ *
+ * Rules:
+ *   1. Safety Net: mag >= 5.8 && depth < 40 km -> ELEVATED (48h latch).
+ *   2. High-confidence ML (prob >= T_high):
+ *      - mag >= 5.3 or subEventsCount >= 1 -> ELEVATED (48h latch).
+ *      - mag < 5.3 with 0 sub-events -> held in silent WATCH until first sub-event confirms.
+ *   3. Two-Stage Upgrade: prob >= T_low && subEventsCount >= 2 -> ELEVATED (24h dynamic latch).
+ *   4. WATCH zone: prob >= T_low -> WATCH (silent, 6h latch; quiet advisory if >= 3h with 0 sub-events).
+ *   5. Otherwise -> NORMAL (0h latch).
+ */
+export function evaluateAlertTier(ctx: AlertTierContext): AlertTierDecision {
+  const pct = Math.round(ctx.prob48h * 100);
+  const subCount = Math.max(0, Math.floor(ctx.subEventsCount));
+  const quiet = ctx.hoursSinceMainshock >= WATCH_QUIET_ADVISORY_HOURS && subCount === 0;
+
+  if (ctx.mag >= SAFETY_NET_MAG && ctx.depthKm < SAFETY_NET_MAX_DEPTH_KM) {
+    return {
+      tier: 'ELEVATED',
+      triggerCode: 'SAFETY_NET_SHALLOW_MAJOR',
+      reason: `เหตุขนาดใหญ่และตื้น (M${ctx.mag.toFixed(1)}, ลึก ${Math.round(ctx.depthKm)} กม.) — เข้าเกณฑ์นิรภัย`,
+      latchHours: 48,
+      quietAdvisory: false,
+      subEventsCount: subCount,
+    };
+  }
+
+  const meetsHigh = ctx.highThreshold !== null && ctx.highThreshold < 1 && ctx.prob48h >= ctx.highThreshold;
+  if (meetsHigh) {
+    if (ctx.mag >= SMALL_MAINSHOCK_GATE_MAG || subCount >= 1) {
+      return {
+        tier: 'ELEVATED',
+        triggerCode: 'ML_HIGH_CONFIDENCE',
+        reason:
+          ctx.mag < SMALL_MAINSHOCK_GATE_MAG
+            ? `ความเสี่ยงอาฟเตอร์ช็อกสูง (${pct}%) และพบเหตุย่อยยืนยัน ${subCount} ครั้ง`
+            : `ความเสี่ยงอาฟเตอร์ช็อกสูง (${pct}%)`,
+        latchHours: 48,
+        quietAdvisory: false,
+        subEventsCount: subCount,
+      };
+    }
+    return {
+      tier: 'WATCH',
+      triggerCode: 'WATCH_SMALL_AWAITING_SUBEVENT',
+      reason: quiet
+        ? `เฝ้าระวังเงียบ (${pct}%) — ยังไม่พบเหตุย่อยใน 3 ชม. รอยืนยันก่อนส่งเสียงเตือน`
+        : `เฝ้าระวังเงียบ (${pct}%) — เหตุขนาด M${ctx.mag.toFixed(1)} รอเหตุย่อยยืนยันก่อนส่งเสียงเตือน`,
+      latchHours: WATCH_LATCH_HOURS,
+      quietAdvisory: quiet,
+      subEventsCount: subCount,
+    };
+  }
+
+  if (ctx.prob48h >= ctx.lowThreshold) {
+    if (subCount >= TWO_STAGE_MIN_SUBEVENTS) {
+      return {
+        tier: 'ELEVATED',
+        triggerCode: 'TWO_STAGE_SUBEVENT_UPGRADE',
+        reason: `พบกลุ่มเหตุย่อยตามมา ${subCount} ครั้ง ยืนยันความเสี่ยงระดับสูง`,
+        latchHours: TWO_STAGE_LATCH_HOURS,
+        quietAdvisory: false,
+        subEventsCount: subCount,
+      };
+    }
+    return {
+      tier: 'WATCH',
+      triggerCode: quiet ? 'WATCH_QUIET_ADVISORY' : 'WATCH_MONITORING',
+      reason: quiet
+        ? `เฝ้าระวังเงียบ (${pct}%) — ยังไม่พบเหตุย่อยตามมาภายใน 3 ชม. (ความเสี่ยงแนวโน้มลดลง)`
+        : `เฝ้าระวังเงียบ (${pct}%) — รอข้อมูลเหตุย่อยยืนยันภายใน 3 ชม.`,
+      latchHours: WATCH_LATCH_HOURS,
+      quietAdvisory: quiet,
+      subEventsCount: subCount,
+    };
+  }
+
+  return {
+    tier: 'NORMAL',
+    triggerCode: 'LOW_RISK',
+    reason: 'ความเสี่ยงอาฟเตอร์ช็อกระดับต่ำ',
+    latchHours: 0,
+    quietAdvisory: false,
+    subEventsCount: subCount,
+  };
 }
 
 /**
@@ -348,25 +457,32 @@ export function buildIngestionAlerts(
 export function buildElevatedAlert(
   prediction: PredictionResult,
   nowMs: number,
-  options?: { latched?: boolean; maxProbability?: number }
+  options?: { latched?: boolean; maxProbability?: number; latchHours?: number; activeUntilMs?: number | null; reason?: string | null }
 ): AlertEventRecord | null {
   const watch = prediction.mlComparison.watch;
+  const policy = prediction.mlComparison.alertPolicy;
   const ev = prediction.event;
   if (prediction.mlComparison.stale) return null;
   const isLatched = Boolean(options?.latched);
-  if ((!watch || watch.level !== 'ELEVATED') && !isLatched) return null;
+  const policyElevated = policy ? policy.tier === 'ELEVATED' : watch?.level === 'ELEVATED';
+  if (!policyElevated && !isLatched) return null;
   const ageMs = nowMs - ev.timeMs;
   if (ageMs < -60_000 || ageMs > ELEVATED_FRESH_MS) return null;
   const prob = Math.max(watch?.probability ?? 0, options?.maxProbability ?? 0);
   const probPct = (prob * 100).toFixed(1);
+  const latchHours = options?.latchHours ?? (policy?.latchHours && policy.latchHours > 0 ? policy.latchHours : 48);
+  const expiresMs = options?.activeUntilMs ?? Math.min(ev.timeMs + ELEVATED_FRESH_MS, nowMs + latchHours * 3_600_000);
+  const reasonNote = options?.reason || policy?.reason || null;
   return {
     alertKey: `elevated:${ev.id}`,
     eventId: ev.id,
     clusterId: ev.id,
     alertType: 'AFTERSHOCK_ELEVATED',
-    severity: prob >= 0.65 ? 3 : 2,
-    title: `เฝ้าระวังอาฟเตอร์ช็อกระดับสูง (${probPct}%${isLatched ? ' · ค้างสถานะ 48 ชม.' : ''})`,
-    summary: `หลังเหตุ ${ev.magType} ${ev.mag.toFixed(1)} ที่ ${ev.place} โอกาสอาฟเตอร์ช็อก M≥4 ภายใน 48 ชม. หลังเหตุหลัก ${probPct}%`,
+    severity: prob >= 0.65 || policy?.triggerCode === 'SAFETY_NET_SHALLOW_MAJOR' ? 3 : 2,
+    title: `เฝ้าระวังอาฟเตอร์ช็อกระดับสูง (${probPct}%${isLatched ? ` · ค้างสถานะ ${latchHours} ชม.` : ''})`,
+    summary: reasonNote
+      ? `หลังเหตุ ${ev.magType} ${ev.mag.toFixed(1)} ที่ ${ev.place} — ${reasonNote}`
+      : `หลังเหตุ ${ev.magType} ${ev.mag.toFixed(1)} ที่ ${ev.place} โอกาสอาฟเตอร์ช็อก M≥4 ภายใน 48 ชม. หลังเหตุหลัก ${probPct}%`,
     mag: ev.mag,
     magType: ev.magType,
     lat: ev.lat,
@@ -375,7 +491,7 @@ export function buildElevatedAlert(
     place: ev.place,
     originMs: ev.timeMs,
     createdMs: nowMs,
-    expiresMs: ev.timeMs + ELEVATED_FRESH_MS,
+    expiresMs,
     dispatchedChannels: [],
   };
 }
@@ -389,11 +505,15 @@ interface ElevatedLatchRow {
   model_version: string;
   alert_status: string;
   last_checked_ms: number;
+  alert_tier?: string;
+  latch_hours?: number;
+  reason?: string;
 }
 
 /**
- * Persist and enforce the 48h ELEVATED latch in D1.
- * Once a sequence enters ELEVATED inside its 48h window, later dips back to
+ * Persist and enforce the dynamic ELEVATED latch in D1 (48h for Safety Net / ML High;
+ * 24h for Two-Stage sub-event upgrade, capped at origin + 48h).
+ * Once a sequence enters ELEVATED inside its window, later dips back to
  * WATCH or MONITOR update last_probability/last_checked_ms ONLY — never clearing the latch.
  */
 export async function upsertElevatedLatch(
@@ -405,51 +525,105 @@ export async function upsertElevatedLatch(
     probability: number;
     modelVersion: string;
     nowMs: number;
+    latchHours?: number;
+    alertTier?: AlertTier;
+    reason?: string;
   }
 ): Promise<ElevatedLatchState> {
-  const { sequenceId, originMs, level, probability, modelVersion, nowMs } = params;
+  const {
+    sequenceId,
+    originMs,
+    level,
+    probability,
+    modelVersion,
+    nowMs,
+    latchHours = 48,
+    alertTier = 'ELEVATED',
+    reason = '',
+  } = params;
   const ageMs = nowMs - originMs;
   const withinWindow = ageMs >= -60_000 && ageMs <= ELEVATED_FRESH_MS;
+  const computeUntilMs = (hrs: number) =>
+    hrs >= 48
+      ? originMs + ELEVATED_FRESH_MS
+      : Math.min(originMs + ELEVATED_FRESH_MS, nowMs + Math.max(1, hrs) * 3_600_000);
+
   const existing = await db
     .prepare('SELECT * FROM elevated_latches WHERE sequence_id = ?')
     .bind(sequenceId)
     .first<ElevatedLatchRow>();
 
-  if (existing) {
-    const expired = nowMs > existing.elevated_until_ms;
+  if (existing && typeof existing.elevated_until_ms === 'number') {
+    const canExtend = level === 'ELEVATED' && withinWindow;
+    const nextUntilMs = canExtend
+      ? Math.max(existing.elevated_until_ms, computeUntilMs(latchHours))
+      : existing.elevated_until_ms;
+    const nextLatchHours = canExtend
+      ? Math.max(existing.latch_hours ?? 48, latchHours)
+      : (existing.latch_hours ?? 48);
+    const nextReason = canExtend && reason ? reason : (existing.reason ?? reason);
+    const expired = nowMs > nextUntilMs;
     const nextMax = Math.max(existing.max_probability, probability);
     const nextStatus = expired ? 'EXPIRED' : 'ACTIVE';
-    await db
-      .prepare(
-        `UPDATE elevated_latches
-         SET max_probability = ?, last_probability = ?, model_version = ?, alert_status = ?, last_checked_ms = ?
-         WHERE sequence_id = ?`
-      )
-      .bind(nextMax, probability, modelVersion, nextStatus, nowMs, sequenceId)
-      .run();
+    try {
+      await db
+        .prepare(
+          `UPDATE elevated_latches
+           SET max_probability = ?, last_probability = ?, model_version = ?, alert_status = ?, last_checked_ms = ?,
+               elevated_until_ms = ?, alert_tier = ?, latch_hours = ?, reason = ?
+           WHERE sequence_id = ?`
+        )
+        .bind(nextMax, probability, modelVersion, nextStatus, nowMs, nextUntilMs, alertTier, nextLatchHours, nextReason, sequenceId)
+        .run();
+    } catch {
+      // Zero-downtime fallback before migration 0005 is applied on remote D1
+      await db
+        .prepare(
+          `UPDATE elevated_latches
+           SET max_probability = ?, last_probability = ?, model_version = ?, alert_status = ?, last_checked_ms = ?
+           WHERE sequence_id = ?`
+        )
+        .bind(nextMax, probability, modelVersion, nextStatus, nowMs, sequenceId)
+        .run();
+    }
     return {
       latched: !expired,
-      activeUntilMs: existing.elevated_until_ms,
+      activeUntilMs: nextUntilMs,
       firstElevatedAtMs: existing.first_elevated_at_ms,
       maxProbability: nextMax,
+      latchHours: nextLatchHours,
+      reason: nextReason || null,
     };
   }
 
   if (level === 'ELEVATED' && withinWindow) {
-    const untilMs = originMs + ELEVATED_FRESH_MS;
-    await db
-      .prepare(
-        `INSERT OR IGNORE INTO elevated_latches
-         (sequence_id, first_elevated_at_ms, elevated_until_ms, max_probability, last_probability, model_version, alert_status, last_checked_ms)
-         VALUES (?, ?, ?, ?, ?, ?, 'ACTIVE', ?)`
-      )
-      .bind(sequenceId, nowMs, untilMs, probability, probability, modelVersion, nowMs)
-      .run();
+    const untilMs = computeUntilMs(latchHours);
+    try {
+      await db
+        .prepare(
+          `INSERT OR IGNORE INTO elevated_latches
+           (sequence_id, first_elevated_at_ms, elevated_until_ms, max_probability, last_probability, model_version, alert_status, last_checked_ms, alert_tier, latch_hours, reason)
+           VALUES (?, ?, ?, ?, ?, ?, 'ACTIVE', ?, ?, ?, ?)`
+        )
+        .bind(sequenceId, nowMs, untilMs, probability, probability, modelVersion, nowMs, alertTier, latchHours, reason)
+        .run();
+    } catch {
+      await db
+        .prepare(
+          `INSERT OR IGNORE INTO elevated_latches
+           (sequence_id, first_elevated_at_ms, elevated_until_ms, max_probability, last_probability, model_version, alert_status, last_checked_ms)
+           VALUES (?, ?, ?, ?, ?, ?, 'ACTIVE', ?)`
+        )
+        .bind(sequenceId, nowMs, untilMs, probability, probability, modelVersion, nowMs)
+        .run();
+    }
     return {
       latched: true,
       activeUntilMs: untilMs,
       firstElevatedAtMs: nowMs,
       maxProbability: probability,
+      latchHours,
+      reason: reason || null,
     };
   }
 
@@ -458,6 +632,8 @@ export async function upsertElevatedLatch(
     activeUntilMs: null,
     firstElevatedAtMs: null,
     maxProbability: null,
+    latchHours: null,
+    reason: null,
   };
 }
 

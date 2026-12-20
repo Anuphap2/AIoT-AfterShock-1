@@ -56,6 +56,26 @@ export interface DecayPoint {
   posteriorRateM4: number;
 }
 
+export type AlertTier = 'NORMAL' | 'WATCH' | 'ELEVATED';
+
+export type PolicyTriggerCode =
+  | 'SAFETY_NET_SHALLOW_MAJOR'
+  | 'ML_HIGH_CONFIDENCE'
+  | 'TWO_STAGE_SUBEVENT_UPGRADE'
+  | 'WATCH_SMALL_AWAITING_SUBEVENT'
+  | 'WATCH_QUIET_ADVISORY'
+  | 'WATCH_MONITORING'
+  | 'LOW_RISK';
+
+export interface AlertTierDecision {
+  tier: AlertTier;
+  triggerCode: PolicyTriggerCode;
+  reason: string;
+  latchHours: number;
+  quietAdvisory: boolean;
+  subEventsCount: number;
+}
+
 export interface PredictionResult {
   mode: 'live' | 'simulation';
   disclaimer: string;
@@ -108,6 +128,13 @@ export interface PredictionResult {
       high: number | null;
       rate: number;
       direct: number;
+    } | null;
+    alertPolicy?: AlertTierDecision | null;
+    latch?: {
+      latched: boolean;
+      activeUntilMs: number | null;
+      latchHours: number | null;
+      reason: string | null;
     } | null;
     modelName: string;
     targetWindowHours?: number;
@@ -168,6 +195,7 @@ export interface IoTStatusPayload {
   level: 0 | 1 | 2 | 3;
   label: 'STALE' | 'NORMAL' | 'WATCH' | 'ALERT' | 'CRITICAL';
   led: null | 'GREEN' | 'YELLOW' | 'ORANGE' | 'RED';
+  tier?: AlertTier;
   buzzer: number;
   alertId?: string | null;
   shouldAlert?: boolean;

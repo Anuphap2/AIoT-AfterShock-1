@@ -41,18 +41,37 @@ export function VirtualIoTPanel({
   const [audioMuted, setAudioMuted] = useState(true);
 
   const simSite = prediction?.siteImpact;
+  const simPolicy = prediction?.mlComparison.alertPolicy ?? null;
   const simDownstreamSec = 20;
   const simCanPreWarn = Boolean(
     simSite && !simSite.blindZone && simSite.remainingSSec > simDownstreamSec + 5
   );
   const simIsShake = Boolean(simSite && simSite.estimatedMmi >= 4.0);
-  const simIsElevated = Boolean(prediction?.mlComparison.watch?.level === 'ELEVATED');
+  const simEffectiveTier = simPolicy
+    ? simPolicy.tier
+    : prediction?.mlComparison.watch?.level === 'ELEVATED'
+      ? 'ELEVATED'
+      : prediction?.mlComparison.watch?.level === 'WATCH'
+        ? 'WATCH'
+        : 'NORMAL';
+  const simIsElevated = simEffectiveTier === 'ELEVATED';
+  const simIsWatch = simEffectiveTier === 'WATCH';
+  const simLed: 'GREEN' | 'YELLOW' | 'ORANGE' | 'RED' = simSite
+    ? simIsElevated || simSite.alertLevel >= 3
+      ? 'RED'
+      : simSite.alertLevel === 2
+        ? 'ORANGE'
+        : simIsWatch || simSite.alertLevel === 1
+          ? 'YELLOW'
+          : 'GREEN'
+    : 'GREEN';
 
   const effectivePayload: IoTStatusPayload | null =
     mode === 'live' ? iotStatus : prediction?.mode === 'simulation' ? {
       level: prediction.siteImpact.alertLevel,
       label: prediction.siteImpact.alertLabel,
-      led: (['GREEN', 'YELLOW', 'ORANGE', 'RED'] as const)[prediction.siteImpact.alertLevel],
+      led: simLed,
+      tier: simEffectiveTier,
       buzzer: simIsShake && simCanPreWarn
         ? (prediction.siteImpact.estimatedMmi >= 5.0 ? 3 : 2)
         : simIsElevated ? 2 : 0,
@@ -65,7 +84,7 @@ export function VirtualIoTPanel({
             ? (prediction.siteImpact.estimatedMmi >= 5.0 ? 'SHAKE_CRITICAL' : 'SHAKE_ALERT')
             : 'SHAKE_POST_ARRIVAL')
         : simIsElevated ? 'AFTERSHOCK_ELEVATED'
-        : prediction.mlComparison.watch?.level === 'WATCH' ? 'WATCH_SILENT' : 'NORMAL',
+        : simIsWatch ? 'WATCH_SILENT' : 'NORMAL',
       deliveryPhase: simIsShake
         ? (simCanPreWarn ? 'PRE_ARRIVAL' : 'POST_ARRIVAL')
         : simIsElevated ? 'SEQUENCE_FORECAST' : 'NONE',
@@ -81,7 +100,7 @@ export function VirtualIoTPanel({
       magType: prediction.event.magType,
       distKm: prediction.siteImpact.epicentralDistKm,
       mmi: prediction.siteImpact.estimatedMmi,
-      watchLevel: prediction.mlComparison.watch?.level ?? null,
+      watchLevel: simIsElevated ? 'ELEVATED' : simIsWatch ? 'WATCH' : (prediction.mlComparison.watch ? 'MONITOR' : null),
       ensembleProb24hM4: prediction.mlComparison.watch?.ensemble ?? null,
       asProb48hM4: prediction.mlComparison.watch?.probability ?? null,
       probWindowH: prediction.mlComparison.watch ? 48 : 24,
@@ -198,6 +217,11 @@ export function VirtualIoTPanel({
             <p className="text-base-content/75">
               {ALERT_REASON_THAI[effectivePayload.alertReason ?? 'NORMAL'] ?? effectivePayload.alertReason}
             </p>
+            {prediction?.mlComparison.alertPolicy?.reason && (
+              <p className="text-base-content/85 font-medium pt-0.5">
+                เหตุผลจากเกณฑ์ 3 ระดับ: {prediction.mlComparison.alertPolicy.reason}
+              </p>
+            )}
           </div>
           <strong>อาฟเตอร์ช็อก · {effectivePayload.watchLevel ? watchLabels[effectivePayload.watchLevel] : 'รอข้อมูล ML'}</strong>
           <p className="text-xs text-base-content/70">ESP32 จำ `lastAlertId` เพื่อส่งเสียงเตือนเพียงครั้งเดียวต่อเหตุสด ไม่ดังวนทุก 15 วินาที และปิดเสียงอัตโนมัติเมื่อข้อมูลล่าช้าหรือเป็นเหตุเก่า</p>

@@ -91,6 +91,19 @@ export function AftershockPanel({ prediction }: AftershockPanelProps) {
   };
 
   const watch = mlComparison.watch;
+  const policy = mlComparison.alertPolicy ?? null;
+  const latch = mlComparison.latch ?? null;
+  const effectiveTier = latch?.latched
+    ? 'ELEVATED'
+    : policy?.tier ?? (watch?.level === 'ELEVATED' ? 'ELEVATED' : watch?.level === 'WATCH' ? 'WATCH' : 'NORMAL');
+  const effectiveLabel =
+    effectiveTier === 'ELEVATED'
+      ? watchLabels.ELEVATED
+      : effectiveTier === 'WATCH'
+        ? watchLabels.WATCH
+        : watchLabels.MONITOR;
+  const policyReason = latch?.latched && latch.reason ? latch.reason : (policy?.reason ?? null);
+  const activeLatchHours = latch?.latched ? (latch.latchHours ?? 48) : (policy?.latchHours ?? 0);
   const issueHour = mlComparison.checkpointHours ?? bayesian.observationHours;
   const aShift = bayesian.posteriorA - bayesian.priorA;
 
@@ -106,12 +119,46 @@ export function AftershockPanel({ prediction }: AftershockPanelProps) {
             ประเมินโอกาสเกิดอาฟเตอร์ช็อกตามช่วงเวลาหลังเหตุ {event.magType} {event.mag.toFixed(1)}
           </p>
         </div>
-        {watch && (
-          <span className="badge badge-outline font-medium text-xs">
-            {watchLabels[watch.level]}
+        {(watch || policy) && (
+          <span
+            className={`badge font-medium text-xs ${
+              effectiveTier === 'ELEVATED'
+                ? 'badge-error'
+                : effectiveTier === 'WATCH'
+                  ? 'badge-warning'
+                  : 'badge-outline'
+            }`}
+          >
+            {effectiveLabel}
           </span>
         )}
       </div>
+
+      {policyReason && !mlComparison.stale && (
+        <div
+          className={`flex flex-wrap items-start justify-between gap-2 rounded-box border px-3.5 py-2.5 text-xs ${
+            effectiveTier === 'ELEVATED'
+              ? 'border-error/40 bg-error/[0.06] text-base-content'
+              : effectiveTier === 'WATCH'
+                ? 'border-warning/40 bg-warning/[0.07] text-base-content'
+                : 'border-base-300 bg-base-200/45 text-base-content/80'
+          }`}
+        >
+          <div className="flex items-start gap-2 min-w-0">
+            <Info className="w-4 h-4 shrink-0 mt-0.5 text-primary" />
+            <span className="leading-relaxed">
+              <strong className="font-semibold">เหตุผลการตัดสินใจ:</strong> {policyReason}
+            </span>
+          </div>
+          {activeLatchHours > 0 && (
+            <span className="font-data text-[11px] text-base-content/70 whitespace-nowrap">
+              {effectiveTier === 'ELEVATED'
+                ? `คงสถานะเตือน ${activeLatchHours} ชม.`
+                : `รอบเฝ้าระวังเงียบ ${activeLatchHours} ชม.`}
+            </span>
+          )}
+        </div>
+      )}
 
       {/* Plain-Thai Key Takeaways */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">

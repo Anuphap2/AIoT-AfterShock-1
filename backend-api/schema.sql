@@ -98,7 +98,8 @@ CREATE TABLE IF NOT EXISTS alert_events (
 CREATE INDEX IF NOT EXISTS idx_alert_events_created ON alert_events (created_ms DESC);
 CREATE INDEX IF NOT EXISTS idx_alert_events_expires ON alert_events (expires_ms DESC);
 
--- Persisted 48h ELEVATED latch so a brief dip back to WATCH never clears an active high-risk warning.
+-- Persisted dynamic ELEVATED latch (48h Safety Net / ML High; 24h Two-Stage upgrade)
+-- so a brief dip back to WATCH never clears an active high-risk warning.
 CREATE TABLE IF NOT EXISTS elevated_latches (
   sequence_id TEXT PRIMARY KEY,
   first_elevated_at_ms INTEGER NOT NULL,
@@ -107,7 +108,10 @@ CREATE TABLE IF NOT EXISTS elevated_latches (
   last_probability REAL NOT NULL,
   model_version TEXT NOT NULL,
   alert_status TEXT NOT NULL DEFAULT 'ACTIVE',
-  last_checked_ms INTEGER NOT NULL
+  last_checked_ms INTEGER NOT NULL,
+  alert_tier TEXT NOT NULL DEFAULT 'ELEVATED',
+  latch_hours INTEGER NOT NULL DEFAULT 48,
+  reason TEXT NOT NULL DEFAULT ''
 );
 CREATE INDEX IF NOT EXISTS idx_elevated_latches_until ON elevated_latches (elevated_until_ms DESC);
 
