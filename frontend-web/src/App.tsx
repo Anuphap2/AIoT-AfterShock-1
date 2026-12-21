@@ -25,6 +25,7 @@ import { FeltReportModal } from './components/FeltReportModal';
 import { HumanStatusHero } from './components/HumanStatusHero';
 import { IosLiveHud } from './components/IosLiveHud';
 import { LiquidThemeSwitcher, type AppThemeMode } from './components/LiquidThemeSwitcher';
+import { LocationPermissionModal } from './components/LocationPermissionModal';
 import { QuakeFeed } from './components/QuakeFeed';
 import { SeismicMap, type MapClickMode } from './components/SeismicMap';
 import {
@@ -102,6 +103,15 @@ export default function App() {
   const [locationLabel, setLocationLabel] = useState('กรุงเทพฯ');
   const [locationPicked, setLocationPicked] = useState(false);
   const [locationPickerOpen, setLocationPickerOpen] = useState(false);
+  const [locationPromptOpen, setLocationPromptOpen] = useState<boolean>(() => {
+    try {
+      return window.localStorage.getItem('asean-location-prompt-seen') !== '1';
+    } catch {
+      return true;
+    }
+  });
+  const [locatingGps, setLocatingGps] = useState(false);
+  const [gpsPromptError, setGpsPromptError] = useState<string | null>(null);
   const [manualLatInput, setManualLatInput] = useState('13.7563');
   const [manualLonInput, setManualLonInput] = useState('100.5018');
   const [manualCoordError, setManualCoordError] = useState<string | null>(null);
@@ -326,22 +336,46 @@ export default function App() {
     }
   };
 
+  const dismissLocationPrompt = () => {
+    setLocationPromptOpen(false);
+    setGpsPromptError(null);
+    try {
+      window.localStorage.setItem('asean-location-prompt-seen', '1');
+    } catch {
+      // ignore
+    }
+  };
+
   const handleUseBrowserGps = () => {
-    setLocationPickerOpen(false);
+    setGpsPromptError(null);
     if (!navigator.geolocation) {
-      setErrorBanner('อุปกรณ์นี้ไม่รองรับ GPS กรุณาเลือกพื้นที่ยอดนิยมหรือปักหมุดบนแผนที่');
+      const msg = 'อุปกรณ์นี้ไม่รองรับ GPS กรุณาเลือกจังหวัดหรือปักหมุดบนแผนที่แทน';
+      setGpsPromptError(msg);
+      setErrorBanner(msg);
       return;
     }
+    setLocatingGps(true);
     navigator.geolocation.getCurrentPosition(
       (pos) => {
-        setUserLat(Number(pos.coords.latitude.toFixed(4)));
-        setUserLon(Number(pos.coords.longitude.toFixed(4)));
+        const lat = Number(pos.coords.latitude.toFixed(4));
+        const lon = Number(pos.coords.longitude.toFixed(4));
+        setUserLat(lat);
+        setUserLon(lon);
+        setManualLatInput(String(lat));
+        setManualLonInput(String(lon));
         setLocationLabel('ตำแหน่งปัจจุบัน (GPS)');
         setLocationPicked(true);
+        setLocatingGps(false);
+        setLocationPickerOpen(false);
+        dismissLocationPrompt();
       },
       () => {
-        setErrorBanner('ยังไม่ได้รับสิทธิ์อ่าน GPS กรุณาเลือกพื้นที่ยอดนิยม ปักหมุด หรือกรอกพิกัดแทน');
-      }
+        const msg = 'ยังไม่ได้รับสิทธิ์เข้าถึงตำแหน่ง GPS กรุณากดอนุญาตในเบราว์เซอร์ หรือเลือกจังหวัด/ปักหมุดแทน';
+        setLocatingGps(false);
+        setGpsPromptError(msg);
+        setErrorBanner(msg);
+      },
+      { enableHighAccuracy: true, timeout: 10000 }
     );
   };
 
@@ -1412,6 +1446,19 @@ export default function App() {
           </div>
         </div>
       )}
+
+      {/* ======================== LOCATION PERMISSION iOS PROMPT ======================== */}
+      <LocationPermissionModal
+        open={locationPromptOpen}
+        locating={locatingGps}
+        errorMsg={gpsPromptError}
+        onAllowGps={handleUseBrowserGps}
+        onChooseManually={() => {
+          dismissLocationPrompt();
+          setLocationPickerOpen(true);
+        }}
+        onDismiss={dismissLocationPrompt}
+      />
 
       {/* ======================== I FELT THIS iOS MODAL ======================== */}
       <FeltReportModal
