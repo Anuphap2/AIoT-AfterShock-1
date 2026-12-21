@@ -40,3 +40,22 @@ export function formatRangeThaiDuration(minSec: number, maxSec: number): string 
   }
   return `${formatThaiDuration(minSec)} – ${formatThaiDuration(maxSec)}`;
 }
+
+export function formatThaiDateTime(ms: number | null | undefined): string {
+  if (!ms || !Number.isFinite(ms)) return '—';
+  return new Date(ms).toLocaleString('th-TH', {
+    day: 'numeric',
+    month: 'short',
+    year: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+  }) + ' น.';
+}
+
+export function formatThaiShortTime(ms: number | null | undefined): string {
+  if (!ms || !Number.isFinite(ms)) return '—';
+  return new Date(ms).toLocaleTimeString('th-TH', {
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}

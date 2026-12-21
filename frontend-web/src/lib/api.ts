@@ -8,6 +8,40 @@ import type {
 
 const API_BASE = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/$/, '');
 
+export interface HealthResponse {
+  status: string;
+  service: string;
+  model: string;
+  models?: Record<string, string>;
+  mcEstimated: number;
+  notificationChannels?: { discord?: boolean; line?: boolean };
+  storedEvents: number;
+  lastIngestion: {
+    ranAtMs: number;
+    status: string;
+    counts: { usgs: number; emsc: number; tmd: number };
+    errors: Record<string, string>;
+  } | null;
+}
+
+export interface AlertEventItem {
+  alertId: string;
+  eventId: string | null;
+  level: string;
+  title?: string;
+  message?: string;
+  place?: string;
+  mag?: number;
+  createdAtMs: number;
+  active?: boolean;
+}
+
+export interface AlertsResponse {
+  alerts: AlertEventItem[];
+  activeCount: number;
+  nowMs: number;
+}
+
 async function apiJson<T>(path: string, init?: RequestInit): Promise<T> {
   const resp = await fetch(`${API_BASE}${path}`, {
     ...init,
@@ -21,6 +55,14 @@ async function apiJson<T>(path: string, init?: RequestInit): Promise<T> {
     throw new Error((errBody as { error?: string }).error ?? `API Error (${resp.status})`);
   }
   return resp.json() as Promise<T>;
+}
+
+export function fetchHealth(): Promise<HealthResponse> {
+  return apiJson<HealthResponse>('/api/health');
+}
+
+export function fetchAlerts(): Promise<AlertsResponse> {
+  return apiJson<AlertsResponse>('/api/alerts');
 }
 
 export function fetchQuakes(hours = 168, minMag = 2.0): Promise<QuakesResponse> {

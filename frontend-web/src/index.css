@@ -2,109 +2,106 @@
 @plugin "daisyui";
 
 @plugin "daisyui/theme" {
-  name: "observatory-light";
+  name: "editorial-warm";
   default: true;
   prefersdark: false;
   color-scheme: light;
   --color-base-100: #ffffff;
-  --color-base-200: #f8f9fa;
-  --color-base-300: #eaecef;
-  --color-base-content: #1d1d1f;
-  --color-primary: #e63946;
+  --color-base-200: #f8f5ef;
+  --color-base-300: #e6ddd6;
+  --color-base-content: #2b2828;
+  --color-primary: #8f1d22;
   --color-primary-content: #ffffff;
-  --color-secondary: #6e6e73;
+  --color-secondary: #6b5e58;
   --color-secondary-content: #ffffff;
-  --color-accent: #ff4d5a;
+  --color-accent: #b73032;
   --color-accent-content: #ffffff;
-  --color-neutral: #1d1d1f;
-  --color-neutral-content: #f8f9fa;
-  --color-info: #0369a1;
+  --color-neutral: #2b2828;
+  --color-neutral-content: #f8f5ef;
+  --color-info: #2563eb;
   --color-info-content: #ffffff;
-  --color-success: #2e7d32;
+  --color-success: #166534;
   --color-success-content: #ffffff;
-  --color-warning: #d97706;
+  --color-warning: #b45309;
   --color-warning-content: #ffffff;
-  --color-error: #e63946;
+  --color-error: #b73032;
   --color-error-content: #ffffff;
-  --radius-selector: 1rem;
-  --radius-field: 1rem;
-  --radius-box: 1.5rem;
-  --border: 1px;
-}
-
-@plugin "daisyui/theme" {
-  name: "observatory-dark";
-  default: false;
-  prefersdark: true;
-  color-scheme: dark;
-  --color-base-100: #121a20;
-  --color-base-200: #0b1115;
-  --color-base-300: #33454d;
-  --color-base-content: #f2f8f8;
-  --color-primary: #29bfc7;
-  --color-primary-content: #081619;
-  --color-secondary: #b4c7cc;
-  --color-secondary-content: #081619;
-  --color-accent: #f08a24;
-  --color-accent-content: #120a02;
-  --color-neutral: #1c2830;
-  --color-neutral-content: #f2f8f8;
-  --color-info: #38bdf8;
-  --color-info-content: #071923;
-  --color-success: #75dea7;
-  --color-success-content: #071d12;
-  --color-warning: #ffaa70;
-  --color-warning-content: #241003;
-  --color-error: #ff8c99;
-  --color-error-content: #26070c;
-  --radius-selector: 0.5rem;
-  --radius-field: 0.5rem;
-  --radius-box: 0.75rem;
+  --radius-selector: 0.625rem;
+  --radius-field: 0.625rem;
+  --radius-box: 1rem;
   --border: 1px;
 }
 
 :root {
-  font-family: "Noto Sans Thai", system-ui, -apple-system, sans-serif;
+  font-family: "Inter", "Noto Sans Thai", system-ui, -apple-system, sans-serif;
   color-scheme: light;
-  --obs-text-secondary: #6e6e73;
-  --obs-safe: #2e7d32;
-  --obs-safe-bg: #e8f5e9;
-  --obs-watch: #805100;
+  --ed-primary: #8f1d22;
+  --ed-accent: #b73032;
+  --ed-surface: #fdeae9;
+  --ed-bg: #f8f5ef;
+  --ed-border: #e6ddd6;
+  --ed-text: #2b2828;
+  --ed-muted: #6b5e58;
+  --obs-text-secondary: #6b5e58;
+  --obs-safe: #166534;
+  --obs-watch: #a16207;
   --obs-alert: #c2410c;
-  --obs-critical: #e63946;
+  --obs-critical: #8f1d22;
   scroll-padding-top: 76px;
   scroll-padding-bottom: 84px;
 }
 
-[data-theme="observatory-dark"] {
-  color-scheme: dark;
-  --obs-text-secondary: #b4c7cc;
-  --obs-safe: #75dea7;
-  --obs-watch: #fad477;
-  --obs-alert: #ffaa70;
-  --obs-critical: #ff8c99;
-}
-
 body {
-  background-color: var(--color-base-200);
-  color: var(--color-base-content);
-  font-size: 15px;
+  background-color: var(--ed-bg);
+  color: var(--ed-text);
+  font-size: 14px;
   line-height: 1.55;
 }
 
-/* Keep the desktop monitor workspace within a practical viewport height. */
-@media (min-width: 1024px) {
-  .dashboard-map-canvas {
-    height: clamp(320px, 40vh, 560px) !important;
-  }
+.font-display {
+  font-family: "Playfair Display", "Noto Sans Thai", Georgia, serif;
+}
 
-  .dashboard-feed-panel {
-    height: calc(clamp(320px, 40vh, 560px) + 100px) !important;
-  }
+.font-data {
+  font-family: "IBM Plex Mono", "Inter", "Noto Sans Thai", ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
 }
 
 .text-secondary-ink {
-  color: var(--obs-text-secondary);
+  color: var(--ed-muted);
+}
+
+/* Warm Editorial Cards (Refactoring UI: subtle border + restrained shadow) */
+.ed-card {
+  background-color: #ffffff;
+  border: 1px solid var(--ed-border);
+  border-radius: 14px;
+  box-shadow: 0 2px 10px -4px rgba(43, 40, 40, 0.06);
+}
+
+.ed-card-blush {
+  background-color: var(--ed-surface);
+  border: 1px solid #f2cfd0;
+  border-radius: 14px;
+}
+
+.obs-panel,
+.surface-card {
+  background-color: #ffffff;
+  border: 1px solid var(--ed-border);
+  border-radius: 14px;
+  box-shadow: 0 2px 10px -4px rgba(43, 40, 40, 0.06);
+}
+
+.obs-float {
+  background-color: #ffffff;
+  border: 1px solid var(--ed-border);
+  border-radius: 16px;
+  box-shadow: 0 18px 40px -16px rgba(43, 40, 40, 0.22);
 }
 
 .tone-safe-text { color: var(--obs-safe); }
@@ -117,84 +114,24 @@ body {
 .tone-alert-border { border-left: 4px solid var(--obs-alert) !important; }
 .tone-critical-border { border-left: 4px solid var(--obs-critical) !important; }
 
-::selection {
-  background: color-mix(in oklab, var(--color-primary) 22%, transparent);
-  color: var(--color-base-content);
-}
-
-.font-data {
-  font-family: "IBM Plex Mono", "Noto Sans Thai", ui-monospace, SFMono-Regular, monospace;
-  font-variant-numeric: tabular-nums;
-}
-
-.tabular-nums {
-  font-variant-numeric: tabular-nums;
-}
-
-/* Clean Friendly UI / Soft Card-based panel */
-.obs-panel {
-  background-color: var(--color-base-100);
-  border: 1px solid var(--color-base-300);
-  border-radius: 20px;
-  box-shadow: 0 8px 28px -12px rgba(29, 29, 31, 0.08);
-}
-
-/* Backward-compat alias for secondary panels */
-.surface-card {
-  background-color: var(--color-base-100);
-  border: 1px solid var(--color-base-300);
-  border-radius: 20px;
-  box-shadow: 0 8px 28px -12px rgba(29, 29, 31, 0.08);
-}
-
-/* Floating popover / bottom sheet elevation */
-.obs-float {
-  background-color: var(--color-base-100);
-  border: 1px solid var(--color-base-300);
-  border-radius: 24px;
-  box-shadow: 0 18px 44px -16px rgba(29, 29, 31, 0.18);
-}
-
-[data-theme="observatory-dark"] .obs-panel,
-[data-theme="observatory-dark"] .surface-card {
-  box-shadow: 0 8px 28px -12px rgba(0, 0, 0, 0.45);
-}
-
-[data-theme="observatory-dark"] .obs-float {
-  box-shadow: 0 16px 40px -12px rgba(0, 0, 0, 0.65);
-}
-
-/* Distinctive diagonal-striped Simulation Mode banner (distinct from Watch level) */
+/* Simulation banner */
 .sim-stripe-banner {
-  background-color: #fff3d1;
+  background-color: #fdeae9;
   background-image: repeating-linear-gradient(
     -45deg,
-    rgba(234, 179, 8, 0.16),
-    rgba(234, 179, 8, 0.16) 10px,
-    rgba(255, 243, 209, 0.92) 10px,
-    rgba(255, 243, 209, 0.92) 20px
+    rgba(143, 29, 34, 0.06),
+    rgba(143, 29, 34, 0.06) 10px,
+    rgba(253, 234, 233, 0.95) 10px,
+    rgba(253, 234, 233, 0.95) 20px
   );
-  border: 1px solid #e0a82e;
-  color: #4a2e00;
+  border: 1px solid #e7b5b7;
+  color: #6b1519;
 }
 
-[data-theme="observatory-dark"] .sim-stripe-banner {
-  background-color: #29200e;
-  background-image: repeating-linear-gradient(
-    -45deg,
-    rgba(240, 138, 36, 0.16),
-    rgba(240, 138, 36, 0.16) 10px,
-    rgba(41, 32, 14, 0.94) 10px,
-    rgba(41, 32, 14, 0.94) 20px
-  );
-  border: 1px solid #8a5d1c;
-  color: #fde6a8;
-}
-
-/* Clean custom scrollbars */
+/* Custom scrollbars */
 .thin-scroll {
   scrollbar-width: thin;
-  scrollbar-color: color-mix(in oklab, var(--color-base-content) 22%, transparent) transparent;
+  scrollbar-color: rgba(143, 29, 34, 0.22) transparent;
 }
 .thin-scroll::-webkit-scrollbar {
   width: 6px;
@@ -204,7 +141,7 @@ body {
   background: transparent;
 }
 .thin-scroll::-webkit-scrollbar-thumb {
-  background-color: color-mix(in oklab, var(--color-base-content) 22%, transparent);
+  background-color: rgba(143, 29, 34, 0.22);
   border-radius: 999px;
 }
 
@@ -216,15 +153,11 @@ body {
   display: none;
 }
 
-/* Leaflet map styling */
+/* Leaflet map refinements matching editorial paper palette */
 .leaflet-container {
-  font-family: "Noto Sans Thai", system-ui, sans-serif;
-  background: #dfe7e9;
+  font-family: "Inter", "Noto Sans Thai", system-ui, sans-serif;
+  background: #eae4da;
   z-index: 10;
-}
-
-[data-theme="observatory-dark"] .leaflet-container {
-  background: #141e24;
 }
 
 .leaflet-container img.leaflet-tile {
@@ -232,37 +165,25 @@ body {
   max-height: none !important;
 }
 
-[data-theme="observatory-dark"] .leaflet-tile-pane {
-  filter: invert(1) hue-rotate(185deg) brightness(0.86) contrast(0.92) saturate(0.62);
-}
-
-[data-theme="observatory-dark"] .leaflet-control-attribution {
-  background-color: rgba(18, 26, 32, 0.85) !important;
-  color: #b4c7cc !important;
-}
-
-[data-theme="observatory-dark"] .leaflet-control-attribution a {
-  color: #29bfc7 !important;
-}
-
 .leaflet-control-zoom {
-  border: 1px solid var(--color-base-300) !important;
-  border-radius: 8px !important;
+  border: 1px solid var(--ed-border) !important;
+  border-radius: 10px !important;
   overflow: hidden;
-  box-shadow: 0 4px 12px -4px rgba(16, 40, 44, 0.2) !important;
+  box-shadow: 0 4px 12px -4px rgba(43, 40, 40, 0.16) !important;
 }
 
 .leaflet-control-zoom a {
-  background-color: var(--color-base-100) !important;
-  color: var(--color-base-content) !important;
-  border-color: var(--color-base-300) !important;
-  width: 36px !important;
-  height: 36px !important;
-  line-height: 36px !important;
+  background-color: #ffffff !important;
+  color: var(--ed-text) !important;
+  border-color: var(--ed-border) !important;
+  width: 34px !important;
+  height: 34px !important;
+  line-height: 34px !important;
 }
 
 .leaflet-control-zoom a:hover {
-  background-color: var(--color-base-200) !important;
+  background-color: var(--ed-surface) !important;
+  color: var(--ed-primary) !important;
 }
 
 .custom-user-pin,
@@ -280,9 +201,9 @@ body {
   pointer-events: none !important;
 }
 
-/* Status live dot ping (disabled cleanly under prefers-reduced-motion) */
+/* Microinteractions: live pulse */
 @keyframes seismic-ping {
-  0% { transform: scale(1); opacity: 0.7; }
+  0% { transform: scale(1); opacity: 0.75; }
   75%, 100% { transform: scale(2.1); opacity: 0; }
 }
 
@@ -290,41 +211,28 @@ body {
   animation: seismic-ping 2.2s cubic-bezier(0, 0, 0.2, 1) infinite;
 }
 
-@keyframes shimmer-slide {
-  0% { background-position: -200% 0; }
-  100% { background-position: 200% 0; }
-}
+/* Keep map height balanced on desktop */
+@media (min-width: 1024px) {
+  .dashboard-map-canvas {
+    height: clamp(320px, 46vh, 520px) !important;
+  }
 
-.skeleton-shimmer {
-  background: linear-gradient(
-    90deg,
-    var(--color-base-200) 25%,
-    color-mix(in oklab, var(--color-base-300) 55%, var(--color-base-100)) 50%,
-    var(--color-base-200) 75%
-  );
-  background-size: 200% 100%;
-  animation: shimmer-slide 1.5s ease-in-out infinite;
-}
-
-/* Realistic subtle hardware LED ring */
-.led-lens {
-  position: relative;
-  border-radius: 999px;
-  border: 2px solid rgba(0, 0, 0, 0.35);
-}
-
-:focus-visible {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 2px;
+  .dashboard-feed-panel {
+    height: calc(clamp(320px, 46vh, 520px) + 100px) !important;
+  }
 }
 
 .pb-safe {
   padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
 }
 
+:focus-visible {
+  outline: 2px solid var(--ed-primary);
+  outline-offset: 2px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .seismic-pulse-ring,
-  .skeleton-shimmer,
   .animate-pulse,
   .animate-spin {
     animation: none !important;
