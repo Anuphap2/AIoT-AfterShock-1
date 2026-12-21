@@ -208,16 +208,13 @@ export function QuakeFeed({
                     : 'hover:bg-base-200/80'
                 }`}
               >
-                {/* Magnitude iOS Squircle */}
+                {/* Clean Single-Line Magnitude Pill */}
                 <div
-                  className={`w-11 h-11 rounded-[14px] font-data flex flex-col items-center justify-center shrink-0 tabular-nums ${magPillStyle(
+                  className={`h-8 min-w-[54px] px-2.5 rounded-full font-data flex items-center justify-center shrink-0 tabular-nums text-[13.5px] font-bold leading-none ${magPillStyle(
                     ev.mag
                   )}`}
                 >
-                  <span className="text-[15px] font-bold leading-none">{ev.mag.toFixed(1)}</span>
-                  <span className="text-[9px] font-medium opacity-80 leading-none mt-1 uppercase">
-                    {ev.magType}
-                  </span>
+                  M{ev.mag.toFixed(1)}
                 </div>
 
                 {/* Flag + Place + Meta */}
