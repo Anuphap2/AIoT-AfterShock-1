@@ -514,12 +514,12 @@ export function VirtualIoTPanel({
                   {isPlayingTone ? (
                     <>
                       <Square className="w-4 h-4 fill-current" />
-                      <span>กำลังเล่นเสียง Buzzer ({LED_META[displayLevel].freq} Hz) — แตะเพื่อหยุด</span>
+                      <span>กำลังเล่นเสียงจำลองบนเบราว์เซอร์ ({LED_META[displayLevel].freq} Hz) — แตะเพื่อหยุด</span>
                     </>
                   ) : (
                     <>
                       <Volume2 className="w-4 h-4" />
-                      <span>ลองฟังเสียงเตือน Buzzer ระดับ {LED_META[displayLevel].code}</span>
+                      <span>ทดสอบเสียงจำลองระดับ {LED_META[displayLevel].code} (ไม่ส่งคำสั่งไปบอร์ดจริง)</span>
                     </>
                   )}
                 </button>

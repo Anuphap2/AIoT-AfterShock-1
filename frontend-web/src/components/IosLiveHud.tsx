@@ -73,7 +73,7 @@ export function IosLiveHud({
               <p className="text-[11.5px] text-secondary-ink truncate tabular-nums">
                 {region.countryTh} · ลึก {Math.round(selectedQuake.depth)} กม.
                 {prediction
-                  ? ` · ห่าง ${Math.round(prediction.siteImpact.epicentralDistKm).toLocaleString()} กม. · ${prediction.siteImpact.mmiRoman}`
+                  ? ` · ผิวโลก ${Math.round(prediction.siteImpact.epicentralDistKm).toLocaleString()} กม. · ตรง ${Math.round(prediction.siteImpact.hypocentralDistKm).toLocaleString()} กม. · แรงสั่น ${prediction.siteImpact.mmiRoman}`
                   : ''}
               </p>
             </div>
@@ -96,7 +96,9 @@ export function IosLiveHud({
                     <div className="font-data text-sm font-bold leading-none tabular-nums">
                       ~{probPct}%
                     </div>
-                    <div className="text-[9.5px] text-white/85 mt-0.5">อาฟเตอร์ช็อก</div>
+                    <div className="text-[9.5px] text-white/85 mt-0.5">
+                      โอกาส M≥4 ({prediction?.mlComparison.watch ? '48 ชม.' : '24 ชม.'})
+                    </div>
                   </div>
                   <ChevronRight className="w-3.5 h-3.5 text-white/85" />
                 </button>

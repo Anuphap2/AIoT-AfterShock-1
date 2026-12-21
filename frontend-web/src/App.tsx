@@ -102,6 +102,9 @@ export default function App() {
   const [locationLabel, setLocationLabel] = useState('กรุงเทพฯ');
   const [locationPicked, setLocationPicked] = useState(false);
   const [locationPickerOpen, setLocationPickerOpen] = useState(false);
+  const [manualLatInput, setManualLatInput] = useState('13.7563');
+  const [manualLonInput, setManualLonInput] = useState('100.5018');
+  const [manualCoordError, setManualCoordError] = useState<string | null>(null);
   const [feltReportOpen, setFeltReportOpen] = useState(false);
   const [moreMenuOpen, setMoreMenuOpen] = useState(false);
   const [mapClickMode, setMapClickMode] = useState<MapClickMode>('browse');
@@ -669,7 +672,13 @@ export default function App() {
                     apiOnline === true && !quakesData?.stale ? 'bg-success' : 'bg-warning'
                   }`}
                 />
-                <span>{apiOnline ? `สด · ${formatThaiTimestamp(lastUpdatedMs)}` : 'กำลังเชื่อมต่อ'}</span>
+                <span>
+                  {apiOnline === true && !quakesData?.stale
+                    ? `สด · ${formatThaiTimestamp(lastUpdatedMs)}`
+                    : quakesData?.stale || apiOnline === false
+                      ? `ข้อมูลเดิม · ${formatThaiTimestamp(lastUpdatedMs)}`
+                      : 'กำลังดึงข้อมูล...'}
+                </span>
               </div>
             </div>
           </button>
@@ -911,9 +920,15 @@ export default function App() {
             {prediction && (
               <>
                 <section className="obs-panel p-4 sm:p-5 space-y-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <h2 className="font-bold text-base">โอกาสเกิดอาฟเตอร์ช็อก M4+ (4 ช่วงเวลา)</h2>
-                    <span className="text-xs text-secondary-ink">ไม่บวกเปอร์เซ็นต์ข้ามช่วง</span>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <h2 className="font-bold text-base">
+                        โอกาสเกิดอาฟเตอร์ช็อกอย่างน้อย 1 ครั้ง ขนาด M ≥ 4
+                      </h2>
+                      <p className="text-xs text-secondary-ink">
+                        บริเวณจุดเกิดเหตุ ({prediction.event.place}) · แต่ละช่วงเวลานับแยกกัน ไม่นำมาบวกกัน
+                      </p>
+                    </div>
                   </div>
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                     {prediction.windows.map((w) => {
@@ -1328,6 +1343,72 @@ export default function App() {
                 ปักบนแผนที่
               </button>
             </div>
+
+            {/* Item 06: Manual Coordinate Entry (works even when GPS is denied) */}
+            <details className="pt-2 border-t border-base-300/70 text-xs">
+              <summary className="cursor-pointer select-none font-semibold text-secondary-ink hover:text-base-content">
+                กรอกพิกัดเอง (ละติจูด / ลองจิจูด)
+              </summary>
+              <div className="mt-2.5 space-y-2">
+                <div className="grid grid-cols-2 gap-2">
+                  <label className="space-y-1">
+                    <span className="text-[11px] text-secondary-ink">ละติจูด (−90 ถึง 90)</span>
+                    <input
+                      type="number"
+                      step="0.0001"
+                      value={manualLatInput}
+                      onChange={(e) => {
+                        setManualLatInput(e.target.value);
+                        setManualCoordError(null);
+                      }}
+                      className="input input-sm input-bordered font-data w-full"
+                    />
+                  </label>
+                  <label className="space-y-1">
+                    <span className="text-[11px] text-secondary-ink">ลองจิจูด (−180 ถึง 180)</span>
+                    <input
+                      type="number"
+                      step="0.0001"
+                      value={manualLonInput}
+                      onChange={(e) => {
+                        setManualLonInput(e.target.value);
+                        setManualCoordError(null);
+                      }}
+                      className="input input-sm input-bordered font-data w-full"
+                    />
+                  </label>
+                </div>
+                {manualCoordError && (
+                  <p role="alert" className="text-[11px] font-medium tone-critical-text">
+                    {manualCoordError}
+                  </p>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    const lat = Number(manualLatInput);
+                    const lon = Number(manualLonInput);
+                    if (!Number.isFinite(lat) || lat < -90 || lat > 90) {
+                      setManualCoordError('ละติจูดต้องอยู่ระหว่าง −90 ถึง 90');
+                      return;
+                    }
+                    if (!Number.isFinite(lon) || lon < -180 || lon > 180) {
+                      setManualCoordError('ลองจิจูดต้องอยู่ระหว่าง −180 ถึง 180');
+                      return;
+                    }
+                    setUserLat(lat);
+                    setUserLon(lon);
+                    setLocationLabel(`พิกัด ${lat.toFixed(2)}, ${lon.toFixed(2)}`);
+                    setLocationPicked(true);
+                    setManualCoordError(null);
+                    setLocationPickerOpen(false);
+                  }}
+                  className="btn btn-sm btn-primary w-full rounded-full"
+                >
+                  ใช้พิกัดนี้
+                </button>
+              </div>
+            </details>
           </div>
         </div>
       )}

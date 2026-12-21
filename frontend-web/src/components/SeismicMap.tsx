@@ -934,14 +934,21 @@ export function SeismicMap({
             {showRingGuide ? (
               <div className="pointer-events-auto liquid-glass ios-hud-pop p-2.5 w-full space-y-2 text-[11px]">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-bold text-base-content text-[11.5px]">
-                    {isSimMode ? 'คลื่น & ความหมายแต่ละวง' : 'ความหมายวงบนแผนที่'}
-                  </span>
+                  <div className="min-w-0">
+                    {isSimMode && (
+                      <div className="text-[9.5px] font-bold text-warning uppercase tracking-wide">
+                        สถานการณ์จำลอง • ใช้เพื่อศึกษาเท่านั้น
+                      </div>
+                    )}
+                    <span className="font-bold text-base-content text-[11.5px]">
+                      {isSimMode ? `คลื่นถึง ${locationLabel}` : 'ความหมายวงบนแผนที่'}
+                    </span>
+                  </div>
                   <button
                     type="button"
                     onClick={() => setShowRingGuide(false)}
                     aria-label="ซ่อนคำอธิบายวง"
-                    className="w-5 h-5 rounded-full hover:bg-base-content/10 flex items-center justify-center text-secondary-ink cursor-pointer"
+                    className="w-5 h-5 rounded-full hover:bg-base-content/10 flex items-center justify-center text-secondary-ink cursor-pointer shrink-0"
                   >
                     <X className="w-3 h-3" />
                   </button>
@@ -955,8 +962,8 @@ export function SeismicMap({
                         <span className="w-3 border-t-2 border-dashed border-[#0284c7] inline-block" />
                         คลื่น P (เร็ว)
                       </div>
-                      <div className="font-data text-xs font-bold text-base-content mt-0.5 tabular-nums">
-                        {pRem > 0 ? formatThaiDuration(pRem) : 'ถึงคุณแล้ว ✓'}
+                      <div className="font-data text-[11.5px] font-bold text-base-content mt-0.5 tabular-nums">
+                        {pRem > 0 ? `อีก ~${formatThaiDuration(pRem)}` : 'คลื่น P อาจมาถึงแล้ว'}
                       </div>
                     </div>
                     <div className="rounded-xl bg-[#dc2626]/12 px-2 py-1.5">
@@ -964,15 +971,15 @@ export function SeismicMap({
                         <span className="w-3 border-t-2 border-dashed border-[#dc2626] inline-block" />
                         คลื่น S (แรง)
                       </div>
-                      <div className="font-data text-xs font-bold text-base-content mt-0.5 tabular-nums">
-                        {sRem > 0 ? formatThaiDuration(sRem) : 'ถึงคุณแล้ว ✓'}
+                      <div className="font-data text-[11.5px] font-bold text-base-content mt-0.5 tabular-nums">
+                        {sRem > 0 ? `อีก ~${formatThaiDuration(sRem)}` : 'คลื่น S อาจมาถึงแล้ว'}
                       </div>
                     </div>
                     {asWaveActive && (
                       <div className="col-span-2 rounded-xl bg-[#ea580c]/14 px-2 py-1 flex items-center justify-between">
                         <span className="text-[10px] font-semibold text-[#c2410c]">คลื่นอาฟเตอร์ช็อก</span>
                         <span className="font-data text-[11px] font-bold text-base-content tabular-nums">
-                          {asRem > 0 ? formatThaiDuration(asRem) : 'ถึงคุณแล้ว ✓'}
+                          {asRem > 0 ? `อีก ~${formatThaiDuration(asRem)}` : 'อาจมาถึงแล้ว'}
                         </span>
                       </div>
                     )}
@@ -1170,16 +1177,16 @@ export function SeismicMap({
           <div className="grid grid-cols-3 gap-2 text-[11px] font-data">
             <div className="flex items-center justify-between bg-base-200/60 rounded px-2 py-1">
               <span className="font-sans text-secondary-ink">คลื่น P</span>
-              <strong className="text-info">{pRem > 0 ? formatThaiDuration(pRem) : 'ถึงแล้ว'}</strong>
+              <strong className="text-info">{pRem > 0 ? `อีก ~${formatThaiDuration(pRem)}` : 'อาจมาถึงแล้ว'}</strong>
             </div>
             <div className="flex items-center justify-between bg-base-200/60 rounded px-2 py-1">
               <span className="font-sans text-secondary-ink">คลื่น S</span>
-              <strong className="tone-critical-text">{sRem > 0 ? formatThaiDuration(sRem) : 'ถึงแล้ว'}</strong>
+              <strong className="tone-critical-text">{sRem > 0 ? `อีก ~${formatThaiDuration(sRem)}` : 'อาจมาถึงแล้ว'}</strong>
             </div>
             <div className="flex items-center justify-between bg-base-200/60 rounded px-2 py-1">
               <span className="font-sans text-secondary-ink">อาฟเตอร์ช็อก</span>
               <strong className="tone-alert-text">
-                {asWaveActive ? (asRem > 0 ? formatThaiDuration(asRem) : 'ถึงแล้ว') : formatThaiDuration(asMinS)}
+                {asWaveActive ? (asRem > 0 ? `อีก ~${formatThaiDuration(asRem)}` : 'อาจมาถึงแล้ว') : formatThaiDuration(asMinS)}
               </strong>
             </div>
           </div>

@@ -250,25 +250,32 @@ export function QuakeFeed({
         )}
       </div>
 
-      {/* Compact 24h Cumulative Disclosure */}
+      {/* Compact 24h Cumulative Disclosure (Item 10: explicit non-additive phrasing) */}
       {counts && (
         <details className="group border-t border-base-300/70 bg-base-200/40 shrink-0">
-          <summary className="cursor-pointer select-none px-4 py-2 text-[11.5px] font-medium text-secondary-ink flex items-center justify-between list-none hover:text-base-content">
-            <span>สถิติ 24 ชม. (M2+: {counts.m2Plus} · M4+: {counts.m4Plus} · M5+: {counts.m5Plus})</span>
-            <ChevronDown className="w-3.5 h-3.5 transition-transform group-open:rotate-180" />
+          <summary className="cursor-pointer select-none px-4 py-2 text-[11px] font-medium text-secondary-ink flex items-center justify-between gap-2 list-none hover:text-base-content">
+            <span className="truncate">
+              24 ชม.: พบ M≥2 จำนวน {counts.m2Plus} ครั้ง (ในนี้ M≥3 มี {counts.m3Plus} · M≥4 มี {counts.m4Plus})
+            </span>
+            <ChevronDown className="w-3.5 h-3.5 shrink-0 transition-transform group-open:rotate-180" />
           </summary>
-          <div className="px-4 pb-2.5 pt-1 grid grid-cols-4 gap-1.5 text-center">
-            {[
-              { label: 'M2+', value: counts.m2Plus, cls: '' },
-              { label: 'M3+', value: counts.m3Plus, cls: '' },
-              { label: 'M4+', value: counts.m4Plus, cls: '' },
-              { label: 'M5+', value: counts.m5Plus, cls: 'tone-critical-text' },
-            ].map((cell) => (
-              <div key={cell.label} className="bg-base-100 rounded-xl px-1.5 py-1.5 border border-base-300/60">
-                <div className="text-[10px] text-secondary-ink">{cell.label}</div>
-                <div className={`font-data font-bold text-xs tabular-nums ${cell.cls}`}>{cell.value}</div>
-              </div>
-            ))}
+          <div className="px-4 pb-2.5 pt-1 space-y-1.5">
+            <p className="text-[10.5px] text-secondary-ink">
+              ยอดสะสมรวมขนาดใหญ่ไว้ในเกณฑ์ต่ำกว่าแล้ว (ห้ามบวกแต่ละช่องรวมกัน · Mc ≈ {data?.mcEstimated.toFixed(1) ?? '4.5'})
+            </p>
+            <div className="grid grid-cols-4 gap-1.5 text-center">
+              {[
+                { label: 'M ≥ 2', value: counts.m2Plus, cls: '' },
+                { label: 'M ≥ 3', value: counts.m3Plus, cls: '' },
+                { label: 'M ≥ 4', value: counts.m4Plus, cls: '' },
+                { label: 'M ≥ 5', value: counts.m5Plus, cls: 'tone-critical-text' },
+              ].map((cell) => (
+                <div key={cell.label} className="bg-base-100 rounded-xl px-1.5 py-1.5 border border-base-300/60">
+                  <div className="text-[10px] text-secondary-ink">{cell.label}</div>
+                  <div className={`font-data font-bold text-xs tabular-nums ${cell.cls}`}>{cell.value}</div>
+                </div>
+              ))}
+            </div>
           </div>
         </details>
       )}
