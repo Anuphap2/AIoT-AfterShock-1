@@ -3,28 +3,28 @@
 
 @plugin "daisyui/theme" {
   name: "observatory-light";
-  default: false;
+  default: true;
   prefersdark: false;
   color-scheme: light;
   --color-base-100: #ffffff;
-  --color-base-200: #f2f4f7;
-  --color-base-300: #e2e7ed;
-  --color-base-content: #12161c;
-  --color-primary: #16a34a;
+  --color-base-200: #f2f2f7;
+  --color-base-300: #e5e5ea;
+  --color-base-content: #1c1c1e;
+  --color-primary: #ff3b30;
   --color-primary-content: #ffffff;
   --color-secondary: #007aff;
   --color-secondary-content: #ffffff;
-  --color-accent: #22c55e;
-  --color-accent-content: #052e16;
-  --color-neutral: #12161c;
-  --color-neutral-content: #f2f4f7;
+  --color-accent: #ff9500;
+  --color-accent-content: #ffffff;
+  --color-neutral: #1c1c1e;
+  --color-neutral-content: #f2f2f7;
   --color-info: #007aff;
   --color-info-content: #ffffff;
-  --color-success: #16a34a;
+  --color-success: #34c759;
   --color-success-content: #ffffff;
-  --color-warning: #f59e0b;
-  --color-warning-content: #1c1917;
-  --color-error: #ef4444;
+  --color-warning: #ff9500;
+  --color-warning-content: #ffffff;
+  --color-error: #ff3b30;
   --color-error-content: #ffffff;
   --radius-selector: 0.875rem;
   --radius-field: 0.875rem;
@@ -34,27 +34,27 @@
 
 @plugin "daisyui/theme" {
   name: "observatory-dark";
-  default: true;
+  default: false;
   prefersdark: true;
   color-scheme: dark;
-  --color-base-100: #0d1218;
-  --color-base-200: #06090d;
-  --color-base-300: #1b242f;
-  --color-base-content: #f1f5f9;
-  --color-primary: #30d158;
-  --color-primary-content: #041b0c;
-  --color-secondary: #4ade80;
-  --color-secondary-content: #041b0c;
-  --color-accent: #34d399;
-  --color-accent-content: #041b0c;
-  --color-neutral: #151c24;
-  --color-neutral-content: #f1f5f9;
-  --color-info: #38bdf8;
-  --color-info-content: #071923;
+  --color-base-100: #1c1c1e;
+  --color-base-200: #000000;
+  --color-base-300: #2c2c2e;
+  --color-base-content: #ffffff;
+  --color-primary: #ff453a;
+  --color-primary-content: #ffffff;
+  --color-secondary: #0a84ff;
+  --color-secondary-content: #ffffff;
+  --color-accent: #ff9f0a;
+  --color-accent-content: #000000;
+  --color-neutral: #2c2c2e;
+  --color-neutral-content: #ffffff;
+  --color-info: #0a84ff;
+  --color-info-content: #ffffff;
   --color-success: #30d158;
-  --color-success-content: #041b0c;
-  --color-warning: #fbbf24;
-  --color-warning-content: #1a1204;
+  --color-success-content: #000000;
+  --color-warning: #ff9f0a;
+  --color-warning-content: #000000;
   --color-error: #ff453a;
   --color-error-content: #ffffff;
   --radius-selector: 0.875rem;
@@ -88,24 +88,21 @@
 
 [data-theme="observatory-dark"] {
   color-scheme: dark;
-  --ios-bg: #06090d;
-  --ios-surface: rgba(15, 22, 30, 0.82);
-  --ios-surface-2: rgba(24, 34, 46, 0.86);
-  --ios-glass: rgba(14, 20, 28, 0.62);
-  --ios-glass-strong: rgba(16, 23, 32, 0.78);
-  --ios-hairline: rgba(255, 255, 255, 0.11);
-  --ios-specular: rgba(255, 255, 255, 0.16);
-  --ios-neon: #30d158;
-  --ios-neon-soft: rgba(48, 209, 88, 0.18);
-  --ios-blue: #38bdf8;
+  --ios-bg: #000000;
+  --ios-surface: #1c1c1e;
+  --ios-surface-2: #2c2c2e;
+  --ios-glass: rgba(28, 28, 30, 0.76);
+  --ios-glass-strong: rgba(28, 28, 30, 0.90);
+  --ios-hairline: rgba(235, 235, 245, 0.14);
+  --ios-blue: #0a84ff;
   --ios-red: #ff453a;
   --ios-green: #30d158;
   --ios-orange: #ff9f0a;
-  --obs-text-secondary: #94a3b8;
+  --obs-text-secondary: #98989f;
   --obs-safe: #30d158;
-  --obs-safe-bg: rgba(48, 209, 88, 0.16);
-  --obs-watch: #fbbf24;
-  --obs-alert: #fb923c;
+  --obs-safe-bg: rgba(48, 209, 88, 0.18);
+  --obs-watch: #ffd60a;
+  --obs-alert: #ff9f0a;
   --obs-critical: #ff453a;
 }
 
@@ -140,48 +137,91 @@ body,
 .tone-alert-text { color: var(--obs-alert); }
 .tone-critical-text { color: var(--obs-critical); }
 
-/* Liquid Glass & Frosted Glossy Surfaces */
+/* ======================== APPLE LIQUID GLASS META-MATERIAL ======================== */
+/* Subtle ambient spatial canvas so glass surfaces visibly refract light */
+body {
+  background-image:
+    radial-gradient(circle at 12% 10%, rgba(255, 59, 48, 0.055), transparent 36%),
+    radial-gradient(circle at 88% 85%, rgba(0, 122, 255, 0.055), transparent 40%);
+}
+
+[data-theme="observatory-dark"] body {
+  background-image:
+    radial-gradient(circle at 12% 10%, rgba(255, 69, 58, 0.09), transparent 38%),
+    radial-gradient(circle at 88% 85%, rgba(10, 132, 255, 0.09), transparent 42%);
+}
+
+/* Liquid Glass Chrome (Sidebar, Bars) with Specular Rim + Inner Refraction */
 .ios-glass {
-  background-color: var(--ios-glass);
-  backdrop-filter: blur(30px) saturate(190%);
-  -webkit-backdrop-filter: blur(30px) saturate(190%);
-  border: 1px solid var(--ios-hairline);
-  box-shadow: inset 0 1px 0 var(--ios-specular, rgba(255, 255, 255, 0.55));
-}
-
-.ios-glass-strong {
-  background-color: var(--ios-glass-strong);
-  backdrop-filter: blur(36px) saturate(210%);
-  -webkit-backdrop-filter: blur(36px) saturate(210%);
-  border: 1px solid var(--ios-hairline);
-  box-shadow:
-    inset 0 1px 0 var(--ios-specular, rgba(255, 255, 255, 0.65)),
-    0 12px 36px -14px rgba(0, 0, 0, 0.35);
-}
-
-/* Liquid Glass Floating Tab Bar */
-.liquid-tab-bar {
   background: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--ios-glass-strong) 92%, rgba(255, 255, 255, 0.08)),
-    var(--ios-glass-strong)
+    145deg,
+    rgba(255, 255, 255, 0.80) 0%,
+    rgba(255, 255, 255, 0.58) 52%,
+    rgba(255, 255, 255, 0.72) 100%
   );
-  backdrop-filter: blur(36px) saturate(210%);
-  -webkit-backdrop-filter: blur(36px) saturate(210%);
-  border: 1px solid var(--ios-hairline);
+  backdrop-filter: blur(30px) saturate(210%) brightness(1.03);
+  -webkit-backdrop-filter: blur(30px) saturate(210%) brightness(1.03);
+  border: 0.5px solid rgba(255, 255, 255, 0.72);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.18),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.18),
-    0 16px 40px -14px rgba(0, 0, 0, 0.45);
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.85),
+    inset 0 -1px 0 0 rgba(0, 0, 0, 0.05),
+    0 8px 28px -12px rgba(0, 0, 0, 0.12);
 }
 
-.liquid-pill-active {
-  background: color-mix(in srgb, var(--color-primary) 18%, transparent);
-  color: var(--color-primary);
-  border: 1px solid color-mix(in srgb, var(--color-primary) 42%, transparent);
+[data-theme="observatory-dark"] .ios-glass {
+  background: linear-gradient(
+    145deg,
+    rgba(44, 44, 48, 0.72) 0%,
+    rgba(28, 28, 30, 0.62) 55%,
+    rgba(38, 38, 42, 0.70) 100%
+  );
+  border: 0.5px solid rgba(255, 255, 255, 0.16);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.18),
-    0 0 18px -4px color-mix(in srgb, var(--color-primary) 55%, transparent);
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.22),
+    inset 0 -1px 0 0 rgba(0, 0, 0, 0.45),
+    0 12px 34px -12px rgba(0, 0, 0, 0.65);
+}
+
+/* Liquid Glass Floating Lens (Map HUD, Mobile Tab Bar, Top Pill) — High-Legibility Refractive Scrim */
+.ios-glass-strong {
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.88) 0%,
+    rgba(255, 255, 255, 0.74) 50%,
+    rgba(255, 255, 255, 0.84) 100%
+  );
+  backdrop-filter: blur(36px) saturate(220%) brightness(1.04);
+  -webkit-backdrop-filter: blur(36px) saturate(220%) brightness(1.04);
+  border: 0.75px solid rgba(255, 255, 255, 0.82);
+  box-shadow:
+    inset 0 1.5px 0 0 rgba(255, 255, 255, 0.92),
+    inset 0 -1px 0 0 rgba(0, 0, 0, 0.07),
+    0 14px 36px -12px rgba(0, 0, 0, 0.20),
+    0 2px 8px -2px rgba(0, 0, 0, 0.08);
+}
+
+[data-theme="observatory-dark"] .ios-glass-strong {
+  background: linear-gradient(
+    135deg,
+    rgba(46, 46, 52, 0.82) 0%,
+    rgba(24, 24, 28, 0.76) 50%,
+    rgba(36, 36, 42, 0.82) 100%
+  );
+  border: 0.75px solid rgba(255, 255, 255, 0.20);
+  box-shadow:
+    inset 0 1.5px 0 0 rgba(255, 255, 255, 0.26),
+    inset 0 -1px 0 0 rgba(0, 0, 0, 0.55),
+    0 18px 44px -12px rgba(0, 0, 0, 0.78);
+}
+
+/* Accessibility Strategy: "Reduce Transparency" (Solid High-Contrast Mode) */
+[data-transparency="reduced"] .ios-glass,
+[data-transparency="reduced"] .ios-glass-strong,
+[data-transparency="reduced"] .obs-float {
+  background: var(--ios-surface) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border-color: var(--ios-hairline) !important;
 }
 
 /* iOS Grouped Inset Card */
