@@ -932,7 +932,11 @@ export function SeismicMap({
         {prediction && (
           <div className="pointer-events-none absolute top-3 right-3 z-20 flex flex-col items-end gap-1.5 max-w-[235px]">
             {showRingGuide ? (
-              <div className="pointer-events-auto ios-glass-strong ios-hud-pop rounded-[18px] p-2.5 w-full space-y-2 text-[11px]">
+              <div className="pointer-events-auto glass-container ios-hud-pop w-full">
+                <div className="glass-filter" />
+                <div className="glass-overlay" />
+                <div className="glass-specular" />
+                <div className="glass-content p-2.5 space-y-2 text-[11px]">
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-bold text-base-content text-[11.5px]">
                     {isSimMode ? 'คลื่น & ความหมายแต่ละวง' : 'ความหมายวงบนแผนที่'}
@@ -1015,6 +1019,7 @@ export function SeismicMap({
                     </span>
                     <span className="font-data tabular-nums">{Math.round(prediction.radii.aftershockZoneKm)} กม.</span>
                   </div>
+                </div>
                 </div>
               </div>
             ) : (

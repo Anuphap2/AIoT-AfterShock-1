@@ -27,11 +27,15 @@ export function IosLiveHud({
 
   return (
     <div className="pointer-events-none absolute inset-x-3 bottom-12 z-20 flex flex-col sm:flex-row items-stretch sm:items-end justify-between gap-2.5">
-      {/* Floating iOS Frosted Glass Selected-Quake + Status Card (Dynamic Island-style spring morph) */}
+      {/* Floating 3-Layer Liquid Glass Selected-Quake + Status Card */}
       <div
         key={selectedQuake?.id ?? 'empty'}
-        className="pointer-events-auto ios-glass-strong ios-hud-pop rounded-[22px] p-3.5 sm:max-w-[440px] w-full space-y-2.5"
+        className="pointer-events-auto glass-container ios-hud-pop sm:max-w-[440px] w-full"
       >
+        <div className="glass-filter" />
+        <div className="glass-overlay" />
+        <div className="glass-specular" />
+        <div className="glass-content p-3.5 space-y-2.5">
         <div className="flex items-center justify-between gap-2">
           <button
             type="button"
@@ -108,6 +112,7 @@ export function IosLiveHud({
             แตะจุดบนแผนที่หรือเลือกจากรายการเพื่อดูแรงสั่นสะเทือนและโอกาสอาฟเตอร์ช็อก
           </p>
         )}
+        </div>
       </div>
     </div>
   );

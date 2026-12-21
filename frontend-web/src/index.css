@@ -97,6 +97,11 @@
 :root {
   font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Noto Sans Thai", system-ui, sans-serif;
   color-scheme: light;
+  --lg-bg-color: rgba(255, 255, 255, 0.58);
+  --lg-highlight: rgba(255, 255, 255, 0.85);
+  --lg-hover-glow: rgba(255, 255, 255, 0.45);
+  --lg-red: #fb4268;
+  --lg-grey: #5b5b5b;
   --ios-bg: #f2f2f7;
   --ios-surface: #ffffff;
   --ios-surface-2: #f9f9fb;
@@ -119,6 +124,9 @@
 
 [data-theme="observatory-dark"] {
   color-scheme: dark;
+  --lg-bg-color: rgba(28, 28, 34, 0.56);
+  --lg-highlight: rgba(255, 255, 255, 0.28);
+  --lg-hover-glow: rgba(255, 255, 255, 0.18);
   --ios-bg: #000000;
   --ios-surface: #1c1c1e;
   --ios-surface-2: #2c2c2e;
@@ -427,6 +435,70 @@
 .button-wrap:active .button-shadow {
   transform: scale(0.92);
   opacity: 0.55;
+}
+
+/* ======================== 3-LAYER LIQUID GLASS (.glass-container) ======================== */
+.glass-container {
+  position: relative;
+  display: flex;
+  background: transparent;
+  border-radius: 1.75rem;
+  overflow: hidden;
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.14), 0 0 22px rgba(0, 0, 0, 0.08);
+  transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 2.2), box-shadow 0.3s ease;
+}
+
+[data-theme="observatory-dark"] .glass-container {
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.55), 0 0 24px rgba(0, 0, 0, 0.35);
+}
+
+.glass-filter {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  backdrop-filter: blur(14px) saturate(180%);
+  -webkit-backdrop-filter: blur(14px) saturate(180%);
+  filter: url(#lg-dist);
+  isolation: isolate;
+  pointer-events: none;
+}
+
+.glass-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: var(--lg-bg-color);
+  pointer-events: none;
+}
+
+.glass-specular {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: inherit;
+  overflow: hidden;
+  box-shadow:
+    inset 1px 1px 0 var(--lg-highlight),
+    inset 0 0 6px var(--lg-highlight);
+  pointer-events: none;
+}
+
+.glass-content {
+  position: relative;
+  z-index: 3;
+  width: 100%;
+}
+
+.glass-container--interactive {
+  cursor: pointer;
+}
+
+.glass-container--interactive:hover {
+  transform: scale(1.015);
+}
+
+.glass-container--interactive:active {
+  transform: scale(0.96);
 }
 
 html,

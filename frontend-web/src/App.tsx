@@ -609,13 +609,30 @@ export default function App() {
 
   return (
     <div className="relative h-dvh w-screen overflow-hidden flex flex-col lg:flex-row bg-base-200 text-base-content select-none">
-      {/* Subtle Dotted Grid Canvas Pattern (adapts cleanly to Light & Dark themes) */}
+      {/* Global SVG Liquid Glass Distortion Filter (#lg-dist) + Subtle Dotted Grid */}
       <svg
         aria-hidden="true"
         className="pointer-events-none fixed inset-0 w-full h-full z-0"
         xmlns="http://www.w3.org/2000/svg"
       >
         <defs>
+          <filter id="lg-dist" x="0%" y="0%" width="100%" height="100%">
+            <feTurbulence
+              type="fractalNoise"
+              baseFrequency="0.008 0.008"
+              numOctaves="2"
+              seed="92"
+              result="noise"
+            />
+            <feGaussianBlur in="noise" stdDeviation="2" result="blurred" />
+            <feDisplacementMap
+              in="SourceGraphic"
+              in2="blurred"
+              scale="38"
+              xChannelSelector="R"
+              yChannelSelector="G"
+            />
+          </filter>
           <pattern id="dottedGrid" width="30" height="30" patternUnits="userSpaceOnUse">
             <circle
               cx="2"
@@ -709,19 +726,21 @@ export default function App() {
           {/* Liquid Glass 2-Way Theme Switcher (Light / Dark) */}
           <LiquidThemeSwitcher theme={theme} onChange={setTheme} />
 
-          {/* Action Row: Tactile Glass Pill Button (.button-wrap) + Manual Sync */}
+          {/* Action Row: 3-Layer Liquid Glass Pill Button + Manual Sync */}
           <div className="flex items-center gap-2">
-            <div className="button-wrap flex-1">
-              <button
-                type="button"
-                onClick={() => setFeltReportOpen(true)}
-                className="inline-flex items-center justify-center gap-1.5"
-              >
+            <button
+              type="button"
+              onClick={() => setFeltReportOpen(true)}
+              className="glass-container glass-container--interactive flex-1 rounded-full"
+            >
+              <span className="glass-filter" />
+              <span className="glass-overlay" />
+              <span className="glass-specular" />
+              <span className="glass-content py-2 px-3 inline-flex items-center justify-center gap-1.5 text-xs font-semibold text-base-content">
                 <Plus className="w-4 h-4 text-primary" />
                 <span>I Felt This</span>
-              </button>
-              <div className="button-shadow" />
-            </div>
+              </span>
+            </button>
             <button
               type="button"
               onClick={handleManualSync}
@@ -1117,12 +1136,15 @@ export default function App() {
         )}
       </main>
 
-      {/* ======================== MOBILE FLOATING iOS TAB BAR (< lg) ======================== */}
+      {/* ======================== MOBILE FLOATING 3-LAYER LIQUID GLASS TAB BAR (< lg) ======================== */}
       <nav
         aria-label="เมนูหลักมือถือ"
-        className="lg:hidden fixed bottom-2.5 inset-x-3 z-30 ios-glass-strong rounded-[26px] px-2 py-1.5"
+        className="lg:hidden fixed bottom-2.5 inset-x-3 z-30 glass-container rounded-[28px]"
       >
-        <div className="grid grid-cols-5 items-center gap-1">
+        <div className="glass-filter" />
+        <div className="glass-overlay" />
+        <div className="glass-specular" />
+        <div className="glass-content grid grid-cols-5 items-center gap-1 px-2 py-1.5">
           <button
             type="button"
             onClick={() => {
