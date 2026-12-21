@@ -950,10 +950,10 @@ export default function App() {
             {/* 60 / 40 Clean Airy Workspace (Map Left / Feed Right) */}
             <div
               ref={mapSectionRef}
-              className="grid grid-cols-1 lg:grid-cols-[3fr_2fr] gap-6 items-stretch"
+              className="grid grid-cols-1 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-6 items-stretch"
             >
               <div
-                className={`${
+                className={`min-w-0 ${
                   mobileView === 'list' ? 'hidden lg:block' : 'block'
                 }`}
               >
@@ -980,7 +980,7 @@ export default function App() {
 
               <div
                 ref={feedSectionRef}
-                className={`${
+                className={`min-w-0 ${
                   mobileView === 'map' ? 'hidden lg:block' : 'block'
                 }`}
               >
