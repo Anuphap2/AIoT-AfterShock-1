@@ -1,6 +1,7 @@
 import { ChevronRight, MapPin, ShieldCheck, AlertTriangle } from 'lucide-react';
 import { CountryFlag, detectRegion } from '../lib/flags';
 import { describeShaking, primaryAftershockProb } from '../lib/humanize';
+import { useI18n } from '../lib/i18n';
 import type { PredictionResult, StoredQuake } from '../types';
 
 interface IosLiveHudProps {
@@ -18,6 +19,7 @@ export function IosLiveHud({
   onChangeLocation,
   onOpenForecast,
 }: IosLiveHudProps) {
+  const { t } = useI18n();
   const shaking = prediction ? describeShaking(prediction.siteImpact.estimatedMmi) : null;
   const probPct = prediction ? Math.round(primaryAftershockProb(prediction) * 100) : null;
   const isNormal = !shaking || shaking.tone === 'safe';
@@ -57,7 +59,7 @@ export function IosLiveHud({
             ) : (
               <AlertTriangle className="w-3.5 h-3.5" />
             )}
-            {isNormal ? 'ปลอดภัย · ปกติ' : shaking?.tone === 'critical' ? 'สั่นแรง · ระวัง!' : 'เฝ้าระวัง'}
+            {isNormal ? t('safeNormal') : shaking?.tone === 'critical' ? t('alertShake') : t('watch')}
           </span>
         </div>
 
@@ -97,7 +99,7 @@ export function IosLiveHud({
                       ~{probPct}%
                     </div>
                     <div className="text-[9.5px] text-white/85 mt-0.5">
-                      โอกาสสั่นซ้ำ ({prediction?.mlComparison.watch ? '48 ชม.' : '24 ชม.'})
+                      {t('aftershockChance')} ({prediction?.mlComparison.watch ? '48h' : '24h'})
                     </div>
                   </div>
                   <ChevronRight className="w-3.5 h-3.5 text-white/85" />

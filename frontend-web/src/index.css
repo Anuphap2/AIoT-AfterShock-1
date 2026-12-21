@@ -64,7 +64,7 @@
 }
 
 :root {
-  font-family: "Sarabun", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Noto Sans Thai", system-ui, sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Noto Sans Thai", "Noto Sans SC", system-ui, sans-serif;
   color-scheme: light;
   --ios-bg: #f2f2f7;
   --ios-surface: #ffffff;
@@ -126,16 +126,15 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-h1, h2, h3, .font-heading {
-  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Noto Sans Thai", "Sarabun", system-ui, sans-serif;
-}
-
-p, .text-secondary-ink {
-  font-family: "Sarabun", -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
-}
-
 .text-secondary-ink {
   color: var(--obs-text-secondary);
+}
+
+/* Thai Looped Font (ฟอนต์มีหัว Sarabun) for all descriptions & readable body copy */
+p,
+.text-secondary-ink,
+.font-readable {
+  font-family: "Sarabun", "Noto Sans SC", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
 }
 
 .tone-safe-text { color: var(--obs-safe); }

@@ -13,6 +13,7 @@ import {
 import { useEffect, useMemo, useState } from 'react';
 import { CountryFlag, detectRegion } from '../lib/flags';
 import { formatRelativeThaiTime, haversineKmClient } from '../lib/humanize';
+import { useI18n } from '../lib/i18n';
 import type { QuakesResponse, StoredQuake } from '../types';
 
 interface QuakeFeedProps {
@@ -74,6 +75,7 @@ export function QuakeFeed({
   onSelect,
   onRetry,
 }: QuakeFeedProps) {
+  const { t } = useI18n();
   const [filterOpen, setFilterOpen] = useState(false);
   const [minMag, setMinMag] = useState<number>(0);
   const [maxDistKm, setMaxDistKm] = useState<number>(0);
@@ -162,7 +164,7 @@ export function QuakeFeed({
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5 min-w-0">
             <h2 className="font-bold text-[15.5px] tracking-[-0.02em] text-base-content leading-tight truncate">
-              แผ่นดินไหวล่าสุด
+              {t('latestQuakes')}
             </h2>
             {data && (
               <span className="font-data text-[11px] font-semibold px-2 py-0.5 rounded-full bg-base-200 text-secondary-ink shrink-0">
@@ -181,7 +183,7 @@ export function QuakeFeed({
             }`}
           >
             <SlidersHorizontal className="w-3.5 h-3.5" />
-            <span>ตัวกรอง</span>
+            <span>{t('filter')}</span>
             {activeFilterCount > 0 && (
               <span className="w-4 h-4 rounded-full bg-white text-primary text-[10px] font-bold flex items-center justify-center">
                 {activeFilterCount}
@@ -204,7 +206,7 @@ export function QuakeFeed({
                     setPlaceQuery(e.target.value);
                     if (anchorPlace) setAnchorPlace(null);
                   }}
-                  placeholder="ค้นหาพื้นที่หรือประเทศ (เช่น เชียงใหม่, โตเกียว)..."
+                  placeholder={t('searchPlacePlaceholder')}
                   className="flex-1 min-w-0 bg-transparent border-0 text-xs text-base-content placeholder:text-secondary-ink/70"
                 />
                 {(placeQuery || anchorPlace) && (
@@ -264,9 +266,9 @@ export function QuakeFeed({
             {/* Magnitude Slider */}
             <div className="space-y-1">
               <div className="flex items-center justify-between text-[11px]">
-                <span className="font-semibold text-base-content">ขนาดขั้นต่ำ</span>
+                <span className="font-semibold text-base-content">{t('minMag')}</span>
                 <span className="font-data font-bold text-primary">
-                  {minMag === 0 ? 'ทั้งหมด' : `M ${minMag.toFixed(1)}+`}
+                  {minMag === 0 ? t('all') : `M ${minMag.toFixed(1)}+`}
                 </span>
               </div>
               <input
@@ -285,10 +287,10 @@ export function QuakeFeed({
             <div className="space-y-1">
               <div className="flex items-center justify-between text-[11px]">
                 <span className="font-semibold text-base-content">
-                  รัศมีรอบ{anchorPlace ? ` ${anchorPlace.name}` : 'คุณ'}
+                  {t('radiusAround')} {anchorPlace ? anchorPlace.name : t('you')}
                 </span>
                 <span className="font-data font-bold text-secondary">
-                  {maxDistKm === 0 ? 'ไม่จำกัด' : `≤ ${maxDistKm.toLocaleString()} กม.`}
+                  {maxDistKm === 0 ? t('unlimited') : `≤ ${maxDistKm.toLocaleString()} km`}
                 </span>
               </div>
               <input
@@ -328,7 +330,7 @@ export function QuakeFeed({
                 className="ios-press w-full py-1.5 rounded-xl bg-base-100 border border-base-300/70 text-[11px] font-semibold text-secondary-ink hover:text-base-content flex items-center justify-center gap-1 cursor-pointer"
               >
                 <RotateCcw className="w-3 h-3" />
-                ล้างตัวกรอง
+                {t('clearFilter')}
               </button>
             )}
           </div>
