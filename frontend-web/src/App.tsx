@@ -1015,6 +1015,8 @@ export default function App() {
                   setLocationLabel(label ?? 'จุดที่ปักบนแผนที่');
                   setLocationPicked(true);
                 }}
+                onUseGps={handleUseBrowserGps}
+                onOpenLocationPicker={() => setLocationPickerOpen(true)}
               />
               {/* Floating iOS Frosted-Glass Live Status & Selected-Quake HUD */}
               <IosLiveHud
@@ -1301,6 +1303,8 @@ export default function App() {
                     setLocationPicked(true);
                   }}
                   onPickSimEpicenter={handlePickSimEpicenter}
+                  onUseGps={handleUseBrowserGps}
+                  onOpenLocationPicker={() => setLocationPickerOpen(true)}
                 />
               </div>
 

@@ -95,6 +95,8 @@ interface SeismicMapProps {
   onSelectQuake: (quake: StoredQuake) => void;
   onChangeUserLocation: (lat: number, lon: number, label?: string) => void;
   onPickSimEpicenter?: (lat: number, lon: number) => void;
+  onUseGps?: () => void;
+  onOpenLocationPicker?: () => void;
 }
 
 export function SeismicMap({
@@ -111,6 +113,8 @@ export function SeismicMap({
   onSelectQuake,
   onChangeUserLocation,
   onPickSimEpicenter,
+  onUseGps,
+  onOpenLocationPicker,
 }: SeismicMapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
@@ -900,10 +904,35 @@ export function SeismicMap({
         >
           <span>
             {clickMode === 'pick-user'
-              ? 'เลื่อนเมาส์เพื่อดูวงสีเขียว แล้วคลิกจุดที่คุณอยู่บนแผนที่ (หรือลากหมุดเดิมตรง ๆ ได้เลย)'
+              ? 'คลิกจุดที่อยู่บนแผนที่ หรือกดใช้ตำแหน่งจริง (GPS) ด้านขวาได้เลย'
               : 'เลื่อนเมาส์เพื่อดูวงสีแดง แล้วคลิกวางจุดเกิดแผ่นดินไหวจำลอง'}
           </span>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {clickMode === 'pick-user' && onUseGps && (
+              <button
+                type="button"
+                onClick={() => {
+                  onUseGps();
+                  onChangeClickMode('browse');
+                }}
+                className="ios-press btn btn-xs rounded-full bg-[#007AFF] hover:bg-[#0066D6] text-white border-0 gap-1"
+              >
+                <LocateFixed className="w-3 h-3" />
+                ใช้ตำแหน่งจริง (GPS)
+              </button>
+            )}
+            {clickMode === 'pick-user' && onOpenLocationPicker && (
+              <button
+                type="button"
+                onClick={() => {
+                  onChangeClickMode('browse');
+                  onOpenLocationPicker();
+                }}
+                className="ios-press btn btn-xs rounded-full bg-base-100 border border-base-300 text-base-content"
+              >
+                เลือกจังหวัด
+              </button>
+            )}
             {hoverCoords && (
               <span className="badge badge-sm bg-base-100 font-data text-base-content">
                 {hoverCoords[0].toFixed(2)}, {hoverCoords[1].toFixed(2)}
