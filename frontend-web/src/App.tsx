@@ -746,7 +746,11 @@ export default function App() {
           onClick={toggleSidebarCollapsed}
           aria-label={sidebarCollapsed ? 'ขยายแถบเมนูด้านข้าง' : 'พับแถบเมนูด้านข้าง'}
           title={sidebarCollapsed ? 'ขยายเมนู' : 'พับเมนู'}
-          className="ios-press absolute -right-3.5 top-6 z-40 w-7 h-7 rounded-full bg-base-100 border border-base-300/80 text-base-content shadow-[0_4px_12px_rgba(0,0,0,0.14)] flex items-center justify-center hover:bg-base-200 cursor-pointer"
+          className={`ios-press absolute -right-3.5 top-6 z-40 w-7 h-7 rounded-full border flex items-center justify-center cursor-pointer transition-all duration-200 ${
+            sidebarCollapsed
+              ? 'bg-[#FF2D20] border-[#FF2D20] text-white shadow-[0_4px_14px_rgba(255,45,32,0.42)] hover:bg-[#E0241A] hover:border-[#E0241A] active:bg-[#B91C1C]'
+              : 'bg-base-100 border-base-300/80 text-base-content shadow-[0_4px_12px_rgba(0,0,0,0.14)] hover:bg-[#FF2D20] hover:border-[#FF2D20] hover:text-white hover:shadow-[0_4px_14px_rgba(255,45,32,0.38)] active:bg-[#D92318] active:border-[#D92318] active:text-white'
+          }`}
         >
           {sidebarCollapsed ? (
             <ChevronRight className="w-4 h-4" />
