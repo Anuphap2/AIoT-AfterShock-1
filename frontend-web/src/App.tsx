@@ -917,9 +917,7 @@ export default function App() {
             onClick={() => setLocationPickerOpen(true)}
             className="flex items-center gap-2 min-w-0 cursor-pointer"
           >
-            <span className="w-7 h-7 rounded-full bg-gradient-to-br from-[#FF453A] to-[#D70015] text-white flex items-center justify-center shrink-0">
-              <Activity className="w-3.5 h-3.5" />
-            </span>
+            <img src="/favicon.svg" alt="" className="w-6 h-7 shrink-0" />
             <CountryFlag code="TH" className="w-5 h-3.5" />
             <span className="text-xs font-bold truncate">{locationLabel}</span>
             <ChevronDown className="w-3 h-3 text-secondary-ink shrink-0" />
