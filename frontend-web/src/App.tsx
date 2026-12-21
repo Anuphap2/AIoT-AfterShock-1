@@ -929,14 +929,41 @@ export default function App() {
 
         {/* 3. SIMULATION SUB-PAGE */}
         {activeTab === 'monitor' && mode === 'simulation' && (
-          <div className="ios-view-enter flex-1 min-h-0 overflow-y-auto thin-scroll p-3.5 lg:p-6 pb-24 lg:pb-6 space-y-4">
-            <SimulationBanner onExitSimulation={() => toggleMode('live')} />
-            <StepGuideBar
-              mode="simulation"
-              steps={guideSteps}
-              collapsed={guideCollapsed}
-              onToggleCollapsed={toggleGuideCollapsed}
-            />
+          <div className="ios-view-enter flex-1 min-h-0 overflow-y-auto thin-scroll p-3.5 lg:p-5 pb-24 lg:pb-6 space-y-3">
+            {/* Compact single-row iOS header: Simulation Pill + Mini Step Chips */}
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <SimulationBanner onExitSimulation={() => toggleMode('live')} />
+
+              <div className="flex flex-wrap items-center gap-1.5">
+                {guideSteps.map((s) => (
+                  <button
+                    key={s.num}
+                    type="button"
+                    onClick={s.onClick}
+                    className={`ios-press inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11.5px] font-medium cursor-pointer border ${
+                      s.done
+                        ? 'bg-success/12 text-success border-success/25'
+                        : s.active
+                          ? 'bg-primary/12 text-primary border-primary/30 font-semibold'
+                          : 'bg-base-100 text-secondary-ink border-base-300/70 hover:text-base-content'
+                    }`}
+                  >
+                    <span
+                      className={`w-4 h-4 rounded-full text-[10px] font-bold flex items-center justify-center ${
+                        s.done
+                          ? 'bg-success text-white'
+                          : s.active
+                            ? 'bg-primary text-white'
+                            : 'bg-base-200 text-secondary-ink'
+                      }`}
+                    >
+                      {s.done ? '✓' : s.num}
+                    </span>
+                    <span>{s.title}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
             <div ref={simSectionRef}>
               <SimulationScenarioStrip
                 values={simValues}

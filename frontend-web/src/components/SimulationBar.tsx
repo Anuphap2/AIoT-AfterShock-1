@@ -31,19 +31,19 @@ export function SimulationBanner({ onExitSimulation }: { onExitSimulation: () =>
   return (
     <div
       role="status"
-      className="sim-stripe-banner rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2.5"
+      className="sim-stripe-banner rounded-full px-3 py-1 inline-flex items-center gap-2.5 text-xs"
     >
-      <div className="flex items-center gap-2 font-bold text-sm">
-        <AlertTriangle className="w-4 h-4 shrink-0" />
-        <span>สถานการณ์จำลอง · ไม่ใช่เหตุจริง</span>
-      </div>
+      <span className="inline-flex items-center gap-1.5 font-semibold">
+        <AlertTriangle className="w-3.5 h-3.5 text-warning shrink-0" />
+        <span>โหมดจำลอง · ไม่ใช่เหตุจริง</span>
+      </span>
       <button
         type="button"
         onClick={onExitSimulation}
-        className="btn btn-sm bg-base-100 text-base-content border border-base-300 hover:bg-base-200 min-h-[36px] rounded-full px-4"
+        className="ios-press inline-flex items-center gap-1 rounded-full bg-base-100/90 hover:bg-base-100 text-base-content px-2.5 py-0.5 text-[11px] font-semibold border border-base-300/70 cursor-pointer"
       >
-        <ArrowLeft className="w-3.5 h-3.5" />
-        กลับสู่เหตุจริง
+        <ArrowLeft className="w-3 h-3" />
+        เหตุจริง
       </button>
     </div>
   );
