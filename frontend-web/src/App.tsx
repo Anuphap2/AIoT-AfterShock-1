@@ -1139,7 +1139,7 @@ export default function App() {
       {/* ======================== MOBILE FLOATING 3-LAYER LIQUID GLASS TAB BAR (< lg) ======================== */}
       <nav
         aria-label="เมนูหลักมือถือ"
-        className="lg:hidden fixed bottom-2.5 inset-x-3 z-30 glass-container rounded-[28px]"
+        className="lg:!hidden fixed bottom-2.5 inset-x-3 z-30 glass-container rounded-[28px]"
       >
         <div className="glass-filter" />
         <div className="glass-overlay" />
