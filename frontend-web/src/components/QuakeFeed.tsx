@@ -2,12 +2,15 @@ import {
   Check,
   ChevronDown,
   ChevronRight,
+  MapPin,
   Radio,
   RefreshCw,
   RotateCcw,
+  Search,
   SlidersHorizontal,
+  X,
 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { CountryFlag, detectRegion } from '../lib/flags';
 import { formatRelativeThaiTime, haversineKmClient } from '../lib/humanize';
 import type { QuakesResponse, StoredQuake } from '../types';
@@ -22,6 +25,13 @@ interface QuakeFeedProps {
   onAckNewEvents?: () => void;
   onSelect: (q: StoredQuake) => void;
   onRetry?: () => void;
+}
+
+interface NominatimHit {
+  place_id: number;
+  display_name: string;
+  lat: string;
+  lon: string;
 }
 
 type TimeWindowHours = 0 | 1 | 6 | 24;
@@ -65,59 +75,85 @@ export function QuakeFeed({
   onRetry,
 }: QuakeFeedProps) {
   const [filterOpen, setFilterOpen] = useState(false);
-  const [minMag, setMinMag] = useState<number>(0); // 0 = all current events
-  const [maxDistKm, setMaxDistKm] = useState<number>(0); // 0 = unlimited
-  const [timeHours, setTimeHours] = useState<TimeWindowHours>(0); // 0 = all 7d
-  const [countryCode, setCountryCode] = useState<string>('ALL');
-  const [searchText, setSearchText] = useState('');
+  const [minMag, setMinMag] = useState<number>(0);
+  const [maxDistKm, setMaxDistKm] = useState<number>(0);
+  const [timeHours, setTimeHours] = useState<TimeWindowHours>(0);
+
+  // Spotlight place search (matches LocationManagerModal worldwide Nominatim search)
+  const [placeQuery, setPlaceQuery] = useState('');
+  const [placeHits, setPlaceHits] = useState<NominatimHit[]>([]);
+  const [searchingPlace, setSearchingPlace] = useState(false);
+  const [anchorPlace, setAnchorPlace] = useState<{ name: string; lat: number; lon: number } | null>(null);
 
   const counts = data?.cumulativeCounts24h;
+
+  useEffect(() => {
+    const trimmed = placeQuery.trim();
+    if (!filterOpen || trimmed.length < 2) {
+      setPlaceHits([]);
+      return;
+    }
+    const controller = new AbortController();
+    const timer = window.setTimeout(async () => {
+      setSearchingPlace(true);
+      try {
+        const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&accept-language=th,en&q=${encodeURIComponent(
+          trimmed
+        )}`;
+        const resp = await fetch(url, { signal: controller.signal, headers: { Accept: 'application/json' } });
+        if (resp.ok) {
+          const json = (await resp.json()) as NominatimHit[];
+          setPlaceHits(Array.isArray(json) ? json : []);
+        }
+      } catch {
+        // ignore abort/network
+      } finally {
+        setSearchingPlace(false);
+      }
+    }, 360);
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [placeQuery, filterOpen]);
 
   const activeFilterCount =
     (minMag > 0 ? 1 : 0) +
     (maxDistKm > 0 ? 1 : 0) +
     (timeHours > 0 ? 1 : 0) +
-    (countryCode !== 'ALL' ? 1 : 0) +
-    (searchText.trim().length > 0 ? 1 : 0);
+    (anchorPlace || placeQuery.trim().length > 0 ? 1 : 0);
 
   const resetFilters = () => {
     setMinMag(0);
     setMaxDistKm(0);
     setTimeHours(0);
-    setCountryCode('ALL');
-    setSearchText('');
+    setPlaceQuery('');
+    setPlaceHits([]);
+    setAnchorPlace(null);
   };
 
-  // Build available country chips dynamically from loaded events
-  const availableCountries = useMemo(() => {
-    const map = new Map<string, string>();
-    for (const ev of data?.events ?? []) {
-      const reg = detectRegion(ev.place, ev.lat, ev.lon);
-      if (!map.has(reg.code)) map.set(reg.code, reg.countryTh);
-    }
-    return Array.from(map.entries()).map(([code, countryTh]) => ({ code, countryTh }));
-  }, [data?.events]);
+  const refLat = anchorPlace?.lat ?? userLat;
+  const refLon = anchorPlace?.lon ?? userLon;
 
   const filteredEvents = useMemo(() => {
     const list = data?.events ?? [];
     const nowMs = Date.now();
-    const q = searchText.trim().toLowerCase();
+    const q = placeQuery.trim().toLowerCase();
 
     return list.filter((ev) => {
       if (minMag > 0 && ev.mag < minMag) return false;
       if (timeHours > 0 && nowMs - ev.timeMs > timeHours * 3600_000) return false;
-      if (maxDistKm > 0) {
-        const dist = haversineKmClient(userLat, userLon, ev.lat, ev.lon);
-        if (dist > maxDistKm) return false;
-      }
-      const reg = detectRegion(ev.place, ev.lat, ev.lon);
-      if (countryCode !== 'ALL' && reg.code !== countryCode) return false;
-      if (q && !ev.place.toLowerCase().includes(q) && !reg.countryTh.toLowerCase().includes(q)) {
-        return false;
+      const dist = haversineKmClient(refLat, refLon, ev.lat, ev.lon);
+      if (maxDistKm > 0 && dist > maxDistKm) return false;
+      if (!anchorPlace && q) {
+        const reg = detectRegion(ev.place, ev.lat, ev.lon);
+        if (!ev.place.toLowerCase().includes(q) && !reg.countryTh.toLowerCase().includes(q)) {
+          return false;
+        }
       }
       return true;
     });
-  }, [data?.events, minMag, maxDistKm, timeHours, countryCode, searchText, userLat, userLon]);
+  }, [data?.events, minMag, maxDistKm, timeHours, placeQuery, anchorPlace, refLat, refLon]);
 
   return (
     <aside className="obs-panel flex flex-col h-full min-h-0 overflow-hidden">
@@ -154,24 +190,83 @@ export function QuakeFeed({
           </button>
         </div>
 
-        {/* Comprehensive Slider & Chip Filter Panel */}
+        {/* Comprehensive Spotlight + Slider Filter Panel */}
         {filterOpen && (
           <div className="ios-view-enter rounded-2xl bg-base-200/65 border border-base-300/60 p-3 space-y-3 text-xs">
-            {/* Search by place */}
-            <input
-              type="search"
-              value={searchText}
-              onChange={(e) => setSearchText(e.target.value)}
-              placeholder="ค้นหาชื่อพื้นที่หรือประเทศ..."
-              className="input input-xs input-bordered w-full rounded-xl h-8 text-xs"
-            />
+            {/* Spotlight Search Bar (Same UX as Location Search) */}
+            <div className="space-y-1.5">
+              <div className="flex items-center gap-2 h-9 px-3 rounded-xl bg-base-100 border border-base-300/70 focus-within:border-primary/50 focus-within:shadow-[0_0_0_3px_rgba(255,59,48,0.10)] transition-all">
+                <Search className="w-3.5 h-3.5 text-secondary-ink shrink-0" />
+                <input
+                  type="text"
+                  value={placeQuery}
+                  onChange={(e) => {
+                    setPlaceQuery(e.target.value);
+                    if (anchorPlace) setAnchorPlace(null);
+                  }}
+                  placeholder="ค้นหาพื้นที่หรือประเทศ (เช่น เชียงใหม่, โตเกียว)..."
+                  className="flex-1 min-w-0 bg-transparent border-0 text-xs text-base-content placeholder:text-secondary-ink/70"
+                />
+                {(placeQuery || anchorPlace) && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPlaceQuery('');
+                      setPlaceHits([]);
+                      setAnchorPlace(null);
+                    }}
+                    aria-label="ล้างการค้นหาพื้นที่"
+                    className="w-4 h-4 rounded-full bg-base-content/12 flex items-center justify-center text-secondary-ink cursor-pointer shrink-0"
+                  >
+                    <X className="w-2.5 h-2.5" />
+                  </button>
+                )}
+              </div>
+
+              {anchorPlace && (
+                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-primary/12 text-primary text-[11px] font-semibold">
+                  <MapPin className="w-3 h-3" />
+                  <span>กรองรอบ: {anchorPlace.name}</span>
+                </div>
+              )}
+
+              {searchingPlace && (
+                <div className="text-[11px] text-secondary-ink px-1">กำลังค้นหา...</div>
+              )}
+
+              {!searchingPlace && placeHits.length > 0 && !anchorPlace && (
+                <div className="rounded-xl bg-base-100 border border-base-300/60 divide-y divide-base-300/50 overflow-hidden">
+                  {placeHits.map((hit) => {
+                    const name = hit.display_name.split(',')[0].trim();
+                    return (
+                      <button
+                        key={hit.place_id}
+                        type="button"
+                        onClick={() => {
+                          setAnchorPlace({ name, lat: Number(hit.lat), lon: Number(hit.lon) });
+                          setPlaceQuery(name);
+                          setPlaceHits([]);
+                          if (maxDistKm === 0) setMaxDistKm(1000);
+                        }}
+                        className="w-full text-left px-2.5 py-1.5 hover:bg-base-200/70 flex items-center gap-2 cursor-pointer"
+                      >
+                        <MapPin className="w-3.5 h-3.5 text-primary shrink-0" />
+                        <span className="truncate text-[11.5px] font-medium text-base-content">
+                          {name}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
 
             {/* Magnitude Slider */}
             <div className="space-y-1">
               <div className="flex items-center justify-between text-[11px]">
-                <span className="font-semibold text-base-content">ขนาดแผ่นดินไหว</span>
+                <span className="font-semibold text-base-content">ขนาดขั้นต่ำ</span>
                 <span className="font-data font-bold text-primary">
-                  {minMag === 0 ? 'ทั้งหมด (ปัจจุบัน)' : `M ${minMag.toFixed(1)} ขึ้นไป`}
+                  {minMag === 0 ? 'ทั้งหมด' : `M ${minMag.toFixed(1)}+`}
                 </span>
               </div>
               <input
@@ -181,23 +276,19 @@ export function QuakeFeed({
                 step={0.5}
                 value={minMag}
                 onChange={(e) => setMinMag(Number(e.target.value))}
-                aria-label="กรองขนาดแผ่นดินไหวขั้นต่ำ"
+                aria-label="กรองขนาดขั้นต่ำ"
                 className="range range-xs range-primary w-full cursor-pointer"
               />
-              <div className="flex justify-between text-[9.5px] font-data text-secondary-ink">
-                <span>ทั้งหมด</span>
-                <span>M3</span>
-                <span>M4.5</span>
-                <span>M6.5+</span>
-              </div>
             </div>
 
             {/* Distance Slider */}
             <div className="space-y-1">
               <div className="flex items-center justify-between text-[11px]">
-                <span className="font-semibold text-base-content">ระยะห่างจากคุณ</span>
+                <span className="font-semibold text-base-content">
+                  รัศมีรอบ{anchorPlace ? ` ${anchorPlace.name}` : 'คุณ'}
+                </span>
                 <span className="font-data font-bold text-secondary">
-                  {maxDistKm === 0 ? 'ไม่จำกัดระยะ' : `ไม่เกิน ${maxDistKm.toLocaleString()} กม.`}
+                  {maxDistKm === 0 ? 'ไม่จำกัด' : `≤ ${maxDistKm.toLocaleString()} กม.`}
                 </span>
               </div>
               <input
@@ -207,72 +298,28 @@ export function QuakeFeed({
                 step={250}
                 value={maxDistKm}
                 onChange={(e) => setMaxDistKm(Number(e.target.value))}
-                aria-label="กรองระยะห่างสูงสุดจากตำแหน่งของคุณ"
+                aria-label="กรองระยะห่างสูงสุด"
                 className="range range-xs range-secondary w-full cursor-pointer"
               />
-              <div className="flex justify-between text-[9.5px] font-data text-secondary-ink">
-                <span>ทั้งหมด</span>
-                <span>1,000</span>
-                <span>2,500</span>
-                <span>5,000 กม.</span>
-              </div>
             </div>
 
             {/* Time Window Chips */}
-            <div className="space-y-1">
-              <div className="text-[11px] font-semibold text-base-content">ช่วงเวลา</div>
-              <div className="grid grid-cols-4 gap-1">
-                {TIME_OPTIONS.map((opt) => (
-                  <button
-                    key={opt.hours}
-                    type="button"
-                    onClick={() => setTimeHours(opt.hours)}
-                    className={`ios-press py-1 rounded-xl text-[11px] font-semibold cursor-pointer ${
-                      timeHours === opt.hours
-                        ? 'bg-primary text-white'
-                        : 'bg-base-100 text-secondary-ink hover:text-base-content'
-                    }`}
-                  >
-                    {opt.label}
-                  </button>
-                ))}
-              </div>
+            <div className="grid grid-cols-4 gap-1">
+              {TIME_OPTIONS.map((opt) => (
+                <button
+                  key={opt.hours}
+                  type="button"
+                  onClick={() => setTimeHours(opt.hours)}
+                  className={`ios-press py-1 rounded-xl text-[11px] font-semibold cursor-pointer ${
+                    timeHours === opt.hours
+                      ? 'bg-primary text-white'
+                      : 'bg-base-100 text-secondary-ink hover:text-base-content'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
             </div>
-
-            {/* Country Filter Chips */}
-            {availableCountries.length > 0 && (
-              <div className="space-y-1">
-                <div className="text-[11px] font-semibold text-base-content">ประเทศ / พื้นที่</div>
-                <div className="flex flex-wrap gap-1">
-                  <button
-                    type="button"
-                    onClick={() => setCountryCode('ALL')}
-                    className={`ios-press px-2 py-0.5 rounded-full text-[10.5px] font-semibold cursor-pointer ${
-                      countryCode === 'ALL'
-                        ? 'bg-primary text-white'
-                        : 'bg-base-100 text-secondary-ink'
-                    }`}
-                  >
-                    ทั้งหมด
-                  </button>
-                  {availableCountries.map((c) => (
-                    <button
-                      key={c.code}
-                      type="button"
-                      onClick={() => setCountryCode(c.code)}
-                      className={`ios-press inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-semibold cursor-pointer ${
-                        countryCode === c.code
-                          ? 'bg-primary text-white'
-                          : 'bg-base-100 text-secondary-ink hover:text-base-content'
-                      }`}
-                    >
-                      <CountryFlag code={c.code} className="w-3.5 h-2.5" />
-                      <span>{c.countryTh}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
 
             {activeFilterCount > 0 && (
               <button
@@ -281,7 +328,7 @@ export function QuakeFeed({
                 className="ios-press w-full py-1.5 rounded-xl bg-base-100 border border-base-300/70 text-[11px] font-semibold text-secondary-ink hover:text-base-content flex items-center justify-center gap-1 cursor-pointer"
               >
                 <RotateCcw className="w-3 h-3" />
-                ล้างตัวกรองทั้งหมด (กลับดูเหตุการณ์ปัจจุบัน)
+                ล้างตัวกรอง
               </button>
             )}
           </div>
@@ -294,15 +341,15 @@ export function QuakeFeed({
             className="w-full py-1.5 px-3 rounded-xl bg-primary/12 text-primary text-xs font-semibold flex items-center justify-center gap-1.5 hover:bg-primary/18 transition-colors cursor-pointer"
           >
             <RefreshCw className="w-3.5 h-3.5" />
-            มีเหตุใหม่ {newEventsCount} รายการ
+            เหตุใหม่ {newEventsCount} รายการ
           </button>
         )}
       </div>
 
-      {/* Internal Scrollable iOS Grouped List */}
-      <div className="overflow-y-auto thin-scroll flex-1 min-h-0 p-1.5 space-y-1">
+      {/* Scrollable List */}
+      <div className="overflow-y-auto flex-1 min-h-0 p-1.5 space-y-1">
         {loading && !data ? (
-          <div className="p-2 space-y-2.5" aria-busy="true" aria-label="กำลังโหลดรายการแผ่นดินไหว">
+          <div className="p-2 space-y-2.5" aria-busy="true">
             {[0, 1, 2, 3, 4, 5].map((idx) => (
               <div key={idx} className="flex items-center gap-2.5 p-2">
                 <div className="w-12 h-8 rounded-full skeleton-shimmer shrink-0" />
@@ -314,25 +361,16 @@ export function QuakeFeed({
             ))}
           </div>
         ) : filteredEvents.length === 0 ? (
-          <div className="px-4 py-10 text-center space-y-3">
-            <div className="w-10 h-10 rounded-full bg-base-200 text-secondary-ink mx-auto flex items-center justify-center">
-              <Radio className="w-5 h-5" />
-            </div>
-            <div className="space-y-1">
-              <p className="text-sm font-semibold text-base-content">
-                {activeFilterCount > 0 ? 'ไม่พบเหตุที่ตรงตัวกรอง' : 'ยังไม่พบข้อมูล'}
-              </p>
-              <p className="text-xs text-secondary-ink">
-                {activeFilterCount > 0
-                  ? 'ลองเลื่อนลดเกณฑ์ขนาดหรือเพิ่มระยะทางดูครับ'
-                  : 'แตะลองใหม่เพื่อดึงข้อมูลล่าสุด'}
-              </p>
-            </div>
+          <div className="px-4 py-10 text-center space-y-2.5">
+            <Radio className="w-6 h-6 text-secondary-ink mx-auto" />
+            <p className="text-xs font-semibold text-base-content">
+              {activeFilterCount > 0 ? 'ไม่พบเหตุที่ตรงตัวกรอง' : 'ไม่มีข้อมูล'}
+            </p>
             {activeFilterCount > 0 ? (
               <button
                 type="button"
                 onClick={resetFilters}
-                className="btn btn-sm btn-primary rounded-full px-5"
+                className="btn btn-xs btn-primary rounded-full px-4"
               >
                 ล้างตัวกรอง
               </button>
@@ -341,9 +379,8 @@ export function QuakeFeed({
                 <button
                   type="button"
                   onClick={onRetry}
-                  className="btn btn-sm btn-primary rounded-full px-5"
+                  className="btn btn-xs btn-primary rounded-full px-4"
                 >
-                  <RefreshCw className="w-3.5 h-3.5" />
                   ลองใหม่
                 </button>
               )
@@ -352,7 +389,7 @@ export function QuakeFeed({
         ) : (
           filteredEvents.map((ev) => {
             const isSel = ev.id === selectedId;
-            const distKm = Math.round(haversineKmClient(userLat, userLon, ev.lat, ev.lon));
+            const distKm = Math.round(haversineKmClient(refLat, refLon, ev.lat, ev.lon));
             const region = detectRegion(ev.place, ev.lat, ev.lon);
 
             return (
@@ -367,7 +404,6 @@ export function QuakeFeed({
                     : 'hover:bg-base-200/80'
                 }`}
               >
-                {/* Clean Single-Line Magnitude Pill */}
                 <div
                   className={`h-7 min-w-[48px] px-2 rounded-full font-data flex items-center justify-center shrink-0 tabular-nums text-xs font-bold leading-none ${magPillStyle(
                     ev.mag
@@ -376,7 +412,6 @@ export function QuakeFeed({
                   M{ev.mag.toFixed(1)}
                 </div>
 
-                {/* Flag + Place + Meta */}
                 <div className="min-w-0 flex-1 space-y-0.5">
                   <div className="flex items-center gap-1.5 min-w-0">
                     <CountryFlag code={region.code} className="w-4 h-3" />
@@ -396,10 +431,10 @@ export function QuakeFeed({
 
                 {isSel ? (
                   <span className="w-4 h-4 rounded-full bg-primary text-white flex items-center justify-center shrink-0">
-                    <Check className="w-2.5 h-2.5 stroke-[3]" aria-label="เลือกอยู่" />
+                    <Check className="w-2.5 h-2.5 stroke-[3]" />
                   </span>
                 ) : (
-                  <ChevronRight className="w-3.5 h-3.5 text-secondary-ink/40 shrink-0" aria-hidden="true" />
+                  <ChevronRight className="w-3.5 h-3.5 text-secondary-ink/40 shrink-0" />
                 )}
               </button>
             );
@@ -407,32 +442,27 @@ export function QuakeFeed({
         )}
       </div>
 
-      {/* Compact 24h Cumulative Disclosure */}
+      {/* Compact 24h Count */}
       {counts && (
         <details className="group border-t border-base-300/70 bg-base-200/40 shrink-0">
           <summary className="cursor-pointer select-none px-3.5 py-2 text-[10.5px] font-medium text-secondary-ink flex items-center justify-between gap-2 list-none hover:text-base-content">
             <span className="truncate">
-              วันนี้ไหวแล้ว {counts.m2Plus} ครั้ง (ขนาด 4+ มี {counts.m4Plus} ครั้ง)
+              24 ชม.: {counts.m2Plus} ครั้ง (M4+: {counts.m4Plus})
             </span>
             <ChevronDown className="w-3.5 h-3.5 shrink-0 transition-transform group-open:rotate-180" />
           </summary>
-          <div className="px-3.5 pb-2.5 pt-1 space-y-1.5">
-            <p className="text-[10px] text-secondary-ink">
-              ยอดสะสมรวมขนาดใหญ่ไว้ในเกณฑ์ต่ำกว่าแล้ว (ห้ามบวกกัน · Mc ≈ {data?.mcEstimated.toFixed(1) ?? '4.5'})
-            </p>
-            <div className="grid grid-cols-4 gap-1 text-center">
-              {[
-                { label: 'M ≥ 2', value: counts.m2Plus, cls: '' },
-                { label: 'M ≥ 3', value: counts.m3Plus, cls: '' },
-                { label: 'M ≥ 4', value: counts.m4Plus, cls: '' },
-                { label: 'M ≥ 5', value: counts.m5Plus, cls: 'tone-critical-text' },
-              ].map((cell) => (
-                <div key={cell.label} className="bg-base-100 rounded-xl px-1 py-1 border border-base-300/60">
-                  <div className="text-[9.5px] text-secondary-ink">{cell.label}</div>
-                  <div className={`font-data font-bold text-xs tabular-nums ${cell.cls}`}>{cell.value}</div>
-                </div>
-              ))}
-            </div>
+          <div className="px-3.5 pb-2.5 pt-1 grid grid-cols-4 gap-1 text-center">
+            {[
+              { label: 'M2+', value: counts.m2Plus, cls: '' },
+              { label: 'M3+', value: counts.m3Plus, cls: '' },
+              { label: 'M4+', value: counts.m4Plus, cls: '' },
+              { label: 'M5+', value: counts.m5Plus, cls: 'tone-critical-text' },
+            ].map((cell) => (
+              <div key={cell.label} className="bg-base-100 rounded-xl px-1 py-1 border border-base-300/60">
+                <div className="text-[9.5px] text-secondary-ink">{cell.label}</div>
+                <div className={`font-data font-bold text-xs tabular-nums ${cell.cls}`}>{cell.value}</div>
+              </div>
+            ))}
           </div>
         </details>
       )}
