@@ -820,9 +820,15 @@ export function SeismicMap({
           <span className="hidden sm:inline">จัดมุมมอง</span>
         </button>
 
-        {/* Clean Layer Settings Popover */}
+        {/* Clean Layer Settings Popover with click-outside backdrop */}
         {showLayersMenu && (
-          <div className="absolute left-3 top-14 z-30 w-64 obs-float p-3.5 space-y-3 text-xs">
+          <>
+            <div
+              aria-hidden="true"
+              className="fixed inset-0 z-20"
+              onMouseDown={() => setShowLayersMenu(false)}
+            />
+            <div className="absolute left-3 top-14 z-30 w-64 obs-float ios-sheet-enter p-3.5 space-y-3 text-xs">
             <div className="flex items-center justify-between">
               <span className="font-semibold text-base-content">ตั้งค่าแผนที่</span>
               <button
@@ -880,7 +886,8 @@ export function SeismicMap({
               <LocateFixed className="w-3.5 h-3.5" />
               ซูมไปที่ตำแหน่งของฉัน
             </button>
-          </div>
+            </div>
+          </>
         )}
       </div>
 

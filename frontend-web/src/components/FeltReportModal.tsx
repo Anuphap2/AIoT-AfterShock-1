@@ -155,7 +155,7 @@ export function FeltReportModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="felt-report-title"
-      onClick={(e) => {
+      onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >

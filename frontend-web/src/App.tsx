@@ -1230,7 +1230,7 @@ export default function App() {
       {moreMenuOpen && (
         <div
           className="ios-backdrop-enter lg:hidden fixed inset-0 z-40 bg-black/35 backdrop-blur-[4px] flex items-end p-3"
-          onClick={(e) => {
+          onMouseDown={(e) => {
             if (e.target === e.currentTarget) setMoreMenuOpen(false);
           }}
         >
@@ -1274,7 +1274,7 @@ export default function App() {
       {locationPickerOpen && (
         <div
           className="ios-backdrop-enter fixed inset-0 z-50 bg-black/35 backdrop-blur-[4px] flex items-end sm:items-center justify-center p-0 sm:p-4"
-          onClick={(e) => {
+          onMouseDown={(e) => {
             if (e.target === e.currentTarget) setLocationPickerOpen(false);
           }}
         >
