@@ -26,7 +26,7 @@ export function IosLiveHud({
     : null;
 
   return (
-    <div className="pointer-events-none absolute inset-x-3 bottom-3 z-20 flex flex-col sm:flex-row items-stretch sm:items-end justify-between gap-2.5">
+    <div className="pointer-events-none absolute inset-x-3 bottom-12 z-20 flex flex-col sm:flex-row items-stretch sm:items-end justify-between gap-2.5">
       {/* Floating iOS Frosted Glass Selected-Quake + Status Card */}
       <div className="pointer-events-auto ios-glass-strong rounded-[22px] p-3.5 sm:max-w-[440px] w-full space-y-2.5">
         <div className="flex items-center justify-between gap-2">
