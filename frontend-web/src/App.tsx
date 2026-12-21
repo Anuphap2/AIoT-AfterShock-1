@@ -702,14 +702,14 @@ export default function App() {
         </defs>
         <rect width="100%" height="100%" fill="url(#dottedGrid)" />
       </svg>
-      {/* ======================== DESKTOP COLLAPSIBLE iOS SIDEBAR (lg+) ======================== */}
+      {/* ======================== DESKTOP FLOATING COLLAPSIBLE iOS SIDEBAR (lg+) ======================== */}
       <aside
-        className={`relative hidden lg:flex shrink-0 flex-col justify-between liquid-glass rounded-none border-r border-base-300/60 z-30 transition-[width,padding] duration-300 ${
-          sidebarCollapsed ? 'lg:w-[74px] px-2.5 py-3.5' : 'lg:w-[236px] p-3.5'
+        className={`relative hidden lg:flex shrink-0 flex-col justify-between my-3 ml-3 rounded-[26px] bg-base-100/95 backdrop-blur-xl border border-base-300/70 shadow-[0_14px_38px_-12px_rgba(0,0,0,0.16)] z-30 transition-[width,padding] duration-300 ${
+          sidebarCollapsed ? 'lg:w-[74px] px-2.5 py-4' : 'lg:w-[252px] p-4'
         }`}
         style={{ transitionTimingFunction: 'cubic-bezier(0.32, 0.72, 0, 1)' }}
       >
-        {/* Floating Circular Edge Collapse Toggle (< / >) matching reference */}
+        {/* Floating Circular Edge Collapse Toggle (< / >) */}
         <button
           type="button"
           onClick={toggleSidebarCollapsed}
@@ -725,7 +725,7 @@ export default function App() {
         </button>
 
         <div className="space-y-4">
-          {/* App Brand Squircle */}
+          {/* Custom Red Seismic Map-Pin App Logo + Title */}
           <button
             type="button"
             title="เช็กแผ่นดินไหว"
@@ -733,25 +733,39 @@ export default function App() {
               setActiveTab('monitor');
               if (mode !== 'live') toggleMode('live');
             }}
-            className={`w-full flex items-center py-1 text-left cursor-pointer group ${
-              sidebarCollapsed ? 'justify-center px-0' : 'gap-3 px-1.5'
+            className={`w-full flex items-center pb-3.5 border-b border-base-300/60 text-left cursor-pointer group ${
+              sidebarCollapsed ? 'justify-center px-0' : 'gap-3 px-0.5'
             }`}
           >
-            <span className="w-10 h-10 rounded-[12px] bg-gradient-to-br from-[#FF453A] to-[#D70015] text-white flex items-center justify-center shadow-[0_6px_16px_-4px_rgba(255,59,48,0.5)] shrink-0">
-              <Activity className="w-5 h-5" />
-            </span>
+            {/* Red Seismic Pin Logo SVG */}
+            <svg viewBox="0 0 40 46" className="w-9 h-10 shrink-0 drop-shadow-[0_4px_10px_rgba(255,45,32,0.35)]" aria-hidden="true">
+              <path
+                d="M20 2C10.06 2 2 9.94 2 19.74C2 31.2 17.55 43.3 19.16 44.52C19.66 44.9 20.34 44.9 20.84 44.52C22.45 43.3 38 31.2 38 19.74C38 9.94 29.94 2 20 2Z"
+                fill="#FF2D20"
+              />
+              <circle cx="20" cy="12" r="3.2" fill="#FFFFFF" />
+              <path
+                d="M7 22.5H13.5L16.5 16L20 27.5L23.5 19.5L26.5 22.5H33"
+                fill="none"
+                stroke="#FFFFFF"
+                strokeWidth="2.6"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+
             {!sidebarCollapsed && (
-              <div className="min-w-0">
-                <div className="font-bold text-[15px] tracking-[-0.02em] leading-tight truncate">
+              <div className="min-w-0 pl-2.5 border-l border-base-300/70">
+                <div className="font-bold text-[16px] tracking-[-0.02em] leading-tight truncate text-base-content">
                   เช็กแผ่นดินไหว
                 </div>
                 <div className="text-[11px] text-secondary-ink flex items-center gap-1.5 mt-0.5">
                   <span
-                    className={`inline-block w-1.5 h-1.5 rounded-full ${
+                    className={`inline-block w-2 h-2 rounded-full ${
                       apiOnline === true && !quakesData?.stale ? 'bg-success' : 'bg-warning'
                     }`}
                   />
-                  <span>
+                  <span className="truncate">
                     {apiOnline === true && !quakesData?.stale
                       ? `สด · ${formatThaiTimestamp(lastUpdatedMs)}`
                       : quakesData?.stale || apiOnline === false
@@ -775,21 +789,25 @@ export default function App() {
                   aria-label={label}
                   aria-current={active ? 'page' : undefined}
                   onClick={onClick}
-                  className={`ios-press w-full flex items-center rounded-[14px] text-left cursor-pointer ${
-                    sidebarCollapsed ? 'justify-center p-2.5' : 'gap-2.5 px-3 py-2.5'
+                  className={`ios-press w-full flex items-center rounded-[16px] text-left cursor-pointer ${
+                    sidebarCollapsed ? 'justify-center p-2.5' : 'gap-3 px-3 py-2.5'
                   } ${
                     active
-                      ? 'bg-primary text-white shadow-[0_6px_18px_-6px_rgba(255,59,48,0.5)]'
-                      : 'text-base-content hover:bg-base-content/[0.06]'
+                      ? 'bg-[#FF2D20] text-white shadow-[0_8px_20px_-6px_rgba(255,45,32,0.55)]'
+                      : 'text-base-content hover:bg-base-200/80'
                   }`}
                 >
-                  <Icon className={`w-[19px] h-[19px] shrink-0 ${active ? 'text-white' : 'text-primary'}`} />
+                  <Icon className={`w-5 h-5 shrink-0 ${active ? 'text-white' : 'text-[#FF2D20]'}`} />
                   {!sidebarCollapsed && (
-                    <div className="min-w-0 flex-1">
-                      <div className="text-[13.5px] font-semibold leading-tight truncate">{label}</div>
+                    <div
+                      className={`min-w-0 flex-1 pl-2.5 border-l ${
+                        active ? 'border-white/25' : 'border-transparent'
+                      }`}
+                    >
+                      <div className="text-[14px] font-bold leading-tight truncate">{label}</div>
                       <div
-                        className={`text-[10.5px] leading-tight mt-0.5 truncate ${
-                          active ? 'text-white/80' : 'text-secondary-ink'
+                        className={`text-[11px] leading-tight mt-0.5 truncate ${
+                          active ? 'text-white/85' : 'text-secondary-ink'
                         }`}
                       >
                         {sub}
@@ -803,17 +821,17 @@ export default function App() {
         </div>
 
         {/* Sidebar Footer Controls */}
-        <div className="space-y-2.5 pt-3 border-t border-base-300/70">
+        <div className="space-y-2.5 pt-3.5 border-t border-base-300/70">
           {sidebarCollapsed ? (
-            <div className="flex flex-col items-center gap-2">
+            <div className="flex flex-col items-center gap-2.5">
               <button
                 ref={locationBtnRef}
                 type="button"
                 title={`พื้นที่: ${locationLabel}`}
                 onClick={() => setLocationPickerOpen((v) => !v)}
-                className="ios-press w-11 h-10 rounded-2xl bg-base-100 border border-base-300/70 flex items-center justify-center cursor-pointer"
+                className="ios-press w-10 h-10 rounded-xl hover:bg-base-200 flex items-center justify-center text-[#FF2D20] cursor-pointer"
               >
-                <CountryFlag code="TH" className="w-5 h-3.5" />
+                <MapPin className="w-5 h-5" />
               </button>
               <button
                 type="button"
@@ -823,46 +841,56 @@ export default function App() {
                     t === 'observatory-light' ? 'observatory-dark' : 'observatory-light'
                   )
                 }
-                className="ios-press w-11 h-10 rounded-2xl bg-base-100 border border-base-300/70 flex items-center justify-center text-base-content cursor-pointer"
+                className="ios-press w-10 h-10 rounded-xl hover:bg-base-200 flex items-center justify-center text-[#FF2D20] cursor-pointer"
               >
-                {theme === 'observatory-light' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
+                {theme === 'observatory-light' ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
               </button>
               <button
                 type="button"
                 title="I Felt This"
                 onClick={() => setFeltReportOpen(true)}
-                className="liquid-glass ios-press w-11 h-11 rounded-full flex items-center justify-center text-primary cursor-pointer"
+                className="ios-press w-10 h-10 rounded-xl hover:bg-base-200 flex items-center justify-center text-[#FF2D20] cursor-pointer"
               >
-                <Plus className="w-5 h-5" />
+                <Plus className="w-5 h-5 stroke-[2.5]" />
+              </button>
+              <button
+                type="button"
+                title="ซิงค์ข้อมูลล่าสุด"
+                disabled={syncing}
+                onClick={handleManualSync}
+                className="ios-press w-10 h-10 rounded-xl hover:bg-base-200 flex items-center justify-center text-[#FF2D20] cursor-pointer"
+              >
+                <RefreshCw className={`w-4 h-4 ${syncing ? 'animate-spin' : ''}`} />
               </button>
             </div>
           ) : (
             <>
-              {/* Location Selector with Thai Flag */}
+              {/* Location Selector: Flag | Divider | City | Chevron */}
               <button
                 ref={locationBtnRef}
                 type="button"
                 onClick={() => setLocationPickerOpen((v) => !v)}
-                className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-[14px] bg-base-100 border border-base-300/70 hover:bg-base-200/70 transition-colors cursor-pointer"
+                className="ios-press w-full flex items-center justify-between gap-2 px-3 py-2 rounded-[14px] bg-base-100 border border-base-300/80 hover:bg-base-200/60 cursor-pointer"
               >
-                <span className="flex items-center gap-2 min-w-0">
-                  <CountryFlag code="TH" className="w-5 h-3.5" />
-                  <span className="text-xs font-semibold truncate">{locationLabel}</span>
+                <span className="flex items-center gap-2.5 min-w-0">
+                  <CountryFlag code="TH" className="w-6 h-4" />
+                  <span className="h-4 w-px bg-base-300/80 shrink-0" />
+                  <span className="text-[13px] font-semibold truncate">{locationLabel}</span>
                 </span>
-                <ChevronDown className="w-3.5 h-3.5 text-secondary-ink shrink-0" />
+                <ChevronDown className="w-4 h-4 text-secondary-ink shrink-0" />
               </button>
 
-              {/* Liquid Glass 2-Way Theme Switcher (Light / Dark) */}
+              {/* 2-Way Day / Night Switcher */}
               <LiquidThemeSwitcher theme={theme} onChange={setTheme} />
 
-              {/* Action Row: Liquid Glass Pill Button + Manual Sync */}
+              {/* Action Row: Red-Outlined + I Felt This & Sync Button */}
               <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={() => setFeltReportOpen(true)}
-                  className="liquid-glass ios-press flex-1 rounded-full py-2 px-3 inline-flex items-center justify-center gap-1.5 text-xs font-semibold text-base-content cursor-pointer"
+                  className="ios-press flex-1 rounded-[14px] py-2 px-3 bg-base-100 border border-[#FF2D20]/60 hover:bg-[#FF2D20]/[0.06] inline-flex items-center justify-center gap-1.5 text-[13px] font-bold text-[#FF2D20] cursor-pointer"
                 >
-                  <Plus className="w-4 h-4 text-primary" />
+                  <Plus className="w-4 h-4 stroke-[2.5]" />
                   <span>I Felt This</span>
                 </button>
                 <button
@@ -871,7 +899,7 @@ export default function App() {
                   disabled={syncing}
                   title="ซิงค์ข้อมูลล่าสุด"
                   aria-label="ซิงค์ข้อมูลล่าสุด"
-                  className="w-9 h-9 rounded-full bg-base-100 border border-base-300/70 flex items-center justify-center text-secondary-ink hover:text-base-content cursor-pointer shrink-0"
+                  className="ios-press w-10 h-[38px] rounded-[14px] bg-base-100 border border-base-300/80 flex items-center justify-center text-[#FF2D20] hover:bg-base-200/70 cursor-pointer shrink-0"
                 >
                   <RefreshCw className={`w-4 h-4 ${syncing ? 'animate-spin' : ''}`} />
                 </button>
