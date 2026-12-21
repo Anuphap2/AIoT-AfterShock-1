@@ -30,7 +30,7 @@ import { LiquidThemeSwitcher, type AppThemeMode } from './components/LiquidTheme
 import { LocationManagerModal } from './components/LocationManagerModal';
 import { LocationPermissionModal } from './components/LocationPermissionModal';
 import { QuakeFeed } from './components/QuakeFeed';
-import { SafetyPictogram, type SafetyPose } from './components/SafetyPictogram';
+import { SafetyPictogram, UniversalSignTile, type SafetyPose } from './components/SafetyPictogram';
 import { SeismicAlertPopup } from './components/SeismicAlertPopup';
 import { SeismicMap, type MapClickMode } from './components/SeismicMap';
 import { SimulationGuideModal } from './components/SimulationGuideModal';
@@ -1130,23 +1130,24 @@ export default function App() {
                         ? { label: 'สั่นพอรู้สึกได้ · ควรระวังตัว', badge: 'bg-[#FF9500]/16 text-[#B25000] dark:text-[#FF9F0A]', numBg: 'bg-[#FF9500]' }
                         : { label: 'ปลอดภัย · ใช้ชีวิตได้ตามปกติ', badge: 'bg-[#34C759]/16 text-[#1E7E34] dark:text-[#30D158]', numBg: 'bg-[#34C759]' };
 
-                  const measures: Array<{ num: string; pose: SafetyPose; title: string; desc: string }> =
+                  const measures: Array<{ code: string; pose: SafetyPose; title: string; desc: string }> =
                     mmi >= 5.0
                       ? [
-                          { num: '1', pose: 'drop', title: 'หมอบใต้โต๊ะ บังศีรษะ', desc: 'ออกห่างกระจกและตู้สูง' },
-                          { num: '2', pose: 'no-elevator', title: 'ห้ามใช้ลิฟต์', desc: 'หยุดสั่นแล้วลงบันไดไปที่โล่ง' },
-                          { num: '3', pose: 'hold', title: 'ระวังสั่นซ้ำ 48 ชม.', desc: 'เตรียมไฟฉาย น้ำดื่ม มือถือ' },
+                          { code: 'DROP', pose: 'drop', title: 'หมอบใต้โต๊ะ', desc: 'บังศีรษะ ห่างกระจกและตู้สูง' },
+                          { code: 'NO LIFT', pose: 'no-elevator', title: 'ห้ามใช้ลิฟต์', desc: 'ใช้บันไดหนีไฟเท่านั้น' },
+                          { code: 'EXIT', pose: 'evacuate', title: 'ออกทางหนีไฟ', desc: 'หยุดสั่นแล้วรีบออกนอกอาคาร' },
+                          { code: 'SAFE ZONE', pose: 'assembly', title: 'จุดรวมพลที่โล่ง', desc: 'รอเช็กอาฟเตอร์ช็อกในที่ปลอดภัย' },
                         ]
                       : mmi >= 3.0
                         ? [
-                            { num: '1', pose: 'stay-away', title: 'ถอยห่างกระจก/ของแขวน', desc: 'ตึกสูงจะรู้สึกโยกชัดกว่าพื้นดิน' },
-                            { num: '2', pose: 'no-elevator', title: 'งดใช้ลิฟต์ชั่วคราว', desc: 'รอแรงสั่นสงบก่อนเคลื่อนย้าย' },
-                            { num: '3', pose: 'cover', title: 'เผื่ออาฟเตอร์ช็อก', desc: 'ติดตามอัปเดต 1–2 วันนี้' },
+                            { code: 'CAUTION', pose: 'stay-away', title: 'ห่างกระจก/ของแขวน', desc: 'ตึกสูงอาจรู้สึกโยกชัด' },
+                            { code: 'NO LIFT', pose: 'no-elevator', title: 'งดใช้ลิฟต์ชั่วคราว', desc: 'รอแรงสั่นสงบก่อนเคลื่อนย้าย' },
+                            { code: 'INFO', pose: 'monitor', title: 'เช็กอาฟเตอร์ช็อก', desc: 'ติดตามอัปเดต 1–2 วันนี้' },
                           ]
                         : [
-                            { num: '1', pose: 'calm', title: 'ปลอดภัย · ปกติ', desc: `ห่าง ${locationLabel} ${Math.round(prediction.siteImpact.epicentralDistKm).toLocaleString()} กม.` },
-                            { num: '2', pose: 'stay-away', title: 'ตึกสูงอาจโยกเบา ๆ', desc: 'ตั้งสติ ไม่ต้องตกใจ' },
-                            { num: '3', pose: 'monitor', title: 'ติดตามประกาศจริง', desc: 'เช็กจากกรมอุตุฯ / แผนที่สด' },
+                            { code: 'SAFE', pose: 'calm', title: 'ปลอดภัย · ปกติ', desc: `ห่าง ${locationLabel} ${Math.round(prediction.siteImpact.epicentralDistKm).toLocaleString()} กม.` },
+                            { code: 'CAUTION', pose: 'stay-away', title: 'ตึกสูงอาจโยกเบา ๆ', desc: 'ตั้งสติ ไม่ต้องตกใจ' },
+                            { code: 'INFO', pose: 'monitor', title: 'ติดตามประกาศจริง', desc: 'เช็กจากกรมอุตุฯ / แผนที่สด' },
                           ];
 
                   return (
@@ -1154,27 +1155,25 @@ export default function App() {
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div>
                           <h2 className="font-bold text-base text-base-content">
-                            ตอนนี้คุณควรทำอะไรบ้าง?
+                            ป้ายสัญลักษณ์ปฏิบัติตัว (Universal Signage)
                           </h2>
                           <p className="text-xs text-secondary-ink">
-                            คำแนะนำเฉพาะจุดของคุณที่ {locationLabel} (แรงสั่นระดับ {prediction.siteImpact.mmiRoman})
+                            เฉพาะตำแหน่งของคุณที่ {locationLabel} · แรงสั่นระดับ {prediction.siteImpact.mmiRoman}
                           </p>
                         </div>
                         <span className={`text-xs font-bold px-3 py-1 rounded-full ${levelTag.badge}`}>
                           {levelTag.label}
                         </span>
                       </div>
-                      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                      <div className={`grid grid-cols-1 ${measures.length === 4 ? 'sm:grid-cols-2 xl:grid-cols-4' : 'md:grid-cols-3'} gap-3`}>
                         {measures.map((m) => (
-                          <div key={m.num} className="rounded-2xl bg-base-200/70 p-3.5 flex items-center gap-3">
-                            <SafetyPictogram pose={m.pose} className="w-16 h-16" />
-                            <div className="min-w-0">
-                              <div className="text-[13px] font-bold text-base-content leading-snug">
-                                {m.num}. {m.title}
-                              </div>
-                              <p className="text-xs text-secondary-ink mt-1 leading-relaxed">{m.desc}</p>
-                            </div>
-                          </div>
+                          <UniversalSignTile
+                            key={m.code}
+                            pose={m.pose}
+                            code={m.code}
+                            label={m.title}
+                            sublabel={m.desc}
+                          />
                         ))}
                       </div>
                     </section>
@@ -1484,9 +1483,9 @@ export default function App() {
                               </div>
                             </div>
 
-                            {/* Human Impact Explanation + Animated Pictogram */}
+                            {/* Human Impact Explanation + ISO Universal Signage */}
                             <div className="rounded-2xl bg-base-200/75 p-3 flex items-start gap-3">
-                              <SafetyPictogram pose={humanImpact.pose} className="w-12 h-12" />
+                              <SafetyPictogram pose={humanImpact.pose} className="w-13 h-13" />
                               <div className="min-w-0">
                                 <div className="text-xs font-bold text-base-content">
                                   ผลกระทบต่อคนและสิ่งรอบตัว
@@ -1495,6 +1494,38 @@ export default function App() {
                                   {humanImpact.body}
                                 </p>
                               </div>
+                            </div>
+
+                            {/* Compact 3-Sign Universal Signage Strip */}
+                            <div className="grid grid-cols-3 gap-1.5">
+                              {(mmi >= 5.0
+                                ? [
+                                    { pose: 'drop' as SafetyPose, label: 'หมอบใต้โต๊ะ' },
+                                    { pose: 'no-elevator' as SafetyPose, label: 'ห้ามใช้ลิฟต์' },
+                                    { pose: 'evacuate' as SafetyPose, label: 'ทางหนีไฟ' },
+                                  ]
+                                : mmi >= 3.0
+                                  ? [
+                                      { pose: 'stay-away' as SafetyPose, label: 'ห่างกระจก' },
+                                      { pose: 'no-elevator' as SafetyPose, label: 'งดใช้ลิฟต์' },
+                                      { pose: 'monitor' as SafetyPose, label: 'เช็กประกาศ' },
+                                    ]
+                                  : [
+                                      { pose: 'calm' as SafetyPose, label: 'ปลอดภัย' },
+                                      { pose: 'assembly' as SafetyPose, label: 'จุดรวมพล' },
+                                      { pose: 'monitor' as SafetyPose, label: 'ติดตามข่าว' },
+                                    ]
+                              ).map((s) => (
+                                <div
+                                  key={s.label}
+                                  className="rounded-2xl bg-base-200/75 border border-base-300/60 p-2 flex flex-col items-center text-center gap-1"
+                                >
+                                  <SafetyPictogram pose={s.pose} className="w-10 h-10" />
+                                  <span className="text-[10.5px] font-bold text-base-content leading-tight">
+                                    {s.label}
+                                  </span>
+                                </div>
+                              ))}
                             </div>
 
                             {/* Aftershock Risk Full-Width Card */}

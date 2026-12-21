@@ -1,11 +1,9 @@
 import {
   Activity,
   AlertTriangle,
-  CheckCircle2,
   List,
   Map as MapIcon,
   MapPin,
-  ShieldAlert,
 } from 'lucide-react';
 import {
   describeAftershockChance,
@@ -14,6 +12,7 @@ import {
   primaryAftershockProb,
 } from '../lib/humanize';
 import type { PredictionResult } from '../types';
+import { SafetyPictogram, type SafetyPose } from './SafetyPictogram';
 
 interface HumanStatusHeroProps {
   prediction: PredictionResult | null;
@@ -37,13 +36,6 @@ const TONE_TEXT = {
   watch: 'tone-watch-text',
   alert: 'tone-alert-text',
   critical: 'tone-critical-text',
-} as const;
-
-const TONE_ICON_BG = {
-  safe: 'bg-success/12 tone-safe-text',
-  watch: 'bg-warning/12 tone-watch-text',
-  alert: 'bg-warning/15 tone-alert-text',
-  critical: 'bg-error/12 tone-critical-text',
 } as const;
 
 const TONE_BAR = {
@@ -153,18 +145,15 @@ export function HumanStatusHero({
       <div className="grid grid-cols-1 lg:grid-cols-12 lg:divide-x lg:divide-base-300">
         {/* Left (8 cols): Impact at USER location */}
         <div className="lg:col-span-8 p-4 sm:px-6 sm:py-5 flex items-start gap-4">
-          <div
-            className={`w-12 h-12 sm:w-14 sm:h-14 rounded-full flex items-center justify-center shrink-0 mt-0.5 ${TONE_ICON_BG[shaking.tone]}`}
-            aria-hidden="true"
-          >
-            {shaking.tone === 'safe' ? (
-              <CheckCircle2 className="w-6 h-6 sm:w-7 sm:h-7" />
-            ) : shaking.tone === 'watch' ? (
-              <Activity className="w-6 h-6 sm:w-7 sm:h-7" />
-            ) : (
-              <ShieldAlert className="w-6 h-6 sm:w-7 sm:h-7" />
-            )}
-          </div>
+          {(() => {
+            const heroPose: SafetyPose =
+              siteImpact.estimatedMmi >= 5.0
+                ? 'drop'
+                : siteImpact.estimatedMmi >= 3.0
+                  ? 'stay-away'
+                  : 'calm';
+            return <SafetyPictogram pose={heroPose} className="w-14 h-14 sm:w-16 sm:h-16 mt-0.5" />;
+          })()}
 
           <div className="min-w-0 flex-1 space-y-1">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm text-secondary-ink">
