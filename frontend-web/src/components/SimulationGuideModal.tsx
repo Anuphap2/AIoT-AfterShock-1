@@ -1,0 +1,226 @@
+import { ChevronLeft, ChevronRight, FlaskConical, Play, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { SafetyPictogram } from './SafetyPictogram';
+
+interface SimulationGuideModalProps {
+  open: boolean;
+  onClose: () => void;
+}
+
+const SLIDES = [
+  {
+    step: 1,
+    title: 'ปักจุดและปรับขนาดแผ่นดินไหว',
+    desc: 'กด "ย้ายจุดเกิดเหตุ" บนแผนที่ หรือปรับขนาด (M) และความลึกได้เองที่แผงด้านขวา (หน้า 1/3)',
+  },
+  {
+    step: 2,
+    title: 'กดปุ่มเล่น (▶) เพื่อปล่อยคลื่นเอง',
+    desc: 'ระบบหยุดคลื่นไว้นิ่ง ๆ ให้คุณกดปุ่ม ▶ ใต้แผนที่เพื่อปล่อยคลื่นแรก (P) และคลื่นแรง (S) พร้อมปรับความเร็ว 1× / 5× / 15×',
+  },
+  {
+    step: 3,
+    title: 'กดสลับหน้าดูไทม์ไลน์ & ผลกระทบ',
+    desc: 'ใช้ปุ่ม < > ที่แผงขวาเพื่อดูไทม์ไลน์ 9 จุด (2/3) และผลกระทบต่อคนพร้อมวิธีรับมือ (3/3)',
+  },
+] as const;
+
+function SlideAnimation({ step }: { step: 1 | 2 | 3 }) {
+  if (step === 1) {
+    return (
+      <div className="h-36 rounded-[22px] bg-base-200/80 border border-base-300/60 flex items-center justify-center p-4 overflow-hidden">
+        <svg viewBox="0 0 240 110" className="w-full h-full max-w-[230px]" aria-hidden="true">
+          {/* Mini map grid */}
+          <rect x="8" y="10" width="128" height="90" rx="14" fill="#E8F1F5" className="dark:fill-[#1A242D]" />
+          <path d="M8 55 H136 M72 10 V100" stroke="currentColor" strokeOpacity="0.08" strokeWidth="1.5" />
+          {/* Pulsing red epicenter pin */}
+          <circle cx="72" cy="54" r="24" fill="#FF3B30" fillOpacity="0.16" className="seismic-pulse-ring" style={{ transformOrigin: '72px 54px' }} />
+          <circle cx="72" cy="54" r="8" fill="#FF3B30" stroke="#FFFFFF" strokeWidth="2.5" />
+          <rect x="44" y="68" width="56" height="16" rx="8" fill="#1C1C1E" />
+          <text x="72" y="79" textAnchor="middle" fill="#FFFFFF" fontSize="9" fontWeight="700">M 6.3</text>
+
+          {/* Mini right control panel with animated slider */}
+          <rect x="148" y="10" width="84" height="90" rx="14" fill="var(--ios-surface)" stroke="var(--ios-hairline)" />
+          <rect x="158" y="24" width="46" height="6" rx="3" fill="currentColor" opacity="0.2" />
+          <rect x="158" y="39" width="64" height="6" rx="3" fill="#FF3B30" opacity="0.22" />
+          <circle cx="194" cy="42" r="5.5" fill="#FF3B30" className="picto-step-away" />
+          <rect x="158" y="56" width="64" height="6" rx="3" fill="currentColor" opacity="0.12" />
+          <rect x="158" y="72" width="64" height="18" rx="9" fill="#FF3B30" />
+          <text x="190" y="84" textAnchor="middle" fill="#FFFFFF" fontSize="8.5" fontWeight="700">คำนวณใหม่</text>
+        </svg>
+      </div>
+    );
+  }
+
+  if (step === 2) {
+    return (
+      <div className="h-36 rounded-[22px] bg-base-200/80 border border-base-300/60 flex flex-col items-center justify-center gap-2.5 p-4 overflow-hidden">
+        <svg viewBox="0 0 240 84" className="w-full h-24 max-w-[230px]" aria-hidden="true">
+          {/* Expanding Blue P-Wave & Red S-Wave */}
+          <circle
+            cx="74"
+            cy="42"
+            r="34"
+            fill="none"
+            stroke="#0284c7"
+            strokeWidth="2.2"
+            strokeDasharray="6 4"
+            className="picto-crouch-pulse"
+            style={{ transformOrigin: '74px 42px' }}
+          />
+          <circle
+            cx="74"
+            cy="42"
+            r="22"
+            fill="#FF3B30"
+            fillOpacity="0.14"
+            stroke="#FF3B30"
+            strokeWidth="2.5"
+            className="picto-calm-breathe"
+            style={{ transformOrigin: '74px 42px' }}
+          />
+          <circle cx="74" cy="42" r="6" fill="#FF3B30" stroke="#FFFFFF" strokeWidth="2" />
+          {/* Dashed travel path to user */}
+          <line x1="82" y1="42" x2="178" y2="42" stroke="#0f5c63" strokeWidth="1.8" strokeDasharray="4 4" />
+          {/* User Pin */}
+          <circle cx="186" cy="42" r="7" fill="#34C759" stroke="#FFFFFF" strokeWidth="2.5" />
+          <text x="186" y="64" textAnchor="middle" fill="currentColor" fontSize="9" fontWeight="700" opacity="0.75">
+            จุดของคุณ
+          </text>
+        </svg>
+        <div className="inline-flex items-center gap-2 rounded-full bg-base-100 border border-base-300/70 px-3 py-1 shadow-sm">
+          <span className="w-6 h-6 rounded-full bg-primary text-white flex items-center justify-center picto-crouch-pulse">
+            <Play className="w-3 h-3 ml-0.5 fill-current" />
+          </span>
+          <span className="text-[11px] font-bold text-base-content">กดปุ่มนี้เพื่อเริ่มปล่อยคลื่น</span>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="h-36 rounded-[22px] bg-base-200/80 border border-base-300/60 flex items-center justify-center gap-4 p-4">
+      <SafetyPictogram pose="drop" className="w-16 h-16" />
+      <SafetyPictogram pose="stay-away" className="w-16 h-16" />
+      <SafetyPictogram pose="calm" className="w-16 h-16" />
+    </div>
+  );
+}
+
+export function SimulationGuideModal({ open, onClose }: SimulationGuideModalProps) {
+  const [pageIndex, setPageIndex] = useState(0);
+
+  useEffect(() => {
+    if (open) setPageIndex(0);
+  }, [open]);
+
+  if (!open) return null;
+
+  const slide = SLIDES[pageIndex];
+  const isFirst = pageIndex === 0;
+  const isLast = pageIndex === SLIDES.length - 1;
+
+  return (
+    <div
+      className="ios-backdrop-enter fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/40 backdrop-blur-[4px] p-0 sm:p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="sim-guide-title"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div className="ios-sheet-enter obs-float w-full sm:max-w-[400px] rounded-t-[28px] sm:rounded-[28px] p-5 sm:p-6 space-y-4 bg-base-100">
+        {/* Header */}
+        <div className="flex items-start justify-between gap-2">
+          <div className="flex items-center gap-2.5">
+            <span className="w-9 h-9 rounded-xl bg-[#FF9500]/15 text-[#FF9500] flex items-center justify-center shrink-0">
+              <FlaskConical className="w-5 h-5" />
+            </span>
+            <div>
+              <div className="text-[10.5px] font-bold text-[#FF9500]">
+                ขั้นตอนที่ {slide.step} จาก {SLIDES.length} · โหมดลองจำลอง
+              </div>
+              <h2 id="sim-guide-title" className="text-base font-bold text-base-content leading-tight">
+                วิธีสั่งจำลองด้วยตัวเอง
+              </h2>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="ปิดคำแนะนำโหมดจำลอง"
+            className="btn btn-xs btn-circle btn-ghost shrink-0"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        {/* Animated Slide Content */}
+        <div key={slide.step} className="ios-view-enter space-y-3">
+          <SlideAnimation step={slide.step} />
+          <div className="text-center space-y-1 px-1">
+            <h3 className="text-base font-bold text-base-content">{slide.title}</h3>
+            <p className="text-xs text-secondary-ink leading-relaxed">{slide.desc}</p>
+          </div>
+        </div>
+
+        {/* iOS Page Dots (● ○ ○) */}
+        <div className="flex items-center justify-center gap-2 pt-1">
+          {SLIDES.map((s, idx) => (
+            <button
+              key={s.step}
+              type="button"
+              aria-label={`ขั้นตอนที่ ${s.step}`}
+              onClick={() => setPageIndex(idx)}
+              className={`h-2 rounded-full transition-all cursor-pointer ${
+                idx === pageIndex ? 'w-6 bg-primary' : 'w-2 bg-base-content/20 hover:bg-base-content/40'
+              }`}
+            />
+          ))}
+        </div>
+
+        {/* Page Navigation Footer Buttons */}
+        <div className="flex items-center gap-2 pt-1">
+          {isFirst ? (
+            <button
+              type="button"
+              onClick={onClose}
+              className="ios-press py-2.5 px-4 rounded-2xl bg-base-200 hover:bg-base-300/70 text-xs font-semibold text-secondary-ink cursor-pointer"
+            >
+              ข้าม
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setPageIndex((i) => Math.max(0, i - 1))}
+              className="ios-press py-2.5 px-3.5 rounded-2xl bg-base-200 hover:bg-base-300/70 text-xs font-semibold text-base-content inline-flex items-center gap-1 cursor-pointer"
+            >
+              <ChevronLeft className="w-4 h-4" />
+              ย้อนกลับ
+            </button>
+          )}
+
+          {isLast ? (
+            <button
+              type="button"
+              onClick={onClose}
+              className="ios-press flex-1 py-2.5 px-4 rounded-2xl bg-primary text-white text-sm font-bold shadow-[0_8px_20px_-6px_rgba(255,59,48,0.5)] cursor-pointer"
+            >
+              เริ่มสั่งจำลองเองเลย
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setPageIndex((i) => Math.min(SLIDES.length - 1, i + 1))}
+              className="ios-press flex-1 py-2.5 px-4 rounded-2xl bg-primary text-white text-sm font-bold inline-flex items-center justify-center gap-1 shadow-[0_8px_20px_-6px_rgba(255,59,48,0.45)] cursor-pointer"
+            >
+              <span>ถัดไป</span>
+              <ChevronRight className="w-4 h-4" />
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
