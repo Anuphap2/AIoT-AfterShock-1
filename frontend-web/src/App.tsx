@@ -30,6 +30,7 @@ import { LiquidThemeSwitcher, type AppThemeMode } from './components/LiquidTheme
 import { LocationManagerModal } from './components/LocationManagerModal';
 import { LocationPermissionModal } from './components/LocationPermissionModal';
 import { QuakeFeed } from './components/QuakeFeed';
+import { SafetyPictogram, type SafetyPose } from './components/SafetyPictogram';
 import { SeismicAlertPopup } from './components/SeismicAlertPopup';
 import { SeismicMap, type MapClickMode } from './components/SeismicMap';
 import {
@@ -1121,23 +1122,23 @@ export default function App() {
                         ? { label: 'สั่นพอรู้สึกได้ · ควรระวังตัว', badge: 'bg-[#FF9500]/16 text-[#B25000] dark:text-[#FF9F0A]', numBg: 'bg-[#FF9500]' }
                         : { label: 'ปลอดภัย · ใช้ชีวิตได้ตามปกติ', badge: 'bg-[#34C759]/16 text-[#1E7E34] dark:text-[#30D158]', numBg: 'bg-[#34C759]' };
 
-                  const measures =
+                  const measures: Array<{ num: string; pose: SafetyPose; title: string; desc: string }> =
                     mmi >= 5.0
                       ? [
-                          { num: '1', title: 'หมอบใต้โต๊ะและบังหัวทันที', desc: 'ลดตัวลงต่ำใต้โต๊ะแข็งแรง ออกห่างกระจก หน้าต่าง และตู้สูงที่อาจล้ม' },
-                          { num: '2', title: 'อย่าใช้ลิฟต์ รอหยุดสั่นแล้วค่อยออก', desc: 'เมื่อหยุดสั่นให้เดินลงบันไดไปที่โล่ง ห่างจากเสาไฟฟ้าและป้ายใหญ่' },
-                          { num: '3', title: 'ระวังแผ่นดินไหวตามมาใน 2 วันนี้', desc: 'เตรียมไฟฉาย น้ำดื่ม มือถือให้พร้อม และฟังข่าวจากกรมอุตุฯ' },
+                          { num: '1', pose: 'drop', title: 'หมอบใต้โต๊ะและบังหัวทันที', desc: 'ลดตัวลงต่ำใต้โต๊ะแข็งแรง ออกห่างกระจก หน้าต่าง และตู้สูงที่อาจล้ม' },
+                          { num: '2', pose: 'no-elevator', title: 'อย่าใช้ลิฟต์ รอหยุดสั่นแล้วค่อยออก', desc: 'เมื่อหยุดสั่นให้เดินลงบันไดไปที่โล่ง ห่างจากเสาไฟฟ้าและป้ายใหญ่' },
+                          { num: '3', pose: 'hold', title: 'เกาะให้มั่น & ระวังสั่นซ้ำ 2 วัน', desc: 'เตรียมไฟฉาย น้ำดื่ม มือถือให้พร้อม และฟังข่าวจากกรมอุตุฯ' },
                         ]
                       : mmi >= 3.0
                         ? [
-                            { num: '1', title: 'ตั้งสติ แล้วถอยห่างกระจกหรือของแขวน', desc: 'ถ้าอยู่บนคอนโดหรือตึกสูงอาจรู้สึกโยกได้ชัดกว่าพื้นดิน' },
-                            { num: '2', title: 'พักการใช้ลิฟต์ไว้ก่อนสักครู่', desc: 'รอให้แรงสั่นหายสนิทและเช็กความเรียบร้อยรอบตัวก่อนเดินต่อ' },
-                            { num: '3', title: 'ติดตามข่าวเผื่อมีการสั่นซ้ำ', desc: 'อาจมีอาฟเตอร์ช็อกตามมาในช่วง 1–2 วันแรก ดูอัปเดตได้จากหน้านี้' },
+                            { num: '1', pose: 'stay-away', title: 'ตั้งสติ แล้วถอยห่างกระจกหรือของแขวน', desc: 'ถ้าอยู่บนคอนโดหรือตึกสูงอาจรู้สึกโยกได้ชัดกว่าพื้นดิน' },
+                            { num: '2', pose: 'no-elevator', title: 'พักการใช้ลิฟต์ไว้ก่อนสักครู่', desc: 'รอให้แรงสั่นหายสนิทและเช็กความเรียบร้อยรอบตัวก่อนเดินต่อ' },
+                            { num: '3', pose: 'cover', title: 'ติดตามข่าวเผื่อมีการสั่นซ้ำ', desc: 'อาจมีอาฟเตอร์ช็อกตามมาในช่วง 1–2 วันแรก ดูอัปเดตได้จากหน้านี้' },
                           ]
                         : [
-                            { num: '1', title: 'ไม่ต้องตกใจ ใช้ชีวิตได้ตามปกติ', desc: `จุดเกิดเหตุอยู่ไกลจาก ${locationLabel} ถึง ${Math.round(prediction.siteImpact.epicentralDistKm).toLocaleString()} กม. แทบไม่รู้สึกสั่น` },
-                            { num: '2', title: 'อยู่ตึกสูงอาจรู้สึกโยกนิดหน่อย', desc: 'ถ้าอยู่ชั้นสูงในกรุงเทพฯ อาจรู้สึกเวียนหัวนิด ๆ ไม่ต้องแตกตื่น' },
-                            { num: '3', title: 'เช็กข่าวจากแหล่งจริง ไม่แชร์ข่าวลือ', desc: 'ติดตามข้อมูลอัปเดตจากกรมอุตุนิยมวิทยาและแผนที่สดในเว็บนี้ได้ตลอด' },
+                            { num: '1', pose: 'calm', title: 'ไม่ต้องตกใจ ใช้ชีวิตได้ตามปกติ', desc: `จุดเกิดเหตุอยู่ไกลจาก ${locationLabel} ถึง ${Math.round(prediction.siteImpact.epicentralDistKm).toLocaleString()} กม. แทบไม่รู้สึกสั่น` },
+                            { num: '2', pose: 'stay-away', title: 'อยู่ตึกสูงอาจรู้สึกโยกนิดหน่อย', desc: 'ถ้าอยู่ชั้นสูงในกรุงเทพฯ อาจรู้สึกเวียนหัวนิด ๆ ไม่ต้องแตกตื่น' },
+                            { num: '3', pose: 'no-elevator', title: 'เช็กข่าวจากแหล่งจริง ไม่แชร์ข่าวลือ', desc: 'ติดตามข้อมูลอัปเดตจากกรมอุตุนิยมวิทยาและแผนที่สดในเว็บนี้ได้ตลอด' },
                           ];
 
                   return (
@@ -1157,14 +1158,12 @@ export default function App() {
                       </div>
                       <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                         {measures.map((m) => (
-                          <div key={m.num} className="rounded-2xl bg-base-200/70 p-3.5 flex items-start gap-3">
-                            <span
-                              className={`w-6 h-6 rounded-full text-xs font-bold text-white flex items-center justify-center shrink-0 mt-0.5 ${levelTag.numBg}`}
-                            >
-                              {m.num}
-                            </span>
+                          <div key={m.num} className="rounded-2xl bg-base-200/70 p-3.5 flex items-center gap-3">
+                            <SafetyPictogram pose={m.pose} className="w-16 h-16" />
                             <div className="min-w-0">
-                              <div className="text-[13px] font-bold text-base-content leading-snug">{m.title}</div>
+                              <div className="text-[13px] font-bold text-base-content leading-snug">
+                                {m.num}. {m.title}
+                              </div>
                               <p className="text-xs text-secondary-ink mt-1 leading-relaxed">{m.desc}</p>
                             </div>
                           </div>

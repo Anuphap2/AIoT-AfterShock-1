@@ -13,6 +13,7 @@ import { CountryFlag, detectRegion } from '../lib/flags';
 import { describeShaking, primaryAftershockProb } from '../lib/humanize';
 import { formatThaiDuration } from '../lib/timeFormat';
 import type { PredictionResult } from '../types';
+import { SafetyPictogram, type SafetyPose } from './SafetyPictogram';
 
 interface SeismicAlertPopupProps {
   open: boolean;
@@ -22,25 +23,25 @@ interface SeismicAlertPopupProps {
   onOpenForecast: () => void;
 }
 
-function getActionSteps(mmi: number): Array<{ step: string; title: string; detail: string }> {
+function getActionSteps(mmi: number): Array<{ step: string; pose: SafetyPose; title: string; detail: string }> {
   if (mmi >= 5.0) {
     return [
-      { step: '1', title: 'หมอบใต้โต๊ะแข็งแรง (Drop)', detail: 'ลดตัวลงต่ำทันที ป้องกันการล้มจากแรงสั่นสะเทือน' },
-      { step: '2', title: 'ป้องกันศีรษะและคอ (Cover)', detail: 'ออกห่างกระจก หน้าต่าง ตู้สูง และสิ่งของที่อาจหล่นใส่' },
-      { step: '3', title: 'เกาะให้มั่นจนหยุดสั่น (Hold On)', detail: 'ห้ามใช้ลิฟต์ หลังหยุดสั่นให้อพยพออกพื้นที่โล่งและระวังอาฟเตอร์ช็อก' },
+      { step: '1', pose: 'drop', title: 'หมอบใต้โต๊ะแข็งแรง (Drop)', detail: 'ลดตัวลงต่ำทันที ป้องกันการล้มจากแรงสั่นสะเทือน' },
+      { step: '2', pose: 'cover', title: 'ป้องกันศีรษะและคอ (Cover)', detail: 'ออกห่างกระจก หน้าต่าง ตู้สูง และสิ่งของที่อาจหล่นใส่' },
+      { step: '3', pose: 'hold', title: 'เกาะให้มั่นจนหยุดสั่น (Hold On)', detail: 'ห้ามใช้ลิฟต์ หลังหยุดสั่นให้อพยพออกพื้นที่โล่งและระวังอาฟเตอร์ช็อก' },
     ];
   }
   if (mmi >= 3.0) {
     return [
-      { step: '1', title: 'ตั้งสติและออกห่างจุดเสี่ยง', detail: 'โดยเฉพาะผู้ที่อยู่บนอาคารสูง ควรออกห่างกระจกและของแขวนเหนือศีรษะ' },
-      { step: '2', title: 'หลีกเลี่ยงการใช้ลิฟต์ชั่วคราว', detail: 'รอจนแรงสั่นสงบและตรวจสอบความปลอดภัยของอาคารก่อนเคลื่อนย้าย' },
-      { step: '3', title: 'เฝ้าระวังอาฟเตอร์ช็อกต่อเนื่อง', detail: 'ติดตามอัปเดตจากกรมอุตุนิยมวิทยา (TMD) และเตรียมทางออกฉุกเฉิน' },
+      { step: '1', pose: 'stay-away', title: 'ตั้งสติและออกห่างจุดเสี่ยง', detail: 'โดยเฉพาะผู้ที่อยู่บนอาคารสูง ควรออกห่างกระจกและของแขวนเหนือศีรษะ' },
+      { step: '2', pose: 'no-elevator', title: 'หลีกเลี่ยงการใช้ลิฟต์ชั่วคราว', detail: 'ใช้บันไดเมื่อต้องเคลื่อนย้าย และรอจนแรงสั่นสงบสนิท' },
+      { step: '3', pose: 'cover', title: 'เฝ้าระวังอาฟเตอร์ช็อกต่อเนื่อง', detail: 'ติดตามอัปเดตจากกรมอุตุนิยมวิทยา (TMD) และเตรียมทางออกฉุกเฉิน' },
     ];
   }
   return [
-    { step: '1', title: 'ไม่ต้องตื่นตระหนก', detail: 'พื้นที่ของคุณอยู่ไกลจากจุดเกิดเหตุ แทบไม่รู้สึกถึงแรงสั่นสะเทือน' },
-    { step: '2', title: 'ติดตามข้อมูลจากแหล่งทางการ', detail: 'ตรวจสอบประกาศเพิ่มเติมจากกรมอุตุนิยมวิทยา (TMD) และ USGS/EMSC' },
-    { step: '3', title: 'ดูแนวโน้มอาฟเตอร์ช็อก', detail: 'สามารถตรวจสอบโอกาสเกิดอาฟเตอร์ช็อกบริเวณจุดเกิดเหตุได้ในหน้าพยากรณ์' },
+    { step: '1', pose: 'calm', title: 'ไม่ต้องตื่นตระหนก', detail: 'พื้นที่ของคุณอยู่ไกลจากจุดเกิดเหตุ แทบไม่รู้สึกถึงแรงสั่นสะเทือน' },
+    { step: '2', pose: 'stay-away', title: 'อยู่ตึกสูงอาจรู้สึกโยกเบา ๆ', detail: 'ตั้งสติและตรวจสอบประกาศเพิ่มเติมจากกรมอุตุนิยมวิทยา (TMD)' },
+    { step: '3', pose: 'no-elevator', title: 'ดูแนวโน้มอาฟเตอร์ช็อก', detail: 'สามารถตรวจสอบโอกาสเกิดอาฟเตอร์ช็อกบริเวณจุดเกิดเหตุได้ในหน้าพยากรณ์' },
   ];
 }
 
@@ -239,17 +240,13 @@ export function SeismicAlertPopup({
             {steps.map((item) => (
               <div
                 key={item.step}
-                className="flex items-start gap-3 rounded-2xl bg-base-200/75 p-3"
+                className="flex items-center gap-3 rounded-2xl bg-base-200/75 p-2.5"
               >
-                <span
-                  className={`w-6 h-6 rounded-full text-xs font-bold text-white flex items-center justify-center shrink-0 mt-0.5 ${
-                    isCritical ? 'bg-[#FF3B30]' : isModerate ? 'bg-[#FF9500]' : 'bg-[#34C759]'
-                  }`}
-                >
-                  {item.step}
-                </span>
+                <SafetyPictogram pose={item.pose} className="w-14 h-14" />
                 <div className="min-w-0">
-                  <div className="text-xs sm:text-[13px] font-bold text-base-content">{item.title}</div>
+                  <div className="text-xs sm:text-[13px] font-bold text-base-content">
+                    {item.step}. {item.title}
+                  </div>
                   <p className="text-[11.5px] text-secondary-ink mt-0.5 leading-snug">{item.detail}</p>
                 </div>
               </div>

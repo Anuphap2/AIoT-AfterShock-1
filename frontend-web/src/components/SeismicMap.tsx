@@ -16,6 +16,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { SimulatedAftershock } from '../lib/aftershockSim';
 import { formatClockMMSS, formatThaiDuration } from '../lib/timeFormat';
 import type { PredictionResult, StoredQuake } from '../types';
+import { SafetyPictogram, type SafetyPose } from './SafetyPictogram';
 
 type BaseLayerKey = 'esri' | 'esri-street' | 'osm';
 export type MapClickMode = 'browse' | 'pick-user' | 'pick-epicenter';
@@ -974,10 +975,11 @@ export function SeismicMap({
         {prediction && (() => {
           const distKm = Math.round(prediction.siteImpact.epicentralDistKm);
           const { highRiskMmi6Km, moderateRiskMmi45Km, feltMmi3Km, aftershockZoneKm } = prediction.radii;
-          const userZone =
+          const userZone: { key: string; pose: SafetyPose; badge: string; badgeCls: string; action: string } =
             highRiskMmi6Km > 0 && distKm <= highRiskMmi6Km
               ? {
                   key: 'high',
+                  pose: 'drop',
                   badge: 'คุณอยู่ในโซนสั่นแรงมาก!',
                   badgeCls: 'bg-[#FF3B30] text-white',
                   action: 'หมอบใต้โต๊ะ บังศีรษะทันที และห้ามใช้ลิฟต์',
@@ -985,6 +987,7 @@ export function SeismicMap({
               : moderateRiskMmi45Km > 0 && distKm <= moderateRiskMmi45Km
                 ? {
                     key: 'mod',
+                    pose: 'stay-away',
                     badge: 'คุณอยู่ในโซนสั่นชัด',
                     badgeCls: 'bg-[#FF9500] text-white',
                     action: 'ออกห่างกระจก/ตู้สูง พักการใช้ลิฟต์ชั่วคราว',
@@ -992,12 +995,14 @@ export function SeismicMap({
                 : feltMmi3Km > 0 && distKm <= feltMmi3Km
                   ? {
                       key: 'felt',
+                      pose: 'stay-away',
                       badge: 'คุณอยู่ในโซนสั่นเบา ๆ',
                       badgeCls: 'bg-[#EAB308] text-black',
                       action: 'ตั้งสติ ตึกสูงอาจรู้สึกโยกเบา ๆ ไม่ต้องตกใจ',
                     }
                   : {
                       key: 'outside',
+                      pose: 'calm',
                       badge: 'คุณอยู่นอกวงสั่น (ปลอดภัย)',
                       badgeCls: 'bg-[#34C759] text-white',
                       action: 'ห่างจุดเกิดเหตุมาก ใช้ชีวิตได้ตามปกติ',
@@ -1026,9 +1031,12 @@ export function SeismicMap({
                     </button>
                   </div>
 
-                  {/* Immediate 1-line Action */}
-                  <div className="rounded-xl bg-base-100/75 px-2.5 py-1.5 text-[11px] font-semibold text-base-content leading-snug">
-                    ควรทำตอนนี้: {userZone.action}
+                  {/* Immediate 1-line Action + Animated Universal Safety Pictogram */}
+                  <div className="rounded-xl bg-base-100/80 p-2 flex items-center gap-2.5">
+                    <SafetyPictogram pose={userZone.pose} className="w-11 h-11" />
+                    <div className="text-[11px] font-semibold text-base-content leading-snug">
+                      {userZone.action}
+                    </div>
                   </div>
 
                   {/* Distance Comparison per Ring (highlights user's ring) */}
