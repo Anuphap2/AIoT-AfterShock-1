@@ -125,6 +125,7 @@ export default function App() {
   const [backtest, setBacktest] = useState<BacktestMetrics | null>(null);
 
   const [simValues, setSimValues] = useState<SimulationFormValues>(SIMULATION_PRESETS[0].values);
+  const [simInspectorTab, setSimInspectorTab] = useState<'params' | 'timeline' | 'verdict'>('params');
   const [simulatedAftershocks, setSimulatedAftershocks] = useState<SimulatedAftershock[]>([]);
   const [activeSimAftershockId, setActiveSimAftershockId] = useState<string | null>(null);
   const [timelinePlaying, setTimelinePlaying] = useState(false);
@@ -927,54 +928,70 @@ export default function App() {
           </div>
         )}
 
-        {/* 3. SIMULATION SUB-PAGE */}
+        {/* 3. SIMULATION SUB-PAGE — ZERO-SCROLL COCKPIT WITH PROMINENT TABS */}
         {activeTab === 'monitor' && mode === 'simulation' && (
-          <div className="ios-view-enter flex-1 min-h-0 overflow-y-auto thin-scroll p-3.5 lg:p-5 pb-24 lg:pb-6 space-y-3">
-            {/* Compact single-row iOS header: Simulation Pill + Mini Step Chips */}
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <SimulationBanner onExitSimulation={() => toggleMode('live')} />
-
-              <div className="flex flex-wrap items-center gap-1.5">
-                {guideSteps.map((s) => (
+          <div className="ios-view-enter flex-1 min-h-0 flex flex-col gap-2.5 p-2.5 lg:p-3.5 pb-20 lg:pb-3.5 overflow-hidden">
+            {/* Compact Top Row: Simulation Badge + Preset Chips */}
+            <div className="shrink-0 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <SimulationBanner onExitSimulation={() => toggleMode('live')} />
+                <div ref={simSectionRef} className="flex flex-wrap items-center gap-1.5">
+                  {SIMULATION_PRESETS.map((p) => {
+                    const isActive =
+                      Math.abs(p.values.lat - simValues.lat) < 0.005 &&
+                      Math.abs(p.values.lon - simValues.lon) < 0.005 &&
+                      Math.abs(p.values.mag - simValues.mag) < 0.05;
+                    return (
+                      <button
+                        key={p.key}
+                        type="button"
+                        onClick={() => setSimValues(p.values)}
+                        className={`ios-press px-2.5 py-1 rounded-full text-xs font-semibold border cursor-pointer ${
+                          isActive
+                            ? 'bg-primary text-white border-primary shadow-sm'
+                            : 'bg-base-100 text-base-content border-base-300/70 hover:bg-base-200/70'
+                        }`}
+                      >
+                        {p.label.split(' ')[0]} M{p.values.mag.toFixed(1)}
+                      </button>
+                    );
+                  })}
                   <button
-                    key={s.num}
                     type="button"
-                    onClick={s.onClick}
-                    className={`ios-press inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11.5px] font-medium cursor-pointer border ${
-                      s.done
-                        ? 'bg-success/12 text-success border-success/25'
-                        : s.active
-                          ? 'bg-primary/12 text-primary border-primary/30 font-semibold'
-                          : 'bg-base-100 text-secondary-ink border-base-300/70 hover:text-base-content'
+                    onClick={() =>
+                      setMapClickMode((m) => (m === 'pick-epicenter' ? 'browse' : 'pick-epicenter'))
+                    }
+                    className={`ios-press px-2.5 py-1 rounded-full text-xs font-semibold border cursor-pointer ${
+                      mapClickMode === 'pick-epicenter'
+                        ? 'bg-error text-white border-error'
+                        : 'bg-base-100 text-primary border-primary/35 hover:bg-primary/10'
                     }`}
                   >
-                    <span
-                      className={`w-4 h-4 rounded-full text-[10px] font-bold flex items-center justify-center ${
-                        s.done
-                          ? 'bg-success text-white'
-                          : s.active
-                            ? 'bg-primary text-white'
-                            : 'bg-base-200 text-secondary-ink'
-                      }`}
-                    >
-                      {s.done ? '✓' : s.num}
-                    </span>
-                    <span>{s.title}</span>
+                    + ปักจุดเอง
                   </button>
-                ))}
+                </div>
               </div>
+
+              {/* Quick Live Impact Summary Pill */}
+              {prediction && (
+                <button
+                  type="button"
+                  onClick={() => setSimInspectorTab('verdict')}
+                  className="ios-press inline-flex items-center gap-2 rounded-full bg-base-100 border border-base-300/70 px-3 py-1 text-xs font-semibold cursor-pointer"
+                >
+                  <span className="text-secondary-ink">{locationLabel}:</span>
+                  <span className="font-data text-base-content">{prediction.siteImpact.mmiRoman}</span>
+                  <span className="text-primary font-data">
+                    AS {Math.round((prediction.mlComparison.watch?.probability ?? prediction.mlComparison.bayesianProb24hM4) * 100)}%
+                  </span>
+                </button>
+              )}
             </div>
-            <div ref={simSectionRef}>
-              <SimulationScenarioStrip
-                values={simValues}
-                onSelectPreset={(v) => setSimValues(v)}
-                onStartPickEpicenter={() =>
-                  setMapClickMode((m) => (m === 'pick-epicenter' ? 'browse' : 'pick-epicenter'))
-                }
-              />
-            </div>
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-              <div className="lg:col-span-8">
+
+            {/* Main 60/40 Zero-Scroll Simulation Workspace */}
+            <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-3 overflow-hidden">
+              {/* Left (60%): Full-height Simulation Map + Wave Playback */}
+              <div className="min-w-0 min-h-0 h-full">
                 <SeismicMap
                   quakes={quakesData?.events ?? []}
                   selectedQuakeId={selectedQuake?.id ?? null}
@@ -996,37 +1013,79 @@ export default function App() {
                   onPickSimEpicenter={handlePickSimEpicenter}
                 />
               </div>
-              <div className="lg:col-span-4">
-                <SimulationParamsPanel
-                  values={simValues}
-                  validationErrors={simValidation.errors}
-                  busy={busyPred}
-                  onChange={setSimValues}
-                  onRun={executeSimulation}
-                />
+
+              {/* Right (40%): Prominent iOS Segmented Inspector (No Scrolling Needed!) */}
+              <div className="min-w-0 min-h-0 h-full flex flex-col gap-2.5 overflow-hidden">
+                {/* Prominent 3-Tab iOS Segmented Control */}
+                <div className="ios-segmented w-full shrink-0" role="tablist" aria-label="เครื่องมือจำลอง">
+                  <button
+                    type="button"
+                    role="tab"
+                    data-active={simInspectorTab === 'params'}
+                    onClick={() => setSimInspectorTab('params')}
+                    className="ios-segmented-item flex-1 text-center"
+                  >
+                    1. ปรับค่าจำลอง
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    data-active={simInspectorTab === 'timeline'}
+                    onClick={() => setSimInspectorTab('timeline')}
+                    className="ios-segmented-item flex-1 text-center"
+                  >
+                    2. ไทม์ไลน์ 9 จุด
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    data-active={simInspectorTab === 'verdict'}
+                    onClick={() => setSimInspectorTab('verdict')}
+                    className="ios-segmented-item flex-1 text-center"
+                  >
+                    3. ผลประเมินพื้นที่
+                  </button>
+                </div>
+
+                {/* Active Inspector Content */}
+                <div key={simInspectorTab} className="ios-view-enter flex-1 min-h-0 overflow-y-auto thin-scroll">
+                  {simInspectorTab === 'params' && (
+                    <SimulationParamsPanel
+                      values={simValues}
+                      validationErrors={simValidation.errors}
+                      busy={busyPred}
+                      onChange={setSimValues}
+                      onRun={executeSimulation}
+                    />
+                  )}
+                  {simInspectorTab === 'timeline' && (
+                    <SimulationTimelineBar
+                      values={simValues}
+                      busy={busyPred}
+                      validationErrors={simValidation.errors}
+                      simulatedAftershocks={simulatedAftershocks}
+                      activeSimAftershockId={activeSimAftershockId}
+                      timelinePlaying={timelinePlaying}
+                      onChange={setSimValues}
+                      onRun={executeSimulation}
+                      onGenerateAftershocks={handleGenerateAftershocks}
+                      onToggleTimeline={handleToggleTimeline}
+                      onSelectSimAftershock={(item) => setActiveSimAftershockId(item.id)}
+                      onClearAftershocks={handleClearAftershocks}
+                    />
+                  )}
+                  {simInspectorTab === 'verdict' && (
+                    <HumanStatusHero
+                      prediction={prediction}
+                      mode="simulation"
+                      locationLabel={locationLabel}
+                      busy={busyPred}
+                      onChangeLocationClick={() => setLocationPickerOpen(true)}
+                    />
+                  )}
+                </div>
               </div>
             </div>
-            <SimulationTimelineBar
-              values={simValues}
-              busy={busyPred}
-              validationErrors={simValidation.errors}
-              simulatedAftershocks={simulatedAftershocks}
-              activeSimAftershockId={activeSimAftershockId}
-              timelinePlaying={timelinePlaying}
-              onChange={setSimValues}
-              onRun={executeSimulation}
-              onGenerateAftershocks={handleGenerateAftershocks}
-              onToggleTimeline={handleToggleTimeline}
-              onSelectSimAftershock={(item) => setActiveSimAftershockId(item.id)}
-              onClearAftershocks={handleClearAftershocks}
-            />
-            <HumanStatusHero
-              prediction={prediction}
-              mode="simulation"
-              locationLabel={locationLabel}
-              busy={busyPred}
-              onChangeLocationClick={() => setLocationPickerOpen(true)}
-            />
           </div>
         )}
 

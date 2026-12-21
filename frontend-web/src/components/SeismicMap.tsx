@@ -764,7 +764,7 @@ export function SeismicMap({
   const asRem = Math.max(0, asMinS - asElapsedSec);
 
   return (
-    <div className={`obs-panel overflow-hidden flex flex-col ${isSimMode ? '' : 'h-full'}`}>
+    <div className="obs-panel overflow-hidden flex flex-col h-full">
       {/* Compact iOS-style Map Header Bar */}
       <div className="px-3.5 py-2 border-b border-base-300/70 flex flex-wrap items-center justify-between gap-2 relative bg-base-100/80">
         <div className="flex flex-wrap items-center gap-1.5">
@@ -919,11 +919,11 @@ export function SeismicMap({
         </div>
       )}
 
-      {/* Map Canvas — fills remaining viewport height cleanly in Live mode */}
+      {/* Map Canvas — fills remaining viewport height cleanly in both Live and Sim modes */}
       <div
-        className={`relative overflow-hidden isolate w-full ${
-          isSimMode ? 'h-[360px] lg:h-[420px]' : 'flex-1 min-h-0'
-        } ${clickMode !== 'browse' ? 'map-picking-mode' : ''}`}
+        className={`relative overflow-hidden isolate w-full flex-1 min-h-[260px] ${
+          clickMode !== 'browse' ? 'map-picking-mode' : ''
+        }`}
       >
         <div ref={containerRef} className="w-full h-full" />
         {tilesLoading && (
