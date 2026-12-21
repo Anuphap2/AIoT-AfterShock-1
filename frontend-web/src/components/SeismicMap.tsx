@@ -1074,6 +1074,38 @@ export function SeismicMap({
           </div>
         )}
 
+        {/* LARGE Floating Liquid Glass Countdown HUD (Simulation Mode) */}
+        {isSimMode && prediction && (
+          <div className="pointer-events-none absolute inset-x-3 bottom-3 z-20 flex justify-center">
+            <div className="pointer-events-auto liquid-glass ios-hud-pop px-4 py-2.5 w-full max-w-[640px] space-y-1.5">
+              <div className="flex items-center justify-between text-[10.5px] font-bold">
+                <span className="text-warning">โหมดลองจำลอง (ไม่ใช่เหตุจริง)</span>
+                <span className="text-secondary-ink">นับถอยหลังคลื่นถึง {locationLabel}</span>
+              </div>
+              <div className="grid grid-cols-3 gap-2 sm:gap-3">
+                <div className="rounded-2xl bg-[#0284c7]/14 px-2.5 py-2 text-center">
+                  <div className="text-[10.5px] font-semibold text-[#0284c7]">คลื่นแรก (P)</div>
+                  <div className="font-data text-base sm:text-xl font-extrabold text-[#0284c7] leading-tight mt-0.5 tabular-nums">
+                    {pRem > 0 ? formatThaiDuration(pRem) : 'มาถึงแล้ว'}
+                  </div>
+                </div>
+                <div className="rounded-2xl bg-[#dc2626]/16 px-2.5 py-2 text-center ring-1 ring-[#dc2626]/30">
+                  <div className="text-[10.5px] font-semibold text-[#dc2626]">คลื่นแรง (S)</div>
+                  <div className="font-data text-base sm:text-xl font-extrabold text-[#dc2626] leading-tight mt-0.5 tabular-nums">
+                    {sRem > 0 ? formatThaiDuration(sRem) : 'มาถึงแล้ว'}
+                  </div>
+                </div>
+                <div className="rounded-2xl bg-[#ea580c]/14 px-2.5 py-2 text-center">
+                  <div className="text-[10.5px] font-semibold text-[#c2410c]">อาฟเตอร์ช็อก</div>
+                  <div className="font-data text-base sm:text-xl font-extrabold text-[#c2410c] leading-tight mt-0.5 tabular-nums">
+                    {asWaveActive ? (asRem > 0 ? formatThaiDuration(asRem) : 'มาถึงแล้ว') : formatThaiDuration(asMinS)}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
         {tilesLoading && (
           <div
             className="absolute inset-0 z-20 pointer-events-none flex flex-col items-center justify-center gap-2 bg-base-200/75 transition-opacity duration-300"
@@ -1208,23 +1240,6 @@ export function SeismicMap({
               <Waves className="w-3.5 h-3.5 text-accent" />
               คลื่นอาฟเตอร์ช็อก
             </button>
-          </div>
-
-          <div className="grid grid-cols-3 gap-2 text-[11px] font-data">
-            <div className="flex items-center justify-between bg-base-200/60 rounded px-2 py-1">
-              <span className="font-sans text-secondary-ink">คลื่น P</span>
-              <strong className="text-info">{pRem > 0 ? `อีก ~${formatThaiDuration(pRem)}` : 'อาจมาถึงแล้ว'}</strong>
-            </div>
-            <div className="flex items-center justify-between bg-base-200/60 rounded px-2 py-1">
-              <span className="font-sans text-secondary-ink">คลื่น S</span>
-              <strong className="tone-critical-text">{sRem > 0 ? `อีก ~${formatThaiDuration(sRem)}` : 'อาจมาถึงแล้ว'}</strong>
-            </div>
-            <div className="flex items-center justify-between bg-base-200/60 rounded px-2 py-1">
-              <span className="font-sans text-secondary-ink">อาฟเตอร์ช็อก</span>
-              <strong className="tone-alert-text">
-                {asWaveActive ? (asRem > 0 ? `อีก ~${formatThaiDuration(asRem)}` : 'อาจมาถึงแล้ว') : formatThaiDuration(asMinS)}
-              </strong>
-            </div>
           </div>
         </div>
       )}
