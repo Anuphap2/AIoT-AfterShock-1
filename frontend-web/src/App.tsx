@@ -127,6 +127,7 @@ export default function App() {
   const [manualCoordError, setManualCoordError] = useState<string | null>(null);
   const [feltReportOpen, setFeltReportOpen] = useState(false);
   const [alertPopupOpen, setAlertPopupOpen] = useState(false);
+  const [simGuideOpen, setSimGuideOpen] = useState(false);
   const lastAutoAlertKeyRef = useRef<string | null>(null);
   const [moreMenuOpen, setMoreMenuOpen] = useState(false);
   const [mapClickMode, setMapClickMode] = useState<MapClickMode>('browse');
@@ -185,11 +186,17 @@ export default function App() {
       prediction.mode === 'live' &&
       (prediction.siteImpact.estimatedMmi >= 4.0 ||
         prediction.mlComparison.watch?.level === 'ELEVATED');
-    if (prediction.mode === 'simulation' || isImportantLive) {
+    if (isImportantLive) {
       lastAutoAlertKeyRef.current = key;
       setAlertPopupOpen(true);
     }
   }, [prediction]);
+
+  useEffect(() => {
+    if (activeTab === 'monitor' && mode === 'simulation') {
+      setSimGuideOpen(true);
+    }
+  }, [activeTab, mode]);
 
   const toggleSidebarCollapsed = () => {
     setSidebarCollapsed((prev) => {
@@ -1685,6 +1692,85 @@ export default function App() {
         }}
         onDismiss={dismissLocationPrompt}
       />
+
+      {/* ======================== SIMULATION TUTORIAL MODAL ======================== */}
+      {simGuideOpen && (
+        <div
+          className="ios-backdrop-enter fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/40 backdrop-blur-[4px] p-0 sm:p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="sim-guide-title"
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget) setSimGuideOpen(false);
+          }}
+        >
+          <div className="ios-sheet-enter obs-float w-full sm:max-w-[420px] rounded-t-[28px] sm:rounded-[28px] p-6 space-y-4 bg-base-100">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <span className="w-11 h-11 rounded-2xl bg-[#FF9500]/15 text-[#FF9500] flex items-center justify-center shrink-0">
+                  <FlaskConical className="w-6 h-6" />
+                </span>
+                <div>
+                  <span className="text-[11px] font-bold text-[#FF9500]">โหมดลองจำลอง (ไม่ใช่เหตุจริง)</span>
+                  <h2 id="sim-guide-title" className="text-lg font-bold tracking-[-0.02em] text-base-content leading-tight">
+                    วิธีสั่งจำลองด้วยตัวเอง
+                  </h2>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSimGuideOpen(false)}
+                aria-label="ปิดคำแนะนำโหมดจำลอง"
+                className="btn btn-xs btn-circle btn-ghost"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <p className="text-xs text-secondary-ink leading-relaxed">
+              ระบบหยุดคลื่นไว้นิ่ง ๆ เพื่อให้คุณเป็นคนสั่งเริ่มเองทุกขั้นตอนครับ:
+            </p>
+
+            <div className="space-y-2.5">
+              {[
+                {
+                  step: '1',
+                  title: 'เลือกเหตุจำลอง หรือปักจุดเอง',
+                  desc: 'กดเลือกตัวอย่างด้านบน (เช่น แม่ลาว M6.3) หรือปรับขนาด/ความลึกที่แถบด้านขวา',
+                },
+                {
+                  step: '2',
+                  title: 'กดปุ่มเล่นคลื่น (▶) ใต้แผนที่',
+                  desc: 'เพื่อปล่อยคลื่นแรก (P) และคลื่นแรง (S) วิ่งจากจุดเกิดเหตุมาที่ตำแหน่งของคุณ',
+                },
+                {
+                  step: '3',
+                  title: 'ดูไทม์ไลน์ 9 จุด & วิธีปฏิบัติตัว',
+                  desc: 'สลับแท็บด้านขวาเพื่อสุ่มอาฟเตอร์ช็อก หรือกดปุ่มแดงด้านบนเพื่อลองดู Pop-up แจ้งเตือนพร้อมเสียง',
+                },
+              ].map((item) => (
+                <div key={item.step} className="flex items-start gap-3 rounded-2xl bg-base-200/75 p-3">
+                  <span className="w-6 h-6 rounded-full bg-primary text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">
+                    {item.step}
+                  </span>
+                  <div className="min-w-0">
+                    <div className="text-[13px] font-bold text-base-content">{item.title}</div>
+                    <p className="text-[11.5px] text-secondary-ink mt-0.5 leading-snug">{item.desc}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setSimGuideOpen(false)}
+              className="ios-press w-full py-3 px-4 rounded-2xl bg-primary text-white text-sm font-bold shadow-[0_8px_20px_-6px_rgba(255,59,48,0.5)] cursor-pointer"
+            >
+              เข้าใจแล้ว เริ่มสั่งจำลองเองเลย
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* ======================== GLOBAL SEISMIC ALERT + ACTION GUIDANCE POPUP ======================== */}
       <SeismicAlertPopup

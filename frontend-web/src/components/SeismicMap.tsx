@@ -563,7 +563,7 @@ export function SeismicMap({
       setAsWaveActive(false);
       setAsElapsedSec(0);
       setAsOriginOverride(null);
-      setWavePlaying(true);
+      setWavePlaying(false);
     } else {
       setWavePlaying(false);
       setSimElapsedSec(0);
