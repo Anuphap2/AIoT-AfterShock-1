@@ -619,17 +619,17 @@ export function SeismicMap({
           }
           return next;
         });
-      }
 
-      if (asWaveActive) {
-        setAsElapsedSec((prev) => {
-          const next = prev + dtSim;
-          if (next >= maxAsSec) {
-            setAsWaveActive(false);
-            return maxAsSec;
-          }
-          return next;
-        });
+        if (asWaveActive) {
+          setAsElapsedSec((prev) => {
+            const next = prev + dtSim;
+            if (next >= maxAsSec) {
+              setAsWaveActive(false);
+              return maxAsSec;
+            }
+            return next;
+          });
+        }
       }
 
       rafId = requestAnimationFrame(step);
@@ -647,8 +647,14 @@ export function SeismicMap({
 
     const pDistHyp = vp * simElapsedSec;
     const sDistHyp = vs * simElapsedSec;
-    const pRadiusM = pDistHyp > depth ? Math.sqrt(pDistHyp * pDistHyp - depth * depth) * 1000 : 0;
-    const sRadiusM = sDistHyp > depth ? Math.sqrt(sDistHyp * sDistHyp - depth * depth) * 1000 : 0;
+    const pRadiusM =
+      simElapsedSec > 0
+        ? Math.max(2500, pDistHyp > depth ? Math.sqrt(pDistHyp * pDistHyp - depth * depth) * 1000 : pDistHyp * 400)
+        : 0;
+    const sRadiusM =
+      simElapsedSec > 0
+        ? Math.max(1500, sDistHyp > depth ? Math.sqrt(sDistHyp * sDistHyp - depth * depth) * 1000 : sDistHyp * 300)
+        : 0;
 
     pWaveCircleRef.current?.setRadius(pRadiusM);
     sWaveCircleRef.current?.setRadius(sRadiusM);
@@ -1162,11 +1168,15 @@ export function SeismicMap({
             <button
               type="button"
               onClick={() => {
-                if (!wavePlaying && simElapsedSec >= sArrival * 1.1) setSimElapsedSec(0);
+                const maxMain = Math.max(sArrival * 1.15, 25);
+                if (!wavePlaying && simElapsedSec >= maxMain - 0.5) {
+                  setSimElapsedSec(0);
+                }
                 setWavePlaying((p) => !p);
               }}
               aria-label={wavePlaying ? 'หยุดคลื่น' : 'เล่นคลื่น'}
-              className="btn btn-sm btn-circle btn-primary min-h-[36px] w-9"
+              title={wavePlaying ? 'หยุดคลื่นชั่วคราว' : 'เริ่มเล่นคลื่น'}
+              className="ios-press btn btn-sm btn-circle btn-primary min-h-[36px] w-9"
             >
               {wavePlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4 ml-0.5" />}
             </button>
@@ -1175,23 +1185,25 @@ export function SeismicMap({
               type="button"
               onClick={() => {
                 setSimElapsedSec(0);
+                setAsElapsedSec(0);
+                setAsWaveActive(false);
                 setWavePlaying(true);
               }}
               aria-label="เริ่มคลื่นใหม่"
-              className="btn btn-sm btn-ghost border border-base-300 min-h-[36px] px-2.5"
+              title="เริ่มปล่อยคลื่นใหม่ตั้งแต่ 00:00"
+              className="ios-press btn btn-sm btn-ghost border border-base-300 min-h-[36px] px-2.5"
             >
               <RotateCcw className="w-3.5 h-3.5" />
             </button>
 
-            <div className="join border border-base-300 rounded-lg">
+            <div className="ios-segmented" role="group" aria-label="ความเร็วการเล่นคลื่น">
               {([1, 5, 15] as const).map((spd) => (
                 <button
                   key={spd}
                   type="button"
+                  data-active={waveSpeed === spd}
                   onClick={() => setWaveSpeed(spd)}
-                  className={`btn btn-xs join-item min-h-[34px] font-data border-0 ${
-                    waveSpeed === spd ? 'btn-neutral' : 'btn-ghost'
-                  }`}
+                  className="ios-segmented-item font-data px-2.5 py-1"
                 >
                   {spd}×
                 </button>
@@ -1202,11 +1214,18 @@ export function SeismicMap({
               <span className="font-data text-xs font-semibold text-base-content shrink-0 tabular-nums">
                 t = {formatClockMMSS(simElapsedSec)}
               </span>
-              <progress
-                className="progress progress-primary flex-1 h-2"
-                value={sProgress}
-                max={100}
-                aria-label="ความคืบหน้าคลื่นแรงสั่นหลัก"
+              <input
+                type="range"
+                min={0}
+                max={Math.max(sArrival * 1.15, 25)}
+                step={0.5}
+                value={simElapsedSec}
+                onChange={(e) => {
+                  setWavePlaying(false);
+                  setSimElapsedSec(Number(e.target.value));
+                }}
+                aria-label="เลื่อนเวลาคลื่นแรงสั่นหลัก"
+                className="range range-xs range-primary flex-1 cursor-pointer"
               />
             </div>
 
@@ -1216,8 +1235,9 @@ export function SeismicMap({
                 setAsOriginOverride(null);
                 setAsElapsedSec(0);
                 setAsWaveActive(true);
+                setWavePlaying(true);
               }}
-              className="btn btn-xs btn-outline border-accent/50 text-base-content min-h-[34px]"
+              className="ios-press btn btn-xs btn-outline border-accent/50 text-base-content min-h-[34px]"
             >
               <Waves className="w-3.5 h-3.5 text-accent" />
               คลื่นอาฟเตอร์ช็อก
