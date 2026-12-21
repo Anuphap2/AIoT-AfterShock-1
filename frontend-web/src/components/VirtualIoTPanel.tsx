@@ -1,6 +1,22 @@
-import { BellOff, BellRing, Check, Copy, Cpu, RefreshCw, Square, Volume2 } from 'lucide-react';
+import {
+  Activity,
+  BellOff,
+  BellRing,
+  Check,
+  ChevronDown,
+  Code2,
+  Copy,
+  Cpu,
+  MapPin,
+  Radio,
+  RefreshCw,
+  ShieldCheck,
+  Square,
+  Volume2,
+  Zap,
+} from 'lucide-react';
 import { useRef, useState } from 'react';
-import { timeLabel, watchLabels } from '../lib/checkpoints';
+import { timeLabel } from '../lib/checkpoints';
 import type { IoTStatusPayload, PredictionResult } from '../types';
 import { SimulationBanner } from './SimulationBar';
 
@@ -25,10 +41,38 @@ const ALERT_REASON_THAI: Record<string, string> = {
 };
 
 const LED_META = [
-  { key: 'GREEN', code: 'L0', label: 'ปกติ', activeBg: 'bg-[#22c55e] border-[#15803d]' },
-  { key: 'YELLOW', code: 'L1', label: 'เฝ้าระวัง', activeBg: 'bg-[#facc15] border-[#a16207]' },
-  { key: 'ORANGE', code: 'L2', label: 'เตือน (ปานกลาง)', activeBg: 'bg-[#f97316] border-[#c2410c]' },
-  { key: 'RED', code: 'L3', label: 'เตือน (รุนแรง)', activeBg: 'bg-[#ef4444] border-[#b91c1c] animate-pulse' },
+  {
+    key: 'GREEN',
+    code: 'L0',
+    label: 'ปกติ',
+    freq: 440,
+    activeBg: 'bg-[#34C759] border-[#1E7E34] shadow-[0_0_12px_rgba(52,199,89,0.75)]',
+    pillActive: 'bg-[#34C759]/15 text-[#1E7E34] dark:text-[#30D158] border-[#34C759]/40',
+  },
+  {
+    key: 'YELLOW',
+    code: 'L1',
+    label: 'เฝ้าระวัง',
+    freq: 520,
+    activeBg: 'bg-[#FFD60A] border-[#B28900] shadow-[0_0_12px_rgba(255,214,10,0.75)]',
+    pillActive: 'bg-[#FFCC00]/20 text-[#8A5A00] dark:text-[#FFD60A] border-[#FFCC00]/50',
+  },
+  {
+    key: 'ORANGE',
+    code: 'L2',
+    label: 'เตือน (ปานกลาง)',
+    freq: 660,
+    activeBg: 'bg-[#FF9500] border-[#C93400] shadow-[0_0_14px_rgba(255,149,0,0.8)]',
+    pillActive: 'bg-[#FF9500]/16 text-[#B25000] dark:text-[#FF9F0A] border-[#FF9500]/45',
+  },
+  {
+    key: 'RED',
+    code: 'L3',
+    label: 'เตือน (รุนแรง)',
+    freq: 880,
+    activeBg: 'bg-[#FF3B30] border-[#D70015] shadow-[0_0_16px_rgba(255,59,48,0.9)] animate-pulse',
+    pillActive: 'bg-[#FF3B30]/16 text-[#D70015] dark:text-[#FF6961] border-[#FF3B30]/45',
+  },
 ] as const;
 
 export function VirtualIoTPanel({
@@ -41,6 +85,7 @@ export function VirtualIoTPanel({
   onExitSimulation,
 }: VirtualIoTPanelProps) {
   const [isPlayingTone, setIsPlayingTone] = useState(false);
+  const [previewLevel, setPreviewLevel] = useState<number | null>(null);
   const [copied, setCopied] = useState(false);
   const audioCtxRef = useRef<AudioContext | null>(null);
 
@@ -96,6 +141,8 @@ export function VirtualIoTPanel({
           }
         : null;
 
+  const displayLevel = previewLevel ?? effectivePayload?.level ?? 0;
+
   const stopTestTone = () => {
     if (audioCtxRef.current) {
       void audioCtxRef.current.close();
@@ -104,28 +151,25 @@ export function VirtualIoTPanel({
     setIsPlayingTone(false);
   };
 
-  const playTestTone = () => {
+  const playTestTone = (levelOverride?: number) => {
     if (isPlayingTone) {
       stopTestTone();
       return;
     }
-    if (!effectivePayload) return;
+    const lvl = levelOverride ?? displayLevel;
     try {
       const ctx = new AudioContext();
       audioCtxRef.current = ctx;
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
-      osc.type = effectivePayload.level >= 3 ? 'sawtooth' : 'sine';
-      osc.frequency.value =
-        effectivePayload.level >= 3 ? 880 : effectivePayload.level === 2 ? 660 : 440;
+      osc.type = lvl >= 3 ? 'sawtooth' : 'sine';
+      osc.frequency.value = LED_META[Math.min(3, Math.max(0, lvl))].freq;
       gain.gain.value = 0.08;
       osc.connect(gain);
       gain.connect(ctx.destination);
-      osc.onended = () => {
-        stopTestTone();
-      };
+      osc.onended = () => stopTestTone();
       osc.start();
-      osc.stop(ctx.currentTime + 1.2);
+      osc.stop(ctx.currentTime + 1.1);
       setIsPlayingTone(true);
     } catch {
       setIsPlayingTone(false);
@@ -158,50 +202,57 @@ export function VirtualIoTPanel({
         }`;
 
   return (
-    <div className="space-y-4">
+    <div className="max-w-[1280px] mx-auto space-y-4">
       {mode === 'simulation' && onExitSimulation && (
         <SimulationBanner onExitSimulation={onExitSimulation} />
       )}
 
-      {/* Header Card */}
-      <section className="obs-panel p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3.5">
-          <div className="w-11 h-11 rounded-full bg-primary/10 text-primary flex items-center justify-center shrink-0">
+      {/* Compact Apple-style Title Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <span className="w-11 h-11 rounded-[14px] bg-gradient-to-br from-[#FF453A] to-[#D70015] text-white flex items-center justify-center shadow-[0_8px_18px_-6px_rgba(255,59,48,0.5)] shrink-0">
             <Cpu className="w-5 h-5" />
-          </div>
+          </span>
           <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-xl font-bold text-base-content">หน้าจอจำลอง ESP32</h2>
-              <span
-                className={`text-xs font-semibold px-2.5 py-0.5 rounded-full ${
-                  mode === 'simulation'
-                    ? 'bg-accent/15 tone-alert-text'
-                    : 'bg-primary/12 text-primary'
-                }`}
-              >
-                {mode === 'simulation' ? 'ข้อมูลจำลอง' : 'ดึงทุก 15 วิ'}
+            <div className="flex items-center gap-2">
+              <h1 className="text-xl lg:text-2xl font-bold tracking-[-0.02em] text-base-content">
+                อุปกรณ์เตือนแผ่นดินไหว ESP32
+              </h1>
+              <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-primary/12 text-primary">
+                {mode === 'simulation' ? 'ข้อมูลจำลอง' : 'Live · ทุก 15 วิ'}
               </span>
             </div>
-            <p className="text-xs sm:text-sm text-secondary-ink">
-              จำลองการทำงานของอุปกรณ์เตือนแผ่นดินไหว (ESP32 + OLED + LED + Buzzer)
+            <p className="text-xs text-secondary-ink">
+              จำลองฮาร์ดแวร์ ESP32 + จอ OLED + ไฟ LED 4 ระดับ + เสียง Buzzer อัจฉริยะ
               {updatedText ? ` · ตรวจล่าสุด ${updatedText}` : ''}
             </p>
           </div>
         </div>
-      </section>
 
-      {/* Fail-safe Empty / Stale State — NEVER display "Normal Green" */}
+        <button
+          type="button"
+          onClick={onRefreshIoT}
+          className="ios-press inline-flex items-center gap-1.5 rounded-full bg-base-100 border border-base-300/70 px-4 py-2 text-xs font-semibold text-base-content hover:bg-base-200/70 cursor-pointer"
+        >
+          <RefreshCw className="w-3.5 h-3.5 text-primary" />
+          เช็กสถานะล่าสุด
+        </button>
+      </div>
+
+      {/* Fail-safe Empty / Stale State */}
       {!effectivePayload?.eventId || effectivePayload.stale ? (
-        <section className="obs-panel p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-l-4 tone-watch-border">
+        <section className="obs-panel p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-start gap-3">
-            <BellOff className="w-6 h-6 tone-watch-text shrink-0 mt-0.5" />
+            <span className="w-11 h-11 rounded-2xl bg-warning/15 text-warning flex items-center justify-center shrink-0">
+              <BellOff className="w-5 h-5" />
+            </span>
             <div>
               <h3 className="font-bold text-base text-base-content">
                 {effectivePayload?.stale
                   ? 'ข้อมูลล่าช้า — เข้าสู่โหมด Fail-Safe'
                   : 'ยังไม่มีข้อมูลสำหรับเหตุที่เลือก'}
               </h3>
-              <p className="text-sm text-secondary-ink mt-0.5">
+              <p className="text-xs sm:text-sm text-secondary-ink mt-0.5">
                 ปิดไฟ LED และเสียงเตือนอัตโนมัติระหว่างรอข้อมูลใหม่ เพื่อป้องกันการแสดงสถานะผิดพลาด
               </p>
             </div>
@@ -209,31 +260,50 @@ export function VirtualIoTPanel({
           <button
             type="button"
             onClick={onRefreshIoT}
-            className="btn btn-primary min-h-[42px] shrink-0"
+            className="ios-press btn btn-sm btn-primary rounded-full px-5 shrink-0"
           >
-            <RefreshCw className="w-4 h-4" />
-            เช็กสถานะล่าสุด
+            <RefreshCw className="w-3.5 h-3.5" />
+            ลองใหม่
           </button>
         </section>
       ) : (
         <>
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-            {/* Left: Realistic ESP32 Hardware Mockup + Controls + LED Legend */}
-            <section className="obs-panel p-4 sm:p-5 space-y-4 lg:col-span-6">
-              {/* Hardware PCB Board Visual */}
-              <div className="rounded-xl bg-[#181f24] border-2 border-[#2d3a42] p-4 sm:p-5 flex flex-col sm:flex-row items-center gap-4 text-[#e2ecef]">
-                {/* ESP32 Metal RF Shield */}
-                <div className="w-28 h-28 rounded-md bg-gradient-to-br from-[#c9ced2] to-[#98a1a8] border border-[#68737b] text-[#283138] flex flex-col items-center justify-center p-2 shrink-0 select-none">
-                  <Cpu className="w-6 h-6 mb-1 opacity-75" />
+          {/* ======================== APPLE BENTO FEATURE SHOWCASE ======================== */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+            {/* LEFT (7 cols): Interactive ESP32 Hardware Stage */}
+            <section className="obs-panel p-5 lg:col-span-7 flex flex-col justify-between gap-4">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <span className="w-7 h-7 rounded-lg bg-[#007AFF]/14 text-[#007AFF] flex items-center justify-center">
+                    <Activity className="w-4 h-4" />
+                  </span>
+                  <span className="font-bold text-sm">ฮาร์ดแวร์จำลองแบบโต้ตอบได้</span>
+                </div>
+                {previewLevel !== null && (
+                  <button
+                    type="button"
+                    onClick={() => setPreviewLevel(null)}
+                    className="text-[11px] font-semibold text-secondary hover:underline cursor-pointer"
+                  >
+                    กลับค่าจริง (L{effectivePayload.level})
+                  </button>
+                )}
+              </div>
+
+              {/* Realistic Dark PCB Board + Glowing OLED + 4-LED Tower */}
+              <div className="rounded-[20px] bg-gradient-to-br from-[#161c22] to-[#0c1014] border border-white/10 p-5 flex flex-col sm:flex-row items-center gap-5 text-[#e2ecef] shadow-inner">
+                {/* ESP32 RF Shield */}
+                <div className="w-24 h-24 rounded-xl bg-gradient-to-br from-[#d2d7dc] to-[#8f99a1] border border-white/30 text-[#1f272e] flex flex-col items-center justify-center p-2 shrink-0 select-none shadow-md">
+                  <Cpu className="w-6 h-6 mb-1 opacity-80" />
                   <span className="font-data text-[11px] font-bold">ESP32</span>
-                  <span className="font-data text-[8px] opacity-80">WROOM-32</span>
+                  <span className="font-data text-[8px] opacity-75">WROOM-32</span>
                 </div>
 
-                {/* Live 128x64 OLED Screen */}
-                <div className="flex-1 w-full bg-[#071116] border-2 border-[#28424d] rounded-lg p-3 font-data space-y-1">
+                {/* Glowing 128x64 OLED Display */}
+                <div className="flex-1 w-full bg-[#040d12] border border-[#29bfc7]/35 rounded-2xl p-3.5 font-data space-y-1.5 shadow-[inset_0_0_24px_rgba(41,191,199,0.12)]">
                   <div className="flex items-center justify-between text-[10px] text-[#6ee7e0] border-b border-[#1b343e] pb-1">
-                    <span>{mode.toUpperCase()}</span>
-                    <span>{effectivePayload.label}</span>
+                    <span>{previewLevel !== null ? 'PREVIEW' : mode.toUpperCase()}</span>
+                    <span className="font-bold">{LED_META[displayLevel].label}</span>
                   </div>
                   <div className="flex items-center gap-3 py-1">
                     <svg
@@ -241,179 +311,235 @@ export function VirtualIoTPanel({
                       className="w-12 h-8 text-[#29bfc7] shrink-0"
                       fill="none"
                       stroke="currentColor"
-                      strokeWidth="2.5"
+                      strokeWidth="2.4"
                       aria-hidden="true"
                     >
-                      <path d="M2 16h12l4-10 6 20 6-24 5 18 4-4h23" strokeLinecap="round" strokeLinejoin="round" />
+                      <path
+                        d="M2 16h12l4-10 6 20 6-24 5 18 4-4h23"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
                     </svg>
                     <div className="min-w-0">
-                      <div className="text-xl font-bold text-[#c7fffb] leading-tight">
+                      <div className="text-2xl font-bold text-[#d8fffe] leading-none">
                         M{effectivePayload.mag.toFixed(1)}
                       </div>
-                      <div className="text-xs text-[#6ee7e0]">
-                        MMI {effectivePayload.mmi.toFixed(1)} ·{' '}
-                        {Math.round(effectivePayload.distKm)} km
+                      <div className="text-xs text-[#6ee7e0] mt-1">
+                        MMI {effectivePayload.mmi.toFixed(1)} · {Math.round(effectivePayload.distKm)} km
                       </div>
                     </div>
                   </div>
-                  <div className="text-[10px] text-[#7ec5c9] truncate">
-                    {effectivePayload.watchLevel
-                      ? `AS 48h: ${((effectivePayload.asProb24hM4 ?? 0) * 100).toFixed(1)}%`
-                      : `AS 24h: ${((effectivePayload.asProb24hM4 ?? 0) * 100).toFixed(1)}%`}
+                  <div className="text-[10.5px] text-[#7ec5c9] truncate">
+                    AS {effectivePayload.watchLevel ? '48h' : '24h'}:{' '}
+                    {((effectivePayload.asProb24hM4 ?? 0) * 100).toFixed(1)}%
                     {effectivePayload.checkpointHours != null
                       ? ` · รอบ ${timeLabel(effectivePayload.checkpointHours)}`
                       : ''}
                   </div>
                 </div>
 
-                {/* Vertical 4-LED Hardware Tower */}
+                {/* Vertical 4-LED Tower */}
                 <div className="flex sm:flex-col gap-3 sm:gap-2.5 shrink-0">
                   {LED_META.map((led, idx) => {
-                    const isOn = idx <= effectivePayload.level;
+                    const isOn = idx <= displayLevel;
                     return (
-                      <div key={led.key} className="flex items-center gap-2">
+                      <button
+                        key={led.key}
+                        type="button"
+                        onClick={() => setPreviewLevel(idx)}
+                        title={`ทดลองดูไฟ ${led.code} (${led.label})`}
+                        className="flex items-center gap-2 cursor-pointer group"
+                      >
                         <span
-                          className={`led-lens w-4 h-4 block ${
-                            isOn ? led.activeBg : 'bg-[#2a343b]'
+                          className={`led-lens w-4 h-4 block transition-all ${
+                            isOn ? led.activeBg : 'bg-[#2a343b] group-hover:bg-[#3a4750]'
                           }`}
-                          aria-label={`${led.code} ${led.label} ${isOn ? 'เปิด' : 'ปิด'}`}
                         />
-                        <span className="font-data text-xs font-semibold text-[#c5d4da]">
+                        <span className="font-data text-xs font-semibold text-[#c5d4da] group-hover:text-white">
                           {led.code}
                         </span>
-                      </div>
+                      </button>
                     );
                   })}
                 </div>
               </div>
 
-              {/* Action Buttons (kept separate from alert engine explanation) */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              {/* Interactive LED Level Selector + Buzzer Test Button */}
+              <div className="space-y-2.5">
+                <div className="grid grid-cols-4 gap-2">
+                  {LED_META.map((led, idx) => {
+                    const active = idx === displayLevel;
+                    return (
+                      <button
+                        key={led.key}
+                        type="button"
+                        onClick={() => setPreviewLevel(idx)}
+                        className={`ios-press rounded-2xl px-2.5 py-2 text-left border cursor-pointer ${
+                          active
+                            ? led.pillActive
+                            : 'bg-base-200/60 border-transparent text-secondary-ink hover:bg-base-200'
+                        }`}
+                      >
+                        <div className="font-data text-xs font-bold">{led.code}</div>
+                        <div className="text-[10.5px] truncate">{led.label}</div>
+                      </button>
+                    );
+                  })}
+                </div>
+
                 <button
                   type="button"
-                  onClick={playTestTone}
-                  className={`btn min-h-[44px] ${
-                    isPlayingTone ? 'btn-error' : 'btn-primary'
+                  onClick={() => playTestTone()}
+                  className={`ios-press w-full rounded-2xl py-3 px-4 font-semibold text-sm flex items-center justify-center gap-2 cursor-pointer shadow-sm ${
+                    isPlayingTone
+                      ? 'bg-[#FF3B30] text-white'
+                      : 'bg-primary text-white hover:opacity-92'
                   }`}
                 >
                   {isPlayingTone ? (
                     <>
-                      <Square className="w-4 h-4" />
-                      หยุดเสียงทดสอบ
+                      <Square className="w-4 h-4 fill-current" />
+                      <span>กำลังเล่นเสียง Buzzer ({LED_META[displayLevel].freq} Hz) — แตะเพื่อหยุด</span>
                     </>
                   ) : (
                     <>
                       <Volume2 className="w-4 h-4" />
-                      ลองฟังเสียงเตือน
+                      <span>ลองฟังเสียงเตือน Buzzer ระดับ {LED_META[displayLevel].code}</span>
                     </>
                   )}
                 </button>
-                <button
-                  type="button"
-                  onClick={onRefreshIoT}
-                  className="btn btn-outline border-base-300 min-h-[44px]"
-                >
-                  <RefreshCw className="w-4 h-4" />
-                  เช็กสถานะล่าสุด
-                </button>
-              </div>
-
-              {/* Clean 4-item LED Legend */}
-              <div className="pt-2 border-t border-base-300 grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
-                {LED_META.map((led, idx) => {
-                  const isOn = idx <= effectivePayload.level;
-                  return (
-                    <div
-                      key={led.key}
-                      className={`rounded-lg border px-2.5 py-2 flex items-center gap-2 ${
-                        isOn
-                          ? 'bg-base-200/70 border-base-content/30 font-semibold'
-                          : 'border-base-300 opacity-60'
-                      }`}
-                    >
-                      <span
-                        className={`w-3 h-3 rounded-full shrink-0 ${
-                          isOn ? led.activeBg.split(' ')[0] : 'bg-base-300'
-                        }`}
-                      />
-                      <span className="leading-tight">
-                        <strong className="font-data block">{led.code}</strong>
-                        <span className="text-[11px] text-secondary-ink">{led.label}</span>
-                      </span>
-                    </div>
-                  );
-                })}
               </div>
             </section>
 
-            {/* Right: Dark Endpoint & JSON Payload Inspector (valid HTML: Copy button is sibling of summary) */}
-            <section className="lg:col-span-6 obs-panel overflow-hidden">
-              <div className="bg-[#121a20] text-[#f2f8f8] px-4 py-3 flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2 min-w-0">
-                  <span className="px-2 py-0.5 rounded text-[11px] font-data font-bold bg-[#29bfc7] text-[#081619] shrink-0">
-                    {mode === 'simulation' ? 'POST' : 'GET'}
+            {/* RIGHT (5 cols): 2x2 Highlighted Apple Bento Feature Cards */}
+            <div className="lg:col-span-5 grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              {/* Feature 1: Auto-Polling */}
+              <div className="obs-panel p-4 flex flex-col justify-between gap-3">
+                <div className="flex items-center justify-between">
+                  <span className="w-10 h-10 rounded-[13px] bg-[#007AFF]/14 text-[#007AFF] flex items-center justify-center">
+                    <Radio className="w-5 h-5" />
                   </span>
-                  <span className="font-data text-xs truncate">{endpointUrl}</span>
+                  <span className="font-data text-xs font-bold px-2 py-0.5 rounded-full bg-[#007AFF]/12 text-[#007AFF]">
+                    15 วิ
+                  </span>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => void copyPayload()}
-                  className="btn btn-xs bg-[#1e2a33] border-[#33454d] text-[#dce7ed] hover:bg-[#2a3944] shrink-0"
-                >
-                  {copied ? <Check className="w-3.5 h-3.5 text-[#75dea7]" /> : <Copy className="w-3.5 h-3.5" />}
-                  {copied ? 'คัดลอกแล้ว' : 'คัดลอก'}
-                </button>
+                <div>
+                  <h3 className="font-bold text-sm text-base-content">ดึงข้อมูลอัตโนมัติ</h3>
+                  <p className="text-xs text-secondary-ink mt-1 leading-relaxed">
+                    ESP32 ยิง HTTPS GET ทุก 15 วินาที ใช้พลังงานต่ำ ไม่ต้องเปิด WebSocket ค้างไว้
+                  </p>
+                </div>
               </div>
-              <div className="bg-[#0d1418] p-4 overflow-x-auto thin-scroll max-h-[360px]">
-                <pre className="text-xs font-data text-[#d4e8ec] leading-relaxed">
+
+              {/* Feature 2: Smart Anti-Spam Buzzer */}
+              <div className="obs-panel p-4 flex flex-col justify-between gap-3">
+                <div className="flex items-center justify-between">
+                  <span className="w-10 h-10 rounded-[13px] bg-[#AF52DE]/14 text-[#AF52DE] flex items-center justify-center">
+                    <Zap className="w-5 h-5" />
+                  </span>
+                  <span className="font-data text-xs font-bold px-2 py-0.5 rounded-full bg-[#AF52DE]/12 text-[#AF52DE]">
+                    1× / เหตุ
+                  </span>
+                </div>
+                <div>
+                  <h3 className="font-bold text-sm text-base-content">กันเสียงดังซ้ำ</h3>
+                  <p className="text-xs text-secondary-ink mt-1 leading-relaxed">
+                    จำ <code className="font-data text-[11px]">lastAlertId</code> เตือนครั้งเดียวต่อเหตุ และปิดเสียงอัตโนมัติเมื่อเกิน 30 นาที
+                  </p>
+                </div>
+              </div>
+
+              {/* Feature 3: Site-Specific MMI */}
+              <div className="obs-panel p-4 flex flex-col justify-between gap-3">
+                <div className="flex items-center justify-between">
+                  <span className="w-10 h-10 rounded-[13px] bg-[#FF9500]/14 text-[#FF9500] flex items-center justify-center">
+                    <MapPin className="w-5 h-5" />
+                  </span>
+                  <span className="font-data text-xs font-bold px-2 py-0.5 rounded-full bg-[#FF9500]/14 text-[#B25000] dark:text-[#FF9F0A]">
+                    MMI {effectivePayload.mmi.toFixed(1)}
+                  </span>
+                </div>
+                <div>
+                  <h3 className="font-bold text-sm text-base-content">ประเมินเฉพาะจุดตั้ง</h3>
+                  <p className="text-xs text-secondary-ink mt-1 leading-relaxed">
+                    คำนวณแรงสั่นตามพิกัด <span className="font-data">{userLat.toFixed(2)}, {userLon.toFixed(2)}</span> ห่าง {Math.round(effectivePayload.distKm).toLocaleString()} กม.
+                  </p>
+                </div>
+              </div>
+
+              {/* Feature 4: Fail-Safe Guard */}
+              <div className="obs-panel p-4 flex flex-col justify-between gap-3">
+                <div className="flex items-center justify-between">
+                  <span className="w-10 h-10 rounded-[13px] bg-[#34C759]/14 text-[#248A3D] dark:text-[#30D158] flex items-center justify-center">
+                    <ShieldCheck className="w-5 h-5" />
+                  </span>
+                  <span className="font-data text-xs font-bold px-2 py-0.5 rounded-full bg-[#34C759]/14 text-[#248A3D] dark:text-[#30D158]">
+                    {effectivePayload.shouldAlert ? 'ALERT' : 'SILENT'}
+                  </span>
+                </div>
+                <div>
+                  <h3 className="font-bold text-sm text-base-content">โหมด Fail-Safe</h3>
+                  <p className="text-xs text-secondary-ink mt-1 leading-relaxed">
+                    หากขาดการเชื่อมต่อหรือข้อมูลเก่า ระบบจะไม่แสดงไฟเขียวหลอกและปิดเสียงทันที
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* ======================== ALERT ENGINE VERDICT + COLLAPSIBLE JSON ======================== */}
+          <section className="obs-panel overflow-hidden">
+            <div className="p-4 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0">
+                <span
+                  className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 ${
+                    effectivePayload.shouldAlert
+                      ? 'bg-[#FF3B30]/15 text-[#FF3B30]'
+                      : 'bg-base-200 text-secondary-ink'
+                  }`}
+                >
+                  {effectivePayload.shouldAlert ? (
+                    <BellRing className="w-5 h-5" />
+                  ) : (
+                    <BellOff className="w-5 h-5" />
+                  )}
+                </span>
+                <div className="min-w-0">
+                  <div className="text-xs font-semibold text-secondary-ink">
+                    สถานะการทำงานจริงของบอร์ดตอนนี้
+                  </div>
+                  <p className="text-sm font-bold text-base-content">
+                    {ALERT_REASON_THAI[effectivePayload.alertReason ?? 'NORMAL'] ??
+                      ALERT_REASON_THAI.NORMAL}
+                  </p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={copyPayload}
+                className="ios-press inline-flex items-center gap-1.5 rounded-full bg-base-200 hover:bg-base-300/70 px-3.5 py-1.5 text-xs font-semibold text-base-content cursor-pointer shrink-0"
+              >
+                {copied ? <Check className="w-3.5 h-3.5 text-success" /> : <Copy className="w-3.5 h-3.5" />}
+                <span>{copied ? 'คัดลอก JSON แล้ว' : 'คัดลอก Payload'}</span>
+              </button>
+            </div>
+
+            {/* Collapsible Developer JSON Inspector */}
+            <details className="group border-t border-base-300/70 bg-base-200/35">
+              <summary className="cursor-pointer select-none px-4 py-2.5 text-xs font-semibold text-secondary-ink flex items-center justify-between gap-2 list-none hover:text-base-content">
+                <span className="inline-flex items-center gap-2 min-w-0">
+                  <Code2 className="w-3.5 h-3.5 text-secondary shrink-0" />
+                  <span className="truncate font-data">GET {endpointUrl}</span>
+                </span>
+                <ChevronDown className="w-4 h-4 transition-transform group-open:rotate-180 shrink-0" />
+              </summary>
+              <div className="p-4 pt-2">
+                <pre className="rounded-2xl bg-[#0e1419] text-[#d6e6ec] font-data text-xs p-4 overflow-x-auto max-h-[260px] thin-scroll">
                   {JSON.stringify(effectivePayload, null, 2)}
                 </pre>
               </div>
-            </section>
-          </div>
-
-          {/* Bottom Verdict Status Card */}
-          <section
-            className={`obs-panel p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center gap-4 border-l-4 ${
-              effectivePayload.shouldAlert ? 'tone-critical-border' : 'tone-watch-border'
-            }`}
-          >
-            <div className="flex items-center gap-3 shrink-0 sm:pr-5 sm:border-r sm:border-base-300">
-              <div
-                className={`w-11 h-11 rounded-full flex items-center justify-center shrink-0 ${
-                  effectivePayload.shouldAlert
-                    ? 'bg-error/12 tone-critical-text'
-                    : 'bg-base-200 text-base-content'
-                }`}
-              >
-                {effectivePayload.shouldAlert ? (
-                  <BellRing className="w-5 h-5" />
-                ) : (
-                  <BellOff className="w-5 h-5" />
-                )}
-              </div>
-              <div>
-                <div className="text-xs text-secondary-ink">สถานะปัจจุบัน</div>
-                <div className="text-lg font-bold text-base-content">
-                  {effectivePayload.shouldAlert
-                    ? `สั่งเสียงเตือน (Buzzer L${effectivePayload.buzzer})`
-                    : 'เฝ้าระวังแบบเงียบ'}
-                </div>
-              </div>
-            </div>
-            <div className="space-y-1 text-sm text-secondary-ink">
-              <p className="text-base-content">
-                {ALERT_REASON_THAI[effectivePayload.alertReason ?? 'NORMAL'] ??
-                  effectivePayload.alertReason}
-              </p>
-              <p className="text-xs">
-                {effectivePayload.watchLevel
-                  ? `ระดับอาฟเตอร์ช็อก: ${watchLabels[effectivePayload.watchLevel]} · `
-                  : ''}
-                ESP32 จำ <code className="font-data">lastAlertId</code> เพื่อเตือนเพียงครั้งเดียวต่อเหตุสด ไม่ดังวนซ้ำ
-                และปิดเสียงอัตโนมัติเมื่อข้อมูลเก่าหรือเกิน 30 นาที
-              </p>
-            </div>
+            </details>
           </section>
         </>
       )}
