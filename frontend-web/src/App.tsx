@@ -999,9 +999,9 @@ export default function App() {
           </div>
         )}
 
-        {/* 1. LIVE MAP VIEW — ZERO VERTICAL SCROLL (100% single viewport) */}
+        {/* 1. LIVE MAP VIEW — ZERO VERTICAL SCROLL (Wide Map + Compact 340px Feed) */}
         {activeTab === 'monitor' && mode === 'live' && (
-          <div className="ios-view-enter flex-1 min-h-0 p-2.5 lg:p-3.5 pb-20 lg:pb-3.5 grid grid-cols-1 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-3 overflow-hidden">
+          <div className="ios-view-enter flex-1 min-h-0 p-2.5 lg:p-3.5 pb-20 lg:pb-3.5 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_340px] gap-3 overflow-hidden">
             {/* Map Column (60% Desktop / Full Mobile when mobileView==='map') */}
             <div
               ref={mapSectionRef}
