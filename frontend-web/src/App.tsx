@@ -1287,9 +1287,9 @@ export default function App() {
               )}
             </div>
 
-            {/* Main 60/40 Zero-Scroll Simulation Workspace */}
-            <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-3 overflow-hidden">
-              {/* Left (60%): Full-height Simulation Map + Wave Playback */}
+            {/* Main Wide-Map + Compact 336px Inspector Simulation Workspace */}
+            <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_336px] gap-3 overflow-hidden">
+              {/* Left: Wide Simulation Map + Wave Playback */}
               <div className="min-w-0 min-h-0 h-full">
                 <SeismicMap
                   quakes={quakesData?.events ?? []}
@@ -1315,38 +1315,68 @@ export default function App() {
                 />
               </div>
 
-              {/* Right (40%): Prominent iOS Segmented Inspector (No Scrolling Needed!) */}
-              <div className="min-w-0 min-h-0 h-full flex flex-col gap-2.5 overflow-hidden">
-                {/* Prominent 3-Tab iOS Segmented Control */}
-                <div className="ios-segmented w-full shrink-0" role="tablist" aria-label="เครื่องมือจำลอง">
-                  <button
-                    type="button"
-                    role="tab"
-                    data-active={simInspectorTab === 'params'}
-                    onClick={() => setSimInspectorTab('params')}
-                    className="ios-segmented-item flex-1 text-center"
-                  >
-                    1. ปรับค่าจำลอง
-                  </button>
-                  <button
-                    type="button"
-                    role="tab"
-                    data-active={simInspectorTab === 'timeline'}
-                    onClick={() => setSimInspectorTab('timeline')}
-                    className="ios-segmented-item flex-1 text-center"
-                  >
-                    2. ไทม์ไลน์ 9 จุด
-                  </button>
-                  <button
-                    type="button"
-                    role="tab"
-                    data-active={simInspectorTab === 'verdict'}
-                    onClick={() => setSimInspectorTab('verdict')}
-                    className="ios-segmented-item flex-1 text-center"
-                  >
-                    3. ผลประเมินพื้นที่
-                  </button>
-                </div>
+              {/* Right (Compact 336px): iOS Page Navigation (< · ● ○ ○ · >) */}
+              <div className="min-w-0 min-h-0 h-full flex flex-col gap-2 overflow-hidden">
+                {(() => {
+                  const pages: Array<{ key: 'params' | 'timeline' | 'verdict'; label: string }> = [
+                    { key: 'params', label: 'ปรับค่าจำลอง' },
+                    { key: 'timeline', label: 'ไทม์ไลน์ 9 จุด' },
+                    { key: 'verdict', label: 'ผลประเมินพื้นที่' },
+                  ];
+                  const idx = pages.findIndex((p) => p.key === simInspectorTab);
+                  const currentPage = pages[idx] ?? pages[0];
+                  const goPrev = () => setSimInspectorTab(pages[(idx - 1 + pages.length) % pages.length].key);
+                  const goNext = () => setSimInspectorTab(pages[(idx + 1) % pages.length].key);
+
+                  return (
+                    <div
+                      className="obs-panel px-2.5 py-1.5 flex items-center justify-between gap-2 shrink-0"
+                      role="navigation"
+                      aria-label="เปลี่ยนหน้าเครื่องมือจำลอง"
+                    >
+                      <button
+                        type="button"
+                        onClick={goPrev}
+                        aria-label="หน้าก่อนหน้า"
+                        className="ios-press w-7 h-7 rounded-full bg-base-200/80 hover:bg-base-200 flex items-center justify-center text-base-content cursor-pointer shrink-0"
+                      >
+                        <ChevronLeft className="w-4 h-4" />
+                      </button>
+
+                      <div className="flex flex-col items-center min-w-0">
+                        <span className="text-xs font-bold text-base-content truncate">
+                          {idx + 1}/{pages.length} · {currentPage.label}
+                        </span>
+                        <div className="flex items-center gap-1.5 mt-1">
+                          {pages.map((p) => {
+                            const active = p.key === simInspectorTab;
+                            return (
+                              <button
+                                key={p.key}
+                                type="button"
+                                aria-label={p.label}
+                                title={p.label}
+                                onClick={() => setSimInspectorTab(p.key)}
+                                className={`h-1.5 rounded-full transition-all cursor-pointer ${
+                                  active ? 'w-5 bg-primary' : 'w-1.5 bg-base-content/25 hover:bg-base-content/45'
+                                }`}
+                              />
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={goNext}
+                        aria-label="หน้าถัดไป"
+                        className="ios-press w-7 h-7 rounded-full bg-base-200/80 hover:bg-base-200 flex items-center justify-center text-base-content cursor-pointer shrink-0"
+                      >
+                        <ChevronRight className="w-4 h-4" />
+                      </button>
+                    </div>
+                  );
+                })()}
 
                 {/* Active Inspector Content */}
                 <div key={simInspectorTab} className="ios-view-enter flex-1 min-h-0 overflow-y-auto thin-scroll">
