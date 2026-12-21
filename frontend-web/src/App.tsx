@@ -24,6 +24,7 @@ import { BacktestView } from './components/BacktestView';
 import { FeltReportModal } from './components/FeltReportModal';
 import { HumanStatusHero } from './components/HumanStatusHero';
 import { IosLiveHud } from './components/IosLiveHud';
+import { LiquidThemeSwitcher, type AppThemeMode } from './components/LiquidThemeSwitcher';
 import { QuakeFeed } from './components/QuakeFeed';
 import { SeismicMap, type MapClickMode } from './components/SeismicMap';
 import {
@@ -91,7 +92,7 @@ function formatThaiDateTime(ms: number | null): string {
 }
 
 export default function App() {
-  const [theme, setTheme] = useState<'observatory-light' | 'observatory-dark'>('observatory-light');
+  const [theme, setTheme] = useState<AppThemeMode>('observatory-light');
   const [reduceTransparency, setReduceTransparency] = useState(false);
   const [activeTab, setActiveTab] = useState<ActiveTab>('monitor');
   const [mode, setMode] = useState<'live' | 'simulation'>('live');
@@ -696,27 +697,8 @@ export default function App() {
             <ChevronDown className="w-3.5 h-3.5 text-secondary-ink shrink-0" />
           </button>
 
-          {/* Authentic iOS Day / Night Segmented Control */}
-          <div className="ios-segmented w-full" role="group" aria-label="เลือกธีมกลางวันหรือกลางคืน">
-            <button
-              type="button"
-              data-active={theme === 'observatory-light'}
-              onClick={() => setTheme('observatory-light')}
-              className="ios-segmented-item flex-1 flex items-center justify-center gap-1.5"
-            >
-              <Sun className="w-3.5 h-3.5" />
-              <span>กลางวัน</span>
-            </button>
-            <button
-              type="button"
-              data-active={theme === 'observatory-dark'}
-              onClick={() => setTheme('observatory-dark')}
-              className="ios-segmented-item flex-1 flex items-center justify-center gap-1.5"
-            >
-              <Moon className="w-3.5 h-3.5" />
-              <span>กลางคืน</span>
-            </button>
-          </div>
+          {/* Vadik Matveev Liquid Glass 3-Way Theme Switcher (Light / Dark / Dim) */}
+          <LiquidThemeSwitcher theme={theme} onChange={setTheme} />
 
           {/* UX Strategy Accessibility Toggle: Liquid Glass vs Solid High-Contrast */}
           <button
@@ -778,9 +760,15 @@ export default function App() {
             <button
               type="button"
               onClick={() =>
-                setTheme((t) => (t === 'observatory-light' ? 'observatory-dark' : 'observatory-light'))
+                setTheme((t) =>
+                  t === 'observatory-light'
+                    ? 'observatory-dark'
+                    : t === 'observatory-dark'
+                      ? 'observatory-dim'
+                      : 'observatory-light'
+                )
               }
-              aria-label="สลับธีมกลางวันกลางคืน"
+              aria-label="สลับธีม กลางวัน กลางคืน หรือสลัว"
               className="w-8 h-8 rounded-full bg-base-200/80 flex items-center justify-center text-base-content cursor-pointer"
             >
               {theme === 'observatory-light' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}

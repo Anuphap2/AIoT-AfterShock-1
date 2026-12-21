@@ -63,6 +63,37 @@
   --border: 1px;
 }
 
+@plugin "daisyui/theme" {
+  name: "observatory-dim";
+  default: false;
+  prefersdark: false;
+  color-scheme: dark;
+  --color-base-100: #1d2a38;
+  --color-base-200: #131c26;
+  --color-base-300: #2c3e50;
+  --color-base-content: #eef4fa;
+  --color-primary: #ff5a52;
+  --color-primary-content: #ffffff;
+  --color-secondary: #38bdf8;
+  --color-secondary-content: #0a1520;
+  --color-accent: #fbbf24;
+  --color-accent-content: #1a1204;
+  --color-neutral: #243447;
+  --color-neutral-content: #eef4fa;
+  --color-info: #38bdf8;
+  --color-info-content: #0a1520;
+  --color-success: #4ade80;
+  --color-success-content: #062111;
+  --color-warning: #fbbf24;
+  --color-warning-content: #1a1204;
+  --color-error: #ff5a52;
+  --color-error-content: #ffffff;
+  --radius-selector: 0.875rem;
+  --radius-field: 0.875rem;
+  --radius-box: 1.375rem;
+  --border: 1px;
+}
+
 :root {
   font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Noto Sans Thai", system-ui, sans-serif;
   color-scheme: light;
@@ -104,6 +135,211 @@
   --obs-watch: #ffd60a;
   --obs-alert: #ff9f0a;
   --obs-critical: #ff453a;
+}
+
+[data-theme="observatory-dim"] {
+  color-scheme: dark;
+  --ios-bg: #131c26;
+  --ios-surface: #1d2a38;
+  --ios-surface-2: #243447;
+  --ios-glass: rgba(29, 42, 56, 0.78);
+  --ios-glass-strong: rgba(29, 42, 56, 0.90);
+  --ios-hairline: rgba(186, 214, 240, 0.16);
+  --ios-blue: #38bdf8;
+  --ios-red: #ff5a52;
+  --ios-green: #4ade80;
+  --ios-orange: #fbbf24;
+  --obs-text-secondary: #9fb3c8;
+  --obs-safe: #4ade80;
+  --obs-safe-bg: rgba(74, 222, 128, 0.16);
+  --obs-watch: #fde047;
+  --obs-alert: #fb923c;
+  --obs-critical: #ff5a52;
+}
+
+[data-theme="observatory-dim"] .leaflet-tile-pane {
+  filter: invert(1) hue-rotate(195deg) brightness(0.88) contrast(0.92) saturate(0.72);
+}
+
+[data-theme="observatory-dim"] .ios-glass,
+[data-theme="observatory-dim"] .ios-glass-strong {
+  background: linear-gradient(
+    140deg,
+    rgba(36, 52, 71, 0.82) 0%,
+    rgba(24, 36, 49, 0.72) 55%,
+    rgba(32, 47, 64, 0.80) 100%
+  );
+  border: 0.75px solid rgba(186, 214, 240, 0.22);
+  box-shadow:
+    inset 0 1.5px 0 0 rgba(255, 255, 255, 0.20),
+    inset 0 -1px 0 0 rgba(0, 0, 0, 0.45),
+    0 14px 36px -12px rgba(5, 10, 18, 0.70);
+}
+
+/* ======================== VADIK MATVEEV LIQUID GLASS 3-WAY SWITCHER ======================== */
+.switcher {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  align-items: center;
+  width: 100%;
+  height: 44px;
+  padding: 4px;
+  margin: 0;
+  border: 0.75px solid rgba(255, 255, 255, 0.65);
+  border-radius: 99em;
+  background: color-mix(in srgb, var(--color-base-content) 7%, transparent);
+  backdrop-filter: blur(16px) saturate(190%);
+  -webkit-backdrop-filter: blur(16px) saturate(190%);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.65),
+    inset 0 -1px 2px rgba(0, 0, 0, 0.08),
+    0 4px 12px -4px rgba(0, 0, 0, 0.10);
+  transition: background-color 320ms var(--ios-spring), box-shadow 320ms var(--ios-spring);
+}
+
+[data-theme="observatory-dark"] .switcher,
+[data-theme="observatory-dim"] .switcher {
+  border-color: rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.08);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.16),
+    inset 0 -1px 2px rgba(0, 0, 0, 0.45),
+    0 6px 16px -6px rgba(0, 0, 0, 0.5);
+}
+
+.switcher__legend {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.switcher__input {
+  clip: rect(0 0 0 0);
+  clip-path: inset(100%);
+  height: 1px;
+  width: 1px;
+  overflow: hidden;
+  position: absolute;
+  white-space: nowrap;
+}
+
+.switcher__option {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100%;
+  border-radius: 99em;
+  cursor: pointer;
+  color: var(--obs-text-secondary);
+  transition: color 200ms ease, transform 200ms var(--ios-spring);
+}
+
+.switcher__option:hover {
+  color: var(--color-base-content);
+}
+
+.switcher__option:has(.switcher__input:checked) {
+  color: var(--color-base-content);
+}
+
+.switcher__icon {
+  width: 24px;
+  height: 24px;
+  display: block;
+  transition: transform 260ms var(--ios-spring-bounce);
+}
+
+.switcher__option:hover .switcher__icon {
+  transform: scale(1.12);
+}
+
+.switcher__option:has(.switcher__input:checked) .switcher__icon {
+  transform: scale(1.06);
+}
+
+.switcher__filter {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* Liquid Glass Elastic Sliding Thumb */
+.switcher::after {
+  content: "";
+  position: absolute;
+  left: 4px;
+  top: 4px;
+  width: calc((100% - 8px) / 3);
+  height: calc(100% - 8px);
+  border-radius: 99em;
+  z-index: 1;
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.94) 0%,
+    rgba(255, 255, 255, 0.72) 55%,
+    rgba(255, 255, 255, 0.88) 100%
+  );
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.95),
+    inset 0 -1px 2px rgba(0, 0, 0, 0.08),
+    0 4px 12px -2px rgba(0, 0, 0, 0.16);
+  transition: transform 380ms var(--ios-spring-bounce), background 300ms ease;
+  transform-origin: center;
+}
+
+[data-theme="observatory-dark"] .switcher::after,
+[data-theme="observatory-dim"] .switcher::after {
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.24) 0%,
+    rgba(255, 255, 255, 0.12) 55%,
+    rgba(255, 255, 255, 0.20) 100%
+  );
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.34),
+    inset 0 -1px 2px rgba(0, 0, 0, 0.45),
+    0 4px 14px -2px rgba(0, 0, 0, 0.55);
+}
+
+.switcher:has(.switcher__input[data-option="1"]:checked)::after {
+  transform: translateX(0%);
+  animation: liquidScale1 420ms var(--ios-spring);
+}
+.switcher:has(.switcher__input[data-option="2"]:checked)::after {
+  transform: translateX(100%);
+  animation: liquidScale2 420ms var(--ios-spring);
+}
+.switcher:has(.switcher__input[data-option="3"]:checked)::after {
+  transform: translateX(200%);
+  animation: liquidScale3 420ms var(--ios-spring);
+}
+
+@keyframes liquidScale1 {
+  0% { scale: 1 1; }
+  45% { scale: 1.16 0.9; }
+  100% { scale: 1 1; }
+}
+@keyframes liquidScale2 {
+  0% { scale: 1 1; }
+  45% { scale: 1.18 0.88; }
+  100% { scale: 1 1; }
+}
+@keyframes liquidScale3 {
+  0% { scale: 1 1; }
+  45% { scale: 1.16 0.9; }
+  100% { scale: 1 1; }
 }
 
 html,
