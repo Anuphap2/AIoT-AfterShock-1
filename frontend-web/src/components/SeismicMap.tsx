@@ -1074,38 +1074,6 @@ export function SeismicMap({
           </div>
         )}
 
-        {/* LARGE Floating Liquid Glass Countdown HUD (Simulation Mode) */}
-        {isSimMode && prediction && (
-          <div className="pointer-events-none absolute inset-x-3 bottom-3 z-20 flex justify-center">
-            <div className="pointer-events-auto liquid-glass ios-hud-pop px-4 py-2.5 w-full max-w-[640px] space-y-1.5">
-              <div className="flex items-center justify-between text-[10.5px] font-bold">
-                <span className="text-warning">โหมดลองจำลอง (ไม่ใช่เหตุจริง)</span>
-                <span className="text-secondary-ink">นับถอยหลังคลื่นถึง {locationLabel}</span>
-              </div>
-              <div className="grid grid-cols-3 gap-2 sm:gap-3">
-                <div className="rounded-2xl bg-[#0284c7]/14 px-2.5 py-2 text-center">
-                  <div className="text-[10.5px] font-semibold text-[#0284c7]">คลื่นแรก (P)</div>
-                  <div className="font-data text-base sm:text-xl font-extrabold text-[#0284c7] leading-tight mt-0.5 tabular-nums">
-                    {pRem > 0 ? formatThaiDuration(pRem) : 'มาถึงแล้ว'}
-                  </div>
-                </div>
-                <div className="rounded-2xl bg-[#dc2626]/16 px-2.5 py-2 text-center ring-1 ring-[#dc2626]/30">
-                  <div className="text-[10.5px] font-semibold text-[#dc2626]">คลื่นแรง (S)</div>
-                  <div className="font-data text-base sm:text-xl font-extrabold text-[#dc2626] leading-tight mt-0.5 tabular-nums">
-                    {sRem > 0 ? formatThaiDuration(sRem) : 'มาถึงแล้ว'}
-                  </div>
-                </div>
-                <div className="rounded-2xl bg-[#ea580c]/14 px-2.5 py-2 text-center">
-                  <div className="text-[10.5px] font-semibold text-[#c2410c]">อาฟเตอร์ช็อก</div>
-                  <div className="font-data text-base sm:text-xl font-extrabold text-[#c2410c] leading-tight mt-0.5 tabular-nums">
-                    {asWaveActive ? (asRem > 0 ? formatThaiDuration(asRem) : 'มาถึงแล้ว') : formatThaiDuration(asMinS)}
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
-
         {tilesLoading && (
           <div
             className="absolute inset-0 z-20 pointer-events-none flex flex-col items-center justify-center gap-2 bg-base-200/75 transition-opacity duration-300"
@@ -1240,6 +1208,28 @@ export function SeismicMap({
               <Waves className="w-3.5 h-3.5 text-accent" />
               คลื่นอาฟเตอร์ช็อก
             </button>
+          </div>
+
+          {/* Large Bold Countdown Row Docked Cleanly Below Playback Bar (Zero Map Obstruction) */}
+          <div className="grid grid-cols-3 gap-2">
+            <div className="rounded-xl bg-[#0284c7]/10 px-3 py-1.5 flex items-center justify-between gap-2">
+              <span className="text-[11px] font-semibold text-[#0284c7]">คลื่นแรก (P)</span>
+              <strong className="font-data text-base sm:text-lg font-extrabold text-[#0284c7] tabular-nums">
+                {pRem > 0 ? formatThaiDuration(pRem) : 'มาถึงแล้ว'}
+              </strong>
+            </div>
+            <div className="rounded-xl bg-[#dc2626]/12 ring-1 ring-[#dc2626]/25 px-3 py-1.5 flex items-center justify-between gap-2">
+              <span className="text-[11px] font-semibold text-[#dc2626]">คลื่นแรง (S)</span>
+              <strong className="font-data text-base sm:text-lg font-extrabold text-[#dc2626] tabular-nums">
+                {sRem > 0 ? formatThaiDuration(sRem) : 'มาถึงแล้ว'}
+              </strong>
+            </div>
+            <div className="rounded-xl bg-[#ea580c]/10 px-3 py-1.5 flex items-center justify-between gap-2">
+              <span className="text-[11px] font-semibold text-[#c2410c]">อาฟเตอร์ช็อก</span>
+              <strong className="font-data text-base sm:text-lg font-extrabold text-[#c2410c] tabular-nums">
+                {asWaveActive ? (asRem > 0 ? formatThaiDuration(asRem) : 'มาถึงแล้ว') : formatThaiDuration(asMinS)}
+              </strong>
+            </div>
           </div>
         </div>
       )}
