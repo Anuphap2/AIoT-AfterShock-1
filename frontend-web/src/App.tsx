@@ -2,6 +2,7 @@ import {
   Activity,
   AlertTriangle,
   BarChart3,
+  BellRing,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -28,6 +29,7 @@ import { IosLiveHud } from './components/IosLiveHud';
 import { LiquidThemeSwitcher, type AppThemeMode } from './components/LiquidThemeSwitcher';
 import { LocationPermissionModal } from './components/LocationPermissionModal';
 import { QuakeFeed } from './components/QuakeFeed';
+import { SeismicAlertPopup } from './components/SeismicAlertPopup';
 import { SeismicMap, type MapClickMode } from './components/SeismicMap';
 import {
   SimulationBanner,
@@ -124,6 +126,8 @@ export default function App() {
   const [manualLonInput, setManualLonInput] = useState('100.5018');
   const [manualCoordError, setManualCoordError] = useState<string | null>(null);
   const [feltReportOpen, setFeltReportOpen] = useState(false);
+  const [alertPopupOpen, setAlertPopupOpen] = useState(false);
+  const lastAutoAlertKeyRef = useRef<string | null>(null);
   const [moreMenuOpen, setMoreMenuOpen] = useState(false);
   const [mapClickMode, setMapClickMode] = useState<MapClickMode>('browse');
 
@@ -172,6 +176,20 @@ export default function App() {
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
   }, [theme]);
+
+  useEffect(() => {
+    if (!prediction) return;
+    const key = `${prediction.mode}_${prediction.event.id}_${prediction.event.mag}_${prediction.siteImpact.estimatedMmi.toFixed(1)}`;
+    if (lastAutoAlertKeyRef.current === key) return;
+    const isImportantLive =
+      prediction.mode === 'live' &&
+      (prediction.siteImpact.estimatedMmi >= 4.0 ||
+        prediction.mlComparison.watch?.level === 'ELEVATED');
+    if (prediction.mode === 'simulation' || isImportantLive) {
+      lastAutoAlertKeyRef.current = key;
+      setAlertPopupOpen(true);
+    }
+  }, [prediction]);
 
   const toggleSidebarCollapsed = () => {
     setSidebarCollapsed((prev) => {
@@ -1154,19 +1172,29 @@ export default function App() {
                 </div>
               </div>
 
-              {/* Quick Live Impact Summary Pill */}
+              {/* Quick Live Impact Summary Pill + Alert Guidance Popup Trigger */}
               {prediction && (
-                <button
-                  type="button"
-                  onClick={() => setSimInspectorTab('verdict')}
-                  className="ios-press inline-flex items-center gap-2 rounded-full bg-base-100 border border-base-300/70 px-3 py-1 text-xs font-semibold cursor-pointer"
-                >
-                  <span className="text-secondary-ink">{locationLabel}:</span>
-                  <span className="font-data text-base-content">{prediction.siteImpact.mmiRoman}</span>
-                  <span className="text-primary font-data">
-                    AS {Math.round((prediction.mlComparison.watch?.probability ?? prediction.mlComparison.bayesianProb24hM4) * 100)}%
-                  </span>
-                </button>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setAlertPopupOpen(true)}
+                    className="ios-press inline-flex items-center gap-1.5 rounded-full bg-[#FF2D20] text-white px-3 py-1 text-xs font-bold shadow-[0_6px_16px_-4px_rgba(255,45,32,0.5)] cursor-pointer"
+                  >
+                    <BellRing className="w-3.5 h-3.5" />
+                    <span>แจ้งเตือน &amp; วิธีปฏิบัติตัว</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSimInspectorTab('verdict')}
+                    className="ios-press inline-flex items-center gap-2 rounded-full bg-base-100 border border-base-300/70 px-3 py-1 text-xs font-semibold cursor-pointer"
+                  >
+                    <span className="text-secondary-ink">{locationLabel}:</span>
+                    <span className="font-data text-base-content">{prediction.siteImpact.mmiRoman}</span>
+                    <span className="text-primary font-data">
+                      AS {Math.round((prediction.mlComparison.watch?.probability ?? prediction.mlComparison.bayesianProb24hM4) * 100)}%
+                    </span>
+                  </button>
+                </div>
               )}
             </div>
 
@@ -1572,6 +1600,18 @@ export default function App() {
           setLocationPickerOpen(true);
         }}
         onDismiss={dismissLocationPrompt}
+      />
+
+      {/* ======================== GLOBAL SEISMIC ALERT + ACTION GUIDANCE POPUP ======================== */}
+      <SeismicAlertPopup
+        open={alertPopupOpen}
+        prediction={prediction}
+        locationLabel={locationLabel}
+        onClose={() => setAlertPopupOpen(false)}
+        onOpenForecast={() => {
+          setMode('live');
+          setActiveTab('forecast');
+        }}
       />
 
       {/* ======================== I FELT THIS iOS MODAL ======================== */}
