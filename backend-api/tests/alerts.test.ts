@@ -4,6 +4,7 @@ import {
   classifyReceipt,
   estimateDownstreamLatencyP95Sec,
   estimateSourceLatencySec,
+  recordReceipts,
   summarizeFeedLatency,
 } from '../src/services/receipts';
 import {
@@ -1064,5 +1065,163 @@ describe('Core Level-1 Alert Engine policy', () => {
     expect(extended48.latched).toBe(true);
     expect(extended48.latchHours).toBe(48);
     expect(extended48.activeUntilMs).toBe(origin + 48 * 3_600_000);
+  });
+
+  it('recordReceipts skips redundant feed_receipts upserts in-isolate while keeping feed_polls fresh', async () => {
+    const batchSqls: string[][] = [];
+    const DB = {
+      prepare(sql: string) {
+        return {
+          bind: () => ({ sql }),
+        };
+      },
+      async batch(stmts: Array<{ sql: string }>) {
+        batchSqls.push(stmts.map((s) => s.sql));
+        return [];
+      },
+    } as unknown as D1Database;
+
+    const baseEvent = {
+      id: 'usgs_r1',
+      source: 'USGS' as const,
+      mag: 4.5,
+      magType: 'mb',
+      lat: 18.0,
+      lon: 99.0,
+      depth: 10,
+      place: 'Test',
+      timeMs: NOW - 60_000,
+      updatedMs: NOW,
+    };
+
+    // 1st call writes 3 feed_polls + 1 feed_receipts batch
+    await recordReceipts(
+      DB,
+      {
+        completed: { usgs: NOW + 1000, emsc: NOW + 1000, tmd: NOW + 1000 },
+        events: [baseEvent],
+        counts: { usgs: 1, emsc: 0, tmd: 0 },
+        errors: {},
+      },
+      NOW
+    );
+    expect(batchSqls[0].filter((s) => s.includes('INSERT INTO feed_receipts'))).toHaveLength(1);
+    expect(batchSqls[0].filter((s) => s.includes('INSERT INTO feed_polls'))).toHaveLength(3);
+
+    // 2nd call with same event at later timestamp skips feed_receipts, keeps feed_polls
+    await recordReceipts(
+      DB,
+      {
+        completed: { usgs: NOW + 61_000, emsc: NOW + 61_000, tmd: NOW + 61_000 },
+        events: [baseEvent],
+        counts: { usgs: 1, emsc: 0, tmd: 0 },
+        errors: {},
+      },
+      NOW + 60_000
+    );
+    expect(batchSqls[1].filter((s) => s.includes('INSERT INTO feed_receipts'))).toHaveLength(0);
+    expect(batchSqls[1].filter((s) => s.includes('INSERT INTO feed_polls'))).toHaveLength(3);
+
+    // 3rd call with an earlier completed_ms MUST still write feed_receipts
+    await recordReceipts(
+      DB,
+      {
+        completed: { usgs: NOW + 500, emsc: NOW + 500, tmd: NOW + 500 },
+        events: [baseEvent],
+        counts: { usgs: 1, emsc: 0, tmd: 0 },
+        errors: {},
+      },
+      NOW
+    );
+    expect(batchSqls[2].filter((s) => s.includes('INSERT INTO feed_receipts'))).toHaveLength(1);
+  });
+
+  it('runIngestionCycle skips heavy earthquakes/sequences reads when feeds are unchanged', async () => {
+    const originalFetch = globalThis.fetch;
+    const queries: string[] = [];
+    const now = Date.now();
+    let mag = 4.2;
+
+    const DB = {
+      prepare(sql: string) {
+        const exec = {
+          sql,
+          first: async () => (sql.includes('ingestion_runs') ? { ran_at_ms: now, status: 'ok' } : null),
+          all: async () => {
+            queries.push(sql);
+            return { results: [] };
+          },
+          run: async () => {
+            queries.push(sql);
+            return { meta: { changes: 0 } };
+          },
+        };
+        return { ...exec, bind: () => exec };
+      },
+      async batch(stmts: Array<{ sql: string }>) {
+        queries.push(...stmts.map((s) => s.sql));
+        return [];
+      },
+    } as unknown as D1Database;
+
+    globalThis.fetch = (async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes('usgs.gov')) {
+        return new Response(
+          JSON.stringify({
+            features: [
+              {
+                id: 'us_idle_1',
+                properties: {
+                  mag,
+                  magType: 'mb',
+                  place: 'Test Region',
+                  time: now - 300_000,
+                  updated: now - 200_000,
+                },
+                geometry: { coordinates: [99.5, 19.0, 10] },
+              },
+            ],
+          }),
+          { status: 200 }
+        );
+      }
+      if (url.includes('seismicportal')) {
+        return new Response(JSON.stringify({ features: [] }), { status: 200 });
+      }
+      return new Response('<rss></rss>', { status: 200 });
+    }) as typeof fetch;
+
+    try {
+      // 1st run performs full scan
+      const r1 = await runIngestionCycle({ DB } as unknown as Env);
+      expect(r1.skippedUnchanged).toBe(false);
+      expect(queries.some((q) => q.includes('SELECT * FROM earthquakes'))).toBe(true);
+      expect(queries.some((q) => q.includes('SELECT * FROM sequences'))).toBe(true);
+
+      // 2nd run with identical feed skips heavy reads while writing heartbeat
+      queries.length = 0;
+      const r2 = await runIngestionCycle({ DB } as unknown as Env);
+      expect(r2.skippedUnchanged).toBe(true);
+      expect(queries.some((q) => q.includes('SELECT * FROM earthquakes'))).toBe(false);
+      expect(queries.some((q) => q.includes('SELECT * FROM sequences'))).toBe(false);
+      expect(queries.some((q) => q.includes('INSERT INTO feed_receipts'))).toBe(false);
+      expect(queries.some((q) => q.includes('INSERT INTO ingestion_runs'))).toBe(true);
+
+      // Force sync bypasses the fast path
+      queries.length = 0;
+      const rForce = await runIngestionCycle({ DB } as unknown as Env, { force: true });
+      expect(rForce.skippedUnchanged).toBe(false);
+      expect(queries.some((q) => q.includes('SELECT * FROM earthquakes'))).toBe(true);
+
+      // Any magnitude revision immediately triggers a full scan without force
+      mag = 4.6;
+      queries.length = 0;
+      const rChanged = await runIngestionCycle({ DB } as unknown as Env);
+      expect(rChanged.skippedUnchanged).toBe(false);
+      expect(queries.some((q) => q.includes('SELECT * FROM earthquakes'))).toBe(true);
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
   });
 });

@@ -260,6 +260,18 @@ export function estimateMeasuredSystemLatencySec(
   return estimateSourceLatencySec(summary, 'p50Sec', minSamples);
 }
 
+const MAX_SEEN_RECEIPTS_PER_DB = 2_000;
+const seenReceiptsByDb = new WeakMap<object, Map<string, number>>();
+
+function getSeenReceiptsMap(db: D1Database): Map<string, number> {
+  let map = seenReceiptsByDb.get(db as unknown as object);
+  if (!map) {
+    map = new Map<string, number>();
+    seenReceiptsByDb.set(db as unknown as object, map);
+  }
+  return map;
+}
+
 // Log before cross-agency deduplication, preserving independently observed delays.
 export async function recordReceipts(db: D1Database, batch: FetchAllResult, startedMs: number) {
   const keys = ['usgs', 'emsc', 'tmd'] as const;
@@ -270,19 +282,49 @@ export async function recordReceipts(db: D1Database, batch: FetchAllResult, star
      completed_ms=excluded.completed_ms, status=excluded.status, event_count=excluded.event_count
      WHERE excluded.completed_ms >= feed_polls.completed_ms`
   ).bind(key.toUpperCase(), startedMs, batch.completed[key], batch.errors[key] ? 'error' : 'ok', batch.counts[key]));
-  const rows = batch.events.map(e => [
-    e.source, e.id, e.timeMs, batch.completed[e.source.toLowerCase() as typeof keys[number]],
-    e.publishedMs ?? null, e.sourceUpdatedMs ?? null,
-  ]);
+
+  // Skip events already persisted in this isolate with an equal-or-earlier receipt time,
+  // avoiding redundant json_each + PK lookups on every idle minute.
+  const seen = getSeenReceiptsMap(db);
+  const newEntries: Array<{ key: string; completedMs: number; row: (string | number | null)[] }> = [];
+  for (const e of batch.events) {
+    const completedMs = batch.completed[e.source.toLowerCase() as typeof keys[number]];
+    const cacheKey = `${e.source}:${e.id}`;
+    const prevMs = seen.get(cacheKey);
+    if (prevMs !== undefined && completedMs >= prevMs) continue;
+    newEntries.push({
+      key: cacheKey,
+      completedMs,
+      row: [e.source, e.id, e.timeMs, completedMs, e.publishedMs ?? null, e.sourceUpdatedMs ?? null],
+    });
+  }
+
   // Keep D1 queries bounded, including on initial sync.
-  for (let i = 0; i < rows.length; i += 150) {
+  for (let i = 0; i < newEntries.length; i += 150) {
+    const chunk = newEntries.slice(i, i + 150).map((entry) => entry.row);
     statements.push(db.prepare(
       `INSERT INTO feed_receipts
        SELECT value->>0, value->>1, value->>2, value->>3, value->>4, value->>5
        FROM json_each(?) WHERE true
        ON CONFLICT(source, source_id) DO UPDATE SET first_received_ms=excluded.first_received_ms
        WHERE excluded.first_received_ms < feed_receipts.first_received_ms`
-    ).bind(JSON.stringify(rows.slice(i, i + 150))));
+    ).bind(JSON.stringify(chunk)));
   }
   await db.batch(statements);
+
+  // Record in isolate cache only after D1 batch succeeds.
+  for (const entry of newEntries) {
+    const prevMs = seen.get(entry.key);
+    if (prevMs === undefined || entry.completedMs < prevMs) {
+      seen.set(entry.key, entry.completedMs);
+    }
+  }
+  if (seen.size > MAX_SEEN_RECEIPTS_PER_DB) {
+    const overflow = seen.size - MAX_SEEN_RECEIPTS_PER_DB;
+    let removed = 0;
+    for (const oldKey of seen.keys()) {
+      seen.delete(oldKey);
+      if (++removed >= overflow) break;
+    }
+  }
 }

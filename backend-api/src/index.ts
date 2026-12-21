@@ -300,16 +300,144 @@ async function runLatchCheck(
   }
 }
 
-export async function runIngestionCycle(env: Env): Promise<{
+const FULL_RECHECK_INTERVAL_MS = 5 * 60_000;
+
+interface IngestionCycleCache {
+  fingerprint: string;
+  status: string;
+  lastFullRunMs: number;
+}
+
+const ingestionCacheByDb = new WeakMap<object, IngestionCycleCache>();
+
+function computeFeedFingerprint(
+  fetched: Awaited<ReturnType<typeof fetchAllFeeds>>,
+  status: string
+): string {
+  // Exclude synthetic Date.now() updatedMs values (e.g., TMD RSS) so identical feeds hash identically.
+  const parts = fetched.events
+    .map((e) =>
+      [
+        e.source,
+        e.id,
+        e.mag,
+        e.magType,
+        e.lat,
+        e.lon,
+        e.depth,
+        e.timeMs,
+        e.sourceUpdatedMs ?? 0,
+        e.publishedMs ?? 0,
+        e.place,
+        e.detailUrl ?? '',
+      ].join('|')
+    )
+    .sort();
+  const errKeys = Object.keys(fetched.errors).sort().join(',');
+  const canonical = `${status}#${errKeys}#${parts.join('\n')}`;
+  let h1 = 0x811c9dc5;
+  let h2 = 0x9e3779b1;
+  for (let i = 0; i < canonical.length; i++) {
+    const ch = canonical.charCodeAt(i);
+    h1 = Math.imul(h1 ^ ch, 0x01000193);
+    h2 = Math.imul(h2 ^ (ch + (i & 0xff)), 0x85ebca6b);
+  }
+  return `${canonical.length}:${(h1 >>> 0).toString(16)}:${(h2 >>> 0).toString(16)}`;
+}
+
+async function writeIngestionRunHeartbeat(
+  db: D1Database,
+  nowMs: number,
+  fetched: Awaited<ReturnType<typeof fetchAllFeeds>>,
+  inserted: number,
+  merged: number,
+  status: string
+): Promise<void> {
+  await db
+    .prepare(
+      `INSERT INTO ingestion_runs
+       (ran_at_ms, usgs_count, emsc_count, tmd_count, inserted_count, merged_count, status, error_json)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+    )
+    .bind(
+      nowMs,
+      fetched.counts.usgs,
+      fetched.counts.emsc,
+      fetched.counts.tmd,
+      inserted,
+      merged,
+      status,
+      Object.keys(fetched.errors).length ? JSON.stringify(fetched.errors) : null
+    )
+    .run();
+
+  // Keep ingestion_runs bounded (30-day retention) once daily at 03:00 UTC.
+  const nowUtc = new Date(nowMs);
+  if (nowUtc.getUTCHours() === 3 && nowUtc.getUTCMinutes() === 0) {
+    try {
+      await db
+        .prepare('DELETE FROM ingestion_runs WHERE ran_at_ms < ?')
+        .bind(nowMs - 30 * 86_400_000)
+        .run();
+    } catch (err) {
+      logJson('error', {
+        message: 'ingestion_runs_prune_failed',
+        error: err instanceof Error ? err.message : String(err),
+      });
+    }
+  }
+}
+
+export async function runIngestionCycle(
+  env: Env,
+  options: { force?: boolean } = {}
+): Promise<{
   inserted: number;
   merged: number;
   alertsCreated: number;
+  skippedUnchanged?: boolean;
   counts: { usgs: number; emsc: number; tmd: number };
   errors: Record<string, string>;
 }> {
   const nowMs = Date.now();
   const fetched = await fetchAllFeeds();
+  const status =
+    Object.keys(fetched.errors).length === 0
+      ? 'ok'
+      : fetched.events.length > 0
+        ? 'partial'
+        : 'fallback_cached';
+  const fingerprint = computeFeedFingerprint(fetched, status);
+  const prevCache = ingestionCacheByDb.get(env.DB as unknown as object);
+  const shouldSkipFullScan =
+    !options.force &&
+    prevCache !== undefined &&
+    prevCache.fingerprint === fingerprint &&
+    prevCache.status === status &&
+    nowMs - prevCache.lastFullRunMs < FULL_RECHECK_INTERVAL_MS;
+
   await recordReceipts(env.DB, fetched, nowMs);
+
+  // Fast path: when feeds are unchanged within the isolate and a full check ran <5 min ago,
+  // skip heavy earthquakes/sequences/liveForecast D1 reads while keeping freshness heartbeats live.
+  if (shouldSkipFullScan) {
+    await writeIngestionRunHeartbeat(env.DB, nowMs, fetched, 0, 0, status);
+    logJson('info', {
+      message: 'ingestion_cycle_skipped_unchanged',
+      status,
+      counts: fetched.counts,
+      errors: fetched.errors,
+    });
+    return {
+      inserted: 0,
+      merged: 0,
+      alertsCreated: 0,
+      skippedUnchanged: true,
+      counts: fetched.counts,
+      errors: fetched.errors,
+    };
+  }
+
   const dedupedBatch = deduplicateIncoming(fetched.events);
 
   // Cover the full source batch so an older EMSC/TMD item cannot reopen a sequence.
@@ -573,41 +701,12 @@ export async function runIngestionCycle(env: Env): Promise<{
     });
   }
 
-  const status =
-    Object.keys(fetched.errors).length === 0
-      ? 'ok'
-      : fetched.events.length > 0
-        ? 'partial'
-        : 'fallback_cached';
-
-  await env.DB.prepare(
-    `INSERT INTO ingestion_runs
-     (ran_at_ms, usgs_count, emsc_count, tmd_count, inserted_count, merged_count, status, error_json)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
-  )
-    .bind(
-      nowMs,
-      fetched.counts.usgs,
-      fetched.counts.emsc,
-      fetched.counts.tmd,
-      inserted,
-      merged,
-      status,
-      Object.keys(fetched.errors).length ? JSON.stringify(fetched.errors) : null
-    )
-    .run();
-
-  // Keep ingestion_runs bounded (30-day retention) once daily at 03:00 UTC.
-  const nowUtc = new Date(nowMs);
-  if (nowUtc.getUTCHours() === 3 && nowUtc.getUTCMinutes() === 0) {
-    try {
-      await env.DB.prepare('DELETE FROM ingestion_runs WHERE ran_at_ms < ?')
-        .bind(nowMs - 30 * 86_400_000)
-        .run();
-    } catch (err) {
-      logJson('error', { message: 'ingestion_runs_prune_failed', error: err instanceof Error ? err.message : String(err) });
-    }
-  }
+  await writeIngestionRunHeartbeat(env.DB, nowMs, fetched, inserted, merged, status);
+  ingestionCacheByDb.set(env.DB as unknown as object, {
+    fingerprint,
+    status,
+    lastFullRunMs: nowMs,
+  });
 
   logJson('info', {
     message: 'ingestion_cycle_complete',
@@ -619,7 +718,7 @@ export async function runIngestionCycle(env: Env): Promise<{
     errors: fetched.errors,
   });
 
-  return { inserted, merged, alertsCreated, counts: fetched.counts, errors: fetched.errors };
+  return { inserted, merged, alertsCreated, skippedUnchanged: false, counts: fetched.counts, errors: fetched.errors };
 }
 
 interface AlertRow {
@@ -1013,7 +1112,7 @@ app.get('/api/health', async (c) => {
 
 app.post('/api/sync', async (c) => {
   try {
-    const result = await runIngestionCycle(c.env);
+    const result = await runIngestionCycle(c.env, { force: true });
     return c.json({ status: 'ok', ...result });
   } catch (err) {
     logJson('error', { message: 'manual_sync_failed', error: String(err) });
