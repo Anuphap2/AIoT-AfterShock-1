@@ -840,8 +840,8 @@ export default function App() {
         </div>
       </header>
 
-      {/* Main Content (max-w 1536px matching Master Prompt) */}
-      <main className="max-w-[1536px] w-full mx-auto px-4 md:px-5 xl:px-8 pt-3.5 pb-24 md:pb-8 space-y-4 flex-1">
+      {/* Main Content — Airy spacing matching Clean Friendly UI */}
+      <main className="max-w-[1440px] w-full mx-auto px-4 md:px-6 xl:px-10 pt-5 pb-28 md:pb-12 space-y-6 flex-1">
         {/* Persistent Data Status / Refresh Row (Live Monitor) */}
         {activeTab === 'monitor' && mode === 'live' && (
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
@@ -947,20 +947,13 @@ export default function App() {
               />
             </div>
 
-            <StepGuideBar
-              mode="live"
-              steps={guideSteps}
-              collapsed={guideCollapsed}
-              onToggleCollapsed={toggleGuideCollapsed}
-            />
-
-            {/* 8 / 4 Workspace matching Observatory Mockup (switches on mobile) */}
+            {/* 60 / 40 Clean Airy Workspace (Map Left / Feed Right) */}
             <div
               ref={mapSectionRef}
-              className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch"
+              className="grid grid-cols-1 lg:grid-cols-[3fr_2fr] gap-6 items-stretch"
             >
               <div
-                className={`lg:col-span-8 ${
+                className={`${
                   mobileView === 'list' ? 'hidden lg:block' : 'block'
                 }`}
               >
@@ -987,7 +980,7 @@ export default function App() {
 
               <div
                 ref={feedSectionRef}
-                className={`lg:col-span-4 ${
+                className={`${
                   mobileView === 'map' ? 'hidden lg:block' : 'block'
                 }`}
               >
