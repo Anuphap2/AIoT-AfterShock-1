@@ -616,7 +616,7 @@ export default function App() {
         xmlns="http://www.w3.org/2000/svg"
       >
         <defs>
-          <filter id="lg-dist" x="0%" y="0%" width="100%" height="100%">
+          <filter id="lg-filter" x="0%" y="0%" width="100%" height="100%">
             <feTurbulence
               type="fractalNoise"
               baseFrequency="0.008 0.008"
@@ -645,7 +645,7 @@ export default function App() {
         <rect width="100%" height="100%" fill="url(#dottedGrid)" />
       </svg>
       {/* ======================== DESKTOP iOS SIDEBAR (lg+) ======================== */}
-      <aside className="hidden lg:flex lg:w-[236px] shrink-0 flex-col justify-between ios-glass border-r border-base-300/70 p-3.5 z-30">
+      <aside className="hidden lg:flex lg:w-[236px] shrink-0 flex-col justify-between liquid-glass rounded-none border-r border-base-300/60 p-3.5 z-30">
         <div className="space-y-4">
           {/* App Brand Squircle */}
           <button
@@ -726,20 +726,15 @@ export default function App() {
           {/* Liquid Glass 2-Way Theme Switcher (Light / Dark) */}
           <LiquidThemeSwitcher theme={theme} onChange={setTheme} />
 
-          {/* Action Row: 3-Layer Liquid Glass Pill Button + Manual Sync */}
+          {/* Action Row: Liquid Glass Pill Button + Manual Sync */}
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={() => setFeltReportOpen(true)}
-              className="glass-container glass-container--interactive flex-1 rounded-full"
+              className="liquid-glass ios-press flex-1 rounded-full py-2 px-3 inline-flex items-center justify-center gap-1.5 text-xs font-semibold text-base-content cursor-pointer"
             >
-              <span className="glass-filter" />
-              <span className="glass-overlay" />
-              <span className="glass-specular" />
-              <span className="glass-content py-2 px-3 inline-flex items-center justify-center gap-1.5 text-xs font-semibold text-base-content">
-                <Plus className="w-4 h-4 text-primary" />
-                <span>I Felt This</span>
-              </span>
+              <Plus className="w-4 h-4 text-primary" />
+              <span>I Felt This</span>
             </button>
             <button
               type="button"
@@ -757,7 +752,7 @@ export default function App() {
 
       {/* ======================== MOBILE TOP GLASS BAR (< lg) ======================== */}
       <header className="lg:hidden shrink-0 px-3 pt-2.5 pb-1.5 z-30 bg-base-200/80 backdrop-blur-md">
-        <div className="ios-glass-strong rounded-full px-3 py-1.5 flex items-center justify-between gap-2">
+        <div className="liquid-glass rounded-full px-3 py-1.5 flex items-center justify-between gap-2">
           <button
             type="button"
             onClick={() => setLocationPickerOpen(true)}
@@ -802,7 +797,7 @@ export default function App() {
         {errorBanner && (
           <div
             role="alert"
-            className="mx-3 mt-2 ios-glass-strong rounded-2xl px-3.5 py-2 flex items-center justify-between gap-2 text-xs z-20 shrink-0"
+            className="mx-3 mt-2 liquid-glass px-3.5 py-2 flex items-center justify-between gap-2 text-xs z-20 shrink-0"
           >
             <span className="flex items-center gap-2 min-w-0">
               <AlertTriangle className="w-4 h-4 tone-critical-text shrink-0" />
@@ -1136,15 +1131,12 @@ export default function App() {
         )}
       </main>
 
-      {/* ======================== MOBILE FLOATING 3-LAYER LIQUID GLASS TAB BAR (< lg) ======================== */}
+      {/* ======================== MOBILE FLOATING LIQUID GLASS TAB BAR (< lg) ======================== */}
       <nav
         aria-label="เมนูหลักมือถือ"
-        className="lg:!hidden fixed bottom-2.5 inset-x-3 z-30 glass-container rounded-[28px]"
+        className="lg:hidden fixed bottom-2.5 inset-x-3 z-30 liquid-glass px-2 py-1.5"
       >
-        <div className="glass-filter" />
-        <div className="glass-overlay" />
-        <div className="glass-specular" />
-        <div className="glass-content grid grid-cols-5 items-center gap-1 px-2 py-1.5">
+        <div className="grid grid-cols-5 items-center gap-1">
           <button
             type="button"
             onClick={() => {
