@@ -290,77 +290,192 @@ export function VirtualIoTPanel({
                 )}
               </div>
 
-              {/* Realistic Dark PCB Board + Glowing OLED + 4-LED Tower */}
-              <div className="rounded-[20px] bg-gradient-to-br from-[#161c22] to-[#0c1014] border border-white/10 p-5 flex flex-col sm:flex-row items-center gap-5 text-[#e2ecef] shadow-inner">
-                {/* ESP32 RF Shield */}
-                <div className="w-24 h-24 rounded-xl bg-gradient-to-br from-[#d2d7dc] to-[#8f99a1] border border-white/30 text-[#1f272e] flex flex-col items-center justify-center p-2 shrink-0 select-none shadow-md">
-                  <Cpu className="w-6 h-6 mb-1 opacity-80" />
-                  <span className="font-data text-[11px] font-bold">ESP32</span>
-                  <span className="font-data text-[8px] opacity-75">WROOM-32</span>
+              {/* Hyper-Realistic FR-4 PCB Hardware Board (ESP32-WROOM-32 + SSD1306 OLED + Piezo Buzzer + 4x 5mm LEDs) */}
+              <div className="relative rounded-[20px] bg-[#0b2319] border-2 border-[#1b4634] p-4 sm:p-5 text-[#e2ecef] shadow-[inset_0_2px_18px_rgba(0,0,0,0.65),0_12px_28px_-12px_rgba(0,0,0,0.45)] overflow-hidden">
+                {/* Copper PCB Traces Background SVG */}
+                <svg
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 w-full h-full opacity-25"
+                  viewBox="0 0 600 220"
+                  preserveAspectRatio="none"
+                >
+                  <g stroke="#34d399" strokeWidth="1.5" fill="none">
+                    <path d="M125 65 H185 L205 85 H230" />
+                    <path d="M125 82 H175 L195 102 H230" />
+                    <path d="M125 135 H180 L205 160 H470" />
+                    <path d="M125 150 H170 L195 175 H495" />
+                    <path d="M430 62 H495" />
+                    <path d="M430 92 H495" />
+                    <path d="M430 122 H495" />
+                    <path d="M430 152 H495" />
+                  </g>
+                  <g fill="#d4af37">
+                    <circle cx="185" cy="65" r="2.2" />
+                    <circle cx="195" cy="102" r="2.2" />
+                    <circle cx="470" cy="160" r="2.2" />
+                  </g>
+                </svg>
+
+                {/* 4 Gold-Plated Corner Mounting Holes */}
+                {[
+                  'top-2 left-2',
+                  'top-2 right-2',
+                  'bottom-2 left-2',
+                  'bottom-2 right-2',
+                ].map((pos) => (
+                  <span
+                    key={pos}
+                    aria-hidden="true"
+                    className={`absolute ${pos} w-3.5 h-3.5 rounded-full bg-gradient-to-br from-[#f6d365] via-[#d4af37] to-[#8c6d1f] flex items-center justify-center shadow-sm`}
+                  >
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#07150f]" />
+                  </span>
+                ))}
+
+                {/* PCB Silkscreen Label */}
+                <div className="relative z-10 flex items-center justify-between text-[9px] font-data tracking-widest text-emerald-200/55 mb-3 px-4">
+                  <span>ASEAN-SEISMO-NODE REV 2.4</span>
+                  <span>3.3V · I2C · GPIO12-27</span>
                 </div>
 
-                {/* Glowing 128x64 OLED Display */}
-                <div className="flex-1 w-full bg-[#040d12] border border-[#29bfc7]/35 rounded-2xl p-3.5 font-data space-y-1.5 shadow-[inset_0_0_24px_rgba(41,191,199,0.12)]">
-                  <div className="flex items-center justify-between text-[10px] text-[#6ee7e0] border-b border-[#1b343e] pb-1">
-                    <span>{previewLevel !== null ? 'PREVIEW' : mode.toUpperCase()}</span>
-                    <span className="font-bold">{LED_META[displayLevel].label}</span>
-                  </div>
-                  <div className="flex items-center gap-3 py-1">
-                    <svg
-                      viewBox="0 0 64 32"
-                      className="w-12 h-8 text-[#29bfc7] shrink-0"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2.4"
-                      aria-hidden="true"
-                    >
-                      <path
-                        d="M2 16h12l4-10 6 20 6-24 5 18 4-4h23"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      />
-                    </svg>
-                    <div className="min-w-0">
-                      <div className="text-2xl font-bold text-[#d8fffe] leading-none">
-                        M{effectivePayload.mag.toFixed(1)}
+                {/* Main Components Row */}
+                <div className="relative z-10 flex flex-col sm:flex-row items-center justify-between gap-4 px-1">
+                  {/* 1. Authentic ESP32-WROOM-32 Module with PCB Wi-Fi Antenna & USB-C */}
+                  <div className="relative flex flex-col items-center shrink-0 select-none">
+                    {/* Black PCB Antenna Section with Gold Meander Trace */}
+                    <div className="w-24 h-6 rounded-t-md bg-[#111418] border border-white/15 border-b-0 flex items-center justify-center overflow-hidden">
+                      <svg viewBox="0 0 80 18" className="w-20 h-4" aria-hidden="true">
+                        <path
+                          d="M6 15 V4 H16 V13 H24 V4 H34 V13 H42 V4 H52 V13 H60 V4 H74 V15"
+                          fill="none"
+                          stroke="#d4af37"
+                          strokeWidth="2.2"
+                          strokeLinecap="square"
+                        />
+                      </svg>
+                    </div>
+                    {/* Brushed Aluminum RF Shield Can */}
+                    <div className="w-24 h-24 rounded-b-md bg-gradient-to-br from-[#e2e7ec] via-[#bcc4cc] to-[#8a949e] border border-[#68737b] shadow-[inset_0_1px_1px_rgba(255,255,255,0.85),0_4px_10px_rgba(0,0,0,0.45)] text-[#263038] flex flex-col items-center justify-center p-2">
+                      <span className="font-data text-[8px] font-bold tracking-widest opacity-60">ESPRESSIF</span>
+                      <span className="font-data text-[11px] font-extrabold tracking-tight mt-0.5">ESP-WROOM-32</span>
+                      <span className="font-data text-[7.5px] opacity-70 mt-0.5">Wi-Fi · BLE 2.4GHz</span>
+                      <div className="flex items-center gap-1 mt-2">
+                        <span className="px-1 py-0.5 rounded bg-black/15 font-data text-[7px] font-bold">EN</span>
+                        <span className="px-1 py-0.5 rounded bg-black/15 font-data text-[7px] font-bold">BOOT</span>
                       </div>
-                      <div className="text-xs text-[#6ee7e0] mt-1">
-                        MMI {effectivePayload.mmi.toFixed(1)} · {Math.round(effectivePayload.distKm)} km
+                    </div>
+                    {/* USB-C Metallic Port */}
+                    <div className="w-10 h-2.5 rounded-b bg-gradient-to-b from-[#d1d5db] to-[#6b7280] border border-black/40 shadow-sm" />
+                    {/* Gold Header Pin Dots */}
+                    <div className="flex items-center gap-1 mt-1.5">
+                      {Array.from({ length: 10 }).map((_, i) => (
+                        <span key={i} className="w-1.5 h-1.5 rounded-full bg-[#d4af37] ring-1 ring-black/40" />
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* 2. Authentic 0.96" SSD1306 Dual-Color (Yellow/Cyan) OLED Module */}
+                  <div className="flex-1 w-full rounded-xl bg-[#0e2d52] border border-[#2c5d99] p-2 shadow-[0_6px_16px_rgba(0,0,0,0.5)]">
+                    {/* Top I2C Solder Pads */}
+                    <div className="flex items-center justify-center gap-3 pb-1.5 text-[8px] font-data text-sky-200/80">
+                      {['GND', 'VCC', 'SCL', 'SDA'].map((pin) => (
+                        <span key={pin} className="inline-flex items-center gap-1">
+                          <span className="w-2 h-2 rounded-full bg-gradient-to-br from-[#f6d365] to-[#b08a1e] inline-block" />
+                          {pin}
+                        </span>
+                      ))}
+                    </div>
+
+                    {/* Glossy Black OLED Glass Screen */}
+                    <div className="relative rounded-lg bg-[#03070b] border border-white/15 p-3 font-data overflow-hidden shadow-[inset_0_0_24px_rgba(0,0,0,0.95)]">
+                      {/* Diagonal Glass Reflection Sheen */}
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute -top-8 -left-8 w-40 h-28 rotate-[-18deg] bg-gradient-to-b from-white/[0.08] to-transparent"
+                      />
+                      {/* SSD1306 Yellow Top Band (16px equivalent) */}
+                      <div className="flex items-center justify-between text-[10px] font-bold text-[#fde047] border-b border-[#fde047]/20 pb-1">
+                        <span>{previewLevel !== null ? 'TEST MODE' : mode.toUpperCase()}</span>
+                        <span>{LED_META[displayLevel].code} · {LED_META[displayLevel].label}</span>
+                      </div>
+                      {/* SSD1306 Cyan Main Display Zone */}
+                      <div className="flex items-center gap-3 py-1.5">
+                        <svg
+                          viewBox="0 0 64 32"
+                          className="w-12 h-8 text-[#22d3ee] drop-shadow-[0_0_6px_rgba(34,211,238,0.7)] shrink-0"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2.4"
+                          aria-hidden="true"
+                        >
+                          <path
+                            d="M2 16h12l4-10 6 20 6-24 5 18 4-4h23"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          />
+                        </svg>
+                        <div className="min-w-0">
+                          <div className="text-2xl font-bold text-[#a5f3fc] drop-shadow-[0_0_8px_rgba(34,211,238,0.55)] leading-none">
+                            M{effectivePayload.mag.toFixed(1)}
+                          </div>
+                          <div className="text-[11px] text-[#38bdf8] mt-1">
+                            MMI {effectivePayload.mmi.toFixed(1)} · {Math.round(effectivePayload.distKm)} km
+                          </div>
+                        </div>
+                      </div>
+                      <div className="text-[10px] text-[#67e8f9]/85 truncate">
+                        AS {effectivePayload.watchLevel ? '48h' : '24h'}:{' '}
+                        {((effectivePayload.asProb24hM4 ?? 0) * 100).toFixed(1)}%
+                        {effectivePayload.checkpointHours != null
+                          ? ` · รอบ ${timeLabel(effectivePayload.checkpointHours)}`
+                          : ''}
                       </div>
                     </div>
                   </div>
-                  <div className="text-[10.5px] text-[#7ec5c9] truncate">
-                    AS {effectivePayload.watchLevel ? '48h' : '24h'}:{' '}
-                    {((effectivePayload.asProb24hM4 ?? 0) * 100).toFixed(1)}%
-                    {effectivePayload.checkpointHours != null
-                      ? ` · รอบ ${timeLabel(effectivePayload.checkpointHours)}`
-                      : ''}
-                  </div>
-                </div>
 
-                {/* Vertical 4-LED Tower */}
-                <div className="flex sm:flex-col gap-3 sm:gap-2.5 shrink-0">
-                  {LED_META.map((led, idx) => {
-                    const isOn = idx <= displayLevel;
-                    return (
-                      <button
-                        key={led.key}
-                        type="button"
-                        onClick={() => setPreviewLevel(idx)}
-                        title={`ทดลองดูไฟ ${led.code} (${led.label})`}
-                        className="flex items-center gap-2 cursor-pointer group"
-                      >
-                        <span
-                          className={`led-lens w-4 h-4 block transition-all ${
-                            isOn ? led.activeBg : 'bg-[#2a343b] group-hover:bg-[#3a4750]'
-                          }`}
-                        />
-                        <span className="font-data text-xs font-semibold text-[#c5d4da] group-hover:text-white">
-                          {led.code}
-                        </span>
-                      </button>
-                    );
-                  })}
+                  {/* 3. Realistic 4x 5mm Dome LEDs + Cylindrical Piezo Buzzer */}
+                  <div className="flex sm:flex-col items-center gap-3 shrink-0">
+                    {/* 4x 5mm Dome LEDs */}
+                    <div className="flex sm:flex-col gap-2">
+                      {LED_META.map((led, idx) => {
+                        const isOn = idx <= displayLevel;
+                        return (
+                          <button
+                            key={led.key}
+                            type="button"
+                            onClick={() => setPreviewLevel(idx)}
+                            title={`ทดลองดูไฟ ${led.code} (${led.label})`}
+                            className="flex items-center gap-2 cursor-pointer group"
+                          >
+                            <span
+                              className={`relative w-4 h-4 rounded-full border transition-all flex items-center justify-center ${
+                                isOn ? led.activeBg : 'bg-[#1a2420] border-white/15 group-hover:border-white/35'
+                              }`}
+                            >
+                              {/* Specular Dome Highlight */}
+                              <span className="w-1.5 h-1 rounded-full bg-white/70 absolute top-0.5 left-0.5 rotate-[-25deg]" />
+                            </span>
+                            <span className="font-data text-[10.5px] font-bold text-emerald-100/80 group-hover:text-white">
+                              {led.code}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    {/* Piezo Buzzer Cylinder */}
+                    <button
+                      type="button"
+                      onClick={() => playTestTone()}
+                      title="แตะที่ Buzzer เพื่อทดสอบเสียง"
+                      className={`relative w-11 h-11 rounded-full bg-gradient-to-br from-[#2a2e33] to-[#111316] border-2 border-[#3f464e] flex items-center justify-center shadow-md cursor-pointer transition-transform active:scale-95 ${
+                        isPlayingTone ? 'ring-4 ring-[#ff3b30]/50 animate-pulse' : ''
+                      }`}
+                    >
+                      <span className="w-3 h-3 rounded-full bg-[#050607] border border-white/20" />
+                      <span className="absolute top-1 right-2 font-data text-[7px] text-white/60">+</span>
+                    </button>
+                  </div>
                 </div>
               </div>
 
