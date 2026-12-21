@@ -155,7 +155,7 @@ export function SeismicMap({
   aftershockZoneKmRef.current = prediction?.radii.aftershockZoneKm ?? 35;
 
   const [wavePlaying, setWavePlaying] = useState(false);
-  const [waveSpeed, setWaveSpeed] = useState<1 | 5 | 15>(15);
+  const [waveSpeed, setWaveSpeed] = useState<1 | 5 | 15>(1);
   const [simElapsedSec, setSimElapsedSec] = useState(0);
   const [asWaveActive, setAsWaveActive] = useState(false);
   const [asElapsedSec, setAsElapsedSec] = useState(0);
