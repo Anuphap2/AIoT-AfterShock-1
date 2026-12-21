@@ -652,8 +652,8 @@ export default function App() {
     },
     {
       key: 'forecast' as const,
-      label: 'พยากรณ์อาฟเตอร์ช็อก',
-      sub: '4 ช่วงเวลา · MMI',
+      label: 'โอกาสสั่นซ้ำ & รับมือ',
+      sub: 'ดูแรงสั่นและวิธีปฏิบัติตัว',
       Icon: TrendingUp,
       onClick: () => {
         setMode('live');
@@ -662,22 +662,22 @@ export default function App() {
     },
     {
       key: 'sim' as const,
-      label: 'จำลองเหตุการณ์',
-      sub: 'ตั้งค่า & คลื่น P/S',
+      label: 'ลองจำลองเหตุ',
+      sub: 'ทดลองดูคลื่นและแรงสั่น',
       Icon: FlaskConical,
       onClick: () => toggleMode('simulation'),
     },
     {
       key: 'iot' as const,
-      label: 'อุปกรณ์ IoT',
-      sub: 'ESP32 Node',
+      label: 'กล่องเตือน IoT',
+      sub: 'จำลองอุปกรณ์ ESP32',
       Icon: Cpu,
       onClick: () => setActiveTab('iot'),
     },
     {
       key: 'backtest' as const,
-      label: 'ความแม่นยำ',
-      sub: 'Out-of-Time',
+      label: 'ความแม่นยำระบบ',
+      sub: 'ผลทดสอบย้อนหลัง',
       Icon: BarChart3,
       onClick: () => setActiveTab('backtest'),
     },
@@ -1057,12 +1057,12 @@ export default function App() {
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h1 className="text-xl lg:text-2xl font-bold tracking-[-0.02em]">
-                  พยากรณ์อาฟเตอร์ช็อกและมาตรการปฏิบัติตัว
+                  เช็กโอกาสสั่นซ้ำ และควรทำอะไรต่อ
                 </h1>
                 <p className="text-xs text-secondary-ink">
                   {prediction
-                    ? `เหตุที่กำลังประเมิน: M${prediction.event.mag.toFixed(1)} · ${prediction.event.place} · จุดสังเกต: ${locationLabel}`
-                    : `เลือกเหตุแผ่นดินไหวจากแผนที่เพื่อดูผลประเมินและมาตรการปฏิบัติตัวที่ ${locationLabel}`}
+                    ? `กำลังดูเหตุขนาด ${prediction.event.mag.toFixed(1)} ที่ ${prediction.event.place} (เทียบกับตำแหน่งของคุณที่ ${locationLabel})`
+                    : `เลือกเหตุแผ่นดินไหวจากแผนที่เพื่อดูแรงสั่นและวิธีรับมือที่ ${locationLabel}`}
                 </p>
               </div>
               <div className="flex items-center gap-2">
@@ -1073,7 +1073,7 @@ export default function App() {
                     className="ios-press btn btn-sm rounded-full bg-[#FF2D20] hover:bg-[#d92318] text-white border-0 gap-1.5"
                   >
                     <BellRing className="w-3.5 h-3.5" />
-                    แจ้งเตือนพร้อมเสียง
+                    ดูคำแนะนำ &amp; เสียงเตือน
                   </button>
                 )}
                 <button
@@ -1105,28 +1105,28 @@ export default function App() {
                   const mmi = prediction.siteImpact.estimatedMmi;
                   const levelTag =
                     mmi >= 5.0
-                      ? { label: 'มาตรการระดับรุนแรง (MMI V+)', badge: 'bg-[#FF3B30]/15 text-[#D70015] dark:text-[#FF6961]', numBg: 'bg-[#FF3B30]' }
+                      ? { label: 'สั่นแรง · ต้องรีบป้องกันตัว', badge: 'bg-[#FF3B30]/15 text-[#D70015] dark:text-[#FF6961]', numBg: 'bg-[#FF3B30]' }
                       : mmi >= 3.0
-                        ? { label: 'มาตรการระดับเฝ้าระวัง (MMI III–IV)', badge: 'bg-[#FF9500]/16 text-[#B25000] dark:text-[#FF9F0A]', numBg: 'bg-[#FF9500]' }
-                        : { label: 'มาตรการระดับปกติ (MMI I–II)', badge: 'bg-[#34C759]/16 text-[#1E7E34] dark:text-[#30D158]', numBg: 'bg-[#34C759]' };
+                        ? { label: 'สั่นพอรู้สึกได้ · ควรระวังตัว', badge: 'bg-[#FF9500]/16 text-[#B25000] dark:text-[#FF9F0A]', numBg: 'bg-[#FF9500]' }
+                        : { label: 'ปลอดภัย · ใช้ชีวิตได้ตามปกติ', badge: 'bg-[#34C759]/16 text-[#1E7E34] dark:text-[#30D158]', numBg: 'bg-[#34C759]' };
 
                   const measures =
                     mmi >= 5.0
                       ? [
-                          { num: '1', title: 'หมอบ ป้องกัน เกาะ (Drop · Cover · Hold On)', desc: 'หมอบลงใต้โต๊ะแข็งแรง ป้องกันศีรษะและคอ ออกห่างกระจกและตู้สูงทันที' },
-                          { num: '2', title: 'งดใช้ลิฟต์และตรวจทางหนีไฟ', desc: 'หลังแรงสั่นหยุดให้อพยพออกพื้นที่โล่งแจ้ง หลีกเลี่ยงเสาไฟฟ้าและป้ายโฆษณา' },
-                          { num: '3', title: 'เตรียมพร้อมรับมืออาฟเตอร์ช็อก 48 ชม.', desc: 'เตรียมไฟฉาย น้ำดื่ม ยาประจำตัว และติดตามประกาศจากกรมอุตุฯ (TMD) อย่างใกล้ชิด' },
+                          { num: '1', title: 'หมอบใต้โต๊ะและบังหัวทันที', desc: 'ลดตัวลงต่ำใต้โต๊ะแข็งแรง ออกห่างกระจก หน้าต่าง และตู้สูงที่อาจล้ม' },
+                          { num: '2', title: 'อย่าใช้ลิฟต์ รอหยุดสั่นแล้วค่อยออก', desc: 'เมื่อหยุดสั่นให้เดินลงบันไดไปที่โล่ง ห่างจากเสาไฟฟ้าและป้ายใหญ่' },
+                          { num: '3', title: 'ระวังแผ่นดินไหวตามมาใน 2 วันนี้', desc: 'เตรียมไฟฉาย น้ำดื่ม มือถือให้พร้อม และฟังข่าวจากกรมอุตุฯ' },
                         ]
                       : mmi >= 3.0
                         ? [
-                            { num: '1', title: 'ตั้งสติและออกห่างวัตถุเสี่ยงตกหล่น', desc: 'ผู้ที่อยู่บนอาคารสูงหรือแอ่งดินอ่อนกรุงเทพฯ ควรออกห่างหน้าต่างและของแขวน' },
-                            { num: '2', title: 'ชะลอการใช้ลิฟต์ชั่วคราว', desc: 'รอให้แรงสั่นสะเทือนสงบและตรวจสอบรอยร้าวหรือความผิดปกติของโครงสร้างอาคาร' },
-                            { num: '3', title: 'ติดตามแนวโน้มอาฟเตอร์ช็อก', desc: 'สังเกตการแจ้งเตือนซ้ำในช่วง 1–48 ชั่วโมงแรก และตรวจสอบแผนฉุกเฉินในอาคาร' },
+                            { num: '1', title: 'ตั้งสติ แล้วถอยห่างกระจกหรือของแขวน', desc: 'ถ้าอยู่บนคอนโดหรือตึกสูงอาจรู้สึกโยกได้ชัดกว่าพื้นดิน' },
+                            { num: '2', title: 'พักการใช้ลิฟต์ไว้ก่อนสักครู่', desc: 'รอให้แรงสั่นหายสนิทและเช็กความเรียบร้อยรอบตัวก่อนเดินต่อ' },
+                            { num: '3', title: 'ติดตามข่าวเผื่อมีการสั่นซ้ำ', desc: 'อาจมีอาฟเตอร์ช็อกตามมาในช่วง 1–2 วันแรก ดูอัปเดตได้จากหน้านี้' },
                           ]
                         : [
-                            { num: '1', title: 'ดำเนินชีวิตได้ตามปกติ ไม่ต้องตื่นตระหนก', desc: `จุดเกิดเหตุห่างจาก ${locationLabel} ประมาณ ${Math.round(prediction.siteImpact.epicentralDistKm).toLocaleString()} กม. แทบไม่รู้สึกถึงแรงสั่น` },
-                            { num: '2', title: 'สังเกตอาการสั่นเบา ๆ บนตึกสูง', desc: 'หากอยู่ในอาคารสูงเขตดินอ่อนอาจรู้สึกโยกเบา ๆ ให้ตั้งสติและหลีกเลี่ยงข่าวลือ' },
-                            { num: '3', title: 'ติดตามประกาศจากหน่วยงานทางการ', desc: 'ตรวจสอบข้อมูลยืนยันจากกรมอุตุนิยมวิทยา (TMD), USGS และ EMSC อย่างต่อเนื่อง' },
+                            { num: '1', title: 'ไม่ต้องตกใจ ใช้ชีวิตได้ตามปกติ', desc: `จุดเกิดเหตุอยู่ไกลจาก ${locationLabel} ถึง ${Math.round(prediction.siteImpact.epicentralDistKm).toLocaleString()} กม. แทบไม่รู้สึกสั่น` },
+                            { num: '2', title: 'อยู่ตึกสูงอาจรู้สึกโยกนิดหน่อย', desc: 'ถ้าอยู่ชั้นสูงในกรุงเทพฯ อาจรู้สึกเวียนหัวนิด ๆ ไม่ต้องแตกตื่น' },
+                            { num: '3', title: 'เช็กข่าวจากแหล่งจริง ไม่แชร์ข่าวลือ', desc: 'ติดตามข้อมูลอัปเดตจากกรมอุตุนิยมวิทยาและแผนที่สดในเว็บนี้ได้ตลอด' },
                           ];
 
                   return (
@@ -1134,10 +1134,10 @@ export default function App() {
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div>
                           <h2 className="font-bold text-base text-base-content">
-                            มาตรการและการปฏิบัติตัวที่แนะนำ
+                            ตอนนี้คุณควรทำอะไรบ้าง?
                           </h2>
                           <p className="text-xs text-secondary-ink">
-                            ปรับคำแนะนำอัตโนมัติตามระดับแรงสั่นโดยประมาณ ({prediction.siteImpact.mmiRoman}) ณ {locationLabel}
+                            คำแนะนำเฉพาะจุดของคุณที่ {locationLabel} (แรงสั่นระดับ {prediction.siteImpact.mmiRoman})
                           </p>
                         </div>
                         <span className={`text-xs font-bold px-3 py-1 rounded-full ${levelTag.badge}`}>
@@ -1168,10 +1168,10 @@ export default function App() {
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
                       <h2 className="font-bold text-base">
-                        โอกาสเกิดอาฟเตอร์ช็อกอย่างน้อย 1 ครั้ง ขนาด M ≥ 4
+                        จะมีแผ่นดินไหวตามมาอีกไหม? (ขนาด 4 ขึ้นไป)
                       </h2>
                       <p className="text-xs text-secondary-ink">
-                        บริเวณจุดเกิดเหตุ ({prediction.event.place}) · แต่ละช่วงเวลานับแยกกัน ไม่นำมาบวกกัน
+                        โอกาสเกิดแถวจุดเดิม ({prediction.event.place}) · ดูทีละช่วงเวลา ไม่ต้องเอาเลขมาบวกกัน
                       </p>
                     </div>
                   </div>

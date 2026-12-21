@@ -943,12 +943,12 @@ export function SeismicMap({
                 <div className="flex items-center justify-between gap-2">
                   <div className="min-w-0">
                     {isSimMode && (
-                      <div className="text-[9.5px] font-bold text-warning uppercase tracking-wide">
-                        สถานการณ์จำลอง • ใช้เพื่อศึกษาเท่านั้น
+                      <div className="text-[9.5px] font-bold text-warning">
+                        โหมดลองจำลอง (ไม่ใช่เหตุจริง)
                       </div>
                     )}
                     <span className="font-bold text-base-content text-[11.5px]">
-                      {isSimMode ? `คลื่นถึง ${locationLabel}` : 'ความหมายวงบนแผนที่'}
+                      {isSimMode ? `คลื่นจะถึง ${locationLabel}` : 'แต่ละวงบนแผนที่คืออะไร'}
                     </span>
                   </div>
                   <button
@@ -967,19 +967,19 @@ export function SeismicMap({
                     <div className="rounded-xl bg-[#0284c7]/12 px-2 py-1.5">
                       <div className="flex items-center gap-1 text-[10px] font-semibold text-[#0284c7]">
                         <span className="w-3 border-t-2 border-dashed border-[#0284c7] inline-block" />
-                        คลื่น P (เร็ว)
+                        คลื่นแรก (มาไว)
                       </div>
                       <div className="font-data text-[11.5px] font-bold text-base-content mt-0.5 tabular-nums">
-                        {pRem > 0 ? `อีก ~${formatThaiDuration(pRem)}` : 'คลื่น P อาจมาถึงแล้ว'}
+                        {pRem > 0 ? `อีก ~${formatThaiDuration(pRem)}` : 'มาถึงแล้ว'}
                       </div>
                     </div>
                     <div className="rounded-xl bg-[#dc2626]/12 px-2 py-1.5">
                       <div className="flex items-center gap-1 text-[10px] font-semibold text-[#dc2626]">
                         <span className="w-3 border-t-2 border-dashed border-[#dc2626] inline-block" />
-                        คลื่น S (แรง)
+                        คลื่นแรง (สั่นจริง)
                       </div>
                       <div className="font-data text-[11.5px] font-bold text-base-content mt-0.5 tabular-nums">
-                        {sRem > 0 ? `อีก ~${formatThaiDuration(sRem)}` : 'คลื่น S อาจมาถึงแล้ว'}
+                        {sRem > 0 ? `อีก ~${formatThaiDuration(sRem)}` : 'มาถึงแล้ว'}
                       </div>
                     </div>
                     {asWaveActive && (
@@ -999,7 +999,7 @@ export function SeismicMap({
                     <div className="flex items-center justify-between gap-2">
                       <span className="inline-flex items-center gap-1.5 text-base-content font-medium">
                         <span className="w-2.5 h-2.5 rounded-full bg-[#dc2626]/35 border border-[#b91c1c] shrink-0" />
-                        สั่นรุนแรง (MMI VI+)
+                        สั่นแรงมาก
                       </span>
                       <span className="font-data tabular-nums">{Math.round(prediction.radii.highRiskMmi6Km)} กม.</span>
                     </div>
@@ -1008,7 +1008,7 @@ export function SeismicMap({
                     <div className="flex items-center justify-between gap-2">
                       <span className="inline-flex items-center gap-1.5 text-base-content font-medium">
                         <span className="w-2.5 h-2.5 rounded-full bg-[#f97316]/30 border border-[#c2410c] shrink-0" />
-                        สั่นปานกลาง (IV–V)
+                        สั่นพอรู้สึกชัด
                       </span>
                       <span className="font-data tabular-nums">{Math.round(prediction.radii.moderateRiskMmi45Km)} กม.</span>
                     </div>
@@ -1017,7 +1017,7 @@ export function SeismicMap({
                     <div className="flex items-center justify-between gap-2">
                       <span className="inline-flex items-center gap-1.5 text-base-content font-medium">
                         <span className="w-2.5 h-2.5 rounded-full bg-[#eab308]/25 border border-[#ca8a04] shrink-0" />
-                        รู้สึกสั่น (MMI III)
+                        สั่นเบา ๆ
                       </span>
                       <span className="font-data tabular-nums">{Math.round(prediction.radii.feltMmi3Km)} กม.</span>
                     </div>
@@ -1025,7 +1025,7 @@ export function SeismicMap({
                   <div className="flex items-center justify-between gap-2">
                     <span className="inline-flex items-center gap-1.5 text-base-content font-medium">
                       <span className="w-3 border-t-2 border-dashed border-[#0f5c63] shrink-0" />
-                      โซนอาฟเตอร์ช็อก
+                      พื้นที่อาจสั่นซ้ำ
                     </span>
                     <span className="font-data tabular-nums">{Math.round(prediction.radii.aftershockZoneKm)} กม.</span>
                   </div>

@@ -255,7 +255,7 @@ export function QuakeFeed({
         <details className="group border-t border-base-300/70 bg-base-200/40 shrink-0">
           <summary className="cursor-pointer select-none px-4 py-2 text-[11px] font-medium text-secondary-ink flex items-center justify-between gap-2 list-none hover:text-base-content">
             <span className="truncate">
-              24 ชม.: พบ M≥2 จำนวน {counts.m2Plus} ครั้ง (ในนี้ M≥3 มี {counts.m3Plus} · M≥4 มี {counts.m4Plus})
+              วันนี้ไหวแล้ว {counts.m2Plus} ครั้ง (ขนาด 4 ขึ้นไปมี {counts.m4Plus} ครั้ง)
             </span>
             <ChevronDown className="w-3.5 h-3.5 shrink-0 transition-transform group-open:rotate-180" />
           </summary>

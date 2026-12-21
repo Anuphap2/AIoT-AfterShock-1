@@ -142,7 +142,7 @@ export function SeismicAlertPopup({
               {isSim ? (
                 <>
                   <AlertTriangle className="w-3.5 h-3.5 text-yellow-200" />
-                  สถานการณ์จำลอง • ใช้เพื่อศึกษาเท่านั้น
+                  โหมดลองจำลอง (ไม่ใช่เหตุจริง)
                 </>
               ) : (
                 <>
@@ -233,8 +233,8 @@ export function SeismicAlertPopup({
         {/* Actionable Guidance Body ("สิ่งที่คุณควรทำตอนนี้") */}
         <div className="p-5 space-y-4 bg-base-100">
           <div className="space-y-2.5">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-secondary-ink">
-              สิ่งที่คุณควรทำตอนนี้
+            <h3 className="text-xs font-bold text-secondary-ink">
+              ตอนนี้คุณควรทำยังไงต่อ?
             </h3>
             {steps.map((item) => (
               <div
@@ -263,7 +263,7 @@ export function SeismicAlertPopup({
               className="ios-press flex-1 py-2.5 px-4 rounded-2xl bg-primary text-white text-sm font-bold flex items-center justify-center gap-1.5 cursor-pointer"
             >
               <CheckCircle2 className="w-4 h-4" />
-              รับทราบและเข้าใจแล้ว
+              เข้าใจแล้ว
             </button>
             <button
               type="button"
