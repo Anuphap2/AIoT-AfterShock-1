@@ -50,8 +50,9 @@ import {
   runSimulation,
   triggerManualSync,
 } from './lib/api';
-import { hours } from './lib/checkpoints';
+import { hours, timeLabel } from './lib/checkpoints';
 import { CountryFlag } from './lib/flags';
+import { describeShaking, primaryAftershockProb } from './lib/humanize';
 import { SIMULATION_PRESETS, validateSimulationInputs } from './lib/validation';
 import type {
   BacktestMetrics,
@@ -1391,29 +1392,180 @@ export default function App() {
                     />
                   )}
                   {simInspectorTab === 'timeline' && (
-                    <SimulationTimelineBar
-                      values={simValues}
-                      busy={busyPred}
-                      validationErrors={simValidation.errors}
-                      simulatedAftershocks={simulatedAftershocks}
-                      activeSimAftershockId={activeSimAftershockId}
-                      timelinePlaying={timelinePlaying}
-                      onChange={setSimValues}
-                      onRun={executeSimulation}
-                      onGenerateAftershocks={handleGenerateAftershocks}
-                      onToggleTimeline={handleToggleTimeline}
-                      onSelectSimAftershock={(item) => setActiveSimAftershockId(item.id)}
-                      onClearAftershocks={handleClearAftershocks}
-                    />
+                    <section className="obs-panel p-4 space-y-3.5">
+                      <div>
+                        <h3 className="font-bold text-sm text-base-content">ไทม์ไลน์อาฟเตอร์ช็อก 9 จุด</h3>
+                        <p className="text-[11px] text-secondary-ink">
+                          แตะเลือกช่วงเวลา หรือกดเล่นเพื่อดูลูกอาฟเตอร์ช็อกทยอยเกิดบนแผนที่
+                        </p>
+                      </div>
+
+                      {/* 3 Action Buttons Fit Cleanly */}
+                      <div className="grid grid-cols-3 gap-1.5">
+                        <button
+                          type="button"
+                          onClick={handleToggleTimeline}
+                          className="ios-press btn btn-sm btn-primary rounded-xl text-xs"
+                        >
+                          {timelinePlaying ? 'หยุด' : '▶ เล่น'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handleGenerateAftershocks}
+                          className="ios-press btn btn-sm btn-outline border-base-300 rounded-xl text-xs"
+                        >
+                          สุ่มชุดใหม่
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handleClearAftershocks}
+                          disabled={simulatedAftershocks.length === 0}
+                          className="ios-press btn btn-sm btn-ghost border border-base-300 rounded-xl text-xs"
+                        >
+                          ล้าง
+                        </button>
+                      </div>
+
+                      {/* 3x3 Checkpoint Grid — Zero Horizontal Overflow */}
+                      <div className="grid grid-cols-3 gap-1.5">
+                        {hours.map((h) => {
+                          const active = Math.abs(simValues.observationHours - h) < 0.005;
+                          return (
+                            <button
+                              key={h}
+                              type="button"
+                              onClick={() => {
+                                const next = { ...simValues, observationHours: h };
+                                setSimValues(next);
+                                void executeSimulation(next);
+                              }}
+                              className={`ios-press py-2 px-2 rounded-xl text-xs font-semibold text-center border cursor-pointer ${
+                                active
+                                  ? 'bg-primary text-white border-primary shadow-sm'
+                                  : 'bg-base-200/70 text-base-content border-transparent hover:bg-base-200'
+                              }`}
+                            >
+                              {timeLabel(h)}
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      {/* Simulated Aftershocks List (Wrapped Cleanly) */}
+                      <div className="pt-2 border-t border-base-300/70 space-y-2">
+                        <div className="flex items-center justify-between text-[11px] text-secondary-ink">
+                          <span>ลูกอาฟเตอร์ช็อกจำลอง ({simulatedAftershocks.length})</span>
+                          <span>แตะเพื่อปล่อยคลื่น</span>
+                        </div>
+                        {simulatedAftershocks.length === 0 ? (
+                          <p className="text-xs text-secondary-ink bg-base-200/60 rounded-xl p-2.5 text-center">
+                            ยังไม่มีลูกจำลอง กดปุ่ม "สุ่มชุดใหม่" ด้านบนได้เลย
+                          </p>
+                        ) : (
+                          <div className="flex flex-wrap gap-1.5">
+                            {simulatedAftershocks.map((item) => {
+                              const active = item.id === activeSimAftershockId;
+                              return (
+                                <button
+                                  key={item.id}
+                                  type="button"
+                                  onClick={() => setActiveSimAftershockId(item.id)}
+                                  className={`ios-press px-2.5 py-1 rounded-full font-data text-[11px] font-bold border cursor-pointer ${
+                                    active
+                                      ? 'bg-[#FF9500] text-white border-[#FF9500]'
+                                      : 'bg-base-200/80 text-base-content border-base-300/70 hover:bg-base-200'
+                                  }`}
+                                >
+                                  #{item.index} M{item.mag.toFixed(1)} (+{item.hoursAfterMainshock.toFixed(1)}h)
+                                </button>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
+                    </section>
                   )}
                   {simInspectorTab === 'verdict' && (
-                    <HumanStatusHero
-                      prediction={prediction}
-                      mode="simulation"
-                      locationLabel={locationLabel}
-                      busy={busyPred}
-                      onChangeLocationClick={() => setLocationPickerOpen(true)}
-                    />
+                    <section className="obs-panel p-4 space-y-3.5">
+                      {prediction ? (() => {
+                        const shaking = describeShaking(prediction.siteImpact.estimatedMmi);
+                        const probPct = Math.round(primaryAftershockProb(prediction) * 1000) / 10;
+                        return (
+                          <>
+                            <div className="flex items-center justify-between gap-2 text-xs">
+                              <span className="font-semibold text-secondary-ink truncate">
+                                ที่ {locationLabel} · <span className="text-warning">โหมดจำลอง</span>
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => setLocationPickerOpen(true)}
+                                className="text-primary font-semibold hover:underline cursor-pointer shrink-0"
+                              >
+                                เปลี่ยนพื้นที่
+                              </button>
+                            </div>
+
+                            <h3 className="text-base font-bold text-base-content leading-snug">
+                              {shaking.headline}
+                            </h3>
+
+                            <div className="grid grid-cols-2 gap-2">
+                              <div className="rounded-2xl bg-base-200/75 p-2.5">
+                                <div className="text-[10.5px] text-secondary-ink">ระดับแรงสั่น</div>
+                                <div className="font-data text-base font-bold text-base-content mt-0.5">
+                                  {prediction.siteImpact.mmiRoman}
+                                </div>
+                              </div>
+                              <div className="rounded-2xl bg-base-200/75 p-2.5">
+                                <div className="text-[10.5px] text-secondary-ink">ระยะห่าง / ลึก</div>
+                                <div className="font-data text-sm font-bold text-base-content mt-0.5 tabular-nums">
+                                  {Math.round(prediction.siteImpact.epicentralDistKm)} / {Math.round(prediction.event.depth)} กม.
+                                </div>
+                              </div>
+                            </div>
+
+                            {/* Aftershock Risk Full-Width Card */}
+                            <div className="rounded-2xl bg-primary/[0.08] border border-primary/25 p-3 space-y-1.5">
+                              <div className="flex items-center justify-between text-xs">
+                                <span className="font-semibold text-base-content">โอกาสสั่นซ้ำ M≥4 (48 ชม.)</span>
+                                <span className="font-data text-lg font-bold text-primary tabular-nums">
+                                  {probPct.toFixed(1)}%
+                                </span>
+                              </div>
+                              <div className="w-full h-2 rounded-full bg-base-100 overflow-hidden">
+                                <div
+                                  className="h-full rounded-full bg-primary"
+                                  style={{ width: `${Math.min(100, Math.max(4, probPct))}%` }}
+                                />
+                              </div>
+                            </div>
+
+                            <p className="text-xs text-secondary-ink leading-relaxed">
+                              {shaking.action}
+                            </p>
+
+                            {prediction.siteImpact.inBangkokBasin && (
+                              <div className="rounded-xl bg-warning/12 px-3 py-2 text-[11px] text-base-content">
+                                พื้นที่แอ่งดินอ่อนกรุงเทพฯ อาจรู้สึกโยกบนตึกสูงมากกว่าพื้นดินปกติ
+                              </div>
+                            )}
+
+                            <button
+                              type="button"
+                              onClick={() => setAlertPopupOpen(true)}
+                              className="ios-press w-full py-2.5 px-3 rounded-2xl bg-[#FF2D20] text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+                            >
+                              <BellRing className="w-3.5 h-3.5" />
+                              เปิด Pop-up แจ้งเตือน &amp; วิธีรับมือ
+                            </button>
+                          </>
+                        );
+                      })() : (
+                        <p className="text-xs text-secondary-ink text-center py-6">
+                          กด "คำนวณใหม่" ในหน้า 1/3 เพื่อดูผลประเมินพื้นที่
+                        </p>
+                      )}
+                    </section>
                   )}
                 </div>
               </div>
