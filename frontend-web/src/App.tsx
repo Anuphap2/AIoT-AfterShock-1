@@ -12,6 +12,8 @@ import {
   MapPin,
   Menu,
   Moon,
+  PanelLeftClose,
+  PanelLeftOpen,
   Plus,
   RefreshCw,
   Sun,
@@ -94,6 +96,13 @@ function formatThaiDateTime(ms: number | null): string {
 
 export default function App() {
   const [theme, setTheme] = useState<AppThemeMode>('observatory-light');
+  const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() => {
+    try {
+      return window.localStorage.getItem('asean-sidebar-collapsed') === '1';
+    } catch {
+      return false;
+    }
+  });
   const [activeTab, setActiveTab] = useState<ActiveTab>('monitor');
   const [mode, setMode] = useState<'live' | 'simulation'>('live');
   const [mobileView, setMobileView] = useState<'list' | 'map'>('map');
@@ -164,6 +173,19 @@ export default function App() {
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
   }, [theme]);
+
+  const toggleSidebarCollapsed = () => {
+    setSidebarCollapsed((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem('asean-sidebar-collapsed', next ? '1' : '0');
+      } catch {
+        // ignore
+      }
+      window.setTimeout(() => window.dispatchEvent(new Event('resize')), 320);
+      return next;
+    });
+  };
 
   // Close menus on Escape and return focus cleanly
   useEffect(() => {
@@ -681,41 +703,65 @@ export default function App() {
         </defs>
         <rect width="100%" height="100%" fill="url(#dottedGrid)" />
       </svg>
-      {/* ======================== DESKTOP iOS SIDEBAR (lg+) ======================== */}
-      <aside className="hidden lg:flex lg:w-[236px] shrink-0 flex-col justify-between liquid-glass rounded-none border-r border-base-300/60 p-3.5 z-30">
+      {/* ======================== DESKTOP COLLAPSIBLE iOS SIDEBAR (lg+) ======================== */}
+      <aside
+        className={`hidden lg:flex shrink-0 flex-col justify-between liquid-glass rounded-none border-r border-base-300/60 p-3 z-30 transition-[width] duration-300 ${
+          sidebarCollapsed ? 'lg:w-[76px]' : 'lg:w-[236px]'
+        }`}
+        style={{ transitionTimingFunction: 'cubic-bezier(0.32, 0.72, 0, 1)' }}
+      >
         <div className="space-y-4">
-          {/* App Brand Squircle */}
-          <button
-            type="button"
-            onClick={() => {
-              setActiveTab('monitor');
-              if (mode !== 'live') toggleMode('live');
-            }}
-            className="w-full flex items-center gap-3 px-1.5 py-1 text-left cursor-pointer group"
-          >
-            <span className="w-10 h-10 rounded-[12px] bg-gradient-to-br from-[#FF453A] to-[#D70015] text-white flex items-center justify-center shadow-[0_6px_16px_-4px_rgba(255,59,48,0.5)] shrink-0">
-              <Activity className="w-5 h-5" />
-            </span>
-            <div className="min-w-0">
-              <div className="font-bold text-[15px] tracking-[-0.02em] leading-tight truncate">
-                เช็กแผ่นดินไหว
-              </div>
-              <div className="text-[11px] text-secondary-ink flex items-center gap-1.5 mt-0.5">
-                <span
-                  className={`inline-block w-1.5 h-1.5 rounded-full ${
-                    apiOnline === true && !quakesData?.stale ? 'bg-success' : 'bg-warning'
-                  }`}
-                />
-                <span>
-                  {apiOnline === true && !quakesData?.stale
-                    ? `สด · ${formatThaiTimestamp(lastUpdatedMs)}`
-                    : quakesData?.stale || apiOnline === false
-                      ? `ข้อมูลเดิม · ${formatThaiTimestamp(lastUpdatedMs)}`
-                      : 'กำลังดึงข้อมูล...'}
-                </span>
-              </div>
-            </div>
-          </button>
+          {/* App Brand Squircle + Collapse Toggle */}
+          <div className={`flex items-center gap-2 ${sidebarCollapsed ? 'flex-col' : 'justify-between'}`}>
+            <button
+              type="button"
+              onClick={() => {
+                setActiveTab('monitor');
+                if (mode !== 'live') toggleMode('live');
+              }}
+              title="เช็กแผ่นดินไหว"
+              className="flex items-center gap-3 px-1 py-1 text-left cursor-pointer min-w-0"
+            >
+              <span className="w-10 h-10 rounded-[12px] bg-gradient-to-br from-[#FF453A] to-[#D70015] text-white flex items-center justify-center shadow-[0_6px_16px_-4px_rgba(255,59,48,0.5)] shrink-0">
+                <Activity className="w-5 h-5" />
+              </span>
+              {!sidebarCollapsed && (
+                <div className="min-w-0">
+                  <div className="font-bold text-[15px] tracking-[-0.02em] leading-tight truncate">
+                    เช็กแผ่นดินไหว
+                  </div>
+                  <div className="text-[11px] text-secondary-ink flex items-center gap-1.5 mt-0.5">
+                    <span
+                      className={`inline-block w-1.5 h-1.5 rounded-full ${
+                        apiOnline === true && !quakesData?.stale ? 'bg-success' : 'bg-warning'
+                      }`}
+                    />
+                    <span className="truncate">
+                      {apiOnline === true && !quakesData?.stale
+                        ? `สด · ${formatThaiTimestamp(lastUpdatedMs)}`
+                        : quakesData?.stale || apiOnline === false
+                          ? `ข้อมูลเดิม · ${formatThaiTimestamp(lastUpdatedMs)}`
+                          : 'กำลังดึงข้อมูล...'}
+                    </span>
+                  </div>
+                </div>
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={toggleSidebarCollapsed}
+              title={sidebarCollapsed ? 'ขยายแถบเมนู' : 'พับแถบเมนู'}
+              aria-label={sidebarCollapsed ? 'ขยายแถบเมนู' : 'พับแถบเมนู'}
+              className="ios-press w-8 h-8 rounded-xl bg-base-content/[0.06] hover:bg-base-content/[0.12] flex items-center justify-center text-secondary-ink hover:text-base-content cursor-pointer shrink-0"
+            >
+              {sidebarCollapsed ? (
+                <PanelLeftOpen className="w-4 h-4" />
+              ) : (
+                <PanelLeftClose className="w-4 h-4" />
+              )}
+            </button>
+          </div>
 
           {/* Primary Navigation Sub-pages */}
           <nav aria-label="เมนูหลัก" className="space-y-1">
@@ -725,25 +771,30 @@ export default function App() {
                 <button
                   key={key}
                   type="button"
+                  title={sidebarCollapsed ? `${label} (${sub})` : undefined}
                   aria-current={active ? 'page' : undefined}
                   onClick={onClick}
-                  className={`ios-press w-full flex items-center gap-2.5 px-3 py-2.5 rounded-[14px] text-left cursor-pointer ${
+                  className={`ios-press w-full flex items-center rounded-[14px] text-left cursor-pointer ${
+                    sidebarCollapsed ? 'justify-center p-2.5' : 'gap-2.5 px-3 py-2.5'
+                  } ${
                     active
                       ? 'bg-primary text-white shadow-[0_6px_18px_-6px_rgba(255,59,48,0.5)]'
                       : 'text-base-content hover:bg-base-content/[0.06]'
                   }`}
                 >
                   <Icon className={`w-[18px] h-[18px] shrink-0 ${active ? 'text-white' : 'text-primary'}`} />
-                  <div className="min-w-0 flex-1">
-                    <div className="text-[13.5px] font-semibold leading-tight truncate">{label}</div>
-                    <div
-                      className={`text-[10.5px] leading-tight mt-0.5 truncate ${
-                        active ? 'text-white/80' : 'text-secondary-ink'
-                      }`}
-                    >
-                      {sub}
+                  {!sidebarCollapsed && (
+                    <div className="min-w-0 flex-1">
+                      <div className="text-[13.5px] font-semibold leading-tight truncate">{label}</div>
+                      <div
+                        className={`text-[10.5px] leading-tight mt-0.5 truncate ${
+                          active ? 'text-white/80' : 'text-secondary-ink'
+                        }`}
+                      >
+                        {sub}
+                      </div>
                     </div>
-                  </div>
+                  )}
                 </button>
               );
             })}
@@ -752,44 +803,93 @@ export default function App() {
 
         {/* Sidebar Footer Controls */}
         <div className="space-y-2.5 pt-3 border-t border-base-300/70">
-          {/* Location Selector with Thai Flag */}
-          <button
-            ref={locationBtnRef}
-            type="button"
-            onClick={() => setLocationPickerOpen((v) => !v)}
-            className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-[14px] bg-base-100 border border-base-300/70 hover:bg-base-200/70 transition-colors cursor-pointer"
-          >
-            <span className="flex items-center gap-2 min-w-0">
-              <CountryFlag code="TH" className="w-5 h-3.5" />
-              <span className="text-xs font-semibold truncate">{locationLabel}</span>
-            </span>
-            <ChevronDown className="w-3.5 h-3.5 text-secondary-ink shrink-0" />
-          </button>
+          {sidebarCollapsed ? (
+            <div className="flex flex-col items-center gap-2">
+              <button
+                ref={locationBtnRef}
+                type="button"
+                onClick={() => setLocationPickerOpen((v) => !v)}
+                title={`พื้นที่: ${locationLabel}`}
+                aria-label="เลือกพื้นที่"
+                className="ios-press w-10 h-10 rounded-xl bg-base-100 border border-base-300/70 flex items-center justify-center cursor-pointer"
+              >
+                <CountryFlag code="TH" className="w-5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  setTheme((t) =>
+                    t === 'observatory-light' ? 'observatory-dark' : 'observatory-light'
+                  )
+                }
+                title={theme === 'observatory-light' ? 'สลับเป็นโหมดกลางคืน' : 'สลับเป็นโหมดกลางวัน'}
+                aria-label="สลับธีมกลางวันกลางคืน"
+                className="ios-press w-10 h-10 rounded-xl bg-base-100 border border-base-300/70 flex items-center justify-center text-base-content cursor-pointer"
+              >
+                {theme === 'observatory-light' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
+              </button>
+              <button
+                type="button"
+                onClick={() => setFeltReportOpen(true)}
+                title="รายงานความรู้สึก I Felt This"
+                aria-label="รายงานความรู้สึก I Felt This"
+                className="ios-press w-10 h-10 rounded-full bg-primary text-white flex items-center justify-center shadow-[0_6px_16px_-4px_rgba(255,59,48,0.55)] cursor-pointer"
+              >
+                <Plus className="w-5 h-5" />
+              </button>
+              <button
+                type="button"
+                onClick={handleManualSync}
+                disabled={syncing}
+                title="ซิงค์ข้อมูลล่าสุด"
+                aria-label="ซิงค์ข้อมูลล่าสุด"
+                className="ios-press w-10 h-10 rounded-xl bg-base-100 border border-base-300/70 flex items-center justify-center text-secondary-ink hover:text-base-content cursor-pointer"
+              >
+                <RefreshCw className={`w-4 h-4 ${syncing ? 'animate-spin' : ''}`} />
+              </button>
+            </div>
+          ) : (
+            <>
+              {/* Location Selector with Thai Flag */}
+              <button
+                ref={locationBtnRef}
+                type="button"
+                onClick={() => setLocationPickerOpen((v) => !v)}
+                className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-[14px] bg-base-100 border border-base-300/70 hover:bg-base-200/70 transition-colors cursor-pointer"
+              >
+                <span className="flex items-center gap-2 min-w-0">
+                  <CountryFlag code="TH" className="w-5 h-3.5" />
+                  <span className="text-xs font-semibold truncate">{locationLabel}</span>
+                </span>
+                <ChevronDown className="w-3.5 h-3.5 text-secondary-ink shrink-0" />
+              </button>
 
-          {/* Liquid Glass 2-Way Theme Switcher (Light / Dark) */}
-          <LiquidThemeSwitcher theme={theme} onChange={setTheme} />
+              {/* Liquid Glass 2-Way Theme Switcher (Light / Dark) */}
+              <LiquidThemeSwitcher theme={theme} onChange={setTheme} />
 
-          {/* Action Row: Liquid Glass Pill Button + Manual Sync */}
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setFeltReportOpen(true)}
-              className="liquid-glass ios-press flex-1 rounded-full py-2 px-3 inline-flex items-center justify-center gap-1.5 text-xs font-semibold text-base-content cursor-pointer"
-            >
-              <Plus className="w-4 h-4 text-primary" />
-              <span>I Felt This</span>
-            </button>
-            <button
-              type="button"
-              onClick={handleManualSync}
-              disabled={syncing}
-              title="ซิงค์ข้อมูลล่าสุด"
-              aria-label="ซิงค์ข้อมูลล่าสุด"
-              className="w-9 h-9 rounded-full bg-base-100 border border-base-300/70 flex items-center justify-center text-secondary-ink hover:text-base-content cursor-pointer shrink-0"
-            >
-              <RefreshCw className={`w-4 h-4 ${syncing ? 'animate-spin' : ''}`} />
-            </button>
-          </div>
+              {/* Action Row: Liquid Glass Pill Button + Manual Sync */}
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setFeltReportOpen(true)}
+                  className="liquid-glass ios-press flex-1 rounded-full py-2 px-3 inline-flex items-center justify-center gap-1.5 text-xs font-semibold text-base-content cursor-pointer"
+                >
+                  <Plus className="w-4 h-4 text-primary" />
+                  <span>I Felt This</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleManualSync}
+                  disabled={syncing}
+                  title="ซิงค์ข้อมูลล่าสุด"
+                  aria-label="ซิงค์ข้อมูลล่าสุด"
+                  className="w-9 h-9 rounded-full bg-base-100 border border-base-300/70 flex items-center justify-center text-secondary-ink hover:text-base-content cursor-pointer shrink-0"
+                >
+                  <RefreshCw className={`w-4 h-4 ${syncing ? 'animate-spin' : ''}`} />
+                </button>
+              </div>
+            </>
+          )}
         </div>
       </aside>
 
