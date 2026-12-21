@@ -98,6 +98,7 @@ interface SeismicMapProps {
   onPickSimEpicenter?: (lat: number, lon: number) => void;
   onUseGps?: () => void;
   onOpenLocationPicker?: () => void;
+  onOpenStory?: () => void;
 }
 
 export function SeismicMap({
@@ -116,6 +117,7 @@ export function SeismicMap({
   onPickSimEpicenter,
   onUseGps,
   onOpenLocationPicker,
+  onOpenStory,
 }: SeismicMapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
@@ -821,15 +823,28 @@ export function SeismicMap({
           )}
         </div>
 
-        <button
-          type="button"
-          onClick={handleFitBoth}
-          className="btn btn-sm btn-ghost border border-base-300 min-h-[38px]"
-          title="จัดมุมมองให้เห็นทั้งจุดเกิดเหตุและตำแหน่งของคุณ"
-        >
-          <Maximize2 className="w-4 h-4" />
-          <span className="hidden sm:inline">จัดมุมมอง</span>
-        </button>
+        <div className="flex items-center gap-1.5">
+          {onOpenStory && (
+            <button
+              type="button"
+              onClick={onOpenStory}
+              className="ios-press btn btn-sm min-h-[38px] bg-[#FF2D20]/10 hover:bg-[#FF2D20] text-[#FF2D20] hover:text-white border border-[#FF2D20]/30 hover:border-[#FF2D20] gap-1.5 transition-colors"
+              title="ดูอนิเมชั่นเล่าเหตุการณ์: เมื่อเกิดแผ่นดินไหวจะเกิดอะไรต่อ"
+            >
+              <Play className="w-3.5 h-3.5 fill-current" />
+              <span className="hidden sm:inline font-bold">เกิดอะไรต่อ?</span>
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={handleFitBoth}
+            className="btn btn-sm btn-ghost border border-base-300 min-h-[38px]"
+            title="จัดมุมมองให้เห็นทั้งจุดเกิดเหตุและตำแหน่งของคุณ"
+          >
+            <Maximize2 className="w-4 h-4" />
+            <span className="hidden sm:inline">จัดมุมมอง</span>
+          </button>
+        </div>
 
         {/* Clean Layer Settings Popover with click-outside backdrop */}
         {showLayersMenu && (

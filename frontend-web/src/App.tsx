@@ -23,6 +23,7 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AftershockPanel } from './components/AftershockPanel';
 import { BacktestView } from './components/BacktestView';
+import { EarthquakeStoryModal } from './components/EarthquakeStoryModal';
 import { FeltReportModal } from './components/FeltReportModal';
 import { HumanStatusHero } from './components/HumanStatusHero';
 import { IosLiveHud } from './components/IosLiveHud';
@@ -162,6 +163,7 @@ export default function App() {
   const [simulatedAftershocks, setSimulatedAftershocks] = useState<SimulatedAftershock[]>([]);
   const [activeSimAftershockId, setActiveSimAftershockId] = useState<string | null>(null);
   const [timelinePlaying, setTimelinePlaying] = useState(false);
+  const [storyOpen, setStoryOpen] = useState(false);
   const [loadingFeed, setLoadingFeed] = useState(false);
   const [syncing, setSyncing] = useState(false);
   const [busyPred, setBusyPred] = useState(false);
@@ -1039,6 +1041,7 @@ export default function App() {
                 }}
                 onUseGps={handleUseBrowserGps}
                 onOpenLocationPicker={() => setLocationPickerOpen(true)}
+                onOpenStory={() => setStoryOpen(true)}
               />
               {/* Floating iOS Frosted-Glass Live Status & Selected-Quake HUD */}
               <IosLiveHud
@@ -1257,6 +1260,7 @@ export default function App() {
                   onPickSimEpicenter={handlePickSimEpicenter}
                   onUseGps={handleUseBrowserGps}
                   onOpenLocationPicker={() => setLocationPickerOpen(true)}
+                  onOpenStory={() => setStoryOpen(true)}
                 />
               </div>
 
@@ -1761,6 +1765,14 @@ export default function App() {
 
       {/* ======================== STEP-BY-STEP ANIMATED SIMULATION GUIDE MODAL ======================== */}
       <SimulationGuideModal open={simGuideOpen} onClose={() => setSimGuideOpen(false)} />
+
+      {/* ======================== ANIMATED EARTHQUAKE STORYBOARD ("เกิดอะไรต่อ?") ======================== */}
+      <EarthquakeStoryModal
+        open={storyOpen}
+        prediction={prediction}
+        locationLabel={locationLabel}
+        onClose={() => setStoryOpen(false)}
+      />
 
       {/* ======================== GLOBAL SEISMIC ALERT + ACTION GUIDANCE POPUP ======================== */}
       <SeismicAlertPopup
