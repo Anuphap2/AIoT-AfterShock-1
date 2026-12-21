@@ -9,6 +9,7 @@ import {
   MapPin,
   Menu,
   Moon,
+  Plus,
   Radio,
   RefreshCw,
   Sun,
@@ -17,6 +18,7 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AftershockPanel } from './components/AftershockPanel';
 import { BacktestView } from './components/BacktestView';
+import { FeltReportModal } from './components/FeltReportModal';
 import { HumanStatusHero } from './components/HumanStatusHero';
 import { QuakeFeed } from './components/QuakeFeed';
 import { SeismicMap, type MapClickMode } from './components/SeismicMap';
@@ -94,6 +96,7 @@ export default function App() {
   const [locationLabel, setLocationLabel] = useState('กรุงเทพฯ');
   const [locationPicked, setLocationPicked] = useState(false);
   const [locationPickerOpen, setLocationPickerOpen] = useState(false);
+  const [feltReportOpen, setFeltReportOpen] = useState(false);
   const [moreMenuOpen, setMoreMenuOpen] = useState(false);
   const [mapClickMode, setMapClickMode] = useState<MapClickMode>('browse');
 
@@ -1158,15 +1161,64 @@ export default function App() {
         <p>ใช้ติดตามและประเมินความเสี่ยงหลังเกิดเหตุเท่านั้น ไม่ใช่ระบบทำนายแผ่นดินไหวล่วงหน้า</p>
       </footer>
 
-      {/* Mobile Bottom Navigation Bar (≥60px + safe-area) */}
+      {/* Desktop Floating "I Felt This" Action Pill */}
+      <button
+        type="button"
+        onClick={() => setFeltReportOpen(true)}
+        className="hidden md:inline-flex items-center gap-2 fixed bottom-6 right-6 z-30 rounded-full bg-primary hover:bg-[#d62839] text-white px-5 py-3 text-sm font-semibold shadow-[0_12px_28px_-8px_rgba(230,57,70,0.55)] transition-transform active:scale-95 cursor-pointer"
+      >
+        <Plus className="w-5 h-5" />
+        <span>I Felt This</span>
+      </button>
+
+      {/* Felt Report Modal (Cross-Device) */}
+      <FeltReportModal
+        open={feltReportOpen}
+        locationLabel={locationLabel}
+        userLat={userLat}
+        userLon={userLon}
+        onClose={() => setFeltReportOpen(false)}
+      />
+
+      {/* Mobile Bottom Navigation Bar with Central Coral Red (+) FAB */}
       <nav
         aria-label="เมนูหลักมือถือ"
-        className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-base-100 border-t border-base-300 px-2 pt-1.5 pb-safe"
+        className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-base-100/95 backdrop-blur border-t border-base-300 px-2 pt-1.5 pb-safe shadow-[0_-8px_24px_-12px_rgba(29,29,31,0.12)]"
       >
-        <div className="grid grid-cols-4 gap-1">
+        <div className="grid grid-cols-5 items-center gap-1">
           {[
             { key: 'live' as const, label: 'จริง', Icon: Radio, onClick: () => toggleMode('live') },
             { key: 'sim' as const, label: 'จำลอง', Icon: FlaskConical, onClick: () => toggleMode('simulation') },
+          ].map(({ key, label, Icon, onClick }) => {
+            const active = isNavActive(key);
+            return (
+              <button
+                key={key}
+                type="button"
+                aria-current={active ? 'page' : undefined}
+                onClick={onClick}
+                className={`flex flex-col items-center justify-center gap-0.5 min-h-[52px] rounded-2xl text-[11px] font-medium transition-colors cursor-pointer ${
+                  active ? 'text-primary font-bold bg-primary/[0.08]' : 'text-secondary-ink'
+                }`}
+              >
+                <Icon className="w-[18px] h-[18px]" />
+                <span>{label}</span>
+              </button>
+            );
+          })}
+
+          <div className="flex justify-center -mt-6">
+            <button
+              type="button"
+              onClick={() => setFeltReportOpen(true)}
+              aria-label="รายงานความรู้สึก I Felt This"
+              className="w-14 h-14 rounded-full bg-primary hover:bg-[#d62839] text-white flex items-center justify-center shadow-[0_10px_24px_-6px_rgba(230,57,70,0.6)] ring-4 ring-base-100 transition-transform active:scale-95 cursor-pointer"
+            >
+              <Plus className="w-7 h-7" />
+            </button>
+          </div>
+
+          {[
             { key: 'iot' as const, label: 'IoT', Icon: Cpu, onClick: () => setActiveTab('iot') },
             { key: 'backtest' as const, label: 'ความแม่นยำ', Icon: BarChart3, onClick: () => setActiveTab('backtest') },
           ].map(({ key, label, Icon, onClick }) => {
@@ -1177,7 +1229,7 @@ export default function App() {
                 type="button"
                 aria-current={active ? 'page' : undefined}
                 onClick={onClick}
-                className={`flex flex-col items-center justify-center gap-0.5 min-h-[52px] rounded-lg text-[11px] font-medium transition-colors cursor-pointer ${
+                className={`flex flex-col items-center justify-center gap-0.5 min-h-[52px] rounded-2xl text-[11px] font-medium transition-colors cursor-pointer ${
                   active ? 'text-primary font-bold bg-primary/[0.08]' : 'text-secondary-ink'
                 }`}
               >
