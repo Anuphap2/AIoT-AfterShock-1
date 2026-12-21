@@ -1418,10 +1418,48 @@ export default function App() {
                     </section>
                   )}
                   {simInspectorTab === 'verdict' && (
-                    <section className="obs-panel p-4 space-y-3.5">
+                    <section className="obs-panel p-4 space-y-3">
                       {prediction ? (() => {
-                        const shaking = describeShaking(prediction.siteImpact.estimatedMmi);
+                        const mmi = prediction.siteImpact.estimatedMmi;
+                        const shaking = describeShaking(mmi);
                         const probPct = Math.round(primaryAftershockProb(prediction) * 1000) / 10;
+                        const humanImpact =
+                          mmi >= 7.0
+                            ? {
+                                short: 'ยืนไม่อยู่ · เสี่ยงอาคารเสียหาย',
+                                body: 'แรงสั่นรุนแรงมาก ยืนทรงตัวไม่ได้ กระจกและสิ่งของหล่นแตก อาคารไม่แข็งแรงอาจเสียหายหนัก ต้องหมอบป้องกันศีรษะทันที',
+                                pose: 'drop' as SafetyPose,
+                              }
+                            : mmi >= 6.0
+                              ? {
+                                  short: 'ทรงตัวลำบาก · เฟอร์นิเจอร์ขยับ',
+                                  body: 'ทุกคนรู้สึกแรงและตกใจ ยืนหรือเดินลำบาก ตู้และเฟอร์นิเจอร์หนักขยับ ปูนฉาบหรือผนังเก่าอาจแตกร้าวได้',
+                                  pose: 'drop' as SafetyPose,
+                                }
+                              : mmi >= 5.0
+                                ? {
+                                    short: 'ของบนชั้นหล่น · คนตื่นตกใจ',
+                                    body: 'รู้สึกสั่นแรงทั่วพื้นที่ ของชิ้นเล็กบนชั้นวางล้มหรือตกหล่น ประตูหน้าต่างแกว่งแรง คนที่หลับอยู่จะตื่นทันที',
+                                    pose: 'cover' as SafetyPose,
+                                  }
+                                : mmi >= 4.0
+                                  ? {
+                                      short: 'หน้าต่าง/จานสั่นมีเสียงดัง',
+                                      body: 'คนในอาคารรู้สึกชัดเจน หน้าต่าง ประตู และจานชามกระทบกันมีเสียง ของแขวนแกว่งชัด รถที่จอดอยู่โยกเล็กน้อย',
+                                      pose: 'stay-away' as SafetyPose,
+                                    }
+                                  : mmi >= 3.0
+                                    ? {
+                                        short: 'โยกเบา ๆ คล้ายรถบรรทุกผ่าน',
+                                        body: 'คนในบ้านหรือบนตึกสูงรู้สึกสั่นเบา ๆ โคมไฟและของแขวนแกว่งเล็กน้อย คล้ายรถบรรทุกใหญ่วิ่งผ่านหน้าบ้าน ไม่มีของเสียหาย',
+                                        pose: 'stay-away' as SafetyPose,
+                                      }
+                                    : {
+                                        short: 'แทบไม่รู้สึก · ปลอดภัย',
+                                        body: 'คนทั่วไปแทบไม่รู้สึกถึงแรงสั่น อาจมีเฉพาะคนที่อยู่นิ่ง ๆ บนชั้นสูงมากที่รู้สึกเวียนหัวนิดหน่อย ไม่มีผลกระทบต่อชีวิตประจำวัน',
+                                        pose: 'calm' as SafetyPose,
+                                      };
+
                         return (
                           <>
                             <div className="flex items-center justify-between gap-2 text-xs">
@@ -1447,12 +1485,31 @@ export default function App() {
                                 <div className="font-data text-base font-bold text-base-content mt-0.5">
                                   {prediction.siteImpact.mmiRoman}
                                 </div>
+                                <div className="text-[10px] text-secondary-ink mt-0.5 leading-tight">
+                                  {humanImpact.short}
+                                </div>
                               </div>
                               <div className="rounded-2xl bg-base-200/75 p-2.5">
                                 <div className="text-[10.5px] text-secondary-ink">ระยะห่าง / ลึก</div>
                                 <div className="font-data text-sm font-bold text-base-content mt-0.5 tabular-nums">
                                   {Math.round(prediction.siteImpact.epicentralDistKm)} / {Math.round(prediction.event.depth)} กม.
                                 </div>
+                                <div className="text-[10px] text-secondary-ink mt-0.5 leading-tight">
+                                  จากจุดเกิดเหตุถึงคุณ
+                                </div>
+                              </div>
+                            </div>
+
+                            {/* Human Impact Explanation + Animated Pictogram */}
+                            <div className="rounded-2xl bg-base-200/75 p-3 flex items-start gap-3">
+                              <SafetyPictogram pose={humanImpact.pose} className="w-12 h-12" />
+                              <div className="min-w-0">
+                                <div className="text-xs font-bold text-base-content">
+                                  ผลกระทบต่อคนและสิ่งรอบตัว
+                                </div>
+                                <p className="text-[11.5px] text-secondary-ink mt-0.5 leading-relaxed">
+                                  {humanImpact.body}
+                                </p>
                               </div>
                             </div>
 
@@ -1471,10 +1528,6 @@ export default function App() {
                                 />
                               </div>
                             </div>
-
-                            <p className="text-xs text-secondary-ink leading-relaxed">
-                              {shaking.action}
-                            </p>
 
                             {prediction.siteImpact.inBangkokBasin && (
                               <div className="rounded-xl bg-warning/12 px-3 py-2 text-[11px] text-base-content">
