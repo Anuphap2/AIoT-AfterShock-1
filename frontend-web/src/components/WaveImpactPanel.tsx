@@ -37,9 +37,9 @@ export function WaveImpactPanel({ prediction }: WaveImpactPanelProps) {
         </span>
       </div>
 
-      {/* Simple 3-Metric Everyday Summary */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <div className="bg-base-200/60 border border-base-300 rounded-box p-3">
+      {/* Simple 3-Metric Everyday Summary (Flat hairline-divided) */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-base-300/70">
+        <div className="py-2 sm:py-0 sm:pr-4">
           <div className="text-xs text-base-content/70">ระยะห่างจากศูนย์กลาง</div>
           <div className="font-data text-2xl font-bold mt-0.5">{siteImpact.epicentralDistKm} กม.</div>
           <div className="text-[11px] text-base-content/70 mt-1">
@@ -47,7 +47,7 @@ export function WaveImpactPanel({ prediction }: WaveImpactPanelProps) {
           </div>
         </div>
 
-        <div className="bg-base-200/60 border border-base-300 rounded-box p-3">
+        <div className="py-2 sm:py-0 sm:px-4">
           <div className="text-xs text-base-content/70">ระดับแรงสั่นโดยประมาณ</div>
           <div className="font-data text-2xl font-bold mt-0.5">{siteImpact.mmiRangeLabel}</div>
           <div className="text-[11px] text-base-content/70 mt-1">
@@ -55,7 +55,7 @@ export function WaveImpactPanel({ prediction }: WaveImpactPanelProps) {
           </div>
         </div>
 
-        <div className="bg-base-200/60 border border-base-300 rounded-box p-3">
+        <div className="py-2 sm:py-0 sm:pl-4">
           <div className="text-xs text-base-content/70">เวลาคลื่นสั่นหลัก (คลื่น S)</div>
           <div className="font-data text-2xl font-bold text-error mt-0.5">
             {formatThaiDuration(siteImpact.sWaveSec)}
@@ -101,9 +101,9 @@ export function WaveImpactPanel({ prediction }: WaveImpactPanelProps) {
         </p>
       )}
 
-      {/* Progressive Disclosure: Engineering & Geophysical Parameters */}
-      <details className="group border border-base-300 rounded-box bg-base-200/35">
-        <summary className="cursor-pointer select-none px-3.5 py-2.5 text-xs font-medium flex items-center justify-between gap-2 list-none">
+      {/* Progressive Disclosure: Engineering & Geophysical Parameters (Flat divider) */}
+      <details className="group border-t border-base-300/70 pt-2">
+        <summary className="cursor-pointer select-none py-1.5 text-xs font-medium flex items-center justify-between gap-2 list-none">
           <span>ดูค่าทางธรณีวิทยา (Allen IPE, Vs30, รัศมีรอยแตก, ช่วงคลื่นอาฟเตอร์ช็อก)</span>
           <ChevronDown className="w-4 h-4 text-base-content/70 transition-transform group-open:rotate-180 shrink-0" />
         </summary>

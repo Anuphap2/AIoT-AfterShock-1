@@ -113,9 +113,9 @@ export function AftershockPanel({ prediction }: AftershockPanelProps) {
         )}
       </div>
 
-      {/* Plain-Thai Key Takeaways */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <div className="bg-base-200/60 border border-base-300 rounded-box p-3">
+      {/* Plain-Thai Key Takeaways (Flat hairline-divided) */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-base-300/70">
+        <div className="py-2 sm:py-0 sm:pr-4">
           <div className="text-xs text-base-content/70">
             {watch ? 'โอกาสอาฟเตอร์ช็อก M4+ (48 ชม. หลังเหตุ)' : 'โอกาสเกิด M4+ ใน 24 ชม.'}
           </div>
@@ -127,7 +127,7 @@ export function AftershockPanel({ prediction }: AftershockPanelProps) {
           </div>
         </div>
 
-        <div className="bg-base-200/60 border border-base-300 rounded-box p-3">
+        <div className="py-2 sm:py-0 sm:px-4">
           <div className="text-xs text-base-content/70">ขนาดลูกใหญ่สุดโดยประมาณ</div>
           <div className="font-data text-2xl font-bold mt-0.5">M {bathExpectedMaxMag.toFixed(1)}</div>
           <div className="text-[11px] text-base-content/70 mt-1">
@@ -135,7 +135,7 @@ export function AftershockPanel({ prediction }: AftershockPanelProps) {
           </div>
         </div>
 
-        <div className="bg-base-200/60 border border-base-300 rounded-box p-3">
+        <div className="py-2 sm:py-0 sm:pl-4">
           <div className="text-xs text-base-content/70">ช่วงที่ควรติดตามต่อ</div>
           <div className="font-data text-2xl font-bold mt-0.5">{watchWindowDays} วัน</div>
           <div className="text-[11px] text-base-content/70 mt-1">
@@ -178,7 +178,7 @@ export function AftershockPanel({ prediction }: AftershockPanelProps) {
       </div>
 
       {aftershockTiming && (
-        <div className="bg-base-200/45 border border-base-300 rounded-box p-3 text-xs space-y-2">
+        <div className="border-t border-base-300/70 pt-3 text-xs space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="font-medium inline-flex items-center gap-1.5">
               <Clock className="w-3.5 h-3.5 text-primary" />
@@ -186,12 +186,12 @@ export function AftershockPanel({ prediction }: AftershockPanelProps) {
             </span>
             <span className="badge badge-sm badge-outline">{aftershockTiming.peakRiskWindowLabel}</span>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 font-data">
-            <div className="bg-base-100 border border-base-300 rounded px-2.5 py-1.5 flex items-center justify-between">
+          <div className="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-base-300/60 font-data">
+            <div className="py-1.5 sm:pr-4 flex items-center justify-between">
               <span className="font-sans text-base-content/75">เวลารอคอยมัธยฐาน (M4+):</span>
               <strong className="text-primary">{formatWaitHoursThai(aftershockTiming.medianWaitHoursM4)}</strong>
             </div>
-            <div className="bg-base-100 border border-base-300 rounded px-2.5 py-1.5 flex items-center justify-between">
+            <div className="py-1.5 sm:pl-4 flex items-center justify-between">
               <span className="font-sans text-base-content/75">เวลารอคอยมัธยฐาน (M3+):</span>
               <strong>{formatWaitHoursThai(aftershockTiming.medianWaitHoursM3)}</strong>
             </div>
@@ -199,9 +199,9 @@ export function AftershockPanel({ prediction }: AftershockPanelProps) {
         </div>
       )}
 
-      {/* Progressive Disclosure: Scientific & Model Details */}
-      <details className="group border border-base-300 rounded-box bg-base-200/35">
-        <summary className="cursor-pointer select-none px-3.5 py-2.5 text-xs font-medium flex items-center justify-between gap-2 list-none">
+      {/* Progressive Disclosure: Scientific & Model Details (Flat divider) */}
+      <details className="group border-t border-base-300/70 pt-2">
+        <summary className="cursor-pointer select-none py-1.5 text-xs font-medium flex items-center justify-between gap-2 list-none">
           <span>ดูข้อมูลเชิงวิชาการและกราฟการลดทอน (Random Forest, Bayesian, Omori-Utsu)</span>
           <ChevronDown className="w-4 h-4 text-base-content/70 transition-transform group-open:rotate-180 shrink-0" />
         </summary>

@@ -1165,7 +1165,7 @@ export default function App() {
                           {levelTag.label}
                         </span>
                       </div>
-                      <div className={`grid grid-cols-1 ${measures.length === 4 ? 'sm:grid-cols-2 xl:grid-cols-4' : 'md:grid-cols-3'} gap-3`}>
+                      <div className={`grid grid-cols-1 ${measures.length === 4 ? 'sm:grid-cols-2 xl:grid-cols-4' : 'md:grid-cols-3'} divide-y md:divide-y-0 md:divide-x divide-base-300/60 pt-1`}>
                         {measures.map((m) => (
                           <UniversalSignTile
                             key={m.code}
@@ -1192,11 +1192,11 @@ export default function App() {
                       </p>
                     </div>
                   </div>
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  <div className="grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-base-300/60 pt-1">
                     {prediction.windows.map((w) => {
                       const pctVal = Math.round(w.probabilities.m4 * 100);
                       return (
-                        <div key={w.windowLabel} className="rounded-2xl bg-base-200/70 p-3.5 space-y-1.5">
+                        <div key={w.windowLabel} className="py-2.5 sm:py-1 sm:px-4 first:sm:pl-0 last:sm:pr-0 space-y-1.5">
                           <div className="text-xs text-secondary-ink font-medium">
                             {WINDOW_SHORT_THAI[w.windowLabel] ?? w.windowLabel}
                           </div>
@@ -1462,8 +1462,8 @@ export default function App() {
                               {shaking.headline}
                             </h3>
 
-                            <div className="grid grid-cols-2 gap-2">
-                              <div className="rounded-2xl bg-base-200/75 p-2.5">
+                            <div className="grid grid-cols-2 divide-x divide-base-300/60 border-t border-base-300/60 pt-3">
+                              <div className="pr-3">
                                 <div className="text-[10.5px] text-secondary-ink">ระดับแรงสั่น</div>
                                 <div className="font-data text-base font-bold text-base-content mt-0.5">
                                   {prediction.siteImpact.mmiRoman}
@@ -1472,7 +1472,7 @@ export default function App() {
                                   {humanImpact.short}
                                 </div>
                               </div>
-                              <div className="rounded-2xl bg-base-200/75 p-2.5">
+                              <div className="pl-3">
                                 <div className="text-[10.5px] text-secondary-ink">ระยะห่าง / ลึก</div>
                                 <div className="font-data text-sm font-bold text-base-content mt-0.5 tabular-nums">
                                   {Math.round(prediction.siteImpact.epicentralDistKm)} / {Math.round(prediction.event.depth)} กม.
@@ -1484,7 +1484,7 @@ export default function App() {
                             </div>
 
                             {/* Human Impact Explanation + ISO Universal Signage */}
-                            <div className="rounded-2xl bg-base-200/75 p-3 flex items-start gap-3">
+                            <div className="border-t border-base-300/60 pt-3 flex items-start gap-3">
                               <SafetyPictogram pose={humanImpact.pose} className="w-13 h-13" />
                               <div className="min-w-0">
                                 <div className="text-xs font-bold text-base-content">
@@ -1496,8 +1496,8 @@ export default function App() {
                               </div>
                             </div>
 
-                            {/* Compact 3-Sign Universal Signage Strip */}
-                            <div className="grid grid-cols-3 gap-1.5">
+                            {/* Compact 3-Sign Universal Signage Strip (Flat, no nested cards) */}
+                            <div className="border-t border-base-300/60 pt-3 grid grid-cols-3 gap-2">
                               {(mmi >= 5.0
                                 ? [
                                     { pose: 'drop' as SafetyPose, label: 'หมอบใต้โต๊ะ' },
@@ -1518,7 +1518,7 @@ export default function App() {
                               ).map((s) => (
                                 <div
                                   key={s.label}
-                                  className="rounded-2xl bg-base-200/75 border border-base-300/60 p-2 flex flex-col items-center text-center gap-1"
+                                  className="flex flex-col items-center text-center gap-1"
                                 >
                                   <SafetyPictogram pose={s.pose} className="w-10 h-10" />
                                   <span className="text-[10.5px] font-bold text-base-content leading-tight">
@@ -1528,15 +1528,15 @@ export default function App() {
                               ))}
                             </div>
 
-                            {/* Aftershock Risk Full-Width Card */}
-                            <div className="rounded-2xl bg-primary/[0.08] border border-primary/25 p-3 space-y-1.5">
+                            {/* Aftershock Risk Flat Section */}
+                            <div className="border-t border-base-300/60 pt-3 space-y-1.5">
                               <div className="flex items-center justify-between text-xs">
                                 <span className="font-semibold text-base-content">โอกาสสั่นซ้ำ M≥4 (48 ชม.)</span>
                                 <span className="font-data text-lg font-bold text-primary tabular-nums">
                                   {probPct.toFixed(1)}%
                                 </span>
                               </div>
-                              <div className="w-full h-2 rounded-full bg-base-100 overflow-hidden">
+                              <div className="w-full h-2 rounded-full bg-base-200 overflow-hidden">
                                 <div
                                   className="h-full rounded-full bg-primary"
                                   style={{ width: `${Math.min(100, Math.max(4, probPct))}%` }}

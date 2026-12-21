@@ -268,11 +268,11 @@ interface UniversalSignTileProps {
  */
 export function UniversalSignTile({ pose, code, label, sublabel }: UniversalSignTileProps) {
   return (
-    <div className="rounded-2xl bg-base-200/75 border border-base-300/60 p-3 flex items-center gap-3">
+    <div className="py-2 sm:py-1 sm:px-3 first:sm:pl-0 last:sm:pr-0 flex items-center gap-3">
       <SafetyPictogram pose={pose} className="w-13 h-13" />
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-1.5">
-          <span className="font-data text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-base-content/10 text-secondary-ink">
+          <span className="font-data text-[10px] font-bold uppercase tracking-wider text-secondary-ink">
             {code}
           </span>
         </div>

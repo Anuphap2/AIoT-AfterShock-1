@@ -348,13 +348,13 @@ export function SimulationParamsPanel({
         {busy ? 'กำลังคำนวณ...' : 'คำนวณใหม่'}
       </button>
 
-      {/* Collapsible Manual Aftershock Injection */}
-      <details className="group border border-base-300 rounded-lg bg-base-200/40">
-        <summary className="cursor-pointer select-none px-3 py-2 text-xs font-medium flex items-center justify-between list-none text-secondary-ink hover:text-base-content">
+      {/* Collapsible Manual Aftershock Injection (Flat top-divider, no nested card) */}
+      <details className="group border-t border-base-300/70 pt-2">
+        <summary className="cursor-pointer select-none py-1 text-xs font-medium flex items-center justify-between list-none text-secondary-ink hover:text-base-content">
           <span>เพิ่มอาฟเตอร์ช็อกเอง</span>
           <ChevronDown className="w-3.5 h-3.5 transition-transform group-open:rotate-180" />
         </summary>
-        <div className="px-3 pb-3 pt-2 border-t border-base-300/70 flex flex-wrap items-center gap-2 text-xs">
+        <div className="pt-2 flex flex-wrap items-center gap-2 text-xs">
           <input
             type="number"
             step="0.1"

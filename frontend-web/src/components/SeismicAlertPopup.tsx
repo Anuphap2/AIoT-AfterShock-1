@@ -423,19 +423,19 @@ export function SeismicAlertPopup({
             </div>
           </div>
 
-          {/* Key Metric Strip */}
-          <div className="grid grid-cols-3 gap-2 pt-1 text-center">
-            <div className="rounded-2xl bg-black/20 px-2 py-1.5">
+          {/* Key Metric Strip (Flat hairline-divided) */}
+          <div className="grid grid-cols-3 divide-x divide-white/20 border-t border-white/20 pt-2.5 text-center">
+            <div className="px-2">
               <div className="text-[10px] text-white/80">แรงสั่นที่ {locationLabel}</div>
               <div className="font-data text-sm font-bold">{prediction.siteImpact.mmiRoman}</div>
             </div>
-            <div className="rounded-2xl bg-black/20 px-2 py-1.5">
+            <div className="px-2">
               <div className="text-[10px] text-white/80">คลื่น S เดินทาง</div>
               <div className="font-data text-sm font-bold tabular-nums">
                 {formatThaiDuration(prediction.siteImpact.sWaveSec)}
               </div>
             </div>
-            <div className="rounded-2xl bg-black/20 px-2 py-1.5">
+            <div className="px-2">
               <div className="text-[10px] text-white/80">โอกาส M≥4 (48 ชม.)</div>
               <div className="font-data text-sm font-bold tabular-nums">~{probPct}%</div>
             </div>
@@ -444,24 +444,26 @@ export function SeismicAlertPopup({
 
         {/* Actionable Guidance Body ("สิ่งที่คุณควรทำตอนนี้") */}
         <div className="p-5 space-y-4 bg-base-100">
-          <div className="space-y-2.5">
-            <h3 className="text-xs font-bold text-secondary-ink">
+          <div className="space-y-1">
+            <h3 className="text-xs font-bold text-secondary-ink pb-1">
               ตอนนี้คุณควรทำยังไงต่อ?
             </h3>
-            {steps.map((item) => (
-              <div
-                key={item.step}
-                className="flex items-center gap-3 rounded-2xl bg-base-200/75 p-2.5"
-              >
-                <SafetyPictogram pose={item.pose} className="w-14 h-14" />
-                <div className="min-w-0">
-                  <div className="text-xs sm:text-[13px] font-bold text-base-content">
-                    {item.step}. {item.title}
+            <div className="divide-y divide-base-300/60">
+              {steps.map((item) => (
+                <div
+                  key={item.step}
+                  className="flex items-center gap-3 py-2.5 first:pt-1 last:pb-1"
+                >
+                  <SafetyPictogram pose={item.pose} className="w-13 h-13" />
+                  <div className="min-w-0">
+                    <div className="text-xs sm:text-[13px] font-bold text-base-content">
+                      {item.step}. {item.title}
+                    </div>
+                    <p className="text-[11.5px] text-secondary-ink mt-0.5 leading-snug">{item.detail}</p>
                   </div>
-                  <p className="text-[11.5px] text-secondary-ink mt-0.5 leading-snug">{item.detail}</p>
                 </div>
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
 
           <div className="flex items-center gap-2 pt-1">
