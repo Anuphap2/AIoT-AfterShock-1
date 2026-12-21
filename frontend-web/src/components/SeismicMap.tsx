@@ -930,7 +930,7 @@ export function SeismicMap({
                 }}
                 className="ios-press btn btn-xs rounded-full bg-base-100 border border-base-300 text-base-content"
               >
-                เลือกจังหวัด
+                ค้นหาสถานที่ / หมุดที่บันทึก
               </button>
             )}
             {hoverCoords && (

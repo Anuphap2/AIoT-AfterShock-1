@@ -27,6 +27,7 @@ import { FeltReportModal } from './components/FeltReportModal';
 import { HumanStatusHero } from './components/HumanStatusHero';
 import { IosLiveHud } from './components/IosLiveHud';
 import { LiquidThemeSwitcher, type AppThemeMode } from './components/LiquidThemeSwitcher';
+import { LocationManagerModal } from './components/LocationManagerModal';
 import { LocationPermissionModal } from './components/LocationPermissionModal';
 import { QuakeFeed } from './components/QuakeFeed';
 import { SeismicAlertPopup } from './components/SeismicAlertPopup';
@@ -1567,148 +1568,27 @@ export default function App() {
         </div>
       )}
 
-      {/* ======================== LOCATION PICKER iOS SHEET ======================== */}
-      {locationPickerOpen && (
-        <div
-          className="ios-backdrop-enter fixed inset-0 z-50 bg-black/35 backdrop-blur-[4px] flex items-end sm:items-center justify-center p-0 sm:p-4"
-          onMouseDown={(e) => {
-            if (e.target === e.currentTarget) setLocationPickerOpen(false);
-          }}
-        >
-          <div className="ios-sheet-enter obs-float w-full sm:max-w-sm rounded-t-[28px] sm:rounded-[28px] p-5 space-y-3.5 text-sm">
-            <div className="flex items-center justify-between">
-              <span className="font-bold text-base flex items-center gap-2">
-                <CountryFlag code="TH" className="w-6 h-4" />
-                เลือกพื้นที่ของคุณ
-              </span>
-              <button
-                type="button"
-                onClick={() => setLocationPickerOpen(false)}
-                className="btn btn-xs btn-circle btn-ghost"
-                aria-label="ปิดหน้าต่างเลือกพื้นที่"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <div className="grid grid-cols-2 gap-2">
-              {QUICK_CITIES.map((c) => {
-                const active = locationLabel === c.name;
-                return (
-                  <button
-                    key={c.name}
-                    type="button"
-                    onClick={() => {
-                      setUserLat(c.lat);
-                      setUserLon(c.lon);
-                      setLocationLabel(c.name);
-                      setLocationPicked(true);
-                      setLocationPickerOpen(false);
-                    }}
-                    className={`py-2.5 px-3 rounded-2xl text-xs font-semibold text-left transition-all cursor-pointer ${
-                      active
-                        ? 'bg-primary text-white shadow-sm'
-                        : 'bg-base-200/80 text-base-content hover:bg-base-200'
-                    }`}
-                  >
-                    {c.name}
-                  </button>
-                );
-              })}
-            </div>
-
-            <div className="grid grid-cols-2 gap-2 pt-2 border-t border-base-300/70">
-              <button
-                type="button"
-                onClick={handleUseBrowserGps}
-                className="btn btn-sm rounded-full bg-base-200 border-0 text-xs"
-              >
-                <LocateFixed className="w-3.5 h-3.5 text-secondary" />
-                ใช้พิกัด GPS
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setActiveTab('monitor');
-                  setMobileView('map');
-                  setMapClickMode('pick-user');
-                  setLocationPickerOpen(false);
-                }}
-                className="btn btn-sm rounded-full bg-base-200 border-0 text-xs"
-              >
-                <MapPin className="w-3.5 h-3.5 text-primary" />
-                ปักบนแผนที่
-              </button>
-            </div>
-
-            {/* Item 06: Manual Coordinate Entry (works even when GPS is denied) */}
-            <details className="pt-2 border-t border-base-300/70 text-xs">
-              <summary className="cursor-pointer select-none font-semibold text-secondary-ink hover:text-base-content">
-                กรอกพิกัดเอง (ละติจูด / ลองจิจูด)
-              </summary>
-              <div className="mt-2.5 space-y-2">
-                <div className="grid grid-cols-2 gap-2">
-                  <label className="space-y-1">
-                    <span className="text-[11px] text-secondary-ink">ละติจูด (−90 ถึง 90)</span>
-                    <input
-                      type="number"
-                      step="0.0001"
-                      value={manualLatInput}
-                      onChange={(e) => {
-                        setManualLatInput(e.target.value);
-                        setManualCoordError(null);
-                      }}
-                      className="input input-sm input-bordered font-data w-full"
-                    />
-                  </label>
-                  <label className="space-y-1">
-                    <span className="text-[11px] text-secondary-ink">ลองจิจูด (−180 ถึง 180)</span>
-                    <input
-                      type="number"
-                      step="0.0001"
-                      value={manualLonInput}
-                      onChange={(e) => {
-                        setManualLonInput(e.target.value);
-                        setManualCoordError(null);
-                      }}
-                      className="input input-sm input-bordered font-data w-full"
-                    />
-                  </label>
-                </div>
-                {manualCoordError && (
-                  <p role="alert" className="text-[11px] font-medium tone-critical-text">
-                    {manualCoordError}
-                  </p>
-                )}
-                <button
-                  type="button"
-                  onClick={() => {
-                    const lat = Number(manualLatInput);
-                    const lon = Number(manualLonInput);
-                    if (!Number.isFinite(lat) || lat < -90 || lat > 90) {
-                      setManualCoordError('ละติจูดต้องอยู่ระหว่าง −90 ถึง 90');
-                      return;
-                    }
-                    if (!Number.isFinite(lon) || lon < -180 || lon > 180) {
-                      setManualCoordError('ลองจิจูดต้องอยู่ระหว่าง −180 ถึง 180');
-                      return;
-                    }
-                    setUserLat(lat);
-                    setUserLon(lon);
-                    setLocationLabel(`พิกัด ${lat.toFixed(2)}, ${lon.toFixed(2)}`);
-                    setLocationPicked(true);
-                    setManualCoordError(null);
-                    setLocationPickerOpen(false);
-                  }}
-                  className="btn btn-sm btn-primary w-full rounded-full"
-                >
-                  ใช้พิกัดนี้
-                </button>
-              </div>
-            </details>
-          </div>
-        </div>
-      )}
+      {/* ======================== WORLDWIDE LOCATION SEARCH & SAVED PINS MODAL ======================== */}
+      <LocationManagerModal
+        open={locationPickerOpen}
+        userLat={userLat}
+        userLon={userLon}
+        locationLabel={locationLabel}
+        onSelectLocation={(lat, lon, label) => {
+          setUserLat(lat);
+          setUserLon(lon);
+          setLocationLabel(label);
+          setLocationPicked(true);
+        }}
+        onUseGps={handleUseBrowserGps}
+        onPickOnMap={() => {
+          setActiveTab('monitor');
+          setMobileView('map');
+          setMapClickMode('pick-user');
+          setLocationPickerOpen(false);
+        }}
+        onClose={() => setLocationPickerOpen(false)}
+      />
 
       {/* ======================== LOCATION PERMISSION iOS PROMPT ======================== */}
       <LocationPermissionModal
