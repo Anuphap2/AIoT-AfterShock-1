@@ -1,40 +1,28 @@
 import { useRef, useState } from 'react';
 
-export type AppThemeMode = 'observatory-light' | 'observatory-dark' | 'observatory-dim';
+export type AppThemeMode = 'observatory-light' | 'observatory-dark';
 
 interface LiquidThemeSwitcherProps {
   theme: AppThemeMode;
   onChange: (theme: AppThemeMode) => void;
 }
 
-const OPTION_MAP: Record<AppThemeMode, { val: 'light' | 'dark' | 'dim'; idx: '1' | '2' | '3' }> = {
-  'observatory-light': { val: 'light', idx: '1' },
-  'observatory-dark': { val: 'dark', idx: '2' },
-  'observatory-dim': { val: 'dim', idx: '3' },
-};
-
-const REVERSE_MAP: Record<'light' | 'dark' | 'dim', AppThemeMode> = {
-  light: 'observatory-light',
-  dark: 'observatory-dark',
-  dim: 'observatory-dim',
-};
-
 export function LiquidThemeSwitcher({ theme, onChange }: LiquidThemeSwitcherProps) {
-  const current = OPTION_MAP[theme];
-  const prevRef = useRef<'1' | '2' | '3'>(current.idx);
-  const [previousIdx, setPreviousIdx] = useState<'1' | '2' | '3'>(current.idx);
+  const isDark = theme === 'observatory-dark';
+  const prevRef = useRef<'1' | '2'>(isDark ? '2' : '1');
+  const [previousIdx, setPreviousIdx] = useState<'1' | '2'>(isDark ? '2' : '1');
 
-  const handleSelect = (val: 'light' | 'dark' | 'dim', nextIdx: '1' | '2' | '3') => {
+  const handleSelect = (next: AppThemeMode, idx: '1' | '2') => {
     setPreviousIdx(prevRef.current);
-    prevRef.current = nextIdx;
-    onChange(REVERSE_MAP[val]);
+    prevRef.current = idx;
+    onChange(next);
   };
 
   return (
     <fieldset
-      className="switcher"
+      className="switcher switcher--two"
       data-previous={previousIdx}
-      aria-label="เลือกธีม กลางวัน กลางคืน หรือสลัว"
+      aria-label="เลือกธีมกลางวันหรือกลางคืน"
     >
       <legend className="switcher__legend">Choose theme</legend>
 
@@ -45,8 +33,8 @@ export function LiquidThemeSwitcher({ theme, onChange }: LiquidThemeSwitcherProp
           name="ios-liquid-theme"
           value="light"
           data-option="1"
-          checked={current.val === 'light'}
-          onChange={() => handleSelect('light', '1')}
+          checked={!isDark}
+          onChange={() => handleSelect('observatory-light', '1')}
         />
         <svg className="switcher__icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 36 36">
           <path
@@ -69,8 +57,8 @@ export function LiquidThemeSwitcher({ theme, onChange }: LiquidThemeSwitcherProp
           name="ios-liquid-theme"
           value="dark"
           data-option="2"
-          checked={current.val === 'dark'}
-          onChange={() => handleSelect('dark', '2')}
+          checked={isDark}
+          onChange={() => handleSelect('observatory-dark', '2')}
         />
         <svg className="switcher__icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 36 36">
           <path
@@ -79,35 +67,6 @@ export function LiquidThemeSwitcher({ theme, onChange }: LiquidThemeSwitcherProp
           />
         </svg>
       </label>
-
-      <label className="switcher__option" title="สลัว (Dim)">
-        <input
-          className="switcher__input"
-          type="radio"
-          name="ios-liquid-theme"
-          value="dim"
-          data-option="3"
-          checked={current.val === 'dim'}
-          onChange={() => handleSelect('dim', '3')}
-        />
-        <svg className="switcher__icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 36 36">
-          <path
-            fill="currentColor"
-            d="M5 21a1 1 0 0 1 1-1h24a1 1 0 1 1 0 2H6a1 1 0 0 1-1-1ZM12 25a1 1 0 0 1 1-1h10a1 1 0 1 1 0 2H13a1 1 0 0 1-1-1ZM15 29a1 1 0 0 1 1-1h4a1 1 0 1 1 0 2h-4a1 1 0 0 1-1-1ZM18 13a6 6 0 0 1 5.915 7h-2.041A4.005 4.005 0 0 0 18 15a4 4 0 0 0-3.874 5h-2.041A6 6 0 0 1 18 13ZM17 7.038a1 1 0 1 1 2 0v3a1 1 0 0 1-2 0v-3ZM24.244 8.742a1 1 0 1 1 1.618 1.176L24.1 12.345a1 1 0 1 1-1.618-1.176l1.763-2.427ZM29.104 14.379a1 1 0 0 1 .618 1.902l-2.854.927a1 1 0 1 1-.618-1.902l2.854-.927ZM6.278 16.28a1 1 0 1 1 .618-1.901l2.853.927a1 1 0 1 1-.618 1.902l-2.853-.927ZM10.137 9.918a1 1 0 0 1 1.618-1.176l1.764 2.427a1 1 0 0 1-1.618 1.176l-1.764-2.427Z"
-          />
-        </svg>
-      </label>
-
-      {/* SVG Liquid Refraction Displacement Filter */}
-      <div className="switcher__filter" aria-hidden="true">
-        <svg>
-          <filter id="liquid-switcher-filter" primitiveUnits="objectBoundingBox">
-            <feTurbulence type="fractalNoise" baseFrequency="0.02 0.04" numOctaves="2" result="noise" />
-            <feGaussianBlur in="SourceGraphic" stdDeviation="0.02" result="blur" />
-            <feDisplacementMap in="blur" in2="noise" scale="0.04" xChannelSelector="R" yChannelSelector="G" />
-          </filter>
-        </svg>
-      </div>
     </fieldset>
   );
 }

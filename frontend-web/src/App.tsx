@@ -93,7 +93,6 @@ function formatThaiDateTime(ms: number | null): string {
 
 export default function App() {
   const [theme, setTheme] = useState<AppThemeMode>('observatory-light');
-  const [reduceTransparency, setReduceTransparency] = useState(false);
   const [activeTab, setActiveTab] = useState<ActiveTab>('monitor');
   const [mode, setMode] = useState<'live' | 'simulation'>('live');
   const [mobileView, setMobileView] = useState<'list' | 'map'>('map');
@@ -152,14 +151,6 @@ export default function App() {
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
   }, [theme]);
-
-  useEffect(() => {
-    if (reduceTransparency) {
-      document.documentElement.setAttribute('data-transparency', 'reduced');
-    } else {
-      document.documentElement.removeAttribute('data-transparency');
-    }
-  }, [reduceTransparency]);
 
   // Close menus on Escape and return focus cleanly
   useEffect(() => {
@@ -617,7 +608,25 @@ export default function App() {
   ];
 
   return (
-    <div className="h-dvh w-screen overflow-hidden flex flex-col lg:flex-row bg-base-200 text-base-content select-none">
+    <div className="relative h-dvh w-screen overflow-hidden flex flex-col lg:flex-row bg-base-200 text-base-content select-none">
+      {/* Subtle Dotted Grid Canvas Pattern (adapts cleanly to Light & Dark themes) */}
+      <svg
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 w-full h-full z-0"
+        xmlns="http://www.w3.org/2000/svg"
+      >
+        <defs>
+          <pattern id="dottedGrid" width="30" height="30" patternUnits="userSpaceOnUse">
+            <circle
+              cx="2"
+              cy="2"
+              r="1"
+              fill={theme === 'observatory-dark' ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.13)'}
+            />
+          </pattern>
+        </defs>
+        <rect width="100%" height="100%" fill="url(#dottedGrid)" />
+      </svg>
       {/* ======================== DESKTOP iOS SIDEBAR (lg+) ======================== */}
       <aside className="hidden lg:flex lg:w-[236px] shrink-0 flex-col justify-between ios-glass border-r border-base-300/70 p-3.5 z-30">
         <div className="space-y-4">
@@ -697,35 +706,22 @@ export default function App() {
             <ChevronDown className="w-3.5 h-3.5 text-secondary-ink shrink-0" />
           </button>
 
-          {/* Vadik Matveev Liquid Glass 3-Way Theme Switcher (Light / Dark / Dim) */}
+          {/* Liquid Glass 2-Way Theme Switcher (Light / Dark) */}
           <LiquidThemeSwitcher theme={theme} onChange={setTheme} />
 
-          {/* UX Strategy Accessibility Toggle: Liquid Glass vs Solid High-Contrast */}
-          <button
-            type="button"
-            onClick={() => setReduceTransparency((v) => !v)}
-            className="ios-press w-full flex items-center justify-between px-3 py-1.5 rounded-xl bg-base-100/70 border border-base-300/60 text-[11px] font-medium text-secondary-ink hover:text-base-content cursor-pointer"
-          >
-            <span>{reduceTransparency ? 'โหมดอ่านชัด (ลดโปร่งใส)' : 'Liquid Glass (โปร่งแสง)'}</span>
-            <span
-              className={`w-7 h-4 rounded-full p-0.5 transition-colors flex items-center ${
-                reduceTransparency ? 'bg-secondary justify-end' : 'bg-base-300 justify-start'
-              }`}
-            >
-              <span className="w-3 h-3 rounded-full bg-white shadow-sm block" />
-            </span>
-          </button>
-
-          {/* Action Row: I Felt This + Manual Sync */}
+          {/* Action Row: Tactile Glass Pill Button (.button-wrap) + Manual Sync */}
           <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setFeltReportOpen(true)}
-              className="ios-press flex-1 inline-flex items-center justify-center gap-1.5 rounded-full bg-primary hover:opacity-92 text-white py-2 px-3 text-xs font-semibold shadow-[0_8px_20px_-6px_rgba(255,59,48,0.55)] cursor-pointer"
-            >
-              <Plus className="w-4 h-4" />
-              <span>I Felt This</span>
-            </button>
+            <div className="button-wrap flex-1">
+              <button
+                type="button"
+                onClick={() => setFeltReportOpen(true)}
+                className="inline-flex items-center justify-center gap-1.5"
+              >
+                <Plus className="w-4 h-4 text-primary" />
+                <span>I Felt This</span>
+              </button>
+              <div className="button-shadow" />
+            </div>
             <button
               type="button"
               onClick={handleManualSync}
@@ -761,14 +757,10 @@ export default function App() {
               type="button"
               onClick={() =>
                 setTheme((t) =>
-                  t === 'observatory-light'
-                    ? 'observatory-dark'
-                    : t === 'observatory-dark'
-                      ? 'observatory-dim'
-                      : 'observatory-light'
+                  t === 'observatory-light' ? 'observatory-dark' : 'observatory-light'
                 )
               }
-              aria-label="สลับธีม กลางวัน กลางคืน หรือสลัว"
+              aria-label="สลับธีมกลางวันหรือกลางคืน"
               className="w-8 h-8 rounded-full bg-base-200/80 flex items-center justify-center text-base-content cursor-pointer"
             >
               {theme === 'observatory-light' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
