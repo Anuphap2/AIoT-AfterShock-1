@@ -16,6 +16,7 @@ import {
   Moon,
   Plus,
   RefreshCw,
+  Settings,
   Sun,
   TrendingUp,
   X,
@@ -55,6 +56,7 @@ import {
 import { hours, timeLabel } from './lib/checkpoints';
 import { CountryFlag } from './lib/flags';
 import { describeShaking, primaryAftershockProb } from './lib/humanize';
+import { LANG_OPTIONS, loadSavedLang, saveLang, tr, type AppLang } from './lib/i18n';
 import { SIMULATION_PRESETS, validateSimulationInputs } from './lib/validation';
 import type {
   BacktestMetrics,
@@ -101,6 +103,8 @@ function formatThaiDateTime(ms: number | null): string {
 
 export default function App() {
   const [theme, setTheme] = useState<AppThemeMode>('observatory-light');
+  const [lang, setLang] = useState<AppLang>(() => loadSavedLang());
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() => {
     try {
       return window.localStorage.getItem('asean-sidebar-collapsed') === '1';
@@ -181,6 +185,11 @@ export default function App() {
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
   }, [theme]);
+
+  useEffect(() => {
+    document.documentElement.setAttribute('lang', lang);
+    saveLang(lang);
+  }, [lang]);
 
   useEffect(() => {
     if (!prediction) return;
@@ -653,8 +662,8 @@ export default function App() {
   const navItems = [
     {
       key: 'live' as const,
-      label: 'แผนที่สด',
-      sub: `${quakesData?.events.length ?? 0} เหตุ`,
+      label: tr(lang, 'navLive'),
+      sub: `${quakesData?.events.length ?? 0} ${tr(lang, 'eventsSuffix')}`,
       Icon: MapIcon,
       onClick: () => {
         setActiveTab('monitor');
@@ -663,8 +672,8 @@ export default function App() {
     },
     {
       key: 'forecast' as const,
-      label: 'โอกาสสั่นซ้ำ & รับมือ',
-      sub: 'ดูแรงสั่นและวิธีปฏิบัติตัว',
+      label: tr(lang, 'navForecast'),
+      sub: tr(lang, 'navForecastSub'),
       Icon: TrendingUp,
       onClick: () => {
         setMode('live');
@@ -673,22 +682,22 @@ export default function App() {
     },
     {
       key: 'sim' as const,
-      label: 'ลองจำลองเหตุ',
-      sub: 'ทดลองดูคลื่นและแรงสั่น',
+      label: tr(lang, 'navSim'),
+      sub: tr(lang, 'navSimSub'),
       Icon: FlaskConical,
       onClick: () => toggleMode('simulation'),
     },
     {
       key: 'iot' as const,
-      label: 'กล่องเตือน IoT',
-      sub: 'จำลองอุปกรณ์ ESP32',
+      label: tr(lang, 'navIot'),
+      sub: tr(lang, 'navIotSub'),
       Icon: Cpu,
       onClick: () => setActiveTab('iot'),
     },
     {
       key: 'backtest' as const,
-      label: 'ความแม่นยำระบบ',
-      sub: 'ผลทดสอบย้อนหลัง',
+      label: tr(lang, 'navBacktest'),
+      sub: tr(lang, 'navBacktestSub'),
       Icon: BarChart3,
       onClick: () => setActiveTab('backtest'),
     },
@@ -786,7 +795,7 @@ export default function App() {
             {!sidebarCollapsed && (
               <div className="min-w-0 pl-2.5 border-l border-base-300/70">
                 <div className="font-bold text-[16px] tracking-[-0.02em] leading-tight truncate text-base-content">
-                  เช็กแผ่นดินไหว
+                  {tr(lang, 'appTitle')}
                 </div>
                 <div className="text-[11px] text-secondary-ink flex items-center gap-1.5 mt-0.5">
                   <span
@@ -796,10 +805,10 @@ export default function App() {
                   />
                   <span className="truncate">
                     {apiOnline === true && !quakesData?.stale
-                      ? `สด · ${formatThaiTimestamp(lastUpdatedMs)}`
+                      ? `${tr(lang, 'liveStatus')} · ${formatThaiTimestamp(lastUpdatedMs)}`
                       : quakesData?.stale || apiOnline === false
-                        ? `ข้อมูลเดิม · ${formatThaiTimestamp(lastUpdatedMs)}`
-                        : 'กำลังดึงข้อมูล...'}
+                        ? `${tr(lang, 'cachedStatus')} · ${formatThaiTimestamp(lastUpdatedMs)}`
+                        : tr(lang, 'loadingStatus')}
                   </span>
                 </div>
               </div>
@@ -884,6 +893,14 @@ export default function App() {
               </button>
               <button
                 type="button"
+                title={tr(lang, 'settingsTitle')}
+                onClick={() => setSettingsOpen(true)}
+                className="ios-press w-10 h-10 rounded-xl hover:bg-base-200 flex items-center justify-center text-[#FF2D20] cursor-pointer"
+              >
+                <Settings className="w-5 h-5" />
+              </button>
+              <button
+                type="button"
                 title="ซิงค์ข้อมูลล่าสุด"
                 disabled={syncing}
                 onClick={handleManualSync}
@@ -912,15 +929,24 @@ export default function App() {
               {/* 2-Way Day / Night Switcher */}
               <LiquidThemeSwitcher theme={theme} onChange={setTheme} />
 
-              {/* Action Row: Red-Outlined + I Felt This & Sync Button */}
-              <div className="flex items-center gap-2">
+              {/* Action Row: Red-Outlined + I Felt This, Settings & Sync */}
+              <div className="flex items-center gap-1.5">
                 <button
                   type="button"
                   onClick={() => setFeltReportOpen(true)}
-                  className="ios-press flex-1 rounded-[14px] py-2 px-3 bg-base-100 border border-[#FF2D20]/60 hover:bg-[#FF2D20]/[0.06] inline-flex items-center justify-center gap-1.5 text-[13px] font-bold text-[#FF2D20] cursor-pointer"
+                  className="ios-press flex-1 rounded-[14px] py-2 px-2.5 bg-base-100 border border-[#FF2D20]/60 hover:bg-[#FF2D20]/[0.06] inline-flex items-center justify-center gap-1 text-[12.5px] font-bold text-[#FF2D20] cursor-pointer"
                 >
                   <Plus className="w-4 h-4 stroke-[2.5]" />
                   <span>I Felt This</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSettingsOpen(true)}
+                  title={tr(lang, 'settingsTitle')}
+                  aria-label={tr(lang, 'settingsTitle')}
+                  className="ios-press w-9 h-[38px] rounded-[14px] bg-base-100 border border-base-300/80 flex items-center justify-center text-secondary-ink hover:text-[#FF2D20] hover:bg-base-200/70 cursor-pointer shrink-0"
+                >
+                  <Settings className="w-4 h-4" />
                 </button>
                 <button
                   type="button"
@@ -928,7 +954,7 @@ export default function App() {
                   disabled={syncing}
                   title="ซิงค์ข้อมูลล่าสุด"
                   aria-label="ซิงค์ข้อมูลล่าสุด"
-                  className="ios-press w-10 h-[38px] rounded-[14px] bg-base-100 border border-base-300/80 flex items-center justify-center text-[#FF2D20] hover:bg-base-200/70 cursor-pointer shrink-0"
+                  className="ios-press w-9 h-[38px] rounded-[14px] bg-base-100 border border-base-300/80 flex items-center justify-center text-[#FF2D20] hover:bg-base-200/70 cursor-pointer shrink-0"
                 >
                   <RefreshCw className={`w-4 h-4 ${syncing ? 'animate-spin' : ''}`} />
                 </button>
@@ -964,6 +990,14 @@ export default function App() {
               className="w-8 h-8 rounded-full bg-base-200/80 flex items-center justify-center text-base-content cursor-pointer"
             >
               {theme === 'observatory-light' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
+            </button>
+            <button
+              type="button"
+              onClick={() => setSettingsOpen(true)}
+              aria-label={tr(lang, 'settingsTitle')}
+              className="w-8 h-8 rounded-full bg-base-200/80 flex items-center justify-center text-base-content cursor-pointer"
+            >
+              <Settings className="w-4 h-4" />
             </button>
             <button
               type="button"
@@ -1731,6 +1765,91 @@ export default function App() {
           setActiveTab('forecast');
         }}
       />
+
+      {/* ======================== SETTINGS MODAL (LANGUAGE + THEME + LOCATION) ======================== */}
+      {settingsOpen && (
+        <div
+          className="ios-backdrop-enter fixed inset-0 z-50 bg-black/40 backdrop-blur-[4px] flex items-end sm:items-center justify-center p-0 sm:p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="settings-modal-title"
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget) setSettingsOpen(false);
+          }}
+        >
+          <div className="ios-sheet-enter obs-float w-full sm:max-w-[380px] rounded-t-[28px] sm:rounded-[28px] bg-base-100 p-5 space-y-4 text-sm">
+            <div className="flex items-center justify-between">
+              <h2 id="settings-modal-title" className="font-bold text-base flex items-center gap-2">
+                <Settings className="w-4 h-4 text-primary" />
+                {tr(lang, 'settingsTitle')}
+              </h2>
+              <button
+                type="button"
+                onClick={() => setSettingsOpen(false)}
+                aria-label="ปิดตั้งค่า"
+                className="btn btn-xs btn-circle btn-ghost"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Language Selector */}
+            <div className="space-y-2">
+              <div className="text-xs font-semibold text-secondary-ink">
+                {tr(lang, 'languageLabel')}
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                {LANG_OPTIONS.map((opt) => {
+                  const active = lang === opt.code;
+                  return (
+                    <button
+                      key={opt.code}
+                      type="button"
+                      onClick={() => setLang(opt.code)}
+                      className={`ios-press flex items-center gap-2.5 px-3 py-2.5 rounded-2xl border text-left cursor-pointer ${
+                        active
+                          ? 'bg-primary text-white border-primary shadow-sm'
+                          : 'bg-base-200/75 text-base-content border-transparent hover:bg-base-200'
+                      }`}
+                    >
+                      <CountryFlag code={opt.flagCode} className="w-5 h-3.5" />
+                      <div className="min-w-0">
+                        <div className="text-xs font-bold leading-tight truncate">{opt.native}</div>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Theme Selector */}
+            <div className="space-y-2 pt-2 border-t border-base-300/70">
+              <div className="text-xs font-semibold text-secondary-ink">
+                {tr(lang, 'themeLabel')}
+              </div>
+              <LiquidThemeSwitcher theme={theme} onChange={setTheme} />
+            </div>
+
+            {/* Quick Location Jump */}
+            <div className="space-y-2 pt-2 border-t border-base-300/70">
+              <div className="text-xs font-semibold text-secondary-ink">
+                {tr(lang, 'locationLabel')}
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setSettingsOpen(false);
+                  setLocationPickerOpen(true);
+                }}
+                className="ios-press w-full flex items-center justify-between px-3.5 py-2.5 rounded-2xl bg-base-200/80 hover:bg-base-200 text-xs font-semibold cursor-pointer"
+              >
+                <span className="truncate">{locationLabel}</span>
+                <span className="text-primary shrink-0">{tr(lang, 'changeLocation')} →</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* ======================== I FELT THIS iOS MODAL ======================== */}
       <FeltReportModal

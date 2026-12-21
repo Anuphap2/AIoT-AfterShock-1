@@ -64,7 +64,7 @@
 }
 
 :root {
-  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Noto Sans Thai", system-ui, sans-serif;
+  font-family: "Sarabun", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Noto Sans Thai", system-ui, sans-serif;
   color-scheme: light;
   --ios-bg: #f2f2f7;
   --ios-surface: #ffffff;
@@ -124,6 +124,14 @@ body {
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+h1, h2, h3, .font-heading {
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Noto Sans Thai", "Sarabun", system-ui, sans-serif;
+}
+
+p, .text-secondary-ink {
+  font-family: "Sarabun", -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
 }
 
 .text-secondary-ink {
