@@ -11,6 +11,7 @@ import {
   describeShaking,
   primaryAftershockProb,
 } from '../lib/humanize';
+import { useI18n } from '../lib/i18n';
 import type { PredictionResult } from '../types';
 import { SafetyPictogram, type SafetyPose } from './SafetyPictogram';
 
@@ -54,6 +55,7 @@ export function HumanStatusHero({
   onMobileViewChange,
   mobileView,
 }: HumanStatusHeroProps) {
+  const { lang, pick } = useI18n();
   if (!prediction) {
     if (busy) {
       return (
@@ -115,12 +117,12 @@ export function HumanStatusHero({
   }
 
   const { event, siteImpact, mlComparison, watchWindowDays } = prediction;
-  const shaking = describeShaking(siteImpact.estimatedMmi);
+  const shaking = describeShaking(siteImpact.estimatedMmi, lang);
   const prob = primaryAftershockProb(prediction);
   const probPct = Math.round(prob * 1000) / 10;
-  const aftershock = describeAftershockChance(prob, mlComparison.watch?.level ?? null);
+  const aftershock = describeAftershockChance(prob, mlComparison.watch?.level ?? null, lang);
   const isSim = prediction.mode === 'simulation';
-  const windowLabel = mlComparison.watch ? '48 ชม.' : '24 ชม.';
+  const windowLabel = mlComparison.watch ? pick('48 ชม.', '48h', '48小时') : pick('24 ชม.', '24h', '24小时');
   const startLabel =
     !isSim && mlComparison.forecastStartMs
       ? new Date(mlComparison.forecastStartMs).toLocaleTimeString('th-TH', {
@@ -157,16 +159,16 @@ export function HumanStatusHero({
 
           <div className="min-w-0 flex-1 space-y-1">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm text-secondary-ink">
-              <span>ผลประเมินที่ {locationLabel}</span>
+              <span>{pick(`ผลประเมินที่ ${locationLabel}`, `Impact at ${locationLabel}`, `${locationLabel} 震感评估`)}</span>
               {isSim && (
-                <span className="text-xs font-semibold tone-alert-text">· จำลอง</span>
+                <span className="text-xs font-semibold tone-alert-text">· {pick('จำลอง', 'Simulated', '模拟')}</span>
               )}
               <button
                 type="button"
                 onClick={onChangeLocationClick}
                 className="text-xs text-primary hover:underline font-medium cursor-pointer ml-0.5"
               >
-                เปลี่ยนพื้นที่
+                {pick('เปลี่ยนพื้นที่', 'Change', '切换位置')}
               </button>
             </div>
 
@@ -180,24 +182,27 @@ export function HumanStatusHero({
               </strong>
               <span aria-hidden="true"> · </span>
               <span>
-                {event.magType} {event.mag.toFixed(1)} ({describeMagnitude(event.mag)})
+                {event.magType} {event.mag.toFixed(1)} ({describeMagnitude(event.mag, lang)})
               </span>
               <span aria-hidden="true"> · </span>
-              <span>ห่าง {Math.round(siteImpact.epicentralDistKm).toLocaleString()} กม.</span>
+              <span>{pick(`ห่าง ${Math.round(siteImpact.epicentralDistKm).toLocaleString()} กม.`, `${Math.round(siteImpact.epicentralDistKm).toLocaleString()} km away`, `距离 ${Math.round(siteImpact.epicentralDistKm).toLocaleString()} 公里`)}</span>
               <span aria-hidden="true"> · </span>
-              <span>ลึก {event.depth.toFixed(0)} กม.</span>
+              <span>{pick(`ลึก ${event.depth.toFixed(0)} กม.`, `Depth ${event.depth.toFixed(0)} km`, `震源深度 ${event.depth.toFixed(0)} 公里`)}</span>
             </p>
 
             <p className="text-xs sm:text-[13px] text-secondary-ink leading-relaxed pt-0.5">
               {shaking.action}
-              <span className="hidden sm:inline"> · M คือขนาดของเหตุ ส่วน MMI คือระดับการสั่นในพื้นที่</span>
             </p>
 
             {siteImpact.inBangkokBasin && (
               <p className="text-xs text-secondary-ink pt-1 flex items-start gap-1.5">
                 <AlertTriangle className="w-3.5 h-3.5 tone-watch-text shrink-0 mt-0.5" />
                 <span>
-                  พื้นที่อยู่ในแอ่งดินอ่อนกรุงเทพฯ และปริมณฑล อาจรู้สึกสั่นมากกว่าพื้นที่อื่นหากอยู่บนอาคารสูง
+                  {pick(
+                    'พื้นที่อยู่ในแอ่งดินอ่อนกรุงเทพฯ และปริมณฑล อาจรู้สึกสั่นมากกว่าพื้นที่อื่นหากอยู่บนอาคารสูง',
+                    'Located in the Bangkok soft-soil basin; high-rise buildings may experience amplified swaying.',
+                    '位于曼谷软土盆地区域，高层建筑可能会感受到更明显的晃动。'
+                  )}
                 </span>
               </p>
             )}
@@ -234,14 +239,16 @@ export function HumanStatusHero({
         <div className="lg:col-span-4 border-t border-base-300 lg:border-t-0 p-4 sm:px-6 sm:py-5 flex flex-col justify-center space-y-2">
           <div className="flex items-center justify-between gap-2 text-sm">
             <span className="font-medium text-base-content truncate" title={event.place}>
-              อาฟเตอร์ช็อกบริเวณ{isSim ? 'จุดจำลอง' : 'จุดเกิดเหตุ'}
+              {isSim
+                ? pick('อาฟเตอร์ช็อกบริเวณจุดจำลอง', 'Aftershock near simulated epicenter', '模拟震中附近余震')
+                : pick('อาฟเตอร์ช็อกบริเวณจุดเกิดเหตุ', 'Aftershock near epicenter', '震中附近余震')}
             </span>
             <span
               className={`text-xs font-semibold shrink-0 ${
                 mlComparison.stale ? 'text-secondary-ink' : TONE_TEXT[aftershock.tone]
               }`}
             >
-              {mlComparison.stale ? 'ข้อมูลแคช' : aftershock.label}
+              {mlComparison.stale ? pick('ข้อมูลแคช', 'Cached', '缓存数据') : aftershock.label}
             </span>
           </div>
 

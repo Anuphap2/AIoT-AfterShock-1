@@ -1,5 +1,6 @@
 import { ChevronLeft, ChevronRight, FlaskConical, Play, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { useI18n } from '../lib/i18n';
 import { SafetyPictogram } from './SafetyPictogram';
 
 interface SimulationGuideModalProps {
@@ -108,7 +109,38 @@ function SlideAnimation({ step }: { step: 1 | 2 | 3 }) {
 }
 
 export function SimulationGuideModal({ open, onClose }: SimulationGuideModalProps) {
+  const { pick } = useI18n();
   const [pageIndex, setPageIndex] = useState(0);
+
+  const slides = [
+    {
+      step: 1 as const,
+      title: pick('ปักจุด & ปรับขนาด', 'Pin Epicenter & Set Magnitude', '设置震中与震级'),
+      desc: pick(
+        'เลือกจุดบนแผนที่ หรือปรับขนาด/ความลึกที่แผงขวา (1/3)',
+        'Search or tap on the map, or tune Magnitude & Depth on panel 1/3',
+        '搜索或点击地图定位震中，在右侧 1/3 面板调整震级与深度'
+      ),
+    },
+    {
+      step: 2 as const,
+      title: pick('กด ▶ เพื่อปล่อยคลื่น', 'Press ▶ to Release Waves', '点击 ▶ 释放地震波'),
+      desc: pick(
+        'กดเล่นใต้แผนที่ ปรับความเร็วได้ 1× / 5× / 15×',
+        'Press Play under the map and adjust speed (1× / 5× / 15×)',
+        '点击地图下方播放键，支持 1× / 5× / 15× 倍速切换'
+      ),
+    },
+    {
+      step: 3 as const,
+      title: pick('ดูไทม์ไลน์ & ผลกระทบ', 'Timeline & Safety Verdict', '查看时间线与震感评估'),
+      desc: pick(
+        'กด < > แผงขวา เพื่อดู 9 จุดเวลา และวิธีรับมือ',
+        'Use < > on the right panel to inspect the 9-step timeline and safety signs',
+        '使用右侧 < > 翻页查看 9 步余震时间线与安全应对标识'
+      ),
+    },
+  ];
 
   useEffect(() => {
     if (open) setPageIndex(0);
@@ -116,9 +148,9 @@ export function SimulationGuideModal({ open, onClose }: SimulationGuideModalProp
 
   if (!open) return null;
 
-  const slide = SLIDES[pageIndex];
+  const slide = slides[pageIndex];
   const isFirst = pageIndex === 0;
-  const isLast = pageIndex === SLIDES.length - 1;
+  const isLast = pageIndex === slides.length - 1;
 
   return (
     <div
@@ -139,10 +171,14 @@ export function SimulationGuideModal({ open, onClose }: SimulationGuideModalProp
             </span>
             <div>
               <div className="text-[10.5px] font-bold text-[#FF9500]">
-                ขั้นตอนที่ {slide.step} จาก {SLIDES.length} · โหมดลองจำลอง
+                {pick(
+                  `ขั้นตอนที่ ${slide.step} จาก ${slides.length} · โหมดลองจำลอง`,
+                  `Step ${slide.step} of ${slides.length} · Simulation Mode`,
+                  `第 ${slide.step} / ${slides.length} 步 · 模拟模式`
+                )}
               </div>
               <h2 id="sim-guide-title" className="text-base font-bold text-base-content leading-tight">
-                วิธีสั่งจำลองด้วยตัวเอง
+                {pick('วิธีสั่งจำลองด้วยตัวเอง', 'How to Run a Simulation', '如何手动运行模拟')}
               </h2>
             </div>
           </div>
@@ -188,7 +224,7 @@ export function SimulationGuideModal({ open, onClose }: SimulationGuideModalProp
               onClick={onClose}
               className="ios-press py-2.5 px-4 rounded-2xl bg-base-200 hover:bg-base-300/70 text-xs font-semibold text-secondary-ink cursor-pointer"
             >
-              ข้าม
+              {pick('ข้าม', 'Skip', '跳过')}
             </button>
           ) : (
             <button
@@ -197,7 +233,7 @@ export function SimulationGuideModal({ open, onClose }: SimulationGuideModalProp
               className="ios-press py-2.5 px-3.5 rounded-2xl bg-base-200 hover:bg-base-300/70 text-xs font-semibold text-base-content inline-flex items-center gap-1 cursor-pointer"
             >
               <ChevronLeft className="w-4 h-4" />
-              ย้อนกลับ
+              {pick('ย้อนกลับ', 'Back', '上一步')}
             </button>
           )}
 

@@ -154,12 +154,14 @@ interface I18nContextValue {
   lang: UiLang;
   setLang: (lang: UiLang) => void;
   t: (key: I18nKey) => string;
+  pick: <T,>(th: T, en: T, zh: T) => T;
 }
 
 const I18nContext = createContext<I18nContextValue>({
   lang: 'th',
   setLang: () => {},
   t: (key) => DICT.th[key],
+  pick: (th) => th,
 });
 
 export function I18nProvider({ children }: { children: ReactNode }) {
@@ -184,11 +186,18 @@ export function I18nProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     document.documentElement.lang = lang === 'zh' ? 'zh-CN' : lang;
+    document.title =
+      lang === 'en'
+        ? 'Seismo Monitor · ASEAN Seismic & Aftershock Monitor'
+        : lang === 'zh'
+          ? '地震监测 · 东盟地震与余震实时监控'
+          : 'เช็กแผ่นดินไหว · ASEAN Seismic & Aftershock Monitor';
   }, [lang]);
 
   const t = (key: I18nKey) => DICT[lang][key];
+  const pick = <T,>(th: T, en: T, zh: T): T => (lang === 'en' ? en : lang === 'zh' ? zh : th);
 
-  return <I18nContext.Provider value={{ lang, setLang, t }}>{children}</I18nContext.Provider>;
+  return <I18nContext.Provider value={{ lang, setLang, t, pick }}>{children}</I18nContext.Provider>;
 }
 
 export function useI18n() {

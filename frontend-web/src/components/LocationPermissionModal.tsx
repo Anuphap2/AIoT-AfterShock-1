@@ -1,5 +1,6 @@
 import { LocateFixed, MapPin, Navigation, X } from 'lucide-react';
 import { CountryFlag } from '../lib/flags';
+import { useI18n } from '../lib/i18n';
 
 interface LocationPermissionModalProps {
   open: boolean;
@@ -18,6 +19,7 @@ export function LocationPermissionModal({
   onChooseManually,
   onDismiss,
 }: LocationPermissionModalProps) {
+  const { pick } = useI18n();
   if (!open) return null;
 
   return (
@@ -52,10 +54,14 @@ export function LocationPermissionModal({
 
         <div className="space-y-1.5">
           <h2 id="loc-perm-title" className="text-lg font-bold tracking-[-0.02em] text-base-content">
-            อนุญาตเปิดตำแหน่งของคุณไหม?
+            {pick('อนุญาตเปิดตำแหน่งของคุณไหม?', 'Allow Location Access?', '允许获取您的位置吗？')}
           </h2>
           <p className="text-xs text-secondary-ink leading-relaxed">
-            เพื่อปักหมุดจุดของคุณบนแผนที่อัตโนมัติ และคำนวณระยะห่าง แรงสั่นสะเทือน (MMI) กับเวลาคลื่นถึงพื้นที่จริงของคุณ
+            {pick(
+              'เพื่อปักหมุดจุดของคุณบนแผนที่อัตโนมัติ และคำนวณระยะห่าง แรงสั่นสะเทือน (MMI) กับเวลาคลื่นถึงพื้นที่จริงของคุณ',
+              'Automatically pin your location to calculate real distance, estimated shaking (MMI), and wave arrival time.',
+              '自动在地图上标记您的位置，精准计算震中距、预估烈度 (MMI) 与地震波到达时间。'
+            )}
           </p>
         </div>
 
@@ -76,7 +82,7 @@ export function LocationPermissionModal({
             className="ios-press w-full py-3 px-4 rounded-2xl bg-[#007AFF] hover:bg-[#0066D6] text-white text-sm font-semibold flex items-center justify-center gap-2 shadow-[0_8px_20px_-6px_rgba(0,122,255,0.55)] cursor-pointer disabled:opacity-60"
           >
             <LocateFixed className={`w-4 h-4 ${locating ? 'animate-spin' : ''}`} />
-            <span>{locating ? 'กำลังค้นหาตำแหน่ง GPS...' : 'อนุญาตขณะใช้งาน (GPS)'}</span>
+            <span>{locating ? pick('กำลังค้นหาตำแหน่ง GPS...', 'Locating GPS...', '正在获取 GPS...') : pick('อนุญาตขณะใช้งาน (GPS)', 'Allow While Using (GPS)', '使用时允许 (GPS)')}</span>
           </button>
 
           <button
@@ -85,7 +91,7 @@ export function LocationPermissionModal({
             className="ios-press w-full py-2.5 px-4 rounded-2xl bg-base-200/90 hover:bg-base-200 text-base-content text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
           >
             <MapPin className="w-3.5 h-3.5 text-primary" />
-            <span>เลือกจังหวัดหรือกรอกพิกัดเอง</span>
+            <span>{pick('เลือกจังหวัดหรือกรอกพิกัดเอง', 'Search City or Enter Coordinates', '手动搜索城市或输入坐标')}</span>
           </button>
 
           <button
@@ -94,7 +100,7 @@ export function LocationPermissionModal({
             className="ios-press w-full py-2 px-4 rounded-2xl text-xs font-medium text-secondary-ink hover:text-base-content flex items-center justify-center gap-1.5 cursor-pointer"
           >
             <CountryFlag code="TH" className="w-4 h-3" />
-            <span>ใช้กรุงเทพฯ ไปก่อน</span>
+            <span>{pick('ใช้กรุงเทพฯ ไปก่อน', 'Use Bangkok for now', '暂用曼谷作为默认位置')}</span>
           </button>
         </div>
       </div>

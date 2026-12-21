@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { timeLabel } from '../lib/checkpoints';
+import { useI18n } from '../lib/i18n';
 import type { IoTStatusPayload, PredictionResult } from '../types';
 import { SimulationBanner } from './SimulationBar';
 
@@ -84,6 +85,7 @@ export function VirtualIoTPanel({
   onRefreshIoT,
   onExitSimulation,
 }: VirtualIoTPanelProps) {
+  const { pick } = useI18n();
   const [isPlayingTone, setIsPlayingTone] = useState(false);
   const [previewLevel, setPreviewLevel] = useState<number | null>(null);
   const [copied, setCopied] = useState(false);
@@ -216,15 +218,21 @@ export function VirtualIoTPanel({
           <div>
             <div className="flex items-center gap-2">
               <h1 className="text-xl lg:text-2xl font-bold tracking-[-0.02em] text-base-content">
-                อุปกรณ์เตือนแผ่นดินไหว ESP32
+                {pick('อุปกรณ์เตือนแผ่นดินไหว ESP32', 'ESP32 Seismic Alert Device', 'ESP32 地震预警硬件')}
               </h1>
               <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-primary/12 text-primary">
-                {mode === 'simulation' ? 'ข้อมูลจำลอง' : 'Live · ทุก 15 วิ'}
+                {mode === 'simulation'
+                  ? pick('ข้อมูลจำลอง', 'Simulated', '模拟数据')
+                  : pick('Live · ทุก 15 วิ', 'Live · 15s Poll', '实时 · 每15秒')}
               </span>
             </div>
             <p className="text-xs text-secondary-ink">
-              จำลองฮาร์ดแวร์ ESP32 + จอ OLED + ไฟ LED 4 ระดับ + เสียง Buzzer อัจฉริยะ
-              {updatedText ? ` · ตรวจล่าสุด ${updatedText}` : ''}
+              {pick(
+                'จำลองฮาร์ดแวร์ ESP32 + จอ OLED + ไฟ LED 4 ระดับ + เสียง Buzzer อัจฉริยะ',
+                'Interactive ESP32-WROOM-32 + SSD1306 OLED + 4-level LEDs + smart piezo buzzer',
+                '交互式 ESP32-WROOM-32 + SSD1306 OLED + 4级LED灯 + 智能蜂鸣器模拟'
+              )}
+              {updatedText ? ` · ${pick('ตรวจล่าสุด', 'Updated', '更新于')} ${updatedText}` : ''}
             </p>
           </div>
         </div>
@@ -235,7 +243,7 @@ export function VirtualIoTPanel({
           className="ios-press inline-flex items-center gap-1.5 rounded-full bg-base-100 border border-base-300/70 px-4 py-2 text-xs font-semibold text-base-content hover:bg-base-200/70 cursor-pointer"
         >
           <RefreshCw className="w-3.5 h-3.5 text-primary" />
-          เช็กสถานะล่าสุด
+          {pick('เช็กสถานะล่าสุด', 'Refresh Status', '刷新状态')}
         </button>
       </div>
 
@@ -277,7 +285,7 @@ export function VirtualIoTPanel({
                   <span className="w-7 h-7 rounded-lg bg-[#007AFF]/14 text-[#007AFF] flex items-center justify-center">
                     <Activity className="w-4 h-4" />
                   </span>
-                  <span className="font-bold text-sm">ฮาร์ดแวร์จำลองแบบโต้ตอบได้</span>
+                  <span className="font-bold text-sm">{pick('ฮาร์ดแวร์จำลองแบบโต้ตอบได้', 'Interactive Virtual Hardware', '交互式虚拟硬件面板')}</span>
                 </div>
                 {previewLevel !== null && (
                   <button

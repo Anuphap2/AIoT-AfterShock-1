@@ -8,6 +8,7 @@ import {
   X,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { useI18n } from '../lib/i18n';
 
 export interface SavedPin {
   id: string;
@@ -72,6 +73,7 @@ export function LocationManagerModal({
   onPickOnMap,
   onClose,
 }: LocationManagerModalProps) {
+  const { pick } = useI18n();
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<NominatimItem[]>([]);
   const [searching, setSearching] = useState(false);
@@ -175,10 +177,10 @@ export function LocationManagerModal({
             </span>
             <div className="min-w-0">
               <h2 id="loc-manager-title" className="font-bold text-base leading-tight truncate">
-                ค้นหาสถานที่ทั่วโลก &amp; หมุดของฉัน
+                {pick('ค้นหาสถานที่ทั่วโลก & หมุดของฉัน', 'Worldwide Search & Saved Pins', '全球搜索与我的地点')}
               </h2>
               <p className="text-[11px] text-secondary-ink truncate">
-                ปักได้ทุกที่บนโลก พร้อมตั้งชื่อบันทึกไว้ใช้ครั้งถัดไป
+                {pick('ปักได้ทุกที่บนโลก พร้อมตั้งชื่อบันทึกไว้ใช้ครั้งถัดไป', 'Pin anywhere on Earth and save named bookmarks locally', '支持全球任意选点并本地保存常用位置')}
               </p>
             </div>
           </div>
@@ -199,7 +201,11 @@ export function LocationManagerModal({
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="พิมพ์ชื่อสถานที่ เมือง หรือประเทศ (เช่น โตเกียว, สยาม, ลอนดอน)..."
+            placeholder={pick(
+              'พิมพ์ชื่อสถานที่ เมือง หรือประเทศ (เช่น โตเกียว, สยาม, ลอนดอน)...',
+              'Search city, landmark, or country (e.g. Tokyo, Bangkok, London)...',
+              '输入城市、地标或国家（如 东京、曼谷、伦敦）...'
+            )}
             className="flex-1 min-w-0 bg-transparent border-0 text-xs text-base-content placeholder:text-secondary-ink/70"
             autoFocus
           />
@@ -271,7 +277,7 @@ export function LocationManagerModal({
             <div className="flex items-center justify-between text-[11px]">
               <span className="font-bold text-base-content flex items-center gap-1.5">
                 <Bookmark className="w-3.5 h-3.5 text-primary" />
-                บันทึกหมุดตำแหน่งปัจจุบันไว้ในเครื่อง
+                {pick('บันทึกหมุดตำแหน่งปัจจุบันไว้ในเครื่อง', 'Save current pin locally', '将当前位置保存到本地')}
               </span>
               <span className="font-data text-secondary-ink tabular-nums">
                 {userLat.toFixed(3)}, {userLon.toFixed(3)}
@@ -285,7 +291,7 @@ export function LocationManagerModal({
                   setPinName(e.target.value);
                   setSaveNotice(null);
                 }}
-                placeholder="ตั้งชื่อหมุด เช่น บ้าน, ออฟฟิศ, บ้านแม่..."
+                placeholder={pick('ตั้งชื่อหมุด เช่น บ้าน, ออฟฟิศ, บ้านแม่...', 'Pin name (e.g. Home, Office)...', '命名地点（如 家、公司）...')}
                 className="flex-1 min-w-0 h-9 px-3 rounded-xl bg-base-100 border border-base-300/70 focus:border-primary/50 text-xs text-base-content"
               />
               <button
@@ -293,7 +299,7 @@ export function LocationManagerModal({
                 onClick={handleSaveCurrentPin}
                 className="ios-press btn btn-sm btn-primary rounded-xl h-9 px-3.5 text-xs shrink-0"
               >
-                บันทึกหมุด
+                {pick('บันทึกหมุด', 'Save Pin', '保存地点')}
               </button>
             </div>
             {saveNotice && (
@@ -305,7 +311,7 @@ export function LocationManagerModal({
           {savedPins.length > 0 && (
             <div className="space-y-1.5">
               <div className="text-[11px] font-semibold text-secondary-ink px-1">
-                หมุดที่คุณบันทึกไว้ ({savedPins.length})
+                {pick('หมุดที่คุณบันทึกไว้', 'Saved Pins', '已保存的地点')} ({savedPins.length})
               </div>
               <div className="space-y-1">
                 {savedPins.map((pin) => {

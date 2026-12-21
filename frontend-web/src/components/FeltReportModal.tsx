@@ -1,5 +1,6 @@
 import { CheckCircle2, MapPin, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { useI18n } from '../lib/i18n';
 
 export type FeltLevel = 'very_low' | 'low' | 'medium';
 
@@ -116,9 +117,37 @@ export function FeltReportModal({
   userLon: number;
   onClose: () => void;
 }) {
+  const { pick } = useI18n();
   const [selectedLevel, setSelectedLevel] = useState<FeltLevel>('very_low');
   const [submitted, setSubmitted] = useState<FeltReportEntry | null>(null);
   const [reportCount, setReportCount] = useState(0);
+
+  const options = [
+    {
+      level: 'very_low' as FeltLevel,
+      title: pick('สั่นเบามาก (Very Low)', 'Very Low', '轻微震感 (Very Low)'),
+      subtitle: pick('รู้สึกสั่นเบาบางมาก เหมือนรถบรรทุกวิ่งผ่าน', 'Barely felt, like a passing heavy truck', '几乎察觉不到，类似卡车驶过'),
+      magHint: '≈ 3.0–3.5 RS',
+      tiltDeg: 0,
+      waveCount: 1,
+    },
+    {
+      level: 'low' as FeltLevel,
+      title: pick('สั่นเบา (Low)', 'Low', '轻度震感 (Low)'),
+      subtitle: pick('ของแขวนแกว่งเล็กน้อย รู้สึกได้ชัดเจนในอาคาร', 'Hanging items sway slightly, clearly felt indoors', '悬挂物轻晃，室内有明显震感'),
+      magHint: '≈ 4.0–4.5 RS',
+      tiltDeg: -1.5,
+      waveCount: 2,
+    },
+    {
+      level: 'medium' as FeltLevel,
+      title: pick('สั่นปานกลาง (Medium)', 'Medium', '中等震感 (Medium)'),
+      subtitle: pick('อาคารสั่นชัดเจน สิ่งของขยับหรือมีเสียงดัง', 'Building shakes clearly, items shift or rattle', '建筑明显摇晃，物品移位或作响'),
+      magHint: '≈ 5.0–5.5 RS',
+      tiltDeg: -3,
+      waveCount: 3,
+    },
+  ];
 
   useEffect(() => {
     if (open) {
@@ -164,17 +193,19 @@ export function FeltReportModal({
         <div className="flex items-start justify-between gap-3">
           <div>
             <p className="text-[11px] font-semibold uppercase tracking-wider text-primary">
-              รายงานแรงสั่นสะเทือน · Step {submitted ? '2/2' : '1/2'}
+              {pick('รายงานแรงสั่นสะเทือน', 'Felt Shaking Report', '震感上报')} · Step {submitted ? '2/2' : '1/2'}
             </p>
             <h2 id="felt-report-title" className="text-xl font-bold text-base-content mt-0.5">
-              {submitted ? 'ขอบคุณสำหรับการรายงาน' : 'เลือกระดับความรุนแรงที่รู้สึก'}
+              {submitted
+                ? pick('ขอบคุณสำหรับการรายงาน', 'Thank you for reporting', '感谢您的上报')
+                : pick('เลือกระดับความรุนแรงที่รู้สึก', 'How strong was the shaking?', '请选择您感受到的震动强度')}
             </h2>
             <p className="text-xs text-secondary-ink mt-1 flex items-center gap-1">
               <MapPin className="w-3.5 h-3.5 text-primary shrink-0" />
               <span>{locationLabel}</span>
               {reportCount > 0 && (
                 <span className="ml-1 text-[11px] bg-base-200 px-2 py-0.5 rounded-full">
-                  บันทึกในเครื่อง {reportCount} ครั้ง
+                  {pick(`บันทึกในเครื่อง ${reportCount} ครั้ง`, `${reportCount} saved locally`, `本地已记录 ${reportCount} 次`)}
                 </span>
               )}
             </p>
@@ -194,10 +225,18 @@ export function FeltReportModal({
             <CheckCircle2 className="w-11 h-11 text-[#2E7D32] mx-auto" />
             <div>
               <p className="font-bold text-[#1B5E20]">
-                บันทึกระดับ {OPTIONS.find((o) => o.level === submitted.level)?.title} แล้ว
+                {pick(
+                  `บันทึกระดับ ${options.find((o) => o.level === submitted.level)?.title} แล้ว`,
+                  `Recorded: ${options.find((o) => o.level === submitted.level)?.title}`,
+                  `已记录: ${options.find((o) => o.level === submitted.level)?.title}`
+                )}
               </p>
               <p className="text-xs text-[#2E7D32]/90 mt-1">
-                ข้อมูลนี้ถูกเก็บไว้ในอุปกรณ์ของคุณเพื่อช่วยบันทึกเหตุการณ์เบื้องต้น (ยังไม่ได้ส่งขึ้นเซิร์ฟเวอร์กลาง)
+                {pick(
+                  'ข้อมูลนี้ถูกเก็บไว้ในอุปกรณ์ของคุณเพื่อช่วยบันทึกเหตุการณ์เบื้องต้น',
+                  'Saved locally on your device for reference.',
+                  '数据已保存在您的设备本地以供参考。'
+                )}
               </p>
             </div>
             <button
@@ -205,12 +244,12 @@ export function FeltReportModal({
               onClick={onClose}
               className="btn btn-sm rounded-full bg-[#2E7D32] hover:bg-[#1B5E20] text-white border-none px-6"
             >
-              กลับสู่หน้าหลัก
+              {pick('กลับสู่หน้าหลัก', 'Done', '返回首页')}
             </button>
           </div>
         ) : (
           <div className="space-y-3">
-            {OPTIONS.map((opt) => {
+            {options.map((opt) => {
               const selected = selectedLevel === opt.level;
               return (
                 <div

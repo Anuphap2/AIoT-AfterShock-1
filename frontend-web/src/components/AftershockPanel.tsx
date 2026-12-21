@@ -11,6 +11,7 @@ import {
 import { Activity, ChevronDown, Clock, Info } from 'lucide-react';
 import { Line } from 'react-chartjs-2';
 import { hours, timeLabel, watchLabels } from '../lib/checkpoints';
+import { useI18n } from '../lib/i18n';
 import { formatWaitHoursThai } from '../lib/timeFormat';
 import type { PredictionResult } from '../types';
 
@@ -33,10 +34,15 @@ function pct(v: number | null): string {
 }
 
 export function AftershockPanel({ prediction }: AftershockPanelProps) {
+  const { lang, pick } = useI18n();
   if (!prediction) {
     return (
       <section className="bg-base-100 border border-base-300 rounded-box p-5 text-sm text-base-content/70">
-        เลือกแผ่นดินไหวจากรายการด้านบน หรือเปิดโหมดจำลองเพื่อดูแนวโน้มอาฟเตอร์ช็อก
+        {pick(
+          'เลือกแผ่นดินไหวจากรายการด้านบน หรือเปิดโหมดจำลองเพื่อดูแนวโน้มอาฟเตอร์ช็อก',
+          'Select an earthquake or switch to Simulation to view aftershock trends.',
+          '选择一次地震或进入模拟模式查看余震趋势。'
+        )}
       </section>
     );
   }
@@ -100,10 +106,14 @@ export function AftershockPanel({ prediction }: AftershockPanelProps) {
         <div>
           <div className="flex items-center gap-2">
             <Activity className="w-4 h-4 text-primary" />
-            <h2 className="font-semibold text-base">แนวโน้มอาฟเตอร์ช็อกในวันข้างหน้า</h2>
+            <h2 className="font-semibold text-base">{pick('แนวโน้มอาฟเตอร์ช็อกในวันข้างหน้า', 'Upcoming Aftershock Outlook', '未来余震趋势预测')}</h2>
           </div>
           <p className="text-xs text-base-content/70 mt-0.5">
-            ประเมินโอกาสเกิดอาฟเตอร์ช็อกตามช่วงเวลาหลังเหตุ {event.magType} {event.mag.toFixed(1)}
+            {pick(
+              `ประเมินโอกาสเกิดอาฟเตอร์ช็อกตามช่วงเวลาหลังเหตุ ${event.magType} ${event.mag.toFixed(1)}`,
+              `Aftershock probability windows following ${event.magType} ${event.mag.toFixed(1)}`,
+              `${event.magType} ${event.mag.toFixed(1)} 主震后的分时段余震概率评估`
+            )}
           </p>
         </div>
         {watch && (
@@ -117,29 +127,31 @@ export function AftershockPanel({ prediction }: AftershockPanelProps) {
       <div className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-base-300/70">
         <div className="py-2 sm:py-0 sm:pr-4">
           <div className="text-xs text-base-content/70">
-            {watch ? 'โอกาสอาฟเตอร์ช็อก M4+ (48 ชม. หลังเหตุ)' : 'โอกาสเกิด M4+ ใน 24 ชม.'}
+            {watch
+              ? pick('โอกาสอาฟเตอร์ช็อก M4+ (48 ชม. หลังเหตุ)', 'M4+ Aftershock (48h)', '震后 48h M4+ 余震概率')
+              : pick('โอกาสเกิด M4+ ใน 24 ชม.', 'M4+ Chance (24h)', '24h M4+ 发生概率')}
           </div>
           <div className="font-data text-2xl font-bold text-primary mt-0.5">
             {mlComparison.stale ? '—' : pct(watch?.probability ?? mlComparison.bayesianProb24hM4)}
           </div>
           <div className="text-[11px] text-base-content/70 mt-1">
-            {watch ? 'จากโมเดล Random Forest' : 'จากสถิติพื้นฐาน'}
+            {watch ? pick('จากโมเดล Random Forest', 'Random Forest model', '随机森林模型预测') : pick('จากสถิติพื้นฐาน', 'Baseline statistics', '基础统计估算')}
           </div>
         </div>
 
         <div className="py-2 sm:py-0 sm:px-4">
-          <div className="text-xs text-base-content/70">ขนาดลูกใหญ่สุดโดยประมาณ</div>
+          <div className="text-xs text-base-content/70">{pick('ขนาดลูกใหญ่สุดโดยประมาณ', 'Expected Max Aftershock', '预计最大余震震级')}</div>
           <div className="font-data text-2xl font-bold mt-0.5">M {bathExpectedMaxMag.toFixed(1)}</div>
           <div className="text-[11px] text-base-content/70 mt-1">
-            ค่าเฉลี่ยทางสถิติ ไม่ใช่เพดานสูงสุด
+            {pick('ค่าเฉลี่ยทางสถิติ ไม่ใช่เพดานสูงสุด', 'Statistical mean (Båth’s law)', '统计学均值，非绝对上限')}
           </div>
         </div>
 
         <div className="py-2 sm:py-0 sm:pl-4">
-          <div className="text-xs text-base-content/70">ช่วงที่ควรติดตามต่อ</div>
-          <div className="font-data text-2xl font-bold mt-0.5">{watchWindowDays} วัน</div>
+          <div className="text-xs text-base-content/70">{pick('ช่วงที่ควรติดตามต่อ', 'Recommended Watch', '建议持续关注期')}</div>
+          <div className="font-data text-2xl font-bold mt-0.5">{watchWindowDays} {pick('วัน', 'days', '天')}</div>
           <div className="text-[11px] text-base-content/70 mt-1">
-            ความถี่จะค่อย ๆ ลดลงตามเวลา
+            {pick('ความถี่จะค่อย ๆ ลดลงตามเวลา', 'Rate decays over time', '余震频率随时间逐步衰减')}
           </div>
         </div>
       </div>
@@ -147,23 +159,29 @@ export function AftershockPanel({ prediction }: AftershockPanelProps) {
       {/* Simple Multi-Day Table */}
       <div className="space-y-2">
         <h3 className="font-semibold text-xs text-base-content/85">
-          โอกาสเกิดอาฟเตอร์ช็อกอย่างน้อย 1 ครั้ง ตามช่วงเวลาข้างหน้า
+          {pick('โอกาสเกิดอาฟเตอร์ช็อกอย่างน้อย 1 ครั้ง ตามช่วงเวลาข้างหน้า', 'Probability of ≥1 Aftershock by Window', '未来各时段至少发生 1 次余震的概率')}
         </h3>
         <div className="overflow-x-auto">
           <table className="table table-xs sm:table-sm border border-base-300">
             <thead>
               <tr className="bg-base-200/70">
-                <th>ช่วงเวลา</th>
+                <th>{pick('ช่วงเวลา', 'Window', '时段')}</th>
                 <th className="text-right">M3+</th>
                 <th className="text-right">M4+</th>
                 <th className="text-right">M5+</th>
-                <th className="text-right whitespace-nowrap">ใหญ่กว่าหลัก</th>
+                <th className="text-right whitespace-nowrap">{pick('ใหญ่กว่าหลัก', 'Larger', '超过主震')}</th>
               </tr>
             </thead>
             <tbody className="font-data">
               {windows.map((w) => (
                 <tr key={w.windowLabel}>
-                  <td className="font-sans font-medium">{WINDOW_THAI[w.windowLabel] ?? w.windowLabel}</td>
+                  <td className="font-sans font-medium">
+                    {lang === 'en'
+                      ? w.windowLabel
+                      : lang === 'zh'
+                        ? w.windowLabel.replace('h', ' 小时').replace('d', ' 天')
+                        : (WINDOW_THAI[w.windowLabel] ?? w.windowLabel)}
+                  </td>
                   <td className="text-right">{pct(w.probabilities.m3)}</td>
                   <td className="text-right font-semibold text-primary">{pct(w.probabilities.m4)}</td>
                   <td className="text-right">{pct(w.probabilities.m5)}</td>

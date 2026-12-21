@@ -12,6 +12,7 @@ import { Bell, ChevronDown, Layers, Target } from 'lucide-react';
 import { useState } from 'react';
 import { Bar, Line } from 'react-chartjs-2';
 import { timeLabel } from '../lib/checkpoints';
+import { useI18n } from '../lib/i18n';
 import type { BacktestMetrics, Counts, PrimaryReport } from '../types';
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, PointElement, LineElement, Tooltip, Legend);
@@ -44,6 +45,7 @@ interface WatchResultsProps {
 }
 
 export function WatchResults({ report, legacyMetrics }: WatchResultsProps) {
+  const { pick } = useI18n();
   const [tier, setTier] = useState<'watch' | 'elevated'>('watch');
   const [delay, setDelay] = useState(0);
   const [mode, setMode] = useState<'walk' | 'fixed'>('walk');
@@ -137,7 +139,7 @@ export function WatchResults({ report, legacyMetrics }: WatchResultsProps) {
       <th className="text-right">TP</th>
       <th className="text-right">FP</th>
       <th className="text-right">FN</th>
-      <th className="text-right">พลาด</th>
+      <th className="text-right">{pick('พลาด', 'Miss', '漏报')}</th>
       <th className="text-right">{last}</th>
     </>
   );
@@ -151,9 +153,13 @@ export function WatchResults({ report, legacyMetrics }: WatchResultsProps) {
             <Target className="w-5 h-5" />
           </div>
           <div>
-            <h2 className="text-xl font-bold text-base-content">ความแม่นยำระบบ</h2>
+            <h2 className="text-xl font-bold text-base-content">{pick('ความแม่นยำระบบ', 'Model Accuracy & Backtest', '模型准确度与历史回测')}</h2>
             <p className="text-xs text-secondary-ink">
-              ทดสอบย้อนหลัง {report.n.toLocaleString()} ลำดับเหตุการณ์ในอาเซียน (ฝึกจากข้อมูลล่วงหน้า {report.trainingYears ?? 10} ปี)
+              {pick(
+                `ทดสอบย้อนหลัง ${report.n.toLocaleString()} ลำดับเหตุการณ์ในอาเซียน (ฝึกจากข้อมูลล่วงหน้า ${report.trainingYears ?? 10} ปี)`,
+                `Backtested across ${report.n.toLocaleString()} ASEAN sequences (${report.trainingYears ?? 10}-year training history)`,
+                `基于东盟 ${report.n.toLocaleString()} 组地震序列历史回测（${report.trainingYears ?? 10} 年训练数据）`
+              )}
             </p>
           </div>
         </div>
@@ -166,8 +172,8 @@ export function WatchResults({ report, legacyMetrics }: WatchResultsProps) {
             value={mode}
             onChange={(e) => setMode(e.target.value === 'fixed' ? 'fixed' : 'walk')}
           >
-            <option value="walk">ฝึกใหม่ทุก 3 เดือน</option>
-            <option value="fixed">ฝึกครั้งเดียว</option>
+            <option value="walk">{pick('ฝึกใหม่ทุก 3 เดือน', 'Walk-Forward (3m)', '每3个月滚动重训')}</option>
+            <option value="fixed">{pick('ฝึกครั้งเดียว', 'Fixed Split', '单次训练')}</option>
           </select>
 
           <label className="sr-only" htmlFor="bt-delay-select">หน่วงเวลา</label>
@@ -179,7 +185,7 @@ export function WatchResults({ report, legacyMetrics }: WatchResultsProps) {
           >
             {Object.keys(comparison.rf.delays).map((d) => (
               <option key={d} value={d}>
-                หน่วงเวลา {d} นาที
+                {pick(`หน่วงเวลา ${d} นาที`, `Delay ${d} min`, `延迟 ${d} 分钟`)}
               </option>
             ))}
           </select>
@@ -193,12 +199,16 @@ export function WatchResults({ report, legacyMetrics }: WatchResultsProps) {
             <Bell className="w-5 h-5" />
           </div>
           <div className="min-w-0">
-            <div className="text-xs text-secondary-ink">เฝ้าระวังทัน (โหมดเงียบ)</div>
+            <div className="text-xs text-secondary-ink">{pick('เฝ้าระวังทัน (โหมดเงียบ)', 'Catch Rate (Watch)', '及时预警率 (观察级)')}</div>
             <div className="font-data text-3xl font-bold text-base-content tabular-nums leading-tight">
               {pct(1 - miss)}
             </div>
             <div className="text-[11px] text-secondary-ink">
-              ทัน {(r.events - r.missed).toLocaleString()} / {r.events.toLocaleString()} ลูก
+              {pick(
+                `ทัน ${(r.events - r.missed).toLocaleString()} / ${r.events.toLocaleString()} ลูก`,
+                `Caught ${(r.events - r.missed).toLocaleString()} / ${r.events.toLocaleString()}`,
+                `命中 ${(r.events - r.missed).toLocaleString()} / ${r.events.toLocaleString()} 次`
+              )}
             </div>
           </div>
         </div>
@@ -208,12 +218,12 @@ export function WatchResults({ report, legacyMetrics }: WatchResultsProps) {
             <Target className="w-5 h-5" />
           </div>
           <div className="min-w-0">
-            <div className="text-xs text-secondary-ink">Precision (ระดับสูง)</div>
+            <div className="text-xs text-secondary-ink">{pick('Precision (ระดับสูง)', 'Precision (Elevated)', '精确率 (高风险级)')}</div>
             <div className="font-data text-3xl font-bold text-base-content tabular-nums leading-tight">
               {pct(avgElevPrec)}
             </div>
             <div className="text-[11px] text-secondary-ink">
-              Accuracy รวมเฉลี่ย {pct(avgElevAcc)}
+              {pick(`Accuracy รวมเฉลี่ย ${pct(avgElevAcc)}`, `Avg Accuracy ${pct(avgElevAcc)}`, `平均总准确率 ${pct(avgElevAcc)}`)}
             </div>
           </div>
         </div>
@@ -223,12 +233,12 @@ export function WatchResults({ report, legacyMetrics }: WatchResultsProps) {
             <Layers className="w-5 h-5" />
           </div>
           <div className="min-w-0">
-            <div className="text-xs text-secondary-ink">ความคลาดเคลื่อน ECE</div>
+            <div className="text-xs text-secondary-ink">{pick('ความคลาดเคลื่อน ECE', 'Calibration Error (ECE)', '概率校准误差 (ECE)')}</div>
             <div className="font-data text-3xl font-bold text-base-content tabular-nums leading-tight">
               {pct(meanEce)}
             </div>
             <div className="text-[11px] text-secondary-ink">
-              ค่าคลาดเคลื่อนเฉลี่ย (ไม่ใช่ช่วง ±)
+              {pick('ค่าคลาดเคลื่อนเฉลี่ย (ไม่ใช่ช่วง ±)', 'Expected Calibration Error', '期望校准误差均值')}
             </div>
           </div>
         </div>
@@ -238,18 +248,18 @@ export function WatchResults({ report, legacyMetrics }: WatchResultsProps) {
       <section className="obs-panel overflow-hidden">
         <div className="px-5 py-3.5 border-b border-base-300 flex flex-wrap items-center justify-between gap-2">
           <h3 className="font-bold text-base text-base-content">
-            ผลทดสอบย้อนหลัง 48 ชม. (หน่วงเวลา {delay} นาที)
+            {pick(`ผลทดสอบย้อนหลัง 48 ชม. (หน่วงเวลา ${delay} นาที)`, `48h Backtest Comparison (${delay}m delay)`, `48小时历史回测对比 (延迟 ${delay} 分钟)`)}
           </h3>
           <span className="text-xs text-secondary-ink">
-            {mode === 'walk' ? 'ฝึกใหม่ทุก 3 เดือน' : 'ฝึกครั้งเดียว'} · เป้าพลาด ≤ 5%
+            {mode === 'walk' ? pick('ฝึกใหม่ทุก 3 เดือน', 'Walk-Forward (3m)', '每3个月重训') : pick('ฝึกครั้งเดียว', 'Fixed Split', '单次训练')} · {pick('เป้าพลาด ≤ 5%', 'Miss Target ≤ 5%', '漏报目标 ≤ 5%')}
           </span>
         </div>
         <div className="overflow-x-auto thin-scroll">
           <table className="table table-sm font-data">
             <thead>
               <tr className="bg-base-200/60 font-sans text-xs">
-                <th>โมเดล</th>
-                {heading('เฝ้าทัน / ที่เฝ้า')}
+                <th>{pick('โมเดล', 'Model', '模型')}</th>
+                {heading(pick('เฝ้าทัน / ที่เฝ้า', 'Precision', '命中率'))}
               </tr>
             </thead>
             <tbody>

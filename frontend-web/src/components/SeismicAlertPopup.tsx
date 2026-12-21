@@ -12,6 +12,7 @@ import {
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { CountryFlag, detectRegion } from '../lib/flags';
 import { describeShaking, primaryAftershockProb } from '../lib/humanize';
+import { useI18n, type UiLang } from '../lib/i18n';
 import { formatThaiDuration } from '../lib/timeFormat';
 import type { PredictionResult } from '../types';
 import { SafetyPictogram, type SafetyPose } from './SafetyPictogram';
@@ -24,30 +25,33 @@ interface SeismicAlertPopupProps {
   onOpenForecast: () => void;
 }
 
-function getActionSteps(mmi: number): Array<{ step: string; pose: SafetyPose; title: string; detail: string }> {
+function getActionSteps(mmi: number, lang: UiLang): Array<{ step: string; pose: SafetyPose; title: string; detail: string }> {
+  const p = <T,>(th: T, en: T, zh: T) => (lang === 'en' ? en : lang === 'zh' ? zh : th);
   if (mmi >= 5.0) {
     return [
-      { step: '1', pose: 'drop', title: 'หมอบใต้โต๊ะ (Drop)', detail: 'ลดตัวลงต่ำทันที' },
-      { step: '2', pose: 'no-elevator', title: 'ห้ามใช้ลิฟต์ (No Lift)', detail: 'ออกห่างกระจกและของตกหล่น' },
-      { step: '3', pose: 'evacuate', title: 'หยุดสั่นแล้วออกทางหนีไฟ', detail: 'ไปยังจุดรวมพลที่โล่ง' },
+      { step: '1', pose: 'drop', title: p('หมอบใต้โต๊ะ (Drop)', 'Drop Under Table', '趴下躲桌下'), detail: p('ลดตัวลงต่ำทันที', 'Get low immediately', '立即压低重心') },
+      { step: '2', pose: 'no-elevator', title: p('ห้ามใช้ลิฟต์ (No Lift)', 'Do Not Use Elevators', '禁止乘坐电梯'), detail: p('ออกห่างกระจกและของตกหล่น', 'Stay clear of glass and falling items', '远离玻璃与坠落物') },
+      { step: '3', pose: 'evacuate', title: p('หยุดสั่นแล้วออกทางหนีไฟ', 'Evacuate via Stairs', '震后走安全出口撤离'), detail: p('ไปยังจุดรวมพลที่โล่ง', 'Move to an open assembly point', '前往开阔安全集合点') },
     ];
   }
   if (mmi >= 3.0) {
     return [
-      { step: '1', pose: 'stay-away', title: 'ถอยห่างกระจก/ของแขวน', detail: 'ตึกสูงอาจรู้สึกโยกชัด' },
-      { step: '2', pose: 'no-elevator', title: 'งดใช้ลิฟต์ชั่วคราว', detail: 'ใช้บันไดเมื่อต้องเคลื่อนย้าย' },
-      { step: '3', pose: 'monitor', title: 'ระวังอาฟเตอร์ช็อก', detail: 'ติดตามประกาศจากกรมอุตุฯ' },
+      { step: '1', pose: 'stay-away', title: p('ถอยห่างกระจก/ของแขวน', 'Step Away From Glass', '远离玻璃与悬挂物'), detail: p('ตึกสูงอาจรู้สึกโยกชัด', 'Upper floors may sway noticeably', '高层建筑可能有明显晃动') },
+      { step: '2', pose: 'no-elevator', title: p('งดใช้ลิฟต์ชั่วคราว', 'Avoid Elevators', '暂停使用电梯'), detail: p('ใช้บันไดเมื่อต้องเคลื่อนย้าย', 'Use stairs if moving floors', '如需上下楼请走楼梯') },
+      { step: '3', pose: 'monitor', title: p('ระวังอาฟเตอร์ช็อก', 'Watch for Aftershocks', '留意后续余震'), detail: p('ติดตามประกาศจากกรมอุตุฯ', 'Monitor official agency updates', '关注官方地震通告') },
     ];
   }
   return [
-    { step: '1', pose: 'calm', title: 'ปลอดภัย · ปกติ', detail: 'ไกลจุดเกิดเหตุ แทบไม่รู้สึก' },
-    { step: '2', pose: 'stay-away', title: 'ตึกสูงอาจโยกเบา ๆ', detail: 'ตั้งสติ ไม่ต้องตกใจ' },
-    { step: '3', pose: 'monitor', title: 'ติดตามอัปเดตสด', detail: 'เช็กโอกาสสั่นซ้ำในหน้าพยากรณ์' },
+    { step: '1', pose: 'calm', title: p('ปลอดภัย · ปกติ', 'Safe · Normal', '安全 · 正常'), detail: p('ไกลจุดเกิดเหตุ แทบไม่รู้สึก', 'Far from epicenter, minimal risk', '距震中较远，几乎无震感') },
+    { step: '2', pose: 'stay-away', title: p('ตึกสูงอาจโยกเบา ๆ', 'Light High-Rise Sway', '高层或轻微晃动'), detail: p('ตั้งสติ ไม่ต้องตกใจ', 'Stay calm, no need to panic', '保持冷静，无需恐慌') },
+    { step: '3', pose: 'monitor', title: p('ติดตามอัปเดตสด', 'Follow Live Updates', '关注实时更新'), detail: p('เช็กโอกาสสั่นซ้ำในหน้าพยากรณ์', 'Check forecast tab for aftershocks', '在预测页面查看余震概率') },
   ];
 }
 
 function triggerVibration(urgent: boolean) {
   if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+    const userActivation = (navigator as Navigator & { userActivation?: { hasBeenActive: boolean } }).userActivation;
+    if (userActivation && !userActivation.hasBeenActive) return;
     try {
       // Strong continuous wake-up pattern for urgent alerts, rhythmic double-pulse for watch/test
       navigator.vibrate(urgent ? [480, 110, 480, 110, 680, 160] : [280, 140, 280, 260]);
@@ -74,6 +78,7 @@ export function SeismicAlertPopup({
   onClose,
   onOpenForecast,
 }: SeismicAlertPopupProps) {
+  const { lang, pick } = useI18n();
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [wakeUpBoost, setWakeUpBoost] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -273,10 +278,10 @@ export function SeismicAlertPopup({
 
   const isSim = prediction.mode === 'simulation';
   const mmi = prediction.siteImpact.estimatedMmi;
-  const shaking = describeShaking(mmi);
+  const shaking = describeShaking(mmi, lang);
   const region = detectRegion(prediction.event.place, prediction.event.lat, prediction.event.lon);
   const probPct = Math.round(primaryAftershockProb(prediction) * 100);
-  const steps = getActionSteps(mmi);
+  const steps = getActionSteps(mmi, lang);
   const isCritical = mmi >= 5.0 || wakeUpBoost;
   const isModerate = !isCritical && mmi >= 3.0;
   const isUrgentSound = wakeUpBoost || mmi >= 4.0;
@@ -314,12 +319,12 @@ export function SeismicAlertPopup({
               {isSim ? (
                 <>
                   <AlertTriangle className="w-3.5 h-3.5 text-yellow-200" />
-                  โหมดลองจำลอง (ไม่ใช่เหตุจริง)
+                  {pick('โหมดลองจำลอง (ไม่ใช่เหตุจริง)', 'Simulation Mode (Not Real)', '模拟模式（非真实事件）')}
                 </>
               ) : (
                 <>
                   <BellRing className="w-3.5 h-3.5 animate-pulse" />
-                  แจ้งเตือนสถานการณ์จริง
+                  {pick('แจ้งเตือนสถานการณ์จริง', 'Live Seismic Alert', '实时地震警报')}
                 </>
               )}
             </span>
@@ -341,7 +346,7 @@ export function SeismicAlertPopup({
                 className="px-2.5 h-8 rounded-full bg-white/20 hover:bg-white/30 flex items-center gap-1 text-[11px] font-bold cursor-pointer"
               >
                 {isPlaying ? <Volume2 className="w-3.5 h-3.5 animate-pulse" /> : <VolumeX className="w-3.5 h-3.5" />}
-                <span>{isPlaying ? 'หยุดเสียง' : 'เปิดเสียง'}</span>
+                <span>{isPlaying ? pick('หยุดเสียง', 'Mute', '静音') : pick('เปิดเสียง', 'Sound', '开启警报')}</span>
               </button>
               <button
                 type="button"
@@ -365,12 +370,12 @@ export function SeismicAlertPopup({
               <Vibrate className={`w-3.5 h-3.5 ${isPlaying ? 'animate-bounce' : 'opacity-60'}`} />
               <span>
                 {audioBlocked
-                  ? 'เบราว์เซอร์บล็อกเสียง — แตะปุ่มเปิดเสียง'
+                  ? pick('เบราว์เซอร์บล็อกเสียง — แตะปุ่มเปิดเสียง', 'Audio blocked — tap Sound', '浏览器拦截音频 — 请点击开启')
                   : isPlaying
                     ? isUrgentSound
-                      ? 'ไซเรนปลุกฉุกเฉิน + สั่นต่อเนื่อง'
-                      : 'เสียงเตือน + สั่นเครื่องต่อเนื่อง'
-                    : 'ปิดเสียงเตือนชั่วคราว'}
+                      ? pick('ไซเรนปลุกฉุกเฉิน + สั่นต่อเนื่อง', 'Wake-up Siren + Continuous Vibration', '紧急唤醒警报 + 持续震动')
+                      : pick('เสียงเตือน + สั่นเครื่องต่อเนื่อง', 'Continuous Alert + Vibration', '持续警报音 + 设备震动')
+                    : pick('ปิดเสียงเตือนชั่วคราว', 'Alert muted', '已暂停警报音')}
               </span>
             </div>
 
@@ -388,7 +393,7 @@ export function SeismicAlertPopup({
                     : 'bg-white/20 hover:bg-white/30 text-white'
                 }`}
               >
-                {wakeUpBoost ? 'กำลังปลุกแรงสุด' : 'ลองไซเรนปลุก'}
+                {wakeUpBoost ? pick('กำลังปลุกแรงสุด', 'Max Wake-Up ON', '最大唤醒模式') : pick('ลองไซเรนปลุก', 'Test Wake Siren', '测试强警报')}
               </button>
             )}
           </div>
@@ -426,17 +431,17 @@ export function SeismicAlertPopup({
           {/* Key Metric Strip (Flat hairline-divided) */}
           <div className="grid grid-cols-3 divide-x divide-white/20 border-t border-white/20 pt-2.5 text-center">
             <div className="px-2">
-              <div className="text-[10px] text-white/80">แรงสั่นที่ {locationLabel}</div>
+              <div className="text-[10px] text-white/80">{pick(`แรงสั่นที่ ${locationLabel}`, `MMI at ${locationLabel}`, `${locationLabel} 烈度`)}</div>
               <div className="font-data text-sm font-bold">{prediction.siteImpact.mmiRoman}</div>
             </div>
             <div className="px-2">
-              <div className="text-[10px] text-white/80">คลื่น S เดินทาง</div>
+              <div className="text-[10px] text-white/80">{pick('คลื่น S เดินทาง', 'S-Wave ETA', 'S波到达时间')}</div>
               <div className="font-data text-sm font-bold tabular-nums">
                 {formatThaiDuration(prediction.siteImpact.sWaveSec)}
               </div>
             </div>
             <div className="px-2">
-              <div className="text-[10px] text-white/80">โอกาส M≥4 (48 ชม.)</div>
+              <div className="text-[10px] text-white/80">{pick('โอกาส M≥4 (48 ชม.)', 'M≥4 Prob (48h)', '48h M≥4 概率')}</div>
               <div className="font-data text-sm font-bold tabular-nums">~{probPct}%</div>
             </div>
           </div>
@@ -446,7 +451,7 @@ export function SeismicAlertPopup({
         <div className="p-5 space-y-4 bg-base-100">
           <div className="space-y-1">
             <h3 className="text-xs font-bold text-secondary-ink pb-1">
-              ตอนนี้คุณควรทำยังไงต่อ?
+              {pick('ตอนนี้คุณควรทำยังไงต่อ?', 'What should you do right now?', '现在您应该怎么做？')}
             </h3>
             <div className="divide-y divide-base-300/60">
               {steps.map((item) => (
@@ -473,7 +478,7 @@ export function SeismicAlertPopup({
               className="ios-press flex-1 py-2.5 px-4 rounded-2xl bg-[#FF2D20] hover:bg-[#d92318] text-white text-sm font-bold flex items-center justify-center gap-1.5 cursor-pointer"
             >
               <CheckCircle2 className="w-4 h-4" />
-              รับทราบ · หยุดเสียงเตือน
+              {pick('รับทราบ · หยุดเสียงเตือน', 'Acknowledge · Stop Alarm', '知道了 · 停止警报')}
             </button>
             <button
               type="button"
@@ -483,7 +488,7 @@ export function SeismicAlertPopup({
               }}
               className="ios-press py-2.5 px-4 rounded-2xl bg-base-200 hover:bg-base-300/70 text-base-content text-sm font-semibold cursor-pointer"
             >
-              ดูแผนรับมือ
+              {pick('ดูแผนรับมือ', 'Safety Plan', '应对方案')}
             </button>
           </div>
         </div>

@@ -1,5 +1,6 @@
 import { ChevronDown, Compass, Layers, RadioTower, ShieldAlert, Waves } from 'lucide-react';
 import { describeShaking } from '../lib/humanize';
+import { useI18n } from '../lib/i18n';
 import { formatRangeThaiDuration, formatThaiDuration } from '../lib/timeFormat';
 import type { PredictionResult } from '../types';
 
@@ -15,10 +16,11 @@ const LEVEL_BADGE = {
 } as const;
 
 export function WaveImpactPanel({ prediction }: WaveImpactPanelProps) {
+  const { lang, pick } = useI18n();
   if (!prediction) return null;
 
   const { siteImpact, radii, event, aftershockTiming } = prediction;
-  const shaking = describeShaking(siteImpact.estimatedMmi);
+  const shaking = describeShaking(siteImpact.estimatedMmi, lang);
 
   return (
     <section className="bg-base-100 border border-base-300 rounded-box p-4 sm:p-5 space-y-4">
@@ -26,10 +28,14 @@ export function WaveImpactPanel({ prediction }: WaveImpactPanelProps) {
         <div>
           <div className="flex items-center gap-2">
             <Compass className="w-4 h-4 text-primary" />
-            <h2 className="font-semibold text-base">แรงสั่นสะเทือนและเวลาคลื่นถึงจุดที่คุณอยู่</h2>
+            <h2 className="font-semibold text-base">{pick('แรงสั่นสะเทือนและเวลาคลื่นถึงจุดที่คุณอยู่', 'Shaking & Wave Arrival at Your Site', '您所在位置的震感与波到达时间')}</h2>
           </div>
           <p className="text-xs text-base-content/70 mt-0.5">
-            ประมาณการจากระยะทาง ความลึก และลักษณะชั้นดิน ณ ตำแหน่งที่คุณเลือก
+            {pick(
+              'ประมาณการจากระยะทาง ความลึก และลักษณะชั้นดิน ณ ตำแหน่งที่คุณเลือก',
+              'Estimated from distance, focal depth, and local soil conditions',
+              '根据震中距、震源深度及当地土层条件综合估算'
+            )}
           </p>
         </div>
         <span className={`badge ${LEVEL_BADGE[siteImpact.alertLevel]} font-medium`}>
@@ -40,28 +46,28 @@ export function WaveImpactPanel({ prediction }: WaveImpactPanelProps) {
       {/* Simple 3-Metric Everyday Summary (Flat hairline-divided) */}
       <div className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-base-300/70">
         <div className="py-2 sm:py-0 sm:pr-4">
-          <div className="text-xs text-base-content/70">ระยะห่างจากศูนย์กลาง</div>
-          <div className="font-data text-2xl font-bold mt-0.5">{siteImpact.epicentralDistKm} กม.</div>
+          <div className="text-xs text-base-content/70">{pick('ระยะห่างจากศูนย์กลาง', 'Epicentral Distance', '震中距')}</div>
+          <div className="font-data text-2xl font-bold mt-0.5">{siteImpact.epicentralDistKm} {pick('กม.', 'km', 'km')}</div>
           <div className="text-[11px] text-base-content/70 mt-1">
-            ความลึกศูนย์กลาง {event.depth.toFixed(0)} กม.
+            {pick(`ความลึกศูนย์กลาง ${event.depth.toFixed(0)} กม.`, `Focal depth ${event.depth.toFixed(0)} km`, `震源深度 ${event.depth.toFixed(0)} km`)}
           </div>
         </div>
 
         <div className="py-2 sm:py-0 sm:px-4">
-          <div className="text-xs text-base-content/70">ระดับแรงสั่นโดยประมาณ</div>
+          <div className="text-xs text-base-content/70">{pick('ระดับแรงสั่นโดยประมาณ', 'Estimated Intensity', '预估烈度')}</div>
           <div className="font-data text-2xl font-bold mt-0.5">{siteImpact.mmiRangeLabel}</div>
           <div className="text-[11px] text-base-content/70 mt-1">
-            ค่ากลาง {siteImpact.estimatedMmi.toFixed(1)} ตามมาตรวัด MMI
+            {pick(`ค่ากลาง ${siteImpact.estimatedMmi.toFixed(1)} ตามมาตรวัด MMI`, `Median MMI ${siteImpact.estimatedMmi.toFixed(1)}`, `MMI 中位值 ${siteImpact.estimatedMmi.toFixed(1)}`)}
           </div>
         </div>
 
         <div className="py-2 sm:py-0 sm:pl-4">
-          <div className="text-xs text-base-content/70">เวลาคลื่นสั่นหลัก (คลื่น S)</div>
+          <div className="text-xs text-base-content/70">{pick('เวลาคลื่นสั่นหลัก (คลื่น S)', 'S-Wave Travel Time', 'S波传播时间')}</div>
           <div className="font-data text-2xl font-bold text-error mt-0.5">
             {formatThaiDuration(siteImpact.sWaveSec)}
           </div>
           <div className="text-[11px] text-base-content/70 mt-1">
-            คลื่นนำหน้า (P) ใช้เวลา {formatThaiDuration(siteImpact.pWaveSec)}
+            {pick(`คลื่นนำหน้า (P) ใช้เวลา ${formatThaiDuration(siteImpact.pWaveSec)}`, `P-Wave travel: ${formatThaiDuration(siteImpact.pWaveSec)}`, `P波传播: ${formatThaiDuration(siteImpact.pWaveSec)}`)}
           </div>
         </div>
       </div>

@@ -17,6 +17,7 @@ import {
 import { useMemo, useState } from 'react';
 import type { SimulatedAftershock } from '../lib/aftershockSim';
 import { hours, timeLabel } from '../lib/checkpoints';
+import { useI18n } from '../lib/i18n';
 import { SIMULATION_PRESETS } from '../lib/validation';
 import type { SimulationFormValues, TectonicRegime } from '../types';
 
@@ -137,6 +138,7 @@ export function SimulationParamsPanel({
   onChange,
   onRun,
 }: SimulationParamsPanelProps) {
+  const { pick } = useI18n();
   const [injectMag, setInjectMag] = useState('4.5');
 
   const updateNum = (field: keyof SimulationFormValues, raw: string) => {
@@ -173,8 +175,8 @@ export function SimulationParamsPanel({
   return (
     <aside className="obs-panel p-4 sm:p-5 flex flex-col gap-3.5 h-full">
       <div className="flex items-center justify-between gap-2 pb-2 border-b border-base-300">
-        <h3 className="font-bold text-lg text-base-content">ปรับค่าจำลอง</h3>
-        <span className="text-[11px] font-medium text-secondary-ink">แก้จุดเกิดเหตุจำลอง</span>
+        <h3 className="font-bold text-lg text-base-content">{pick('ปรับค่าจำลอง', 'Parameters', '模拟参数')}</h3>
+        <span className="text-[11px] font-medium text-secondary-ink">{pick('แก้จุดเกิดเหตุจำลอง', 'Edit simulated quake', '编辑模拟震源')}</span>
       </div>
 
       {validationErrors.length > 0 && (
@@ -194,7 +196,7 @@ export function SimulationParamsPanel({
       {/* Magnitude Stepper */}
       <div className="flex items-center justify-between gap-3">
         <label htmlFor="sim-mag-input" className="text-sm text-secondary-ink">
-          ขนาดแผ่นดินไหว (M)
+          {pick('ขนาดแผ่นดินไหว (M)', 'Magnitude (M)', '地震震级 (M)')}
         </label>
         <div className="flex items-center border border-base-300 rounded-lg overflow-hidden bg-base-100">
           <button
@@ -232,7 +234,7 @@ export function SimulationParamsPanel({
       {/* Depth Stepper */}
       <div className="flex items-center justify-between gap-3">
         <label htmlFor="sim-depth-input" className="text-sm text-secondary-ink">
-          ความลึก (กม.)
+          {pick('ความลึก (กม.)', 'Depth (km)', '震源深度 (km)')}
         </label>
         <div className="flex items-center border border-base-300 rounded-lg overflow-hidden bg-base-100">
           <button
@@ -270,7 +272,7 @@ export function SimulationParamsPanel({
       {/* Fault Regime */}
       <div className="flex items-center justify-between gap-3">
         <label htmlFor="sim-regime-select" className="text-sm text-secondary-ink shrink-0">
-          ลักษณะรอยเลื่อน
+          {pick('ลักษณะรอยเลื่อน', 'Fault Regime', '断层类型')}
         </label>
         <select
           id="sim-regime-select"
@@ -278,15 +280,15 @@ export function SimulationParamsPanel({
           onChange={(e) => onChange({ ...values, regime: e.target.value as TectonicRegime })}
           className="select select-sm select-bordered w-44 min-h-[38px]"
         >
-          <option value="crustal">รอยเลื่อนบนบก</option>
-          <option value="subduction">เขตมุดตัวในทะเล</option>
+          <option value="crustal">{pick('รอยเลื่อนบนบก', 'Crustal Fault', '陆地断层')}</option>
+          <option value="subduction">{pick('เขตมุดตัวในทะเล', 'Subduction Zone', '海沟俯冲带')}</option>
         </select>
       </div>
 
       {/* Coordinates */}
       <div className="grid grid-cols-2 gap-2.5 pt-2 border-t border-base-300/75">
         <label className="space-y-1">
-          <span className="text-xs text-secondary-ink">ละติจูด (°N)</span>
+          <span className="text-xs text-secondary-ink">{pick('ละติจูด (°N)', 'Latitude (°N)', '纬度 (°N)')}</span>
           <input
             type="number"
             step="0.01"
@@ -296,7 +298,7 @@ export function SimulationParamsPanel({
           />
         </label>
         <label className="space-y-1">
-          <span className="text-xs text-secondary-ink">ลองจิจูด (°E)</span>
+          <span className="text-xs text-secondary-ink">{pick('ลองจิจูด (°E)', 'Longitude (°E)', '经度 (°E)')}</span>
           <input
             type="number"
             step="0.01"
@@ -310,7 +312,7 @@ export function SimulationParamsPanel({
       {/* Wave Speeds Vp / Vs */}
       <div className="grid grid-cols-2 gap-2.5">
         <label className="space-y-1">
-          <span className="text-xs text-secondary-ink">Vp (กม./วิ)</span>
+          <span className="text-xs text-secondary-ink">{pick('Vp (กม./วิ)', 'Vp (km/s)', 'P波速 (km/s)')}</span>
           <input
             type="number"
             step="0.1"
@@ -323,7 +325,7 @@ export function SimulationParamsPanel({
           />
         </label>
         <label className="space-y-1">
-          <span className="text-xs text-secondary-ink">Vs (กม./วิ)</span>
+          <span className="text-xs text-secondary-ink">{pick('Vs (กม./วิ)', 'Vs (km/s)', 'S波速 (km/s)')}</span>
           <input
             type="number"
             step="0.1"
@@ -345,13 +347,13 @@ export function SimulationParamsPanel({
         className="btn btn-primary w-full min-h-[44px] text-base font-semibold mt-auto"
       >
         <Calculator className="w-4 h-4" />
-        {busy ? 'กำลังคำนวณ...' : 'คำนวณใหม่'}
+        {busy ? pick('กำลังคำนวณ...', 'Calculating...', '计算中...') : pick('คำนวณใหม่', 'Recalculate', '重新计算')}
       </button>
 
       {/* Collapsible Manual Aftershock Injection (Flat top-divider, no nested card) */}
       <details className="group border-t border-base-300/70 pt-2">
         <summary className="cursor-pointer select-none py-1 text-xs font-medium flex items-center justify-between list-none text-secondary-ink hover:text-base-content">
-          <span>เพิ่มอาฟเตอร์ช็อกเอง</span>
+          <span>{pick('เพิ่มอาฟเตอร์ช็อกเอง', 'Inject Aftershock', '手动添加余震')}</span>
           <ChevronDown className="w-3.5 h-3.5 transition-transform group-open:rotate-180" />
         </summary>
         <div className="pt-2 flex flex-wrap items-center gap-2 text-xs">
@@ -371,7 +373,7 @@ export function SimulationParamsPanel({
             className="btn btn-xs btn-secondary min-h-8"
           >
             <PlusCircle className="w-3.5 h-3.5" />
-            เพิ่ม (+1)
+            {pick('เพิ่ม (+1)', 'Add (+1)', '添加 (+1)')}
           </button>
           <button
             type="button"

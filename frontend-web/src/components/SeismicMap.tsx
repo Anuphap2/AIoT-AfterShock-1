@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { SimulatedAftershock } from '../lib/aftershockSim';
+import { useI18n } from '../lib/i18n';
 import { formatClockMMSS, formatThaiDuration } from '../lib/timeFormat';
 import type { PredictionResult, StoredQuake } from '../types';
 import { SafetyPictogram, type SafetyPose } from './SafetyPictogram';
@@ -119,6 +120,7 @@ export function SeismicMap({
   onUseGps,
   onOpenLocationPicker,
 }: SeismicMapProps) {
+  const { pick } = useI18n();
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
   const tileRef = useRef<L.TileLayer | null>(null);
@@ -849,7 +851,7 @@ export function SeismicMap({
             }`}
           >
             <Layers className="w-4 h-4" />
-            <span>ชั้นข้อมูล</span>
+            <span>{pick('ชั้นข้อมูล', 'Layers', '图层')}</span>
           </button>
 
           <button
@@ -861,7 +863,9 @@ export function SeismicMap({
           >
             <MapPin className="w-4 h-4" />
             <span className="hidden sm:inline">
-              {clickMode === 'pick-user' ? 'กำลังปักตำแหน่ง...' : 'ปักตำแหน่งฉัน'}
+              {clickMode === 'pick-user'
+                ? pick('กำลังปักตำแหน่ง...', 'Picking...', '选点中...')
+                : pick('ปักตำแหน่งฉัน', 'My Location', '我的位置')}
             </span>
           </button>
 
@@ -881,7 +885,9 @@ export function SeismicMap({
             >
               <Crosshair className={`w-4 h-4 ${showEpicenterSearch || clickMode === 'pick-epicenter' ? 'text-white' : 'text-error'}`} />
               <span className="hidden sm:inline">
-                {clickMode === 'pick-epicenter' ? 'กำลังย้ายจุด...' : 'ย้ายจุดเกิดเหตุ'}
+                {clickMode === 'pick-epicenter'
+                  ? pick('กำลังย้ายจุด...', 'Moving...', '移动中...')
+                  : pick('ย้ายจุดเกิดเหตุ', 'Move Epicenter', '移动震中')}
               </span>
             </button>
           )}
@@ -891,10 +897,10 @@ export function SeismicMap({
           type="button"
           onClick={handleFitBoth}
           className="btn btn-sm btn-ghost border border-base-300 min-h-[38px]"
-          title="จัดมุมมองให้เห็นทั้งจุดเกิดเหตุและตำแหน่งของคุณ"
+          title={pick('จัดมุมมองให้เห็นทั้งจุดเกิดเหตุและตำแหน่งของคุณ', 'Fit epicenter and your location', '自适应视角')}
         >
           <Maximize2 className="w-4 h-4" />
-          <span className="hidden sm:inline">จัดมุมมอง</span>
+          <span className="hidden sm:inline">{pick('จัดมุมมอง', 'Fit View', '重置视角')}</span>
         </button>
 
         {/* Searchable Epicenter Picker Popover (Nominatim Worldwide + Tap-on-Map) */}
@@ -1170,8 +1176,8 @@ export function SeismicMap({
       >
         <div ref={containerRef} className="w-full h-full" />
 
-        {/* Actionable "Where Are You & What To Do" Zone Status Card */}
-        {prediction && (() => {
+        {/* Actionable "Where Are You & What To Do" Zone Status Card (hidden while epicenter search popover is open) */}
+        {prediction && !showEpicenterSearch && (() => {
           const distKm = Math.round(prediction.siteImpact.epicentralDistKm);
           const { highRiskMmi6Km, moderateRiskMmi45Km, feltMmi3Km, aftershockZoneKm } = prediction.radii;
           const userZone: { key: string; pose: SafetyPose; badge: string; badgeCls: string; action: string } =
@@ -1179,32 +1185,32 @@ export function SeismicMap({
               ? {
                   key: 'high',
                   pose: 'drop',
-                  badge: 'คุณอยู่ในโซนสั่นแรงมาก!',
+                  badge: pick('คุณอยู่ในโซนสั่นแรงมาก!', 'Severe Shaking Zone!', '处于强震区!'),
                   badgeCls: 'bg-[#FF3B30] text-white',
-                  action: 'หมอบใต้โต๊ะ บังศีรษะทันที และห้ามใช้ลิฟต์',
+                  action: pick('หมอบใต้โต๊ะ บังศีรษะทันที และห้ามใช้ลิฟต์', 'Drop under table, cover head, no lifts.', '立即趴下护头，禁止乘电梯。'),
                 }
               : moderateRiskMmi45Km > 0 && distKm <= moderateRiskMmi45Km
                 ? {
                     key: 'mod',
                     pose: 'stay-away',
-                    badge: 'คุณอยู่ในโซนสั่นชัด',
+                    badge: pick('คุณอยู่ในโซนสั่นชัด', 'Noticeable Shaking Zone', '处于明显震感区'),
                     badgeCls: 'bg-[#FF9500] text-white',
-                    action: 'ออกห่างกระจก/ตู้สูง พักการใช้ลิฟต์ชั่วคราว',
+                    action: pick('ออกห่างกระจก/ตู้สูง พักการใช้ลิฟต์ชั่วคราว', 'Stay away from glass & tall shelves.', '远离玻璃与高柜，暂停使用电梯。'),
                   }
                 : feltMmi3Km > 0 && distKm <= feltMmi3Km
                   ? {
                       key: 'felt',
                       pose: 'stay-away',
-                      badge: 'คุณอยู่ในโซนสั่นเบา ๆ',
+                      badge: pick('คุณอยู่ในโซนสั่นเบา ๆ', 'Light Shaking Zone', '处于轻微震感区'),
                       badgeCls: 'bg-[#EAB308] text-black',
-                      action: 'ตั้งสติ ตึกสูงอาจรู้สึกโยกเบา ๆ ไม่ต้องตกใจ',
+                      action: pick('ตั้งสติ ตึกสูงอาจรู้สึกโยกเบา ๆ ไม่ต้องตกใจ', 'Stay calm; high-rises may sway lightly.', '保持冷静，高层可能轻微晃动。'),
                     }
                   : {
                       key: 'outside',
                       pose: 'calm',
-                      badge: 'คุณอยู่นอกวงสั่น (ปลอดภัย)',
+                      badge: pick('คุณอยู่นอกวงสั่น (ปลอดภัย)', 'Outside Shaking Zone (Safe)', '位于震感圈外 (安全)'),
                       badgeCls: 'bg-[#34C759] text-white',
-                      action: 'ห่างจุดเกิดเหตุมาก ใช้ชีวิตได้ตามปกติ',
+                      action: pick('ห่างจุดเกิดเหตุมาก ใช้ชีวิตได้ตามปกติ', 'Far from epicenter. Normal activities safe.', '距震中较远，可正常活动。'),
                     };
 
           return (
@@ -1217,7 +1223,7 @@ export function SeismicMap({
                         {userZone.badge}
                       </span>
                       <div className="text-[11px] font-bold text-base-content leading-snug">
-                        {locationLabel} · ห่าง {distKm.toLocaleString()} กม.
+                        {locationLabel} · {pick(`ห่าง ${distKm.toLocaleString()} กม.`, `${distKm.toLocaleString()} km away`, `距 ${distKm.toLocaleString()} 公里`)}
                       </div>
                     </div>
                     <button
@@ -1320,24 +1326,24 @@ export function SeismicMap({
           <>
             <span className="inline-flex items-center gap-1.5">
               <span className="w-2.5 h-2.5 rounded-full bg-[#ea580c] inline-block" />
-              จุดศูนย์กลาง (จำลอง)
+              {pick('จุดศูนย์กลาง (จำลอง)', 'Epicenter (Sim)', '模拟震中')}
             </span>
             <span className="inline-flex items-center gap-1.5">
               <span className="w-2.5 h-2.5 rounded-full bg-[#f59e0b] inline-block" />
-              อาฟเตอร์ช็อก ({simulatedAftershocks.length})
+              {pick('อาฟเตอร์ช็อก', 'Aftershocks', '余震')} ({simulatedAftershocks.length})
             </span>
             <span className="inline-flex items-center gap-1.5">
               <span className="w-4 border-t-2 border-dashed border-[#0284c7] inline-block" />
-              คลื่น P (เร็วกว่า)
+              {pick('คลื่น P (เร็วกว่า)', 'P-Wave (Faster)', 'P波 (较快)')}
             </span>
             <span className="inline-flex items-center gap-1.5">
               <span className="w-4 border-t-2 border-dashed border-[#dc2626] inline-block" />
-              คลื่น S (แรงกว่า)
+              {pick('คลื่น S (แรงกว่า)', 'S-Wave (Stronger)', 'S波 (较强)')}
             </span>
           </>
         ) : (
           <>
-            <span className="font-semibold text-base-content">ขนาด (M)</span>
+            <span className="font-semibold text-base-content">{pick('ขนาด (M)', 'Mag (M)', '震级 (M)')}</span>
             <span className="inline-flex items-center gap-1.5">
               <span className="w-2.5 h-2.5 rounded-full bg-[#ea580c] inline-block" />
               ≥ 5.0
@@ -1356,14 +1362,14 @@ export function SeismicMap({
             </span>
             <span className="inline-flex items-center gap-1.5 ml-auto text-primary font-medium">
               <span className="w-2.5 h-2.5 rounded-full bg-primary inline-block" />
-              คุณอยู่ที่นี่ (ลากได้)
+              {pick('คุณอยู่ที่นี่ (ลากได้)', 'You (draggable)', '您的位置 (可拖动)')}
             </span>
           </>
         )}
         {showFaults && (
           <span className="inline-flex items-center gap-1.5">
             <span className="w-3.5 border-t-2 border-[#b91c1c] inline-block" />
-            16 รอยเลื่อนไทย
+            {pick('16 รอยเลื่อนไทย', '16 Thai Faults', '泰国 16 条断层带')}
           </span>
         )}
       </div>
@@ -1447,28 +1453,28 @@ export function SeismicMap({
               className="ios-press btn btn-xs btn-outline border-accent/50 text-base-content min-h-[34px]"
             >
               <Waves className="w-3.5 h-3.5 text-accent" />
-              คลื่นอาฟเตอร์ช็อก
+              {pick('คลื่นอาฟเตอร์ช็อก', 'Aftershock Wave', '余震波')}
             </button>
           </div>
 
           {/* Large Bold Countdown Row Docked Cleanly Below Playback Bar (Zero Map Obstruction) */}
           <div className="grid grid-cols-3 gap-2">
             <div className="rounded-xl bg-[#0284c7]/10 px-3 py-1.5 flex items-center justify-between gap-2">
-              <span className="text-[11px] font-semibold text-[#0284c7]">คลื่นแรก (P)</span>
+              <span className="text-[11px] font-semibold text-[#0284c7]">{pick('คลื่นแรก (P)', 'P-Wave', 'P波到达')}</span>
               <strong className="font-data text-base sm:text-lg font-extrabold text-[#0284c7] tabular-nums">
-                {pRem > 0 ? formatThaiDuration(pRem) : 'มาถึงแล้ว'}
+                {pRem > 0 ? formatThaiDuration(pRem) : pick('มาถึงแล้ว', 'Arrived', '已到达')}
               </strong>
             </div>
             <div className="rounded-xl bg-[#dc2626]/12 ring-1 ring-[#dc2626]/25 px-3 py-1.5 flex items-center justify-between gap-2">
-              <span className="text-[11px] font-semibold text-[#dc2626]">คลื่นแรง (S)</span>
+              <span className="text-[11px] font-semibold text-[#dc2626]">{pick('คลื่นแรง (S)', 'S-Wave', 'S波到达')}</span>
               <strong className="font-data text-base sm:text-lg font-extrabold text-[#dc2626] tabular-nums">
-                {sRem > 0 ? formatThaiDuration(sRem) : 'มาถึงแล้ว'}
+                {sRem > 0 ? formatThaiDuration(sRem) : pick('มาถึงแล้ว', 'Arrived', '已到达')}
               </strong>
             </div>
             <div className="rounded-xl bg-[#ea580c]/10 px-3 py-1.5 flex items-center justify-between gap-2">
-              <span className="text-[11px] font-semibold text-[#c2410c]">อาฟเตอร์ช็อก</span>
+              <span className="text-[11px] font-semibold text-[#c2410c]">{pick('อาฟเตอร์ช็อก', 'Aftershock', '余震')}</span>
               <strong className="font-data text-base sm:text-lg font-extrabold text-[#c2410c] tabular-nums">
-                {asWaveActive ? (asRem > 0 ? formatThaiDuration(asRem) : 'มาถึงแล้ว') : formatThaiDuration(asMinS)}
+                {asWaveActive ? (asRem > 0 ? formatThaiDuration(asRem) : pick('มาถึงแล้ว', 'Arrived', '已到达')) : formatThaiDuration(asMinS)}
               </strong>
             </div>
           </div>
