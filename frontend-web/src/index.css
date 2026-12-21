@@ -375,6 +375,38 @@ p,
 }
 .ios-hud-pop { animation: ios-hud-morph 360ms var(--ios-spring-bounce) both; }
 
+/* Continuous urgent alarm micro-vibration visual for desktop & mobile attention */
+@keyframes alarm-urgent-shake {
+  0%, 72%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  76% {
+    transform: translate3d(-4px, 0, 0);
+  }
+  80% {
+    transform: translate3d(4px, 0, 0);
+  }
+  84% {
+    transform: translate3d(-3px, 0, 0);
+  }
+  88% {
+    transform: translate3d(3px, 0, 0);
+  }
+  92% {
+    transform: translate3d(-1.5px, 0, 0);
+  }
+}
+
+.alarm-urgent-shake {
+  animation: alarm-urgent-shake 1.45s cubic-bezier(0.36, 0.07, 0.19, 0.97) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .alarm-urgent-shake {
+    animation: none;
+  }
+}
+
 /* ======================== UNIVERSAL SAFETY PICTOGRAM ANIMATIONS ======================== */
 @keyframes picto-drop-kf {
   0%, 100% { transform: translateY(-4px); }

@@ -4,6 +4,7 @@ import {
   CheckCircle2,
   ShieldAlert,
   ShieldCheck,
+  Vibrate,
   Volume2,
   VolumeX,
   X,
@@ -27,15 +28,15 @@ function getActionSteps(mmi: number): Array<{ step: string; pose: SafetyPose; ti
   if (mmi >= 5.0) {
     return [
       { step: '1', pose: 'drop', title: 'หมอบใต้โต๊ะ (Drop)', detail: 'ลดตัวลงต่ำทันที' },
-      { step: '2', pose: 'cover', title: 'บังศีรษะ (Cover)', detail: 'ห่างกระจกและของตกหล่น' },
-      { step: '3', pose: 'hold', title: 'เกาะให้มั่น · ห้ามใช้ลิฟต์', detail: 'รอหยุดสั่นแล้วออกที่โล่ง' },
+      { step: '2', pose: 'no-elevator', title: 'ห้ามใช้ลิฟต์ (No Lift)', detail: 'ออกห่างกระจกและของตกหล่น' },
+      { step: '3', pose: 'evacuate', title: 'หยุดสั่นแล้วออกทางหนีไฟ', detail: 'ไปยังจุดรวมพลที่โล่ง' },
     ];
   }
   if (mmi >= 3.0) {
     return [
       { step: '1', pose: 'stay-away', title: 'ถอยห่างกระจก/ของแขวน', detail: 'ตึกสูงอาจรู้สึกโยกชัด' },
       { step: '2', pose: 'no-elevator', title: 'งดใช้ลิฟต์ชั่วคราว', detail: 'ใช้บันไดเมื่อต้องเคลื่อนย้าย' },
-      { step: '3', pose: 'cover', title: 'ระวังอาฟเตอร์ช็อก', detail: 'ติดตามประกาศจากกรมอุตุฯ' },
+      { step: '3', pose: 'monitor', title: 'ระวังอาฟเตอร์ช็อก', detail: 'ติดตามประกาศจากกรมอุตุฯ' },
     ];
   }
   return [
@@ -43,6 +44,27 @@ function getActionSteps(mmi: number): Array<{ step: string; pose: SafetyPose; ti
     { step: '2', pose: 'stay-away', title: 'ตึกสูงอาจโยกเบา ๆ', detail: 'ตั้งสติ ไม่ต้องตกใจ' },
     { step: '3', pose: 'monitor', title: 'ติดตามอัปเดตสด', detail: 'เช็กโอกาสสั่นซ้ำในหน้าพยากรณ์' },
   ];
+}
+
+function triggerVibration(urgent: boolean) {
+  if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+    try {
+      // Strong continuous wake-up pattern for urgent alerts, rhythmic double-pulse for watch/test
+      navigator.vibrate(urgent ? [480, 110, 480, 110, 680, 160] : [280, 140, 280, 260]);
+    } catch {
+      // Ignore unsupported environments
+    }
+  }
+}
+
+function stopVibration() {
+  if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+    try {
+      navigator.vibrate(0);
+    } catch {
+      // Ignore
+    }
+  }
 }
 
 export function SeismicAlertPopup({
@@ -53,60 +75,199 @@ export function SeismicAlertPopup({
   onOpenForecast,
 }: SeismicAlertPopupProps) {
   const [soundEnabled, setSoundEnabled] = useState(true);
+  const [wakeUpBoost, setWakeUpBoost] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
-  const audioCtxRef = useRef<AudioContext | null>(null);
+  const [audioBlocked, setAudioBlocked] = useState(false);
 
-  const stopSound = useCallback(() => {
-    if (audioCtxRef.current) {
-      void audioCtxRef.current.close();
-      audioCtxRef.current = null;
+  const audioCtxRef = useRef<AudioContext | null>(null);
+  const loopTimerRef = useRef<number | null>(null);
+  const wakeLockRef = useRef<{ release: () => Promise<void> } | null>(null);
+
+  const releaseWakeLock = useCallback(() => {
+    if (wakeLockRef.current) {
+      void wakeLockRef.current.release().catch(() => {});
+      wakeLockRef.current = null;
     }
-    setIsPlaying(false);
   }, []);
 
-  const playAlertChime = useCallback(
-    (mmi: number) => {
-      stopSound();
-      try {
-        const ctx = new AudioContext();
-        audioCtxRef.current = ctx;
-        const now = ctx.currentTime;
-        const isUrgent = mmi >= 4.0;
-        const freqs = isUrgent ? [880, 660, 880, 660] : [587.33, 783.99];
-        const stepDur = isUrgent ? 0.18 : 0.22;
+  const acquireWakeLock = useCallback(() => {
+    const nav = navigator as Navigator & {
+      wakeLock?: { request: (type: 'screen') => Promise<{ release: () => Promise<void> }> };
+    };
+    if (nav.wakeLock?.request) {
+      void nav.wakeLock
+        .request('screen')
+        .then((sentinel) => {
+          wakeLockRef.current = sentinel;
+        })
+        .catch(() => {});
+    }
+  }, []);
 
-        freqs.forEach((freq, i) => {
-          const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
-          osc.type = isUrgent ? 'triangle' : 'sine';
-          osc.frequency.setValueAtTime(freq, now + i * stepDur);
-          gain.gain.setValueAtTime(0.001, now + i * stepDur);
-          gain.gain.exponentialRampToValueAtTime(0.11, now + i * stepDur + 0.03);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + (i + 1) * stepDur - 0.01);
-          osc.connect(gain);
-          gain.connect(ctx.destination);
-          osc.start(now + i * stepDur);
-          osc.stop(now + (i + 1) * stepDur);
-          if (i === freqs.length - 1) {
-            osc.onended = () => stopSound();
+  const stopAlarm = useCallback(() => {
+    if (loopTimerRef.current !== null) {
+      window.clearInterval(loopTimerRef.current);
+      loopTimerRef.current = null;
+    }
+    if (audioCtxRef.current) {
+      void audioCtxRef.current.close().catch(() => {});
+      audioCtxRef.current = null;
+    }
+    stopVibration();
+    releaseWakeLock();
+    setIsPlaying(false);
+    setAudioBlocked(false);
+  }, [releaseWakeLock]);
+
+  /**
+   * Plays one cycle of the continuous Earthquake Early Warning (EEW) alarm:
+   * - Urgent / Wake-Up mode: piercing dual-harmonic siren (960Hz / 720Hz + 1440Hz alert chime)
+   *   engineered to cut through ambient noise and wake sleeping users.
+   * - Standard mode: clear attention double-tone pulse that repeats until dismissed.
+   */
+  const playAlarmCycle = useCallback((ctx: AudioContext, urgent: boolean) => {
+    const now = ctx.currentTime;
+
+    if (urgent) {
+      // High-urgency EEW / Wake-Up Siren: 4 alternating dual-harmonic bursts (1.36s total)
+      const tones = [960, 720, 960, 1440];
+      const step = 0.28;
+
+      tones.forEach((freq, i) => {
+        const start = now + i * step;
+        const end = start + step - 0.03;
+
+        // Primary penetrating sawtooth + secondary square harmonic
+        const osc1 = ctx.createOscillator();
+        const osc2 = ctx.createOscillator();
+        const filter = ctx.createBiquadFilter();
+        const gain = ctx.createGain();
+
+        osc1.type = 'sawtooth';
+        osc2.type = 'square';
+        osc1.frequency.setValueAtTime(freq, start);
+        osc2.frequency.setValueAtTime(freq * 1.005, start);
+
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(2800, start);
+
+        gain.gain.setValueAtTime(0.001, start);
+        gain.gain.exponentialRampToValueAtTime(0.36, start + 0.025);
+        gain.gain.setValueAtTime(0.32, end - 0.04);
+        gain.gain.exponentialRampToValueAtTime(0.001, end);
+
+        osc1.connect(filter);
+        osc2.connect(filter);
+        filter.connect(gain);
+        gain.connect(ctx.destination);
+
+        osc1.start(start);
+        osc2.start(start);
+        osc1.stop(end + 0.01);
+        osc2.stop(end + 0.01);
+      });
+    } else {
+      // Clear continuous attention chime (repeats every 1.9s)
+      const tones = [880, 660, 880];
+      const step = 0.22;
+
+      tones.forEach((freq, i) => {
+        const start = now + i * step;
+        const end = start + step - 0.02;
+
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, start);
+
+        gain.gain.setValueAtTime(0.001, start);
+        gain.gain.exponentialRampToValueAtTime(0.24, start + 0.025);
+        gain.gain.exponentialRampToValueAtTime(0.001, end);
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+
+        osc.start(start);
+        osc.stop(end + 0.01);
+      });
+    }
+  }, []);
+
+  const startContinuousAlarm = useCallback(
+    (mmi: number, forceWakeUp: boolean) => {
+      stopAlarm();
+      const urgent = forceWakeUp || mmi >= 4.0;
+      const cycleMs = urgent ? 1450 : 1950;
+
+      acquireWakeLock();
+      triggerVibration(urgent);
+
+      try {
+        const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+        const ctx = new AudioCtx();
+        audioCtxRef.current = ctx;
+
+        const runCycle = () => {
+          if (!audioCtxRef.current) return;
+          if (audioCtxRef.current.state === 'suspended') {
+            void audioCtxRef.current
+              .resume()
+              .then(() => {
+                setAudioBlocked(false);
+                if (audioCtxRef.current) playAlarmCycle(audioCtxRef.current, urgent);
+              })
+              .catch(() => setAudioBlocked(true));
+          } else {
+            setAudioBlocked(false);
+            playAlarmCycle(audioCtxRef.current, urgent);
           }
-        });
+          triggerVibration(urgent);
+        };
+
+        if (ctx.state === 'suspended') {
+          void ctx
+            .resume()
+            .then(() => {
+              setAudioBlocked(false);
+              playAlarmCycle(ctx, urgent);
+            })
+            .catch(() => {
+              setAudioBlocked(true);
+            });
+        } else {
+          playAlarmCycle(ctx, urgent);
+        }
+
+        loopTimerRef.current = window.setInterval(runCycle, cycleMs);
         setIsPlaying(true);
       } catch {
-        setIsPlaying(false);
+        // Still keep vibration looping even if Web Audio fails
+        loopTimerRef.current = window.setInterval(() => triggerVibration(urgent), cycleMs);
+        setIsPlaying(true);
       }
     },
-    [stopSound]
+    [stopAlarm, acquireWakeLock, playAlarmCycle]
   );
 
   useEffect(() => {
     if (open && prediction && soundEnabled) {
-      playAlertChime(prediction.siteImpact.estimatedMmi);
+      startContinuousAlarm(prediction.siteImpact.estimatedMmi, wakeUpBoost);
+    } else {
+      stopAlarm();
     }
     return () => {
-      stopSound();
+      stopAlarm();
     };
-  }, [open, prediction?.event.id, prediction?.mode, soundEnabled, playAlertChime, stopSound]);
+  }, [
+    open,
+    prediction?.event.id,
+    prediction?.mode,
+    prediction?.siteImpact.estimatedMmi,
+    soundEnabled,
+    wakeUpBoost,
+    startContinuousAlarm,
+    stopAlarm,
+  ]);
 
   if (!open || !prediction) return null;
 
@@ -116,26 +277,36 @@ export function SeismicAlertPopup({
   const region = detectRegion(prediction.event.place, prediction.event.lat, prediction.event.lon);
   const probPct = Math.round(primaryAftershockProb(prediction) * 100);
   const steps = getActionSteps(mmi);
-  const isCritical = mmi >= 5.0;
-  const isModerate = mmi >= 3.0 && mmi < 5.0;
+  const isCritical = mmi >= 5.0 || wakeUpBoost;
+  const isModerate = !isCritical && mmi >= 3.0;
+  const isUrgentSound = wakeUpBoost || mmi >= 4.0;
 
   const accentBg = isCritical
-    ? 'from-[#FF3B30] to-[#C91D14]'
+    ? 'from-[#FF3B30] to-[#B91C1C]'
     : isModerate
       ? 'from-[#FF9500] to-[#D97706]'
       : 'from-[#34C759] to-[#1E7E34]';
 
+  const handleClose = () => {
+    stopAlarm();
+    onClose();
+  };
+
   return (
     <div
-      className="ios-backdrop-enter fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/45 backdrop-blur-[5px] p-0 sm:p-4"
+      className="ios-backdrop-enter fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 backdrop-blur-[5px] p-0 sm:p-4"
       role="alertdialog"
       aria-modal="true"
       aria-labelledby="seismic-alert-popup-title"
       onMouseDown={(e) => {
-        if (e.target === e.currentTarget) onClose();
+        if (e.target === e.currentTarget) handleClose();
       }}
     >
-      <div className="ios-sheet-enter obs-float w-full sm:max-w-[460px] rounded-t-[28px] sm:rounded-[28px] overflow-hidden">
+      <div
+        className={`ios-sheet-enter obs-float w-full sm:max-w-[460px] rounded-t-[28px] sm:rounded-[28px] overflow-hidden ${
+          isPlaying && isUrgentSound ? 'alarm-urgent-shake ring-4 ring-[#FF3B30]/55' : ''
+        }`}
+      >
         {/* Top Animated Alert Header */}
         <div className={`relative bg-gradient-to-br ${accentBg} text-white p-5 space-y-3`}>
           <div className="flex items-center justify-between gap-2">
@@ -158,28 +329,68 @@ export function SeismicAlertPopup({
                 type="button"
                 onClick={() => {
                   if (isPlaying) {
-                    stopSound();
+                    stopAlarm();
                     setSoundEnabled(false);
                   } else {
                     setSoundEnabled(true);
-                    playAlertChime(mmi);
+                    startContinuousAlarm(mmi, wakeUpBoost);
                   }
                 }}
-                aria-label={isPlaying ? 'ปิดเสียงเตือน' : 'เล่นเสียงเตือน'}
-                title={isPlaying ? 'ปิดเสียง' : 'เล่นเสียงเตือน'}
-                className="w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center cursor-pointer"
+                aria-label={isPlaying ? 'หยุดเสียงและสั่น' : 'เปิดเสียงเตือนต่อเนื่อง'}
+                title={isPlaying ? 'หยุดเสียงและสั่น' : 'เปิดเสียงเตือนต่อเนื่อง'}
+                className="px-2.5 h-8 rounded-full bg-white/20 hover:bg-white/30 flex items-center gap-1 text-[11px] font-bold cursor-pointer"
               >
-                {soundEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
+                {isPlaying ? <Volume2 className="w-3.5 h-3.5 animate-pulse" /> : <VolumeX className="w-3.5 h-3.5" />}
+                <span>{isPlaying ? 'หยุดเสียง' : 'เปิดเสียง'}</span>
               </button>
               <button
                 type="button"
-                onClick={onClose}
+                onClick={handleClose}
                 aria-label="ปิดหน้าต่างแจ้งเตือน"
                 className="w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
+          </div>
+
+          {/* Live Continuous Siren + Vibration Status Bar */}
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-black/25 px-3 py-2 text-[11px]">
+            <div className="flex items-center gap-2 font-semibold">
+              <span
+                className={`w-2 h-2 rounded-full ${
+                  isPlaying ? 'bg-yellow-300 animate-ping' : 'bg-white/40'
+                }`}
+              />
+              <Vibrate className={`w-3.5 h-3.5 ${isPlaying ? 'animate-bounce' : 'opacity-60'}`} />
+              <span>
+                {audioBlocked
+                  ? 'เบราว์เซอร์บล็อกเสียง — แตะปุ่มเปิดเสียง'
+                  : isPlaying
+                    ? isUrgentSound
+                      ? 'ไซเรนปลุกฉุกเฉิน + สั่นต่อเนื่อง'
+                      : 'เสียงเตือน + สั่นเครื่องต่อเนื่อง'
+                    : 'ปิดเสียงเตือนชั่วคราว'}
+              </span>
+            </div>
+
+            {mmi < 4.0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  const next = !wakeUpBoost;
+                  setWakeUpBoost(next);
+                  setSoundEnabled(true);
+                }}
+                className={`px-2 py-0.5 rounded-full text-[10.5px] font-bold cursor-pointer transition-colors ${
+                  wakeUpBoost
+                    ? 'bg-white text-[#D92D20]'
+                    : 'bg-white/20 hover:bg-white/30 text-white'
+                }`}
+              >
+                {wakeUpBoost ? 'กำลังปลุกแรงสุด' : 'ลองไซเรนปลุก'}
+              </button>
+            )}
           </div>
 
           <div className="flex items-center gap-3.5">
@@ -256,21 +467,21 @@ export function SeismicAlertPopup({
           <div className="flex items-center gap-2 pt-1">
             <button
               type="button"
-              onClick={onClose}
-              className="ios-press flex-1 py-2.5 px-4 rounded-2xl bg-primary text-white text-sm font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+              onClick={handleClose}
+              className="ios-press flex-1 py-2.5 px-4 rounded-2xl bg-[#FF2D20] hover:bg-[#d92318] text-white text-sm font-bold flex items-center justify-center gap-1.5 cursor-pointer"
             >
               <CheckCircle2 className="w-4 h-4" />
-              เข้าใจแล้ว
+              รับทราบ · หยุดเสียงเตือน
             </button>
             <button
               type="button"
               onClick={() => {
-                onClose();
+                handleClose();
                 onOpenForecast();
               }}
-              className="ios-press py-2.5 px-4 rounded-2xl bg-base-200 hover:bg-base-300/70 text-base-content text-xs font-semibold cursor-pointer shrink-0"
+              className="ios-press py-2.5 px-4 rounded-2xl bg-base-200 hover:bg-base-300/70 text-base-content text-sm font-semibold cursor-pointer"
             >
-              ดูพยากรณ์ละเอียด
+              ดูแผนรับมือ
             </button>
           </div>
         </div>
