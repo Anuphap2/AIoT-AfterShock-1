@@ -1051,28 +1051,43 @@ export default function App() {
           </div>
         )}
 
-        {/* 2. FORECAST SUB-PAGE (Dedicated clean page for Hero + 4 Windows + Charts) */}
+        {/* 2. FORECAST SUB-PAGE (Ordered cleanly: Verdict → Safety Measures → 4 Windows → Deep Analytics) */}
         {activeTab === 'forecast' && (
           <div className="ios-view-enter flex-1 min-h-0 overflow-y-auto thin-scroll p-3.5 lg:p-6 pb-24 lg:pb-6 space-y-4">
-            <div className="flex items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h1 className="text-xl lg:text-2xl font-bold tracking-[-0.02em]">
-                  พยากรณ์อาฟเตอร์ช็อกและแรงสั่นสะเทือน
+                  พยากรณ์อาฟเตอร์ช็อกและมาตรการปฏิบัติตัว
                 </h1>
                 <p className="text-xs text-secondary-ink">
-                  แยกข้อมูลเชิงลึกมาไว้ในหน้านี้ เพื่อให้หน้าแผนที่หลักโล่งและอ่านง่าย
+                  {prediction
+                    ? `เหตุที่กำลังประเมิน: M${prediction.event.mag.toFixed(1)} · ${prediction.event.place} · จุดสังเกต: ${locationLabel}`
+                    : `เลือกเหตุแผ่นดินไหวจากแผนที่เพื่อดูผลประเมินและมาตรการปฏิบัติตัวที่ ${locationLabel}`}
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => setActiveTab('monitor')}
-                className="btn btn-sm rounded-full bg-base-100 border border-base-300/70 gap-1"
-              >
-                <MapIcon className="w-3.5 h-3.5 text-primary" />
-                กลับแผนที่
-              </button>
+              <div className="flex items-center gap-2">
+                {prediction && (
+                  <button
+                    type="button"
+                    onClick={() => setAlertPopupOpen(true)}
+                    className="ios-press btn btn-sm rounded-full bg-[#FF2D20] hover:bg-[#d92318] text-white border-0 gap-1.5"
+                  >
+                    <BellRing className="w-3.5 h-3.5" />
+                    แจ้งเตือนพร้อมเสียง
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('monitor')}
+                  className="ios-press btn btn-sm rounded-full bg-base-100 border border-base-300/70 gap-1"
+                >
+                  <MapIcon className="w-3.5 h-3.5 text-primary" />
+                  กลับแผนที่
+                </button>
+              </div>
             </div>
 
+            {/* 1. Primary Impact Verdict at User's Location */}
             <div ref={heroSectionRef}>
               <HumanStatusHero
                 prediction={prediction}
@@ -1085,6 +1100,70 @@ export default function App() {
 
             {prediction && (
               <>
+                {/* 2. Prominent Safety Measures & Action Checklist (มาตรการปฏิบัติตัวตามระดับ MMI) */}
+                {(() => {
+                  const mmi = prediction.siteImpact.estimatedMmi;
+                  const levelTag =
+                    mmi >= 5.0
+                      ? { label: 'มาตรการระดับรุนแรง (MMI V+)', badge: 'bg-[#FF3B30]/15 text-[#D70015] dark:text-[#FF6961]', numBg: 'bg-[#FF3B30]' }
+                      : mmi >= 3.0
+                        ? { label: 'มาตรการระดับเฝ้าระวัง (MMI III–IV)', badge: 'bg-[#FF9500]/16 text-[#B25000] dark:text-[#FF9F0A]', numBg: 'bg-[#FF9500]' }
+                        : { label: 'มาตรการระดับปกติ (MMI I–II)', badge: 'bg-[#34C759]/16 text-[#1E7E34] dark:text-[#30D158]', numBg: 'bg-[#34C759]' };
+
+                  const measures =
+                    mmi >= 5.0
+                      ? [
+                          { num: '1', title: 'หมอบ ป้องกัน เกาะ (Drop · Cover · Hold On)', desc: 'หมอบลงใต้โต๊ะแข็งแรง ป้องกันศีรษะและคอ ออกห่างกระจกและตู้สูงทันที' },
+                          { num: '2', title: 'งดใช้ลิฟต์และตรวจทางหนีไฟ', desc: 'หลังแรงสั่นหยุดให้อพยพออกพื้นที่โล่งแจ้ง หลีกเลี่ยงเสาไฟฟ้าและป้ายโฆษณา' },
+                          { num: '3', title: 'เตรียมพร้อมรับมืออาฟเตอร์ช็อก 48 ชม.', desc: 'เตรียมไฟฉาย น้ำดื่ม ยาประจำตัว และติดตามประกาศจากกรมอุตุฯ (TMD) อย่างใกล้ชิด' },
+                        ]
+                      : mmi >= 3.0
+                        ? [
+                            { num: '1', title: 'ตั้งสติและออกห่างวัตถุเสี่ยงตกหล่น', desc: 'ผู้ที่อยู่บนอาคารสูงหรือแอ่งดินอ่อนกรุงเทพฯ ควรออกห่างหน้าต่างและของแขวน' },
+                            { num: '2', title: 'ชะลอการใช้ลิฟต์ชั่วคราว', desc: 'รอให้แรงสั่นสะเทือนสงบและตรวจสอบรอยร้าวหรือความผิดปกติของโครงสร้างอาคาร' },
+                            { num: '3', title: 'ติดตามแนวโน้มอาฟเตอร์ช็อก', desc: 'สังเกตการแจ้งเตือนซ้ำในช่วง 1–48 ชั่วโมงแรก และตรวจสอบแผนฉุกเฉินในอาคาร' },
+                          ]
+                        : [
+                            { num: '1', title: 'ดำเนินชีวิตได้ตามปกติ ไม่ต้องตื่นตระหนก', desc: `จุดเกิดเหตุห่างจาก ${locationLabel} ประมาณ ${Math.round(prediction.siteImpact.epicentralDistKm).toLocaleString()} กม. แทบไม่รู้สึกถึงแรงสั่น` },
+                            { num: '2', title: 'สังเกตอาการสั่นเบา ๆ บนตึกสูง', desc: 'หากอยู่ในอาคารสูงเขตดินอ่อนอาจรู้สึกโยกเบา ๆ ให้ตั้งสติและหลีกเลี่ยงข่าวลือ' },
+                            { num: '3', title: 'ติดตามประกาศจากหน่วยงานทางการ', desc: 'ตรวจสอบข้อมูลยืนยันจากกรมอุตุนิยมวิทยา (TMD), USGS และ EMSC อย่างต่อเนื่อง' },
+                          ];
+
+                  return (
+                    <section className="obs-panel p-4 sm:p-5 space-y-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <h2 className="font-bold text-base text-base-content">
+                            มาตรการและการปฏิบัติตัวที่แนะนำ
+                          </h2>
+                          <p className="text-xs text-secondary-ink">
+                            ปรับคำแนะนำอัตโนมัติตามระดับแรงสั่นโดยประมาณ ({prediction.siteImpact.mmiRoman}) ณ {locationLabel}
+                          </p>
+                        </div>
+                        <span className={`text-xs font-bold px-3 py-1 rounded-full ${levelTag.badge}`}>
+                          {levelTag.label}
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                        {measures.map((m) => (
+                          <div key={m.num} className="rounded-2xl bg-base-200/70 p-3.5 flex items-start gap-3">
+                            <span
+                              className={`w-6 h-6 rounded-full text-xs font-bold text-white flex items-center justify-center shrink-0 mt-0.5 ${levelTag.numBg}`}
+                            >
+                              {m.num}
+                            </span>
+                            <div className="min-w-0">
+                              <div className="text-[13px] font-bold text-base-content leading-snug">{m.title}</div>
+                              <p className="text-xs text-secondary-ink mt-1 leading-relaxed">{m.desc}</p>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </section>
+                  );
+                })()}
+
+                {/* 3. 4-Window Probability Summary */}
                 <section className="obs-panel p-4 sm:p-5 space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
@@ -1119,9 +1198,10 @@ export default function App() {
                   </div>
                 </section>
 
-                <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 items-start">
-                  <AftershockPanel prediction={prediction} />
+                {/* 4. Deep Analytics: Wave Impact (Left/Top priority) + Aftershock Trends */}
+                <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 items-stretch">
                   <WaveImpactPanel prediction={prediction} />
+                  <AftershockPanel prediction={prediction} />
                 </div>
               </>
             )}
