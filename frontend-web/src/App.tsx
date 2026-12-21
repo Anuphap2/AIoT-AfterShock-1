@@ -91,7 +91,7 @@ function formatThaiDateTime(ms: number | null): string {
 }
 
 export default function App() {
-  const [theme, setTheme] = useState<'observatory-light' | 'observatory-dark'>('observatory-light');
+  const [theme, setTheme] = useState<'observatory-light' | 'observatory-dark'>('observatory-dark');
   const [activeTab, setActiveTab] = useState<ActiveTab>('monitor');
   const [mode, setMode] = useState<'live' | 'simulation'>('live');
   const [mobileView, setMobileView] = useState<'list' | 'map'>('map');
@@ -620,7 +620,7 @@ export default function App() {
             }}
             className="w-full flex items-center gap-3 px-1.5 py-1 text-left cursor-pointer group"
           >
-            <span className="w-10 h-10 rounded-[12px] bg-gradient-to-br from-[#FF453A] to-[#D70015] text-white flex items-center justify-center shadow-[0_6px_16px_-4px_rgba(255,59,48,0.5)] shrink-0">
+            <span className="w-10 h-10 rounded-[13px] bg-primary/18 border border-primary/40 text-primary flex items-center justify-center shadow-[0_0_20px_-4px_rgba(48,209,88,0.5)] shrink-0">
               <Activity className="w-5 h-5" />
             </span>
             <div className="min-w-0">
@@ -648,18 +648,18 @@ export default function App() {
                   type="button"
                   aria-current={active ? 'page' : undefined}
                   onClick={onClick}
-                  className={`ios-press w-full flex items-center gap-2.5 px-3 py-2.5 rounded-[14px] text-left cursor-pointer ${
+                  className={`ios-press w-full flex items-center gap-2.5 px-3 py-2.5 rounded-[15px] text-left cursor-pointer ${
                     active
-                      ? 'bg-primary text-white shadow-[0_6px_18px_-6px_rgba(255,59,48,0.5)]'
-                      : 'text-base-content hover:bg-base-content/[0.06]'
+                      ? 'liquid-pill-active'
+                      : 'text-base-content/85 border border-transparent hover:bg-base-content/[0.06]'
                   }`}
                 >
-                  <Icon className={`w-[18px] h-[18px] shrink-0 ${active ? 'text-white' : 'text-primary'}`} />
+                  <Icon className={`w-[18px] h-[18px] shrink-0 ${active ? 'text-primary' : 'text-secondary-ink'}`} />
                   <div className="min-w-0 flex-1">
                     <div className="text-[13.5px] font-semibold leading-tight truncate">{label}</div>
                     <div
                       className={`text-[10.5px] leading-tight mt-0.5 truncate ${
-                        active ? 'text-white/80' : 'text-secondary-ink'
+                        active ? 'text-primary/80' : 'text-secondary-ink'
                       }`}
                     >
                       {sub}
@@ -714,7 +714,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => setFeltReportOpen(true)}
-              className="ios-press flex-1 inline-flex items-center justify-center gap-1.5 rounded-full bg-primary hover:opacity-92 text-white py-2 px-3 text-xs font-semibold shadow-[0_8px_20px_-6px_rgba(255,59,48,0.55)] cursor-pointer"
+              className="ios-press flex-1 inline-flex items-center justify-center gap-1.5 rounded-full bg-primary text-primary-content py-2 px-3 text-xs font-bold shadow-[0_0_22px_-6px_rgba(48,209,88,0.65)] cursor-pointer"
             >
               <Plus className="w-4 h-4" />
               <span>I Felt This</span>
@@ -1112,10 +1112,10 @@ export default function App() {
         )}
       </main>
 
-      {/* ======================== MOBILE FLOATING iOS TAB BAR (< lg) ======================== */}
+      {/* ======================== MOBILE FLOATING LIQUID GLASS TAB BAR (< lg) ======================== */}
       <nav
         aria-label="เมนูหลักมือถือ"
-        className="lg:hidden fixed bottom-2.5 inset-x-3 z-30 ios-glass-strong rounded-[26px] px-2 py-1.5"
+        className="lg:hidden fixed bottom-2.5 inset-x-3 z-30 liquid-tab-bar rounded-[28px] px-2 py-1.5"
       >
         <div className="grid grid-cols-5 items-center gap-1">
           <button
@@ -1125,9 +1125,9 @@ export default function App() {
               setMode('live');
               setMobileView('map');
             }}
-            className={`flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-2xl text-[10.5px] font-semibold cursor-pointer ${
+            className={`ios-press flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-2xl text-[10.5px] font-semibold cursor-pointer ${
               activeTab === 'monitor' && mode === 'live' && mobileView === 'map'
-                ? 'text-primary'
+                ? 'liquid-pill-active'
                 : 'text-secondary-ink'
             }`}
           >
@@ -1142,9 +1142,9 @@ export default function App() {
               setMode('live');
               setMobileView('list');
             }}
-            className={`flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-2xl text-[10.5px] font-semibold cursor-pointer ${
+            className={`ios-press flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-2xl text-[10.5px] font-semibold cursor-pointer ${
               activeTab === 'monitor' && mode === 'live' && mobileView === 'list'
-                ? 'text-primary'
+                ? 'liquid-pill-active'
                 : 'text-secondary-ink'
             }`}
           >
@@ -1157,9 +1157,9 @@ export default function App() {
               type="button"
               onClick={() => setFeltReportOpen(true)}
               aria-label="รายงานความรู้สึก I Felt This"
-              className="w-12 h-12 rounded-full bg-gradient-to-br from-[#FF453A] to-[#D70015] text-white flex items-center justify-center shadow-[0_8px_20px_-4px_rgba(255,59,48,0.6)] ring-4 ring-base-100 active:scale-95 transition-transform cursor-pointer"
+              className="ios-press w-12 h-12 rounded-full bg-primary text-primary-content flex items-center justify-center shadow-[0_0_24px_-4px_rgba(48,209,88,0.75)] ring-4 ring-base-200 cursor-pointer"
             >
-              <Plus className="w-6 h-6" />
+              <Plus className="w-6 h-6 stroke-[2.5]" />
             </button>
           </div>
 
@@ -1169,8 +1169,8 @@ export default function App() {
               setMode('live');
               setActiveTab('forecast');
             }}
-            className={`flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-2xl text-[10.5px] font-semibold cursor-pointer ${
-              activeTab === 'forecast' ? 'text-primary' : 'text-secondary-ink'
+            className={`ios-press flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-2xl text-[10.5px] font-semibold cursor-pointer ${
+              activeTab === 'forecast' ? 'liquid-pill-active' : 'text-secondary-ink'
             }`}
           >
             <TrendingUp className="w-[18px] h-[18px]" />
@@ -1180,9 +1180,9 @@ export default function App() {
           <button
             type="button"
             onClick={() => setMoreMenuOpen((v) => !v)}
-            className={`flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-2xl text-[10.5px] font-semibold cursor-pointer ${
+            className={`ios-press flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-2xl text-[10.5px] font-semibold cursor-pointer ${
               moreMenuOpen || activeTab === 'iot' || activeTab === 'backtest' || mode === 'simulation'
-                ? 'text-primary'
+                ? 'liquid-pill-active'
                 : 'text-secondary-ink'
             }`}
           >
