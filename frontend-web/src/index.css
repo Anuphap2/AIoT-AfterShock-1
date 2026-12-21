@@ -82,6 +82,8 @@
   --obs-watch: #b25000;
   --obs-alert: #d70015;
   --obs-critical: #ff3b30;
+  --ios-spring: cubic-bezier(0.32, 0.72, 0, 1);
+  --ios-spring-bounce: cubic-bezier(0.34, 1.38, 0.64, 1);
 }
 
 [data-theme="observatory-dark"] {
@@ -193,15 +195,102 @@ body,
   font-size: 12px;
   font-weight: 600;
   padding: 5px 10px;
-  transition: all 180ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 220ms var(--ios-spring), background-color 240ms var(--ios-spring), color 180ms ease, box-shadow 240ms var(--ios-spring);
   color: var(--obs-text-secondary);
   cursor: pointer;
+}
+
+.ios-segmented-item:active {
+  transform: scale(0.95);
 }
 
 .ios-segmented-item[data-active="true"] {
   background-color: var(--ios-surface);
   color: var(--color-base-content);
-  box-shadow: 0 2px 6px -2px rgba(0, 0, 0, 0.16);
+  box-shadow: 0 2px 8px -2px rgba(0, 0, 0, 0.18);
+}
+
+/* ======================== APPLE iOS FLUID MOTION SYSTEM ======================== */
+.ios-press {
+  transition: transform 240ms var(--ios-spring), opacity 180ms ease, background-color 200ms ease, box-shadow 240ms var(--ios-spring);
+  will-change: transform;
+}
+.ios-press:active {
+  transform: scale(0.95);
+  opacity: 0.9;
+}
+
+.ios-press-sm {
+  transition: transform 220ms var(--ios-spring), background-color 180ms ease;
+  will-change: transform;
+}
+.ios-press-sm:active {
+  transform: scale(0.985);
+}
+
+@keyframes ios-view-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.988);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.ios-view-enter {
+  animation: ios-view-in 340ms var(--ios-spring) both;
+}
+
+@keyframes ios-sheet-up {
+  from {
+    opacity: 0;
+    transform: translateY(36px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.ios-sheet-enter {
+  animation: ios-sheet-up 380ms var(--ios-spring) both;
+}
+
+@keyframes ios-backdrop-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.ios-backdrop-enter {
+  animation: ios-backdrop-in 240ms ease-out both;
+}
+
+@keyframes ios-hud-morph {
+  0% {
+    opacity: 0.72;
+    transform: translateY(6px) scale(0.97);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.ios-hud-pop {
+  animation: ios-hud-morph 360ms var(--ios-spring-bounce) both;
+}
+
+/* Smooth Day / Night theme cross-fade like iOS Control Center */
+body,
+aside,
+header,
+nav,
+.obs-panel,
+.ios-glass,
+.ios-glass-strong {
+  transition: background-color 300ms var(--ios-spring), border-color 280ms var(--ios-spring), color 200ms ease;
 }
 
 /* Simulation banner */
@@ -340,8 +429,16 @@ body,
 @media (prefers-reduced-motion: reduce) {
   .seismic-pulse-ring,
   .skeleton-shimmer,
+  .ios-view-enter,
+  .ios-sheet-enter,
+  .ios-backdrop-enter,
+  .ios-hud-pop,
   .animate-pulse,
   .animate-spin {
     animation: none !important;
+  }
+  .ios-press,
+  .ios-press-sm {
+    transition: none !important;
   }
 }

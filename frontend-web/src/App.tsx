@@ -647,7 +647,7 @@ export default function App() {
                   type="button"
                   aria-current={active ? 'page' : undefined}
                   onClick={onClick}
-                  className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-[14px] text-left transition-all cursor-pointer ${
+                  className={`ios-press w-full flex items-center gap-2.5 px-3 py-2.5 rounded-[14px] text-left cursor-pointer ${
                     active
                       ? 'bg-primary text-white shadow-[0_6px_18px_-6px_rgba(255,59,48,0.5)]'
                       : 'text-base-content hover:bg-base-content/[0.06]'
@@ -713,7 +713,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => setFeltReportOpen(true)}
-              className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-full bg-primary hover:opacity-92 text-white py-2 px-3 text-xs font-semibold shadow-[0_8px_20px_-6px_rgba(255,59,48,0.55)] cursor-pointer"
+              className="ios-press flex-1 inline-flex items-center justify-center gap-1.5 rounded-full bg-primary hover:opacity-92 text-white py-2 px-3 text-xs font-semibold shadow-[0_8px_20px_-6px_rgba(255,59,48,0.55)] cursor-pointer"
             >
               <Plus className="w-4 h-4" />
               <span>I Felt This</span>
@@ -796,7 +796,7 @@ export default function App() {
 
         {/* 1. LIVE MAP VIEW — ZERO VERTICAL SCROLL (100% single viewport) */}
         {activeTab === 'monitor' && mode === 'live' && (
-          <div className="flex-1 min-h-0 p-2.5 lg:p-3.5 pb-20 lg:pb-3.5 grid grid-cols-1 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-3 overflow-hidden">
+          <div className="ios-view-enter flex-1 min-h-0 p-2.5 lg:p-3.5 pb-20 lg:pb-3.5 grid grid-cols-1 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-3 overflow-hidden">
             {/* Map Column (60% Desktop / Full Mobile when mobileView==='map') */}
             <div
               ref={mapSectionRef}
@@ -858,7 +858,7 @@ export default function App() {
 
         {/* 2. FORECAST SUB-PAGE (Dedicated clean page for Hero + 4 Windows + Charts) */}
         {activeTab === 'forecast' && (
-          <div className="flex-1 min-h-0 overflow-y-auto thin-scroll p-3.5 lg:p-6 pb-24 lg:pb-6 space-y-4">
+          <div className="ios-view-enter flex-1 min-h-0 overflow-y-auto thin-scroll p-3.5 lg:p-6 pb-24 lg:pb-6 space-y-4">
             <div className="flex items-center justify-between gap-3">
               <div>
                 <h1 className="text-xl lg:text-2xl font-bold tracking-[-0.02em]">
@@ -929,7 +929,7 @@ export default function App() {
 
         {/* 3. SIMULATION SUB-PAGE */}
         {activeTab === 'monitor' && mode === 'simulation' && (
-          <div className="flex-1 min-h-0 overflow-y-auto thin-scroll p-3.5 lg:p-6 pb-24 lg:pb-6 space-y-4">
+          <div className="ios-view-enter flex-1 min-h-0 overflow-y-auto thin-scroll p-3.5 lg:p-6 pb-24 lg:pb-6 space-y-4">
             <SimulationBanner onExitSimulation={() => toggleMode('live')} />
             <StepGuideBar
               mode="simulation"
@@ -1005,7 +1005,7 @@ export default function App() {
 
         {/* 4. IoT SUB-PAGE */}
         {activeTab === 'iot' && (
-          <div className="flex-1 min-h-0 overflow-y-auto thin-scroll p-3.5 lg:p-6 pb-24 lg:pb-6">
+          <div className="ios-view-enter flex-1 min-h-0 overflow-y-auto thin-scroll p-3.5 lg:p-6 pb-24 lg:pb-6">
             <VirtualIoTPanel
               iotStatus={iotStatus}
               prediction={prediction}
@@ -1020,7 +1020,7 @@ export default function App() {
 
         {/* 5. BACK-TEST SUB-PAGE */}
         {activeTab === 'backtest' && (
-          <div className="flex-1 min-h-0 overflow-y-auto thin-scroll p-3.5 lg:p-6 pb-24 lg:pb-6">
+          <div className="ios-view-enter flex-1 min-h-0 overflow-y-auto thin-scroll p-3.5 lg:p-6 pb-24 lg:pb-6">
             <BacktestView metrics={backtest} />
           </div>
         )}
@@ -1109,12 +1109,12 @@ export default function App() {
       {/* ======================== MOBILE "MORE" iOS SHEET ======================== */}
       {moreMenuOpen && (
         <div
-          className="lg:hidden fixed inset-0 z-40 bg-black/35 backdrop-blur-[2px] flex items-end p-3"
+          className="ios-backdrop-enter lg:hidden fixed inset-0 z-40 bg-black/35 backdrop-blur-[4px] flex items-end p-3"
           onClick={(e) => {
             if (e.target === e.currentTarget) setMoreMenuOpen(false);
           }}
         >
-          <div className="obs-float w-full p-4 space-y-2">
+          <div className="ios-sheet-enter obs-float w-full p-4 space-y-2">
             <div className="flex items-center justify-between px-1 pb-1">
               <span className="font-bold text-base">หน้าย่อยทั้งหมด</span>
               <button
@@ -1153,12 +1153,12 @@ export default function App() {
       {/* ======================== LOCATION PICKER iOS SHEET ======================== */}
       {locationPickerOpen && (
         <div
-          className="fixed inset-0 z-50 bg-black/35 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4"
+          className="ios-backdrop-enter fixed inset-0 z-50 bg-black/35 backdrop-blur-[4px] flex items-end sm:items-center justify-center p-0 sm:p-4"
           onClick={(e) => {
             if (e.target === e.currentTarget) setLocationPickerOpen(false);
           }}
         >
-          <div className="obs-float w-full sm:max-w-sm rounded-t-[28px] sm:rounded-[28px] p-5 space-y-3.5 text-sm">
+          <div className="ios-sheet-enter obs-float w-full sm:max-w-sm rounded-t-[28px] sm:rounded-[28px] p-5 space-y-3.5 text-sm">
             <div className="flex items-center justify-between">
               <span className="font-bold text-base flex items-center gap-2">
                 <CountryFlag code="TH" className="w-6 h-4" />

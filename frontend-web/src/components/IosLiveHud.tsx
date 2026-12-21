@@ -27,8 +27,11 @@ export function IosLiveHud({
 
   return (
     <div className="pointer-events-none absolute inset-x-3 bottom-12 z-20 flex flex-col sm:flex-row items-stretch sm:items-end justify-between gap-2.5">
-      {/* Floating iOS Frosted Glass Selected-Quake + Status Card */}
-      <div className="pointer-events-auto ios-glass-strong rounded-[22px] p-3.5 sm:max-w-[440px] w-full space-y-2.5">
+      {/* Floating iOS Frosted Glass Selected-Quake + Status Card (Dynamic Island-style spring morph) */}
+      <div
+        key={selectedQuake?.id ?? 'empty'}
+        className="pointer-events-auto ios-glass-strong ios-hud-pop rounded-[22px] p-3.5 sm:max-w-[440px] w-full space-y-2.5"
+      >
         <div className="flex items-center justify-between gap-2">
           <button
             type="button"
@@ -87,7 +90,7 @@ export function IosLiveHud({
                 <button
                   type="button"
                   onClick={onOpenForecast}
-                  className="rounded-2xl bg-primary text-white hover:opacity-92 px-3 py-1.5 text-left transition-opacity cursor-pointer flex items-center gap-1.5"
+                  className="ios-press rounded-2xl bg-primary text-white hover:opacity-92 px-3 py-1.5 text-left cursor-pointer flex items-center gap-1.5"
                 >
                   <div>
                     <div className="font-data text-sm font-bold leading-none tabular-nums">

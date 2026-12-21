@@ -151,7 +151,7 @@ export function FeltReportModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/35 backdrop-blur-[2px] p-0 sm:p-4"
+      className="ios-backdrop-enter fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/35 backdrop-blur-[4px] p-0 sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="felt-report-title"
@@ -159,7 +159,7 @@ export function FeltReportModal({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="obs-float w-full sm:max-w-md rounded-t-[28px] sm:rounded-[28px] bg-base-100 p-5 sm:p-6 space-y-4 max-h-[90vh] overflow-y-auto thin-scroll">
+      <div className="ios-sheet-enter obs-float w-full sm:max-w-md rounded-t-[28px] sm:rounded-[28px] bg-base-100 p-5 sm:p-6 space-y-4 max-h-[90vh] overflow-y-auto thin-scroll">
         {/* Header */}
         <div className="flex items-start justify-between gap-3">
           <div>
@@ -216,7 +216,7 @@ export function FeltReportModal({
                 <div
                   key={opt.level}
                   onClick={() => setSelectedLevel(opt.level)}
-                  className={`rounded-[20px] p-4 flex items-center justify-between gap-3 cursor-pointer border transition-all ${
+                  className={`ios-press-sm rounded-[20px] p-4 flex items-center justify-between gap-3 cursor-pointer border ${
                     selected
                       ? 'border-primary bg-primary/[0.04] shadow-[0_6px_20px_-8px_rgba(230,57,70,0.28)]'
                       : 'border-base-300 bg-base-100 hover:bg-base-200/70'

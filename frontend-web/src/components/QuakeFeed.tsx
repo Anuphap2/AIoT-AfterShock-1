@@ -202,7 +202,7 @@ export function QuakeFeed({
                 type="button"
                 aria-pressed={isSel}
                 onClick={() => onSelect(ev)}
-                className={`w-full text-left px-3 py-2.5 rounded-2xl flex items-center gap-3 transition-all cursor-pointer ${
+                className={`ios-press-sm w-full text-left px-3 py-2.5 rounded-2xl flex items-center gap-3 cursor-pointer ${
                   isSel
                     ? 'bg-primary/[0.10] ring-1 ring-primary/35'
                     : 'hover:bg-base-200/80'
