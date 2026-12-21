@@ -2,12 +2,14 @@ import L from 'leaflet';
 import {
   Crosshair,
   Layers,
+  Loader2,
   LocateFixed,
   MapPin,
   Maximize2,
   Pause,
   Play,
   RotateCcw,
+  Search,
   ShieldAlert,
   Waves,
   X,
@@ -95,10 +97,9 @@ interface SeismicMapProps {
   activeSimAftershockId?: string | null;
   onSelectQuake: (quake: StoredQuake) => void;
   onChangeUserLocation: (lat: number, lon: number, label?: string) => void;
-  onPickSimEpicenter?: (lat: number, lon: number) => void;
+  onPickSimEpicenter?: (lat: number, lon: number, placeLabel?: string) => void;
   onUseGps?: () => void;
   onOpenLocationPicker?: () => void;
-  onOpenStory?: () => void;
 }
 
 export function SeismicMap({
@@ -117,7 +118,6 @@ export function SeismicMap({
   onPickSimEpicenter,
   onUseGps,
   onOpenLocationPicker,
-  onOpenStory,
 }: SeismicMapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
@@ -147,6 +147,13 @@ export function SeismicMap({
   const [showFaults, setShowFaults] = useState(false);
   const [faultCount, setFaultCount] = useState<number>(0);
   const [showLayersMenu, setShowLayersMenu] = useState(false);
+  const [showEpicenterSearch, setShowEpicenterSearch] = useState(false);
+  const [epiQuery, setEpiQuery] = useState('');
+  const [epiResults, setEpiResults] = useState<
+    Array<{ place_id: number; display_name: string; lat: string; lon: string }>
+  >([]);
+  const [epiSearching, setEpiSearching] = useState(false);
+  const [epiError, setEpiError] = useState<string | null>(null);
   const [showRingGuide, setShowRingGuide] = useState(true);
   const [hoverCoords, setHoverCoords] = useState<[number, number] | null>(null);
 
@@ -188,6 +195,57 @@ export function SeismicMap({
     }
     window.setTimeout(() => mapRef.current?.invalidateSize(), 50);
   }, [clickMode, isSimMode, fallbackNotice]);
+
+  // Worldwide Nominatim search for moving simulated epicenter
+  useEffect(() => {
+    if (!showEpicenterSearch) return;
+    const trimmed = epiQuery.trim();
+    if (trimmed.length < 2) {
+      setEpiResults([]);
+      setEpiError(null);
+      setEpiSearching(false);
+      return;
+    }
+
+    const controller = new AbortController();
+    const timer = window.setTimeout(async () => {
+      setEpiSearching(true);
+      setEpiError(null);
+      try {
+        const url = `https://nominatim.openstreetmap.org/search?format=json&limit=6&accept-language=th,en&q=${encodeURIComponent(trimmed)}`;
+        const res = await fetch(url, { signal: controller.signal });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = (await res.json()) as Array<{
+          place_id: number;
+          display_name: string;
+          lat: string;
+          lon: string;
+        }>;
+        setEpiResults(data);
+      } catch (err) {
+        if ((err as Error).name !== 'AbortError') {
+          setEpiError('ค้นหาไม่สำเร็จ ลองพิมพ์ใหม่หรือแตะเลือกบนแผนที่');
+        }
+      } finally {
+        setEpiSearching(false);
+      }
+    }, 380);
+
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [epiQuery, showEpicenterSearch]);
+
+  const handleSelectEpicenterPlace = (lat: number, lon: number, label: string) => {
+    if (!onPickSimEpicenter) return;
+    onPickSimEpicenter(lat, lon, label);
+    onChangeClickMode('browse');
+    setShowEpicenterSearch(false);
+    setEpiQuery('');
+    setEpiResults([]);
+    mapRef.current?.flyTo([lat, lon], Math.max(mapRef.current.getZoom(), 6), { duration: 0.7 });
+  };
 
   // Initialize Leaflet map once
   useEffect(() => {
@@ -810,12 +868,18 @@ export function SeismicMap({
           {isSimMode && onPickSimEpicenter && (
             <button
               type="button"
-              onClick={() => onChangeClickMode(clickMode === 'pick-epicenter' ? 'browse' : 'pick-epicenter')}
+              onClick={() => {
+                setShowLayersMenu(false);
+                setShowEpicenterSearch((v) => !v);
+              }}
+              aria-expanded={showEpicenterSearch}
               className={`btn btn-sm min-h-[38px] ${
-                clickMode === 'pick-epicenter' ? 'btn-error' : 'btn-ghost border border-base-300'
+                showEpicenterSearch || clickMode === 'pick-epicenter'
+                  ? 'btn-error text-white'
+                  : 'btn-ghost border border-base-300'
               }`}
             >
-              <Crosshair className="w-4 h-4 text-error" />
+              <Crosshair className={`w-4 h-4 ${showEpicenterSearch || clickMode === 'pick-epicenter' ? 'text-white' : 'text-error'}`} />
               <span className="hidden sm:inline">
                 {clickMode === 'pick-epicenter' ? 'กำลังย้ายจุด...' : 'ย้ายจุดเกิดเหตุ'}
               </span>
@@ -823,28 +887,148 @@ export function SeismicMap({
           )}
         </div>
 
-        <div className="flex items-center gap-1.5">
-          {onOpenStory && (
-            <button
-              type="button"
-              onClick={onOpenStory}
-              className="ios-press btn btn-sm min-h-[38px] bg-[#FF2D20]/10 hover:bg-[#FF2D20] text-[#FF2D20] hover:text-white border border-[#FF2D20]/30 hover:border-[#FF2D20] gap-1.5 transition-colors"
-              title="ดูอนิเมชั่นเล่าเหตุการณ์: เมื่อเกิดแผ่นดินไหวจะเกิดอะไรต่อ"
-            >
-              <Play className="w-3.5 h-3.5 fill-current" />
-              <span className="hidden sm:inline font-bold">เกิดอะไรต่อ?</span>
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={handleFitBoth}
-            className="btn btn-sm btn-ghost border border-base-300 min-h-[38px]"
-            title="จัดมุมมองให้เห็นทั้งจุดเกิดเหตุและตำแหน่งของคุณ"
-          >
-            <Maximize2 className="w-4 h-4" />
-            <span className="hidden sm:inline">จัดมุมมอง</span>
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={handleFitBoth}
+          className="btn btn-sm btn-ghost border border-base-300 min-h-[38px]"
+          title="จัดมุมมองให้เห็นทั้งจุดเกิดเหตุและตำแหน่งของคุณ"
+        >
+          <Maximize2 className="w-4 h-4" />
+          <span className="hidden sm:inline">จัดมุมมอง</span>
+        </button>
+
+        {/* Searchable Epicenter Picker Popover (Nominatim Worldwide + Tap-on-Map) */}
+        {isSimMode && onPickSimEpicenter && showEpicenterSearch && (
+          <>
+            <div
+              aria-hidden="true"
+              className="fixed inset-0 z-20"
+              onMouseDown={() => setShowEpicenterSearch(false)}
+            />
+            <div className="absolute left-3 right-3 sm:right-auto sm:left-36 top-14 z-30 sm:w-80 obs-float ios-sheet-enter p-3.5 space-y-2.5 text-xs">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-bold text-base-content flex items-center gap-1.5">
+                  <Crosshair className="w-3.5 h-3.5 text-error" />
+                  ค้นหาหรือย้ายจุดเกิดเหตุจำลอง
+                </span>
+                <button
+                  type="button"
+                  aria-label="ปิดหน้าต่างค้นหาจุดเกิดเหตุ"
+                  onClick={() => setShowEpicenterSearch(false)}
+                  className="btn btn-xs btn-ghost btn-circle"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+
+              {/* Spotlight Search Input */}
+              <div className="relative">
+                <Search className="w-3.5 h-3.5 text-secondary-ink absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="text"
+                  autoFocus
+                  value={epiQuery}
+                  onChange={(e) => setEpiQuery(e.target.value)}
+                  placeholder="พิมพ์ชื่อเมือง รอยเลื่อน หรือประเทศ..."
+                  className="input input-sm input-bordered w-full pl-8 pr-8 rounded-full bg-base-200/70 focus:bg-base-100 text-xs"
+                />
+                {epiSearching ? (
+                  <Loader2 className="w-3.5 h-3.5 text-primary animate-spin absolute right-3 top-1/2 -translate-y-1/2" />
+                ) : epiQuery ? (
+                  <button
+                    type="button"
+                    aria-label="ล้างคำค้นหา"
+                    onClick={() => {
+                      setEpiQuery('');
+                      setEpiResults([]);
+                    }}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-secondary-ink hover:text-base-content cursor-pointer"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                ) : null}
+              </div>
+
+              {/* Search Results */}
+              {epiError && <p className="text-[11px] text-error px-1">{epiError}</p>}
+
+              {epiResults.length > 0 && (
+                <ul className="max-h-48 overflow-y-auto divide-y divide-base-300/60 border-t border-base-300/60 pt-1">
+                  {epiResults.map((r) => {
+                    const shortName = r.display_name.split(',').slice(0, 2).join(', ');
+                    return (
+                      <li key={r.place_id}>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            handleSelectEpicenterPlace(Number(r.lat), Number(r.lon), shortName)
+                          }
+                          className="w-full text-left py-2 px-1.5 hover:bg-base-200/80 rounded-lg transition-colors flex items-start gap-2 cursor-pointer"
+                        >
+                          <MapPin className="w-3.5 h-3.5 text-error shrink-0 mt-0.5" />
+                          <div className="min-w-0 flex-1">
+                            <div className="font-semibold text-base-content truncate">{shortName}</div>
+                            <div className="text-[10.5px] text-secondary-ink truncate">
+                              {r.display_name}
+                            </div>
+                          </div>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+
+              {epiQuery.trim().length >= 2 && !epiSearching && epiResults.length === 0 && !epiError && (
+                <p className="text-[11px] text-secondary-ink text-center py-2">
+                  ไม่พบสถานที่ "{epiQuery}" ลองพิมพ์ชื่อภาษาอังกฤษหรือชื่อเมืองใกล้เคียง
+                </p>
+              )}
+
+              {/* Quick Hotspots */}
+              {epiQuery.trim().length < 2 && (
+                <div className="space-y-1.5 pt-0.5">
+                  <div className="text-[10.5px] font-semibold text-secondary-ink">
+                    จุดรอยเลื่อนยอดนิยม (แตะเพื่อย้ายทันที)
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {[
+                      { label: 'แม่ลาว เชียงราย', lat: 19.68, lon: 99.69 },
+                      { label: 'กาญจนบุรี', lat: 14.85, lon: 98.95 },
+                      { label: 'มัณฑะเลย์ เมียนมา', lat: 21.97, lon: 96.08 },
+                      { label: 'สุมาตรา อินโดฯ', lat: 1.5, lon: 97.5 },
+                      { label: 'โตเกียว ญี่ปุ่น', lat: 35.68, lon: 139.77 },
+                    ].map((spot) => (
+                      <button
+                        key={spot.label}
+                        type="button"
+                        onClick={() => handleSelectEpicenterPlace(spot.lat, spot.lon, spot.label)}
+                        className="px-2.5 py-1 rounded-full bg-base-200/80 hover:bg-error/15 hover:text-error text-[11px] font-medium transition-colors cursor-pointer"
+                      >
+                        {spot.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Fallback: Tap directly on map */}
+              <div className="pt-2 border-t border-base-300/60">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowEpicenterSearch(false);
+                    onChangeClickMode(clickMode === 'pick-epicenter' ? 'browse' : 'pick-epicenter');
+                  }}
+                  className="ios-press w-full py-2 px-3 rounded-xl bg-error/10 hover:bg-error/20 text-error font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <Crosshair className="w-3.5 h-3.5" />
+                  {clickMode === 'pick-epicenter' ? 'ยกเลิกการแตะบนแผนที่' : 'หรือแตะปักจุดเองบนแผนที่'}
+                </button>
+              </div>
+            </div>
+          </>
+        )}
 
         {/* Clean Layer Settings Popover with click-outside backdrop */}
         {showLayersMenu && (
