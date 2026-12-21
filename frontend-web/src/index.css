@@ -426,10 +426,16 @@ nav,
   color: var(--color-base-content);
 }
 
-/* Global Minimal Seismic-Themed Scrollbar (Zero Windows ▲▼ Arrows Everywhere) */
+/* Global Minimal Seismic-Themed Scrollbar (Override DaisyUI inherited scrollbar-color so Chromium uses custom -webkit-scrollbar everywhere) */
+html,
+body,
+*:not(.no-scrollbar) {
+  scrollbar-width: auto !important;
+  scrollbar-color: auto !important;
+}
 *::-webkit-scrollbar {
-  width: 4px;
-  height: 4px;
+  width: 5px;
+  height: 5px;
 }
 *::-webkit-scrollbar-button,
 *::-webkit-scrollbar-button:single-button,
