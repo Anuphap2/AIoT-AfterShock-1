@@ -964,115 +964,129 @@ export function SeismicMap({
       >
         <div ref={containerRef} className="w-full h-full" />
 
-        {/* Floating Liquid Glass Wave Countdown & Ring Legend HUD */}
-        {prediction && (
-          <div className="pointer-events-none absolute top-3 right-3 z-20 flex flex-col items-end gap-1.5 max-w-[235px]">
-            {showRingGuide ? (
-              <div className="pointer-events-auto liquid-glass ios-hud-pop p-2.5 w-full space-y-2 text-[11px]">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="min-w-0">
-                    {isSimMode && (
-                      <div className="text-[9.5px] font-bold text-warning">
-                        โหมดลองจำลอง (ไม่ใช่เหตุจริง)
-                      </div>
-                    )}
-                    <span className="font-bold text-base-content text-[11.5px]">
-                      {isSimMode ? `คลื่นจะถึง ${locationLabel}` : 'แต่ละวงบนแผนที่คืออะไร'}
-                    </span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setShowRingGuide(false)}
-                    aria-label="ซ่อนคำอธิบายวง"
-                    className="w-5 h-5 rounded-full hover:bg-base-content/10 flex items-center justify-center text-secondary-ink cursor-pointer shrink-0"
-                  >
-                    <X className="w-3 h-3" />
-                  </button>
-                </div>
+        {/* Actionable "Where Are You & What To Do" Zone Status Card */}
+        {prediction && (() => {
+          const distKm = Math.round(prediction.siteImpact.epicentralDistKm);
+          const { highRiskMmi6Km, moderateRiskMmi45Km, feltMmi3Km, aftershockZoneKm } = prediction.radii;
+          const userZone =
+            highRiskMmi6Km > 0 && distKm <= highRiskMmi6Km
+              ? {
+                  key: 'high',
+                  badge: 'คุณอยู่ในโซนสั่นแรงมาก!',
+                  badgeCls: 'bg-[#FF3B30] text-white',
+                  action: 'หมอบใต้โต๊ะ บังศีรษะทันที และห้ามใช้ลิฟต์',
+                }
+              : moderateRiskMmi45Km > 0 && distKm <= moderateRiskMmi45Km
+                ? {
+                    key: 'mod',
+                    badge: 'คุณอยู่ในโซนสั่นชัด',
+                    badgeCls: 'bg-[#FF9500] text-white',
+                    action: 'ออกห่างกระจก/ตู้สูง พักการใช้ลิฟต์ชั่วคราว',
+                  }
+                : feltMmi3Km > 0 && distKm <= feltMmi3Km
+                  ? {
+                      key: 'felt',
+                      badge: 'คุณอยู่ในโซนสั่นเบา ๆ',
+                      badgeCls: 'bg-[#EAB308] text-black',
+                      action: 'ตั้งสติ ตึกสูงอาจรู้สึกโยกเบา ๆ ไม่ต้องตกใจ',
+                    }
+                  : {
+                      key: 'outside',
+                      badge: 'คุณอยู่นอกวงสั่น (ปลอดภัย)',
+                      badgeCls: 'bg-[#34C759] text-white',
+                      action: 'ห่างจุดเกิดเหตุมาก ใช้ชีวิตได้ตามปกติ',
+                    };
 
-                {/* Live P-Wave & S-Wave Countdown (Simulation Mode) */}
-                {isSimMode && (
-                  <div className="grid grid-cols-2 gap-1.5 pb-1.5 border-b border-base-300/60">
-                    <div className="rounded-xl bg-[#0284c7]/12 px-2 py-1.5">
-                      <div className="flex items-center gap-1 text-[10px] font-semibold text-[#0284c7]">
-                        <span className="w-3 border-t-2 border-dashed border-[#0284c7] inline-block" />
-                        คลื่นแรก (มาไว)
-                      </div>
-                      <div className="font-data text-[11.5px] font-bold text-base-content mt-0.5 tabular-nums">
-                        {pRem > 0 ? `อีก ~${formatThaiDuration(pRem)}` : 'มาถึงแล้ว'}
-                      </div>
-                    </div>
-                    <div className="rounded-xl bg-[#dc2626]/12 px-2 py-1.5">
-                      <div className="flex items-center gap-1 text-[10px] font-semibold text-[#dc2626]">
-                        <span className="w-3 border-t-2 border-dashed border-[#dc2626] inline-block" />
-                        คลื่นแรง (สั่นจริง)
-                      </div>
-                      <div className="font-data text-[11.5px] font-bold text-base-content mt-0.5 tabular-nums">
-                        {sRem > 0 ? `อีก ~${formatThaiDuration(sRem)}` : 'มาถึงแล้ว'}
+          return (
+            <div className="pointer-events-none absolute top-3 right-3 z-20 flex flex-col items-end gap-1.5 max-w-[250px]">
+              {showRingGuide ? (
+                <div className="pointer-events-auto liquid-glass ios-hud-pop p-3 w-full space-y-2 text-[11px]">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0 space-y-1">
+                      <span className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-bold ${userZone.badgeCls}`}>
+                        {userZone.badge}
+                      </span>
+                      <div className="text-[11px] font-bold text-base-content leading-snug">
+                        {locationLabel} · ห่าง {distKm.toLocaleString()} กม.
                       </div>
                     </div>
-                    {asWaveActive && (
-                      <div className="col-span-2 rounded-xl bg-[#ea580c]/14 px-2 py-1 flex items-center justify-between">
-                        <span className="text-[10px] font-semibold text-[#c2410c]">คลื่นอาฟเตอร์ช็อก</span>
-                        <span className="font-data text-[11px] font-bold text-base-content tabular-nums">
-                          {asRem > 0 ? `อีก ~${formatThaiDuration(asRem)}` : 'อาจมาถึงแล้ว'}
+                    <button
+                      type="button"
+                      onClick={() => setShowRingGuide(false)}
+                      aria-label="ซ่อนการ์ดสถานะโซน"
+                      className="w-5 h-5 rounded-full hover:bg-base-content/10 flex items-center justify-center text-secondary-ink cursor-pointer shrink-0"
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                  </div>
+
+                  {/* Immediate 1-line Action */}
+                  <div className="rounded-xl bg-base-100/75 px-2.5 py-1.5 text-[11px] font-semibold text-base-content leading-snug">
+                    ควรทำตอนนี้: {userZone.action}
+                  </div>
+
+                  {/* Distance Comparison per Ring (highlights user's ring) */}
+                  <div className="space-y-1 text-[10.5px] text-secondary-ink">
+                    {highRiskMmi6Km > 0 && (
+                      <div
+                        className={`flex items-center justify-between gap-2 px-1.5 py-0.5 rounded-lg ${
+                          userZone.key === 'high' ? 'bg-[#dc2626]/18 text-base-content font-bold' : ''
+                        }`}
+                      >
+                        <span className="inline-flex items-center gap-1.5">
+                          <span className="w-2.5 h-2.5 rounded-full bg-[#dc2626]/45 border border-[#b91c1c] shrink-0" />
+                          สั่นแรงมาก {userZone.key === 'high' ? '← คุณ' : ''}
                         </span>
+                        <span className="font-data tabular-nums">≤ {Math.round(highRiskMmi6Km)} กม.</span>
                       </div>
                     )}
-                  </div>
-                )}
-
-                {/* Concise Ring Meanings with Exact Radii */}
-                <div className="space-y-1 text-[10.5px] text-secondary-ink">
-                  {prediction.radii.highRiskMmi6Km > 0 && (
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="inline-flex items-center gap-1.5 text-base-content font-medium">
-                        <span className="w-2.5 h-2.5 rounded-full bg-[#dc2626]/35 border border-[#b91c1c] shrink-0" />
-                        สั่นแรงมาก
+                    {moderateRiskMmi45Km > 0 && (
+                      <div
+                        className={`flex items-center justify-between gap-2 px-1.5 py-0.5 rounded-lg ${
+                          userZone.key === 'mod' ? 'bg-[#f97316]/18 text-base-content font-bold' : ''
+                        }`}
+                      >
+                        <span className="inline-flex items-center gap-1.5">
+                          <span className="w-2.5 h-2.5 rounded-full bg-[#f97316]/40 border border-[#c2410c] shrink-0" />
+                          สั่นชัด {userZone.key === 'mod' ? '← คุณ' : ''}
+                        </span>
+                        <span className="font-data tabular-nums">≤ {Math.round(moderateRiskMmi45Km)} กม.</span>
+                      </div>
+                    )}
+                    {feltMmi3Km > 0 && (
+                      <div
+                        className={`flex items-center justify-between gap-2 px-1.5 py-0.5 rounded-lg ${
+                          userZone.key === 'felt' ? 'bg-[#eab308]/20 text-base-content font-bold' : ''
+                        }`}
+                      >
+                        <span className="inline-flex items-center gap-1.5">
+                          <span className="w-2.5 h-2.5 rounded-full bg-[#eab308]/35 border border-[#ca8a04] shrink-0" />
+                          สั่นเบา ๆ {userZone.key === 'felt' ? '← คุณ' : ''}
+                        </span>
+                        <span className="font-data tabular-nums">≤ {Math.round(feltMmi3Km)} กม.</span>
+                      </div>
+                    )}
+                    <div className="flex items-center justify-between gap-2 px-1.5 py-0.5">
+                      <span className="inline-flex items-center gap-1.5">
+                        <span className="w-3 border-t-2 border-dashed border-[#0f5c63] shrink-0" />
+                        พื้นที่อาจสั่นซ้ำ
                       </span>
-                      <span className="font-data tabular-nums">{Math.round(prediction.radii.highRiskMmi6Km)} กม.</span>
+                      <span className="font-data tabular-nums">≤ {Math.round(aftershockZoneKm)} กม.</span>
                     </div>
-                  )}
-                  {prediction.radii.moderateRiskMmi45Km > 0 && (
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="inline-flex items-center gap-1.5 text-base-content font-medium">
-                        <span className="w-2.5 h-2.5 rounded-full bg-[#f97316]/30 border border-[#c2410c] shrink-0" />
-                        สั่นพอรู้สึกชัด
-                      </span>
-                      <span className="font-data tabular-nums">{Math.round(prediction.radii.moderateRiskMmi45Km)} กม.</span>
-                    </div>
-                  )}
-                  {prediction.radii.feltMmi3Km > 0 && (
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="inline-flex items-center gap-1.5 text-base-content font-medium">
-                        <span className="w-2.5 h-2.5 rounded-full bg-[#eab308]/25 border border-[#ca8a04] shrink-0" />
-                        สั่นเบา ๆ
-                      </span>
-                      <span className="font-data tabular-nums">{Math.round(prediction.radii.feltMmi3Km)} กม.</span>
-                    </div>
-                  )}
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1.5 text-base-content font-medium">
-                      <span className="w-3 border-t-2 border-dashed border-[#0f5c63] shrink-0" />
-                      พื้นที่อาจสั่นซ้ำ
-                    </span>
-                    <span className="font-data tabular-nums">{Math.round(prediction.radii.aftershockZoneKm)} กม.</span>
                   </div>
                 </div>
-              </div>
-            ) : (
-              <button
-                type="button"
-                onClick={() => setShowRingGuide(true)}
-                className="pointer-events-auto liquid-glass ios-press rounded-full px-3 py-1 text-[11px] font-semibold text-base-content cursor-pointer"
-              >
-                {isSimMode
-                  ? `P: ${pRem > 0 ? formatThaiDuration(pRem) : 'ถึงแล้ว'} · S: ${sRem > 0 ? formatThaiDuration(sRem) : 'ถึงแล้ว'}`
-                  : 'ความหมายวง'}
-              </button>
-            )}
-          </div>
-        )}
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setShowRingGuide(true)}
+                  className={`pointer-events-auto ios-press rounded-full px-3 py-1 text-[11px] font-bold shadow-md cursor-pointer ${userZone.badgeCls}`}
+                >
+                  {userZone.badge}
+                </button>
+              )}
+            </div>
+          );
+        })()}
 
         {tilesLoading && (
           <div
