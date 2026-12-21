@@ -192,17 +192,30 @@ export function LocationManagerModal({
           </button>
         </div>
 
-        {/* Worldwide API Search Input */}
-        <div className="relative shrink-0">
-          <Search className="w-4 h-4 text-secondary-ink absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+        {/* Apple Spotlight-style Search Bar (Zero double-border) */}
+        <div className="shrink-0 flex items-center gap-2.5 h-11 px-3.5 rounded-2xl bg-base-200/85 border border-base-300/60 focus-within:bg-base-100 focus-within:border-primary/45 focus-within:shadow-[0_0_0_3px_rgba(255,59,48,0.12)] transition-all">
+          <Search className="w-4 h-4 text-secondary-ink shrink-0" />
           <input
-            type="search"
+            type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="พิมพ์ชื่อสถานที่ เมือง หรือประเทศ (เช่น โตเกียว, สยาม, ลอนดอน)..."
-            className="input input-sm input-bordered w-full pl-9 pr-3 rounded-2xl h-10 text-xs"
+            className="flex-1 min-w-0 bg-transparent border-0 text-xs text-base-content placeholder:text-secondary-ink/70"
             autoFocus
           />
+          {query && (
+            <button
+              type="button"
+              onClick={() => {
+                setQuery('');
+                setResults([]);
+              }}
+              aria-label="ล้างคำค้นหา"
+              className="w-5 h-5 rounded-full bg-base-content/12 hover:bg-base-content/20 flex items-center justify-center text-secondary-ink cursor-pointer shrink-0"
+            >
+              <X className="w-3 h-3" />
+            </button>
+          )}
         </div>
 
         {/* Scrollable Body */}
@@ -273,7 +286,7 @@ export function LocationManagerModal({
                   setSaveNotice(null);
                 }}
                 placeholder="ตั้งชื่อหมุด เช่น บ้าน, ออฟฟิศ, บ้านแม่..."
-                className="input input-sm input-bordered flex-1 rounded-xl text-xs h-9"
+                className="flex-1 min-w-0 h-9 px-3 rounded-xl bg-base-100 border border-base-300/70 focus:border-primary/50 text-xs text-base-content"
               />
               <button
                 type="button"
