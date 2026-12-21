@@ -76,7 +76,7 @@ export function ModelEvaluationPage({ backtest }: { backtest: BacktestMetrics | 
               Confusion Matrix (Test Set · n = {m.confusion.tp + m.confusion.fp + m.confusion.fn + m.confusion.tn})
             </h2>
             <p className="text-xs text-[#6b5e58]">
-              แสดงผลจริงจาก `/api/metrics/backtest` (ไม่สร้างกราฟ ROC จำลอง)
+              แสดงผลจริงจาก <code className="font-data">/api/metrics/backtest</code> (ไม่สร้างกราฟ ROC จำลอง)
             </p>
           </div>
 

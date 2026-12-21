@@ -38,7 +38,7 @@ export function SettingsPage({
 
       <section className="ed-card p-5 space-y-3 text-xs">
         <h2 className="font-display font-bold text-lg text-[#2b2828] flex items-center gap-2">
-          <Server className="w-5 h-5 text-[#8f1d22]" /> สถานะ Backend API (`/api/health`)
+          <Server className="w-5 h-5 text-[#8f1d22]" /> สถานะ Backend API (<code className="font-data text-sm">/api/health</code>)
         </h2>
         <dl className="divide-y divide-[#efe9e2]">
           <div className="py-2 flex justify-between"><dt className="text-[#6b5e58]">สถานะ</dt><dd className="font-semibold text-[#166534]">{health?.status ?? '—'}</dd></div>

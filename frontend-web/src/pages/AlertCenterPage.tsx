@@ -43,7 +43,7 @@ export function AlertCenterPage({
         <div className="flex items-center justify-between">
           <div>
             <h2 className="font-display font-bold text-lg text-[#2b2828]">
-              ประวัติการแจ้งเตือนจริง (`/api/alerts`)
+              ประวัติการแจ้งเตือนจริง (<code className="font-data text-sm">/api/alerts</code>)
             </h2>
             <p className="text-xs text-[#6b5e58]">
               แจ้งเตือนที่ยังใช้งานอยู่: {alerts?.activeCount ?? 0} รายการ

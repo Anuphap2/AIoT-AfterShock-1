@@ -121,7 +121,7 @@ export function AftershockForecastPage({
       </div>
 
       {/* Main Split: Chart (Left) + Highlight Probability Card (Right) */}
-      <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] gap-5">
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)] gap-5 items-start">
         <section className="ed-card p-5 space-y-4">
           <div>
             <h2 className="font-display font-bold text-lg text-[#2b2828]">
@@ -138,6 +138,7 @@ export function AftershockForecastPage({
               options={{
                 responsive: true,
                 maintainAspectRatio: false,
+                animation: { duration: 150 },
                 plugins: {
                   legend: { position: 'bottom' },
                   tooltip: {

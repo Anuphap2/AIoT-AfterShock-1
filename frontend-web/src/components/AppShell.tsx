@@ -147,7 +147,7 @@ export function AppShell({
         </div>
 
         {/* Navigation Links */}
-        <nav className="flex-1 overflow-y-auto thin-scroll p-3 space-y-1">
+        <nav className="flex-1 overflow-y-auto overflow-x-hidden thin-scroll p-3 space-y-1">
           {sidebarItems.map(({ id, labelTh, labelEn, Icon }) => {
             const active = isSelected(id);
             return (
