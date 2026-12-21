@@ -1,5 +1,6 @@
 import { Check, ChevronDown, ChevronRight, Radio, RefreshCw } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { CountryFlag, detectRegion } from '../lib/flags';
 import { formatRelativeThaiTime, haversineKmClient } from '../lib/humanize';
 import type { QuakesResponse, StoredQuake } from '../types';
 
@@ -31,17 +32,16 @@ function formatThaiClock(ms: number): string {
     d.getMonth() === now.getMonth() &&
     d.getDate() === now.getDate();
   const timeStr = d.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
-  if (sameDay) return `วันนี้ ${timeStr} น.`;
+  if (sameDay) return `${timeStr} น.`;
   const dateStr = d.toLocaleDateString('th-TH', { day: 'numeric', month: 'short' });
-  return `${dateStr} ${timeStr} น.`;
+  return `${dateStr} ${timeStr}`;
 }
 
-function magBoxStyle(mag: number): string {
-  if (mag >= 6.0) return 'bg-[#fde2e4] text-[#7f1d1d] border-[#f4a8b1] dark:bg-[#46161c] dark:text-[#ffb4bd] dark:border-[#7b2a34]';
-  if (mag >= 5.0) return 'bg-[#ffd8b8] text-[#7c2d12] border-[#f4b183] dark:bg-[#45240e] dark:text-[#ffbe8a] dark:border-[#7f461d]';
-  if (mag >= 4.0) return 'bg-[#ffefc2] text-[#713f12] border-[#f1d17b] dark:bg-[#3f3110] dark:text-[#fad97c] dark:border-[#73581d]';
-  if (mag >= 3.0) return 'bg-[#f4f6d2] text-[#3f4b10] border-[#d7dc9b] dark:bg-[#2c3314] dark:text-[#dce494] dark:border-[#535e22]';
-  return 'bg-[#e3f2df] text-[#1e4d2b] border-[#b7ddb0] dark:bg-[#162d1c] dark:text-[#98dfa8] dark:border-[#2c5e38]';
+function magPillStyle(mag: number): string {
+  if (mag >= 6.0) return 'bg-[#FF3B30]/15 text-[#D70015] dark:bg-[#FF453A]/20 dark:text-[#FF6961]';
+  if (mag >= 5.0) return 'bg-[#FF9500]/16 text-[#B25000] dark:bg-[#FF9F0A]/22 dark:text-[#FFB340]';
+  if (mag >= 4.0) return 'bg-[#FFCC00]/20 text-[#8A5A00] dark:bg-[#FFD60A]/18 dark:text-[#FFD60A]';
+  return 'bg-[#34C759]/14 text-[#1E7E34] dark:bg-[#30D158]/18 dark:text-[#30D158]';
 }
 
 export function QuakeFeed({
@@ -71,17 +71,17 @@ export function QuakeFeed({
   }, [data?.events, selectedId, minMagFilter]);
 
   return (
-    <aside className="dashboard-feed-panel obs-panel flex flex-col h-full max-h-[620px] lg:max-h-none lg:h-[clamp(420px,56vh,720px)] overflow-hidden">
-      {/* Fixed Header & Filters */}
-      <div className="px-4 py-3.5 border-b border-base-300 space-y-2.5 shrink-0">
+    <aside className="obs-panel flex flex-col h-full min-h-0 overflow-hidden">
+      {/* iOS Inspector Header + Segmented Control */}
+      <div className="px-4 pt-3.5 pb-3 border-b border-base-300/70 space-y-2.5 shrink-0">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
-            <h2 className="font-bold text-[18px] text-base-content leading-tight truncate">
+            <h2 className="font-bold text-[17px] tracking-[-0.02em] text-base-content leading-tight truncate">
               แผ่นดินไหวล่าสุด
             </h2>
             {data && (
               <span
-                className="font-data text-xs font-semibold px-2 py-0.5 rounded-full bg-base-200 border border-base-300 text-secondary-ink shrink-0"
+                className="font-data text-[11px] font-semibold px-2 py-0.5 rounded-full bg-base-200 text-secondary-ink shrink-0"
                 title="จำนวนเหตุการณ์ในรอบ 7 วัน"
               >
                 {filteredEvents.length}
@@ -89,27 +89,24 @@ export function QuakeFeed({
             )}
           </div>
           {counts && (
-            <span className="text-[11px] text-secondary-ink tabular-nums shrink-0">
-              24 ชม.: {counts.m2Plus}
+            <span className="text-[11px] font-medium text-secondary-ink tabular-nums shrink-0">
+              24 ชม.: <strong className="text-base-content">{counts.m2Plus}</strong>
             </span>
           )}
         </div>
 
         {(data?.events.length ?? 0) > 0 && (
-          <div className="flex items-center gap-1.5" role="group" aria-label="กรองตามขนาด">
+          <div className="ios-segmented w-full" role="group" aria-label="กรองตามขนาด">
             {MAG_FILTERS.map((f) => {
               const active = minMagFilter === f.min;
               return (
                 <button
                   key={f.min}
                   type="button"
+                  data-active={active}
                   aria-pressed={active}
                   onClick={() => setMinMagFilter(f.min)}
-                  className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors min-h-[36px] cursor-pointer border ${
-                    active
-                      ? 'bg-primary text-primary-content border-primary'
-                      : 'bg-base-100 text-base-content border-base-300 hover:bg-base-200'
-                  }`}
+                  className="ios-segmented-item flex-1 text-center"
                 >
                   {f.label}
                 </button>
@@ -122,7 +119,7 @@ export function QuakeFeed({
           <button
             type="button"
             onClick={onAckNewEvents}
-            className="w-full py-1.5 px-3 rounded-lg bg-primary/10 border border-primary/30 text-primary text-xs font-semibold flex items-center justify-center gap-1.5 hover:bg-primary/15 transition-colors cursor-pointer"
+            className="w-full py-1.5 px-3 rounded-xl bg-primary/12 text-primary text-xs font-semibold flex items-center justify-center gap-1.5 hover:bg-primary/18 transition-colors cursor-pointer"
           >
             <RefreshCw className="w-3.5 h-3.5" />
             มีเหตุใหม่ {newEventsCount} รายการ
@@ -130,28 +127,28 @@ export function QuakeFeed({
         )}
 
         {selectedHiddenByFilter && (
-          <div className="rounded-lg bg-base-200 px-3 py-1.5 text-xs text-secondary-ink flex items-center justify-between gap-2">
-            <span>เหตุที่เลือกถูกซ่อนโดยตัวกรองขนาด</span>
+          <div className="rounded-xl bg-base-200 px-3 py-1.5 text-xs text-secondary-ink flex items-center justify-between gap-2">
+            <span>เหตุที่เลือกถูกซ่อนโดยตัวกรอง</span>
             <button
               type="button"
               onClick={() => setMinMagFilter(0)}
-              className="text-primary font-semibold hover:underline cursor-pointer shrink-0"
+              className="text-secondary font-semibold hover:underline cursor-pointer shrink-0"
             >
-              ล้างตัวกรอง
+              แสดงทั้งหมด
             </button>
           </div>
         )}
       </div>
 
-      {/* Scrollable Rows Only */}
-      <div className="overflow-y-auto thin-scroll flex-1 divide-y divide-base-300/75">
+      {/* Internal Scrollable iOS Grouped List */}
+      <div className="overflow-y-auto thin-scroll flex-1 min-h-0 p-2 space-y-1">
         {loading && !data ? (
-          <div className="p-3 space-y-2.5" aria-busy="true" aria-label="กำลังโหลดรายการแผ่นดินไหว">
+          <div className="p-2 space-y-2.5" aria-busy="true" aria-label="กำลังโหลดรายการแผ่นดินไหว">
             {[0, 1, 2, 3, 4, 5].map((idx) => (
-              <div key={idx} className="flex items-center gap-3 p-1.5">
-                <div className="w-12 h-11 rounded-lg skeleton-shimmer shrink-0" />
+              <div key={idx} className="flex items-center gap-3 p-2">
+                <div className="w-11 h-11 rounded-2xl skeleton-shimmer shrink-0" />
                 <div className="flex-1 space-y-2">
-                  <div className="h-4 w-3/4 rounded skeleton-shimmer" />
+                  <div className="h-3.5 w-3/4 rounded skeleton-shimmer" />
                   <div className="h-3 w-1/2 rounded skeleton-shimmer" />
                 </div>
               </div>
@@ -164,45 +161,40 @@ export function QuakeFeed({
             </div>
             <div className="space-y-1">
               <p className="text-sm font-semibold text-base-content">
-                {minMagFilter > 0
-                  ? 'ไม่พบเหตุที่ตรงตัวกรอง'
-                  : data
-                    ? 'ยังไม่พบเหตุแผ่นดินไหวในช่วง 7 วัน'
-                    : 'โหลดข้อมูลไม่ได้'}
+                {minMagFilter > 0 ? 'ไม่พบเหตุที่ตรงตัวกรอง' : 'ยังไม่พบข้อมูล'}
               </p>
               <p className="text-xs text-secondary-ink">
                 {minMagFilter > 0
                   ? `ไม่มีเหตุขนาด M${minMagFilter}+ ในรายการนี้`
-                  : 'ลองรีเฟรชเพื่อเชื่อมต่อข้อมูลล่าสุดอีกครั้ง'}
+                  : 'แตะลองใหม่เพื่อดึงข้อมูลล่าสุด'}
               </p>
             </div>
-            <div className="flex flex-wrap items-center justify-center gap-2">
-              {minMagFilter > 0 ? (
+            {minMagFilter > 0 ? (
+              <button
+                type="button"
+                onClick={() => setMinMagFilter(0)}
+                className="btn btn-sm btn-primary rounded-full px-5"
+              >
+                แสดงทั้งหมด
+              </button>
+            ) : (
+              onRetry && (
                 <button
                   type="button"
-                  onClick={() => setMinMagFilter(0)}
-                  className="btn btn-sm btn-primary min-h-[38px]"
+                  onClick={onRetry}
+                  className="btn btn-sm btn-primary rounded-full px-5"
                 >
-                  แสดงทั้งหมด
+                  <RefreshCw className="w-3.5 h-3.5" />
+                  ลองใหม่
                 </button>
-              ) : (
-                onRetry && (
-                  <button
-                    type="button"
-                    onClick={onRetry}
-                    className="btn btn-sm btn-primary min-h-[38px]"
-                  >
-                    <RefreshCw className="w-3.5 h-3.5" />
-                    ลองใหม่
-                  </button>
-                )
-              )}
-            </div>
+              )
+            )}
           </div>
         ) : (
           filteredEvents.map((ev) => {
             const isSel = ev.id === selectedId;
             const distKm = Math.round(haversineKmClient(userLat, userLon, ev.lat, ev.lon));
+            const region = detectRegion(ev.place, ev.lat, ev.lon);
 
             return (
               <button
@@ -210,46 +202,50 @@ export function QuakeFeed({
                 type="button"
                 aria-pressed={isSel}
                 onClick={() => onSelect(ev)}
-                className={`w-full text-left px-3.5 py-3 min-h-[64px] flex items-center gap-3 transition-colors cursor-pointer border-l-4 ${
+                className={`w-full text-left px-3 py-2.5 rounded-2xl flex items-center gap-3 transition-all cursor-pointer ${
                   isSel
-                    ? 'bg-primary/[0.08] border-l-primary'
-                    : 'border-l-transparent hover:bg-base-200/60'
+                    ? 'bg-primary/[0.10] ring-1 ring-primary/35'
+                    : 'hover:bg-base-200/80'
                 }`}
               >
+                {/* Magnitude iOS Squircle */}
                 <div
-                  className={`w-12 h-11 rounded-lg border font-data flex flex-col items-center justify-center shrink-0 tabular-nums ${magBoxStyle(
+                  className={`w-11 h-11 rounded-[14px] font-data flex flex-col items-center justify-center shrink-0 tabular-nums ${magPillStyle(
                     ev.mag
                   )}`}
                 >
                   <span className="text-[15px] font-bold leading-none">{ev.mag.toFixed(1)}</span>
-                  <span className="text-[10px] opacity-80 leading-none mt-1">{ev.magType}</span>
+                  <span className="text-[9px] font-medium opacity-80 leading-none mt-1 uppercase">
+                    {ev.magType}
+                  </span>
                 </div>
 
+                {/* Flag + Place + Meta */}
                 <div className="min-w-0 flex-1 space-y-0.5">
                   <div className="flex items-center gap-1.5 min-w-0">
-                    <span className="text-sm font-semibold truncate text-base-content">
+                    <CountryFlag code={region.code} className="w-5 h-3.5" />
+                    <span className="text-[13.5px] font-semibold truncate text-base-content">
                       {ev.place}
                     </span>
-                    {ev.role === 'mainshock' && (
-                      <span className="badge badge-xs badge-error badge-outline shrink-0">หลัก</span>
-                    )}
-                    {ev.role === 'aftershock' && (
-                      <span className="badge badge-xs badge-warning badge-outline shrink-0">ตาม</span>
-                    )}
                   </div>
-                  <div className="text-xs text-secondary-ink tabular-nums flex flex-wrap items-center gap-x-1.5">
+                  <div className="text-[11.5px] text-secondary-ink tabular-nums flex items-center gap-1.5 truncate">
+                    <span className="font-medium text-base-content/75">{region.countryTh}</span>
+                    <span aria-hidden="true">·</span>
                     <span>{formatThaiClock(ev.timeMs)}</span>
-                    <span className="hidden sm:inline" aria-hidden="true">·</span>
-                    <span className="hidden sm:inline">{formatRelativeThaiTime(ev.timeMs)}</span>
                     <span aria-hidden="true">·</span>
                     <span>{distKm.toLocaleString()} กม.</span>
+                    <span className="hidden xl:inline text-secondary-ink/70">
+                      ({formatRelativeThaiTime(ev.timeMs)})
+                    </span>
                   </div>
                 </div>
 
                 {isSel ? (
-                  <Check className="w-4 h-4 text-primary shrink-0 stroke-[2.5]" aria-label="เลือกอยู่" />
+                  <span className="w-5 h-5 rounded-full bg-primary text-white flex items-center justify-center shrink-0">
+                    <Check className="w-3 h-3 stroke-[3]" aria-label="เลือกอยู่" />
+                  </span>
                 ) : (
-                  <ChevronRight className="w-4 h-4 text-secondary-ink/50 shrink-0" aria-hidden="true" />
+                  <ChevronRight className="w-4 h-4 text-secondary-ink/40 shrink-0" aria-hidden="true" />
                 )}
               </button>
             );
@@ -257,36 +253,25 @@ export function QuakeFeed({
         )}
       </div>
 
-      {/* Collapsible 24h Cumulative Statistics (kept clearly separate from 7d event count) */}
+      {/* Compact 24h Cumulative Disclosure */}
       {counts && (
-        <details className="group border-t border-base-300 bg-base-200/40 shrink-0">
-          <summary className="cursor-pointer select-none px-4 py-2.5 text-xs text-secondary-ink flex items-center justify-between list-none hover:text-base-content">
-            <span>สถิติ 24 ชม. แยกขนาด (M2+ ถึง M5+)</span>
+        <details className="group border-t border-base-300/70 bg-base-200/40 shrink-0">
+          <summary className="cursor-pointer select-none px-4 py-2 text-[11.5px] font-medium text-secondary-ink flex items-center justify-between list-none hover:text-base-content">
+            <span>สถิติ 24 ชม. (M2+: {counts.m2Plus} · M4+: {counts.m4Plus} · M5+: {counts.m5Plus})</span>
             <ChevronDown className="w-3.5 h-3.5 transition-transform group-open:rotate-180" />
           </summary>
-          <div className="px-4 pb-3 pt-1 space-y-1.5">
-            <div className="flex items-center justify-between text-[11px] text-secondary-ink">
-              <span>ยอดสะสมซ้อนกัน (ห้ามบวกข้ามช่อง)</span>
-              {data && <span className="font-data">Mc ≈ {data.mcEstimated.toFixed(1)}</span>}
-            </div>
-            <div className="grid grid-cols-4 gap-1.5 text-center">
-              {[
-                { label: 'M2+', value: counts.m2Plus, cls: '' },
-                { label: 'M3+', value: counts.m3Plus, cls: '' },
-                { label: 'M4+', value: counts.m4Plus, cls: '' },
-                { label: 'M5+', value: counts.m5Plus, cls: 'tone-critical-text' },
-              ].map((cell) => (
-                <div
-                  key={cell.label}
-                  className="bg-base-100 border border-base-300 rounded-lg px-1.5 py-1.5"
-                >
-                  <div className="text-[10px] text-secondary-ink">{cell.label}</div>
-                  <div className={`font-data font-bold text-xs tabular-nums ${cell.cls}`}>
-                    {cell.value}
-                  </div>
-                </div>
-              ))}
-            </div>
+          <div className="px-4 pb-2.5 pt-1 grid grid-cols-4 gap-1.5 text-center">
+            {[
+              { label: 'M2+', value: counts.m2Plus, cls: '' },
+              { label: 'M3+', value: counts.m3Plus, cls: '' },
+              { label: 'M4+', value: counts.m4Plus, cls: '' },
+              { label: 'M5+', value: counts.m5Plus, cls: 'tone-critical-text' },
+            ].map((cell) => (
+              <div key={cell.label} className="bg-base-100 rounded-xl px-1.5 py-1.5 border border-base-300/60">
+                <div className="text-[10px] text-secondary-ink">{cell.label}</div>
+                <div className={`font-data font-bold text-xs tabular-nums ${cell.cls}`}>{cell.value}</div>
+              </div>
+            ))}
           </div>
         </details>
       )}

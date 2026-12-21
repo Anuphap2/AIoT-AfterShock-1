@@ -764,9 +764,9 @@ export function SeismicMap({
   const asRem = Math.max(0, asMinS - asElapsedSec);
 
   return (
-    <div className="obs-panel overflow-hidden flex flex-col">
-      {/* Compact Floating-Feel Map Header Bar */}
-      <div className="px-3.5 py-2 border-b border-base-300 flex flex-wrap items-center justify-between gap-2 relative">
+    <div className={`obs-panel overflow-hidden flex flex-col ${isSimMode ? '' : 'h-full'}`}>
+      {/* Compact iOS-style Map Header Bar */}
+      <div className="px-3.5 py-2 border-b border-base-300/70 flex flex-wrap items-center justify-between gap-2 relative bg-base-100/80">
         <div className="flex flex-wrap items-center gap-1.5">
           <button
             type="button"
@@ -919,10 +919,10 @@ export function SeismicMap({
         </div>
       )}
 
-      {/* Map Canvas — height matches desktop mockup & mobile 44dvh */}
+      {/* Map Canvas — fills remaining viewport height cleanly in Live mode */}
       <div
-        className={`dashboard-map-canvas relative overflow-hidden isolate w-full ${
-          isSimMode ? 'h-[42dvh] min-h-[320px] lg:h-[clamp(380px,49vh,560px)]' : 'h-[44dvh] min-h-[340px] lg:h-[clamp(420px,56vh,720px)]'
+        className={`relative overflow-hidden isolate w-full ${
+          isSimMode ? 'h-[360px] lg:h-[420px]' : 'flex-1 min-h-0'
         } ${clickMode !== 'browse' ? 'map-picking-mode' : ''}`}
       >
         <div ref={containerRef} className="w-full h-full" />
