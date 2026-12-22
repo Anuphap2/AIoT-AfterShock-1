@@ -1353,7 +1353,7 @@ export function SeismicMap({
           <>
             <span className="inline-flex items-center gap-1.5">
               <span className="w-2.5 h-2.5 rounded-full bg-[#ea580c] inline-block" />
-              {pick('จุดศูนย์กลาง (จำลอง)', 'Epicenter (Sim)', '模拟震中')}
+              {pick('จุดศูนย์กลาง', 'Epicenter', '震中')}
             </span>
             <span className="inline-flex items-center gap-1.5">
               <span className="w-2.5 h-2.5 rounded-full bg-[#f59e0b] inline-block" />
