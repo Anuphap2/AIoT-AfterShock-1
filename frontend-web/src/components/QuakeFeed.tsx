@@ -73,7 +73,7 @@ export function QuakeFeed({
   filteredEvents,
   filter,
   onChangeFilter,
-  onResetFilter,
+  onResetFilter: _onResetFilter,
   loading,
   selectedId,
   userLat,
@@ -84,7 +84,7 @@ export function QuakeFeed({
   onRetry,
 }: QuakeFeedProps) {
   const { t, lang, pick } = useI18n();
-  const [filterOpen, setFilterOpen] = useState(false);
+  const [activePanel, setActivePanel] = useState<'none' | 'calendar' | 'filter'>('none');
 
   // Spotlight place search (matches LocationManagerModal worldwide Nominatim search)
   const [placeHits, setPlaceHits] = useState<NominatimHit[]>([]);
@@ -96,7 +96,7 @@ export function QuakeFeed({
 
   useEffect(() => {
     const trimmed = filter.placeQuery.trim();
-    if (!filterOpen || trimmed.length < 2) {
+    if (activePanel !== 'filter' || trimmed.length < 2) {
       setPlaceHits([]);
       return;
     }
@@ -122,8 +122,13 @@ export function QuakeFeed({
       window.clearTimeout(timer);
       controller.abort();
     };
-  }, [filter.placeQuery, filterOpen]);
+  }, [filter.placeQuery, activePanel]);
 
+  const placeFilterCount =
+    (filter.minMag > 0 ? 1 : 0) +
+    (filter.maxDistKm > 0 ? 1 : 0) +
+    (filter.depthFilter !== 'all' ? 1 : 0) +
+    (filter.anchorPlace || filter.placeQuery.trim().length > 0 ? 1 : 0);
   const activeFilterCount = countActiveSecondaryFilters(filter);
   const refLat = filter.anchorPlace?.lat ?? userLat;
   const refLon = filter.anchorPlace?.lon ?? userLon;
@@ -132,7 +137,11 @@ export function QuakeFeed({
     onChangeFilter({ ...filter, dateMode });
   };
 
-  const isCalendarActive = filter.dateMode === 'single' || filter.dateMode === 'range';
+  const isCalendarActive =
+    filter.dateMode === 'single' ||
+    filter.dateMode === 'range' ||
+    filter.timeStart !== '00:00' ||
+    filter.timeEnd !== '23:59';
 
   return (
     <aside className="obs-panel flex flex-col h-full min-h-0 overflow-hidden">
@@ -152,18 +161,18 @@ export function QuakeFeed({
 
           <button
             type="button"
-            onClick={() => setFilterOpen((v) => !v)}
+            onClick={() => setActivePanel((p) => (p === 'filter' ? 'none' : 'filter'))}
             className={`ios-press inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11.5px] font-semibold border cursor-pointer shrink-0 ${
-              filterOpen || activeFilterCount > 0
+              activePanel === 'filter' || placeFilterCount > 0
                 ? 'bg-primary text-white border-primary'
                 : 'bg-base-200/80 text-base-content border-base-300/70 hover:bg-base-200'
             }`}
           >
             <SlidersHorizontal className="w-3.5 h-3.5" />
-            <span>{t('filter')}</span>
-            {activeFilterCount > 0 && (
+            <span>{pick('สถานที่ / กรอง', 'Location / Filter', '地点 / 筛选')}</span>
+            {placeFilterCount > 0 && (
               <span className="w-4 h-4 rounded-full bg-white text-primary text-[10px] font-bold flex items-center justify-center">
-                {activeFilterCount}
+                {placeFilterCount}
               </span>
             )}
           </button>
@@ -173,46 +182,79 @@ export function QuakeFeed({
         <div className="ios-segmented w-full" role="group" aria-label="เลือกช่วงเหตุบนแผนที่และรายการ">
           <button
             type="button"
-            data-active={filter.dateMode === 'today'}
-            onClick={() => setDateMode('today')}
+            data-active={filter.dateMode === 'today' && activePanel !== 'calendar'}
+            onClick={() => {
+              setDateMode('today');
+              setActivePanel((p) => (p === 'calendar' ? 'none' : p));
+            }}
             className="ios-segmented-item flex-1 text-center text-[11px] py-1"
           >
             {pick(`วันนี้ (${todayCount})`, `Today (${todayCount})`, `今天 (${todayCount})`)}
           </button>
           <button
             type="button"
-            data-active={filter.dateMode === 'all'}
-            onClick={() => setDateMode('all')}
+            data-active={filter.dateMode === 'all' && activePanel !== 'calendar'}
+            onClick={() => {
+              setDateMode('all');
+              setActivePanel((p) => (p === 'calendar' ? 'none' : p));
+            }}
             className="ios-segmented-item flex-1 text-center text-[11px] py-1"
           >
             {pick(`ทุกจุด (${totalEvents})`, `All (${totalEvents})`, `全部 (${totalEvents})`)}
           </button>
           <button
             type="button"
-            data-active={isCalendarActive}
-            onClick={() => {
-              if (!isCalendarActive) setDateMode('single');
-              setFilterOpen(true);
-            }}
+            data-active={activePanel === 'calendar' || isCalendarActive}
+            onClick={() => setActivePanel((p) => (p === 'calendar' ? 'none' : 'calendar'))}
             className="ios-segmented-item flex-1 text-center text-[11px] py-1 inline-flex items-center justify-center gap-1"
           >
             <Calendar className="w-3 h-3" />
-            <span>{pick('ปฏิทิน', 'Calendar', '日历')}</span>
+            <span>{pick('วัน/เวลา', 'Date/Time', '日期/时间')}</span>
           </button>
         </div>
 
-        {/* Comprehensive Calendar + Spotlight + Slider Filter Panel */}
-        {filterOpen && (
-          <div className="ios-view-enter border-t border-base-300/60 pt-2.5 space-y-3 text-xs max-h-[58vh] overflow-y-auto thin-scroll pr-0.5">
-            {/* Inline iOS Seismic Calendar (1-tap day / 2-tap range + earthquake dots) */}
+        {/* PANEL 1: Dedicated Date & Time Calendar Panel (Separate from Location!) */}
+        {activePanel === 'calendar' && (
+          <div className="ios-view-enter border-t border-base-300/60 pt-2.5 space-y-2 text-xs">
             <SeismicCalendarPicker
               events={data?.events ?? []}
               filter={filter}
               onChangeFilter={onChangeFilter}
             />
+            <div className="flex items-center justify-between gap-2 pt-0.5">
+              {(isCalendarActive || filter.dateMode !== 'today') && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    onChangeFilter({
+                      ...filter,
+                      dateMode: 'today',
+                      timeStart: '00:00',
+                      timeEnd: '23:59',
+                    })
+                  }
+                  className="text-[11px] font-semibold text-secondary-ink hover:text-base-content inline-flex items-center gap-1 cursor-pointer"
+                >
+                  <RotateCcw className="w-3 h-3" />
+                  {pick('รีเซ็ตเป็นวันนี้', 'Reset to Today', '重置为今天')}
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setActivePanel('none')}
+                className="ml-auto btn btn-xs btn-primary rounded-full px-3.5"
+              >
+                {pick('เสร็จสิ้น', 'Done', '完成')}
+              </button>
+            </div>
+          </div>
+        )}
 
+        {/* PANEL 2: Dedicated Location & Seismic Filter Panel (Separate from Calendar!) */}
+        {activePanel === 'filter' && (
+          <div className="ios-view-enter border-t border-base-300/60 pt-2.5 px-1 space-y-3 text-xs">
             {/* Spotlight Search Bar (Matches Location Search) */}
-            <div className="space-y-1.5 border-t border-base-300/60 pt-2.5">
+            <div className="space-y-1.5">
               <div className="flex items-center gap-2 h-9 px-3 rounded-xl bg-base-200/70 border border-base-300/70 focus-within:bg-base-100 focus-within:border-primary/50 transition-all">
                 <Search className="w-3.5 h-3.5 text-secondary-ink shrink-0" />
                 <input
@@ -358,14 +400,23 @@ export function QuakeFeed({
               </div>
             </div>
 
-            {(activeFilterCount > 0 || filter.dateMode !== 'today') && (
+            {placeFilterCount > 0 && (
               <button
                 type="button"
-                onClick={onResetFilter}
+                onClick={() =>
+                  onChangeFilter({
+                    ...filter,
+                    minMag: 0,
+                    maxDistKm: 0,
+                    depthFilter: 'all',
+                    placeQuery: '',
+                    anchorPlace: null,
+                  })
+                }
                 className="ios-press w-full py-1.5 rounded-xl bg-base-200/80 border border-base-300/70 text-[11px] font-semibold text-secondary-ink hover:text-base-content flex items-center justify-center gap-1 cursor-pointer"
               >
                 <RotateCcw className="w-3 h-3" />
-                {pick('กลับค่าเริ่มต้น (วันนี้ล่าสุด)', 'Reset to Today Only', '重置为仅看今天')}
+                {pick('ล้างตัวกรองสถานที่/ขนาด', 'Reset Location & Magnitude', '重置地点与震级筛选')}
               </button>
             )}
           </div>
