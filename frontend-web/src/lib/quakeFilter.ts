@@ -10,6 +10,8 @@ export interface QuakeFilterState {
   singleDate: string; // YYYY-MM-DD (local)
   rangeStart: string; // YYYY-MM-DD (local)
   rangeEnd: string;   // YYYY-MM-DD (local)
+  timeStart: string;  // HH:MM (local, default '00:00')
+  timeEnd: string;    // HH:MM (local, default '23:59')
   minMag: number;
   maxDistKm: number;
   depthFilter: DepthFilter;
@@ -33,6 +35,8 @@ export function createDefaultQuakeFilter(): QuakeFilterState {
     singleDate: todayStr,
     rangeStart: formatLocalDateInput(weekAgo),
     rangeEnd: todayStr,
+    timeStart: '00:00',
+    timeEnd: '23:59',
     minMag: 0,
     maxDistKm: 0,
     depthFilter: 'all',
@@ -73,6 +77,13 @@ export function countTodayEvents(events: StoredQuake[]): number {
   return c;
 }
 
+function parseTimeMinutes(hhmm: string): number | null {
+  if (!hhmm) return null;
+  const parts = hhmm.split(':').map(Number);
+  if (parts.length < 2 || !Number.isFinite(parts[0]) || !Number.isFinite(parts[1])) return null;
+  return parts[0] * 60 + parts[1];
+}
+
 export function filterQuakeEvents(
   events: StoredQuake[],
   filter: QuakeFilterState,
@@ -84,6 +95,10 @@ export function filterQuakeEvents(
   const refLat = filter.anchorPlace?.lat ?? userLat;
   const refLon = filter.anchorPlace?.lon ?? userLon;
   const q = filter.placeQuery.trim().toLowerCase();
+
+  const isCustomTimeOfDay = filter.timeStart !== '00:00' || filter.timeEnd !== '23:59';
+  const startMin = parseTimeMinutes(filter.timeStart) ?? 0;
+  const endMin = parseTimeMinutes(filter.timeEnd) ?? 1439;
 
   let rangeMinMs: number | null = null;
   let rangeMaxMs: number | null = null;
@@ -111,6 +126,18 @@ export function filterQuakeEvents(
     } else if (filter.dateMode === 'single' || filter.dateMode === 'range') {
       if (rangeMinMs !== null && ev.timeMs < rangeMinMs) return false;
       if (rangeMaxMs !== null && ev.timeMs > rangeMaxMs) return false;
+    }
+
+    // 1b. Time-of-day window filter (e.g. 06:00–12:00 or overnight 22:00–04:00)
+    if (isCustomTimeOfDay) {
+      const evDate = new Date(ev.timeMs);
+      const evMin = evDate.getHours() * 60 + evDate.getMinutes();
+      if (startMin <= endMin) {
+        if (evMin < startMin || evMin > endMin) return false;
+      } else {
+        // Overnight wrap-around window
+        if (evMin < startMin && evMin > endMin) return false;
+      }
     }
 
     // 2. Magnitude
@@ -142,6 +169,7 @@ export function countActiveSecondaryFilters(filter: QuakeFilterState): number {
     (filter.minMag > 0 ? 1 : 0) +
     (filter.maxDistKm > 0 ? 1 : 0) +
     (filter.depthFilter !== 'all' ? 1 : 0) +
+    (filter.timeStart !== '00:00' || filter.timeEnd !== '23:59' ? 1 : 0) +
     (filter.dateMode === 'single' || filter.dateMode === 'range' || filter.dateMode === '24h' ? 1 : 0) +
     (filter.anchorPlace || filter.placeQuery.trim().length > 0 ? 1 : 0)
   );
