@@ -1370,7 +1370,9 @@ export function SeismicMap({
           </>
         ) : (
           <>
-            <span className="font-semibold text-base-content">{pick('ขนาด (M)', 'Mag (M)', '震级 (M)')}</span>
+            <span className="font-semibold text-base-content">
+              {pick(`บนแผนที่ ${quakes.length} จุด`, `${quakes.length} on map`, `地图显示 ${quakes.length} 处`)} · {pick('ขนาด (M)', 'Mag (M)', '震级 (M)')}
+            </span>
             <span className="inline-flex items-center gap-1.5">
               <span className="w-2.5 h-2.5 rounded-full bg-[#ea580c] inline-block" />
               ≥ 5.0
