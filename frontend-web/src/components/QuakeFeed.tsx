@@ -23,6 +23,7 @@ import {
   type QuakeFilterState,
 } from '../lib/quakeFilter';
 import type { QuakesResponse, StoredQuake } from '../types';
+import { SeismicCalendarPicker } from './SeismicCalendarPicker';
 
 interface QuakeFeedProps {
   data: QuakesResponse | null;
@@ -202,87 +203,13 @@ export function QuakeFeed({
 
         {/* Comprehensive Calendar + Spotlight + Slider Filter Panel */}
         {filterOpen && (
-          <div className="ios-view-enter border-t border-base-300/60 pt-2.5 space-y-3 text-xs">
-            {/* Calendar & Date Range Picker */}
-            <div className="space-y-2">
-              <div className="flex items-center justify-between text-[11px]">
-                <span className="font-semibold text-base-content inline-flex items-center gap-1">
-                  <Calendar className="w-3.5 h-3.5 text-primary" />
-                  {pick('วันที่เกิดแผ่นดินไหว (ซิงก์บนแผนที่)', 'Date Filter (Syncs Map)', '日期筛选（同步地图）')}
-                </span>
-              </div>
-
-              <div className="grid grid-cols-4 gap-1">
-                {(
-                  [
-                    { key: 'today', label: pick('วันนี้', 'Today', '今天') },
-                    { key: '24h', label: pick('24 ชม.', '24h', '24h') },
-                    { key: 'single', label: pick('เจาะจงวัน', 'Date', '指定日') },
-                    { key: 'range', label: pick('ช่วงวันที่', 'Range', '日期段') },
-                  ] as Array<{ key: DateFilterMode; label: string }>
-                ).map((opt) => (
-                  <button
-                    key={opt.key}
-                    type="button"
-                    onClick={() => setDateMode(opt.key)}
-                    className={`ios-press py-1 rounded-xl text-[10.5px] font-semibold cursor-pointer ${
-                      filter.dateMode === opt.key
-                        ? 'bg-primary text-white'
-                        : 'bg-base-200/80 text-secondary-ink hover:text-base-content'
-                    }`}
-                  >
-                    {opt.label}
-                  </button>
-                ))}
-              </div>
-
-              {filter.dateMode === 'single' && (
-                <label className="block space-y-1">
-                  <span className="text-[10.5px] text-secondary-ink">
-                    {pick('เลือกวันที่ต้องการดู', 'Select date', '选择日期')}
-                  </span>
-                  <input
-                    type="date"
-                    value={filter.singleDate}
-                    onChange={(e) =>
-                      onChangeFilter({ ...filter, dateMode: 'single', singleDate: e.target.value })
-                    }
-                    className="input input-xs input-bordered w-full h-9 rounded-xl font-data bg-base-100"
-                  />
-                </label>
-              )}
-
-              {filter.dateMode === 'range' && (
-                <div className="grid grid-cols-2 gap-2">
-                  <label className="space-y-1">
-                    <span className="text-[10.5px] text-secondary-ink">
-                      {pick('ตั้งแต่', 'From', '开始日期')}
-                    </span>
-                    <input
-                      type="date"
-                      value={filter.rangeStart}
-                      onChange={(e) =>
-                        onChangeFilter({ ...filter, dateMode: 'range', rangeStart: e.target.value })
-                      }
-                      className="input input-xs input-bordered w-full h-9 rounded-xl font-data bg-base-100"
-                    />
-                  </label>
-                  <label className="space-y-1">
-                    <span className="text-[10.5px] text-secondary-ink">
-                      {pick('ถึงวันที่', 'To', '结束日期')}
-                    </span>
-                    <input
-                      type="date"
-                      value={filter.rangeEnd}
-                      onChange={(e) =>
-                        onChangeFilter({ ...filter, dateMode: 'range', rangeEnd: e.target.value })
-                      }
-                      className="input input-xs input-bordered w-full h-9 rounded-xl font-data bg-base-100"
-                    />
-                  </label>
-                </div>
-              )}
-            </div>
+          <div className="ios-view-enter border-t border-base-300/60 pt-2.5 space-y-3 text-xs max-h-[58vh] overflow-y-auto thin-scroll pr-0.5">
+            {/* Inline iOS Seismic Calendar (1-tap day / 2-tap range + earthquake dots) */}
+            <SeismicCalendarPicker
+              events={data?.events ?? []}
+              filter={filter}
+              onChangeFilter={onChangeFilter}
+            />
 
             {/* Spotlight Search Bar (Matches Location Search) */}
             <div className="space-y-1.5 border-t border-base-300/60 pt-2.5">
