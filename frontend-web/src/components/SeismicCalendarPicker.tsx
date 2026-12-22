@@ -1,0 +1,318 @@
+import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { useI18n } from '../lib/i18n';
+import { formatLocalDateInput, type QuakeFilterState } from '../lib/quakeFilter';
+import type { StoredQuake } from '../types';
+
+interface SeismicCalendarPickerProps {
+  events: StoredQuake[];
+  filter: QuakeFilterState;
+  onChangeFilter: (next: QuakeFilterState) => void;
+}
+
+function addDays(base: Date, delta: number): Date {
+  const d = new Date(base);
+  d.setDate(d.getDate() + delta);
+  return d;
+}
+
+export function SeismicCalendarPicker({
+  events,
+  filter,
+  onChangeFilter,
+}: SeismicCalendarPickerProps) {
+  const { lang, pick } = useI18n();
+  const today = useMemo(() => new Date(), []);
+  const todayStr = useMemo(() => formatLocalDateInput(today), [today]);
+
+  const initialAnchor = useMemo(() => {
+    const src = filter.dateMode === 'range' ? filter.rangeEnd : filter.singleDate;
+    const parts = src.split('-').map(Number);
+    if (parts.length === 3 && parts.every(Number.isFinite)) {
+      return new Date(parts[0], parts[1] - 1, 1);
+    }
+    return new Date(today.getFullYear(), today.getMonth(), 1);
+  }, [today]);
+
+  const [viewMonth, setViewMonth] = useState<Date>(initialAnchor);
+  const [rangeStartPick, setRangeStartPick] = useState<string | null>(null);
+
+  // Map YYYY-MM-DD -> { count, maxMag } so users immediately see which dates have earthquakes!
+  const dayStats = useMemo(() => {
+    const map = new Map<string, { count: number; maxMag: number }>();
+    for (const ev of events) {
+      const key = formatLocalDateInput(new Date(ev.timeMs));
+      const cur = map.get(key);
+      if (!cur) {
+        map.set(key, { count: 1, maxMag: ev.mag });
+      } else {
+        cur.count += 1;
+        if (ev.mag > cur.maxMag) cur.maxMag = ev.mag;
+      }
+    }
+    return map;
+  }, [events]);
+
+  const year = viewMonth.getFullYear();
+  const month = viewMonth.getMonth();
+  const firstDayOfWeek = new Date(year, month, 1).getDay(); // 0=Sun
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+  const monthLabel = useMemo(() => {
+    const locale = lang === 'en' ? 'en-US' : lang === 'zh' ? 'zh-CN' : 'th-TH';
+    return new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric' }).format(viewMonth);
+  }, [viewMonth, lang]);
+
+  const weekdays =
+    lang === 'en'
+      ? ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa']
+      : lang === 'zh'
+        ? ['日', '一', '二', '三', '四', '五', '六']
+        : ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'];
+
+  // Determine highlighted start & end for visual rendering
+  let selStart = '';
+  let selEnd = '';
+  if (rangeStartPick) {
+    selStart = rangeStartPick;
+    selEnd = rangeStartPick;
+  } else if (filter.dateMode === 'today') {
+    selStart = todayStr;
+    selEnd = todayStr;
+  } else if (filter.dateMode === 'single') {
+    selStart = filter.singleDate;
+    selEnd = filter.singleDate;
+  } else if (filter.dateMode === 'range') {
+    selStart = filter.rangeStart <= filter.rangeEnd ? filter.rangeStart : filter.rangeEnd;
+    selEnd = filter.rangeStart <= filter.rangeEnd ? filter.rangeEnd : filter.rangeStart;
+  }
+
+  /**
+   * Effortless 1-Tap / 2-Tap Calendar Interaction:
+   * - Tap 1st date: filters immediately to that exact day (singleDate)
+   * - Tap 2nd different date: expands cleanly into a date range (start..end)!
+   * - Tap a 3rd date: starts fresh on that single day
+   */
+  const handleDayTap = (dateStr: string) => {
+    if (!rangeStartPick) {
+      // First tap -> immediately show that single day, and remember it as potential range start
+      setRangeStartPick(dateStr);
+      onChangeFilter({
+        ...filter,
+        dateMode: dateStr === todayStr ? 'today' : 'single',
+        singleDate: dateStr,
+      });
+      return;
+    }
+
+    if (rangeStartPick === dateStr) {
+      // Tapping same day again locks single day and clears pending range
+      setRangeStartPick(null);
+      onChangeFilter({
+        ...filter,
+        dateMode: dateStr === todayStr ? 'today' : 'single',
+        singleDate: dateStr,
+      });
+      return;
+    }
+
+    // Second tap on another day -> immediately set clean inclusive range!
+    const [start, end] = rangeStartPick < dateStr ? [rangeStartPick, dateStr] : [dateStr, rangeStartPick];
+    setRangeStartPick(null);
+    onChangeFilter({
+      ...filter,
+      dateMode: 'range',
+      rangeStart: start,
+      rangeEnd: end,
+    });
+  };
+
+  const applyQuickPreset = (daysBack: number | 'today' | 'yesterday') => {
+    setRangeStartPick(null);
+    setViewMonth(new Date(today.getFullYear(), today.getMonth(), 1));
+    if (daysBack === 'today') {
+      onChangeFilter({ ...filter, dateMode: 'today', singleDate: todayStr });
+      return;
+    }
+    if (daysBack === 'yesterday') {
+      const yStr = formatLocalDateInput(addDays(today, -1));
+      onChangeFilter({ ...filter, dateMode: 'single', singleDate: yStr });
+      return;
+    }
+    const startStr = formatLocalDateInput(addDays(today, -(daysBack - 1)));
+    onChangeFilter({
+      ...filter,
+      dateMode: 'range',
+      rangeStart: startStr,
+      rangeEnd: todayStr,
+    });
+  };
+
+  const cells: Array<{ key: string; day: number | null; dateStr: string }> = [];
+  for (let i = 0; i < firstDayOfWeek; i++) {
+    cells.push({ key: `blank-${i}`, day: null, dateStr: '' });
+  }
+  for (let d = 1; d <= daysInMonth; d++) {
+    const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+    cells.push({ key: dateStr, day: d, dateStr });
+  }
+
+  return (
+    <div className="space-y-2">
+      {/* 1-Tap Quick Date Presets */}
+      <div className="grid grid-cols-4 gap-1">
+        <button
+          type="button"
+          onClick={() => applyQuickPreset('today')}
+          className={`ios-press py-1 rounded-xl text-[10.5px] font-semibold cursor-pointer ${
+            filter.dateMode === 'today'
+              ? 'bg-primary text-white'
+              : 'bg-base-200/80 text-secondary-ink hover:text-base-content'
+          }`}
+        >
+          {pick('วันนี้', 'Today', '今天')}
+        </button>
+        <button
+          type="button"
+          onClick={() => applyQuickPreset('yesterday')}
+          className={`ios-press py-1 rounded-xl text-[10.5px] font-semibold cursor-pointer ${
+            filter.dateMode === 'single' && filter.singleDate === formatLocalDateInput(addDays(today, -1))
+              ? 'bg-primary text-white'
+              : 'bg-base-200/80 text-secondary-ink hover:text-base-content'
+          }`}
+        >
+          {pick('เมื่อวาน', 'Yesterday', '昨天')}
+        </button>
+        <button
+          type="button"
+          onClick={() => applyQuickPreset(3)}
+          className={`ios-press py-1 rounded-xl text-[10.5px] font-semibold cursor-pointer ${
+            filter.dateMode === 'range' &&
+            filter.rangeStart === formatLocalDateInput(addDays(today, -2)) &&
+            filter.rangeEnd === todayStr
+              ? 'bg-primary text-white'
+              : 'bg-base-200/80 text-secondary-ink hover:text-base-content'
+          }`}
+        >
+          {pick('3 วัน', '3 Days', '近3天')}
+        </button>
+        <button
+          type="button"
+          onClick={() => applyQuickPreset(7)}
+          className={`ios-press py-1 rounded-xl text-[10.5px] font-semibold cursor-pointer ${
+            filter.dateMode === 'range' &&
+            filter.rangeStart === formatLocalDateInput(addDays(today, -6)) &&
+            filter.rangeEnd === todayStr
+              ? 'bg-primary text-white'
+              : 'bg-base-200/80 text-secondary-ink hover:text-base-content'
+          }`}
+        >
+          {pick('7 วัน', '7 Days', '近7天')}
+        </button>
+      </div>
+
+      {/* Inline iOS Calendar Grid (No clunky native browser popup!) */}
+      <div className="rounded-2xl bg-base-200/55 border border-base-300/60 p-2.5 space-y-2">
+        {/* Month Navigation */}
+        <div className="flex items-center justify-between">
+          <button
+            type="button"
+            aria-label="เดือนก่อนหน้า"
+            onClick={() => setViewMonth(new Date(year, month - 1, 1))}
+            className="w-7 h-7 rounded-full hover:bg-base-300/60 flex items-center justify-center text-base-content cursor-pointer"
+          >
+            <ChevronLeft className="w-4 h-4" />
+          </button>
+          <span className="text-xs font-bold text-base-content">{monthLabel}</span>
+          <button
+            type="button"
+            aria-label="เดือนถัดไป"
+            onClick={() => setViewMonth(new Date(year, month + 1, 1))}
+            className="w-7 h-7 rounded-full hover:bg-base-300/60 flex items-center justify-center text-base-content cursor-pointer"
+          >
+            <ChevronRight className="w-4 h-4" />
+          </button>
+        </div>
+
+        {/* Weekday Labels */}
+        <div className="grid grid-cols-7 text-center text-[10px] font-semibold text-secondary-ink">
+          {weekdays.map((w) => (
+            <div key={w} className="py-0.5">
+              {w}
+            </div>
+          ))}
+        </div>
+
+        {/* Days Grid with Seismic Activity Dots */}
+        <div className="grid grid-cols-7 gap-y-1 text-center">
+          {cells.map((cell) => {
+            if (cell.day === null) {
+              return <div key={cell.key} />;
+            }
+            const stat = dayStats.get(cell.dateStr);
+            const isStart = selStart === cell.dateStr;
+            const isEnd = selEnd === cell.dateStr;
+            const isSelected = isStart || isEnd;
+            const isInRange =
+              selStart !== '' && selEnd !== '' && cell.dateStr > selStart && cell.dateStr < selEnd;
+            const isToday = cell.dateStr === todayStr;
+
+            const dotColor = !stat
+              ? ''
+              : stat.maxMag >= 5.0
+                ? 'bg-[#FF3B30]'
+                : stat.maxMag >= 4.0
+                  ? 'bg-[#FF9500]'
+                  : 'bg-[#34C759]';
+
+            return (
+              <button
+                key={cell.key}
+                type="button"
+                onClick={() => handleDayTap(cell.dateStr)}
+                title={
+                  stat
+                    ? `${cell.dateStr}: ${stat.count} ${pick('เหตุ', 'events', '次')} (max M${stat.maxMag.toFixed(1)})`
+                    : cell.dateStr
+                }
+                className={`relative h-8 flex flex-col items-center justify-center text-[11.5px] font-data transition-colors cursor-pointer ${
+                  isSelected
+                    ? 'bg-[#FF2D20] text-white font-bold rounded-full shadow-sm'
+                    : isInRange
+                      ? 'bg-[#FF2D20]/15 text-base-content font-semibold rounded-none'
+                      : isToday
+                        ? 'ring-1 ring-[#FF2D20]/60 text-[#FF2D20] font-bold rounded-full hover:bg-base-300/60'
+                        : stat
+                          ? 'text-base-content font-semibold rounded-full hover:bg-base-300/70'
+                          : 'text-secondary-ink/55 rounded-full hover:bg-base-300/40'
+                }`}
+              >
+                <span className="leading-none">{cell.day}</span>
+                {stat && (
+                  <span
+                    className={`w-1.5 h-1.5 rounded-full mt-0.5 ${
+                      isSelected ? 'bg-white' : dotColor
+                    }`}
+                  />
+                )}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Helpful 1-line Hint */}
+        <div className="flex items-center justify-between text-[10px] text-secondary-ink pt-1 border-t border-base-300/50">
+          <span>
+            {rangeStartPick
+              ? pick('แตะอีกวันเพื่อเลือกช่วงวันที่', 'Tap another day for a range', '再点一天可选择日期范围')
+              : pick('แตะ 1 ครั้งดูวันเดียว · แตะ 2 วันดูช่วง', 'Tap 1 day or 2 days for range', '点1次看单日 · 点2天选范围')}
+          </span>
+          <span className="inline-flex items-center gap-1 shrink-0">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#FF3B30]" />
+            {pick('มีเหตุ', 'Quakes', '有震情')}
+          </span>
+        </div>
+      </div>
+    </div>
+  );
+}
