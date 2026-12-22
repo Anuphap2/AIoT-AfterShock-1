@@ -160,7 +160,7 @@ export function LocationManagerModal({
 
   return (
     <div
-      className="ios-backdrop-enter fixed inset-0 z-50 bg-black/40 backdrop-blur-[4px] flex items-end sm:items-center justify-center p-0 sm:p-4"
+      className="ios-backdrop-enter fixed inset-0 z-[100] bg-black/40 backdrop-blur-[4px] flex items-end sm:items-center justify-center p-0 sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="loc-manager-title"

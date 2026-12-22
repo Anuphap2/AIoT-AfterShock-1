@@ -24,7 +24,7 @@ export function LocationPermissionModal({
 
   return (
     <div
-      className="ios-backdrop-enter fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/35 backdrop-blur-[4px] p-0 sm:p-4"
+      className="ios-backdrop-enter fixed inset-0 z-[100] flex items-end sm:items-center justify-center bg-black/35 backdrop-blur-[4px] p-0 sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="loc-perm-title"

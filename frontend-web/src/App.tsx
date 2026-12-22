@@ -96,10 +96,11 @@ const WINDOW_SHORT_THAI: Record<string, string> = {
   '30d': '30 วัน',
 };
 
-function formatThaiTimestamp(ms: number | null): string {
+function formatThaiTimestamp(ms: number | null, lang: 'th' | 'en' | 'zh' = 'th'): string {
   if (!ms) return '—';
   const d = new Date(ms);
-  return `${d.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })} น.`;
+  const locale = lang === 'en' ? 'en-US' : lang === 'zh' ? 'zh-CN' : 'th-TH';
+  return `${d.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })}${lang === 'th' ? ' น.' : ''}`;
 }
 
 function formatThaiDateTime(ms: number | null): string {
@@ -144,6 +145,7 @@ export default function App() {
   const [manualCoordError, setManualCoordError] = useState<string | null>(null);
   const [feltReportOpen, setFeltReportOpen] = useState(false);
   const [alertPopupOpen, setAlertPopupOpen] = useState(false);
+  const [alertPopupPreview, setAlertPopupPreview] = useState(false);
   const [simGuideOpen, setSimGuideOpen] = useState(false);
   const lastAutoAlertKeyRef = useRef<string | null>(null);
   const [moreMenuOpen, setMoreMenuOpen] = useState(false);
@@ -209,6 +211,7 @@ export default function App() {
         prediction.mlComparison.watch?.level === 'ELEVATED');
     if (isImportantLive) {
       lastAutoAlertKeyRef.current = key;
+      setAlertPopupPreview(false);
       setAlertPopupOpen(true);
     }
   }, [prediction]);
@@ -822,9 +825,9 @@ export default function App() {
                   />
                   <span className="truncate">
                     {apiOnline === true && !quakesData?.stale
-                      ? `${t('live')} · ${formatThaiTimestamp(lastUpdatedMs)}`
+                      ? `${t('live')} · ${formatThaiTimestamp(lastUpdatedMs, lang)}`
                       : quakesData?.stale || apiOnline === false
-                        ? `${t('cached')} · ${formatThaiTimestamp(lastUpdatedMs)}`
+                        ? `${t('cached')} · ${formatThaiTimestamp(lastUpdatedMs, lang)}`
                         : t('loading')}
                   </span>
                 </div>
@@ -903,7 +906,7 @@ export default function App() {
               <LanguageSwitcher compact />
               <button
                 type="button"
-                title="I Felt This"
+                title={t('feltThis')}
                 onClick={() => setFeltReportOpen(true)}
                 className="ios-press w-10 h-10 rounded-xl hover:bg-base-200 flex items-center justify-center text-[#FF2D20] cursor-pointer"
               >
@@ -1011,7 +1014,7 @@ export default function App() {
 
       {/* ======================== MAIN ZERO-SCROLL WORKSPACE ======================== */}
       <MotionProvider live={mode === 'live'}>
-      <main className="flex-1 min-w-0 min-h-0 flex flex-col overflow-hidden relative">
+      <main className="flex-1 min-w-0 min-h-0 flex flex-col overflow-hidden relative z-0 isolate">
         {activeTab !== 'iot' && <MotionBanner onInspect={() => setActiveTab('iot')} />}
         {errorBanner && (
           <div
@@ -1127,7 +1130,10 @@ export default function App() {
                 {prediction && (
                   <button
                     type="button"
-                    onClick={() => setAlertPopupOpen(true)}
+                    onClick={() => {
+                      setAlertPopupPreview(true);
+                      setAlertPopupOpen(true);
+                    }}
                     className="ios-press btn btn-sm rounded-full bg-[#FF2D20] hover:bg-[#d92318] text-white border-0 gap-1.5"
                   >
                     <BellRing className="w-3.5 h-3.5" />
@@ -1179,21 +1185,21 @@ export default function App() {
                   const measures: Array<{ code: string; pose: SafetyPose; title: string; desc: string }> =
                     mmi >= 5.0
                       ? [
-                          { code: 'DROP', pose: 'drop', title: pick('หมอบใต้โต๊ะ', 'Drop Under Table', '趴下躲桌下'), desc: pick('บังศีรษะ ห่างกระจกและตู้สูง', 'Protect head, away from glass', '护住头部，远离玻璃与高柜') },
-                          { code: 'NO LIFT', pose: 'no-elevator', title: pick('ห้ามใช้ลิฟต์', 'Do Not Use Lift', '禁止乘电梯'), desc: pick('ใช้บันไดหนีไฟเท่านั้น', 'Use emergency stairs only', '请使用安全楼梯') },
-                          { code: 'EXIT', pose: 'evacuate', title: pick('ออกทางหนีไฟ', 'Emergency Exit', '紧急疏散'), desc: pick('หยุดสั่นแล้วรีบออกนอกอาคาร', 'Evacuate once shaking stops', '震动停止后迅速撤离建筑') },
-                          { code: 'SAFE ZONE', pose: 'assembly', title: pick('จุดรวมพลที่โล่ง', 'Assembly Point', '开阔集合点'), desc: pick('รอเช็กอาฟเตอร์ช็อกในที่ปลอดภัย', 'Wait in open space for aftershocks', '在开阔安全区域留意余震') },
+                          { code: pick('หมอบ', 'DROP', '趴下'), pose: 'drop', title: pick('หมอบใต้โต๊ะ', 'Drop Under Table', '趴下躲桌下'), desc: pick('บังศีรษะ ห่างกระจกและตู้สูง', 'Protect head, away from glass', '护住头部，远离玻璃与高柜') },
+                          { code: pick('งดลิฟต์', 'NO LIFT', '禁电梯'), pose: 'no-elevator', title: pick('ห้ามใช้ลิฟต์', 'Do Not Use Lift', '禁止乘电梯'), desc: pick('ใช้บันไดหนีไฟเท่านั้น', 'Use emergency stairs only', '请使用安全楼梯') },
+                          { code: pick('ทางออก', 'EXIT', '出口'), pose: 'evacuate', title: pick('ออกทางหนีไฟ', 'Emergency Exit', '紧急疏散'), desc: pick('หยุดสั่นแล้วรีบออกนอกอาคาร', 'Evacuate once shaking stops', '震动停止后迅速撤离建筑') },
+                          { code: pick('จุดรวมพล', 'SAFE ZONE', '集合点'), pose: 'assembly', title: pick('จุดรวมพลที่โล่ง', 'Assembly Point', '开阔集合点'), desc: pick('รอเช็กอาฟเตอร์ช็อกในที่ปลอดภัย', 'Wait in open space for aftershocks', '在开阔安全区域留意余震') },
                         ]
                       : mmi >= 3.0
                         ? [
-                            { code: 'CAUTION', pose: 'stay-away', title: pick('ห่างกระจก/ของแขวน', 'Away From Glass', '远离玻璃悬挂物'), desc: pick('ตึกสูงอาจรู้สึกโยกชัด', 'Upper floors may sway noticeably', '高层建筑可能有明显晃动') },
-                            { code: 'NO LIFT', pose: 'no-elevator', title: pick('งดใช้ลิฟต์ชั่วคราว', 'Avoid Elevators', '暂停使用电梯'), desc: pick('รอแรงสั่นสงบก่อนเคลื่อนย้าย', 'Wait until shaking stops', '待震动平息后再移动') },
-                            { code: 'INFO', pose: 'monitor', title: pick('เช็กอาฟเตอร์ช็อก', 'Monitor Updates', '关注余震动态'), desc: pick('ติดตามอัปเดต 1–2 วันนี้', 'Watch updates for 24–48 hours', '未来 1–2 天持续关注播报') },
+                            { code: pick('ระวัง', 'CAUTION', '注意'), pose: 'stay-away', title: pick('ห่างกระจก/ของแขวน', 'Away From Glass', '远离玻璃悬挂物'), desc: pick('ตึกสูงอาจรู้สึกโยกชัด', 'Upper floors may sway noticeably', '高层建筑可能有明显晃动') },
+                            { code: pick('งดลิฟต์', 'NO LIFT', '禁电梯'), pose: 'no-elevator', title: pick('งดใช้ลิฟต์ชั่วคราว', 'Avoid Elevators', '暂停使用电梯'), desc: pick('รอแรงสั่นสงบก่อนเคลื่อนย้าย', 'Wait until shaking stops', '待震动平息后再移动') },
+                            { code: pick('ติดตาม', 'INFO', '关注'), pose: 'monitor', title: pick('เช็กอาฟเตอร์ช็อก', 'Monitor Updates', '关注余震动态'), desc: pick('ติดตามอัปเดต 1–2 วันนี้', 'Watch updates for 24–48 hours', '未来 1–2 天持续关注播报') },
                           ]
                         : [
-                            { code: 'SAFE', pose: 'calm', title: pick('ปลอดภัย · ปกติ', 'Safe · Normal', '安全 · 正常'), desc: pick(`ห่าง ${locationLabel} ${Math.round(prediction.siteImpact.epicentralDistKm).toLocaleString()} กม.`, `${Math.round(prediction.siteImpact.epicentralDistKm).toLocaleString()} km from ${locationLabel}`, `距 ${locationLabel} ${Math.round(prediction.siteImpact.epicentralDistKm).toLocaleString()} 公里`) },
-                            { code: 'CAUTION', pose: 'stay-away', title: pick('ตึกสูงอาจโยกเบา ๆ', 'Light High-Rise Sway', '高层或有轻微晃动'), desc: pick('ตั้งสติ ไม่ต้องตกใจ', 'Stay calm, no structural hazard', '保持冷静，无需恐慌') },
-                            { code: 'INFO', pose: 'monitor', title: pick('ติดตามประกาศจริง', 'Official Channels', '关注官方通告'), desc: pick('เช็กจากกรมอุตุฯ / แผนที่สด', 'Follow TMD / USGS live map', '通过官方与实时地图跟进') },
+                            { code: pick('ปลอดภัย', 'SAFE', '安全'), pose: 'calm', title: pick('ปลอดภัย · ปกติ', 'Safe · Normal', '安全 · 正常'), desc: pick(`ห่าง ${locationLabel} ${Math.round(prediction.siteImpact.epicentralDistKm).toLocaleString()} กม.`, `${Math.round(prediction.siteImpact.epicentralDistKm).toLocaleString()} km from ${locationLabel}`, `距 ${locationLabel} ${Math.round(prediction.siteImpact.epicentralDistKm).toLocaleString()} 公里`) },
+                            { code: pick('ระวัง', 'CAUTION', '注意'), pose: 'stay-away', title: pick('ตึกสูงอาจโยกเบา ๆ', 'Light High-Rise Sway', '高层或有轻微晃动'), desc: pick('ตั้งสติ ไม่ต้องตกใจ', 'Stay calm, no structural hazard', '保持冷静，无需恐慌') },
+                            { code: pick('ติดตาม', 'INFO', '关注'), pose: 'monitor', title: pick('ติดตามประกาศจริง', 'Official Channels', '关注官方通告'), desc: pick('เช็กจากกรมอุตุฯ / แผนที่สด', 'Follow TMD / USGS live map', '通过官方与实时地图跟进') },
                           ];
 
                   return (
@@ -1248,7 +1254,13 @@ export default function App() {
                   </div>
                   <div className="grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-base-300/60 pt-1">
                     {prediction.windows.map((w) => {
-                      const pctVal = Math.round(w.probabilities.m4 * 100);
+                      const rawPct = w.probabilities.m4 * 100;
+                      const pctLabel =
+                        rawPct === 0
+                          ? '0%'
+                          : rawPct < 1
+                            ? `${rawPct.toFixed(1)}%`
+                            : `${Math.round(rawPct)}%`;
                       const winLabel =
                         lang === 'en'
                           ? w.windowLabel
@@ -1261,12 +1273,12 @@ export default function App() {
                             {winLabel}
                           </div>
                           <div className="font-data text-2xl font-bold text-primary leading-none tabular-nums">
-                            {pctVal}%
+                            {pctLabel}
                           </div>
                           <div className="w-full h-1.5 rounded-full bg-base-300 overflow-hidden">
                             <div
                               className="h-full rounded-full bg-primary"
-                              style={{ width: `${Math.min(100, Math.max(4, pctVal))}%` }}
+                              style={{ width: `${Math.min(100, Math.max(4, rawPct))}%` }}
                             />
                           </div>
                         </div>
@@ -1460,6 +1472,16 @@ export default function App() {
                         </p>
                       </div>
 
+                      {simulatedAftershocks.length === 0 && (
+                        <div className="rounded-xl bg-warning/12 border border-warning/30 px-3 py-2 text-[11.5px] font-medium text-base-content">
+                          {pick(
+                            'ขั้นตอนแรก: กด "สุ่มชุดใหม่" ด้านล่างเพื่อสร้างลูกอาฟเตอร์ช็อกก่อนกดเล่น',
+                            'First step: press "Generate" below to create aftershocks before pressing Play.',
+                            '第一步：请先点击下方“重新生成”创建余震序列，再点击播放。'
+                          )}
+                        </div>
+                      )}
+
                       {/* 3 Action Buttons Fit Cleanly */}
                       <div className="grid grid-cols-3 gap-1.5">
                         <button
@@ -1471,7 +1493,7 @@ export default function App() {
                               ? pick('กดสุ่มชุดใหม่ก่อนเล่นลำดับเหตุ', 'Generate a sequence first', '请先生成余震序列')
                               : undefined
                           }
-                          className="ios-press btn btn-sm btn-primary rounded-xl text-xs disabled:opacity-50"
+                          className="ios-press btn btn-sm btn-primary rounded-xl text-xs disabled:opacity-45"
                         >
                           {timelinePlaying ? (
                             <>
@@ -1552,7 +1574,7 @@ export default function App() {
                                       : 'bg-base-200/80 text-base-content border-base-300/70 hover:bg-base-200'
                                   }`}
                                 >
-                                  #{item.index} M{item.mag.toFixed(1)} (+{item.hoursAfterMainshock.toFixed(1)}h)
+                                  #{item.index} M{item.mag.toFixed(1)} (+{item.hoursAfterMainshock.toFixed(1)}{pick(' ชม.', 'h', 'h')})
                                 </button>
                               );
                             })}
@@ -1693,7 +1715,10 @@ export default function App() {
 
                             <button
                               type="button"
-                              onClick={() => setAlertPopupOpen(true)}
+                              onClick={() => {
+                                setAlertPopupPreview(true);
+                                setAlertPopupOpen(true);
+                              }}
                               className="ios-press w-full py-2.5 px-3 rounded-2xl bg-[#FF2D20] text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
                             >
                               <BellRing className="w-3.5 h-3.5" />
@@ -1788,15 +1813,18 @@ export default function App() {
             <span>{t('mobileList')}</span>
           </button>
 
-          <div className="flex justify-center -mt-5">
+          <div className="flex flex-col items-center -mt-5">
             <button
               type="button"
               onClick={() => setFeltReportOpen(true)}
-              aria-label="I Felt This"
-              className="w-12 h-12 rounded-full bg-gradient-to-br from-[#FF453A] to-[#D70015] text-white flex items-center justify-center shadow-[0_8px_20px_-4px_rgba(255,59,48,0.6)] ring-4 ring-base-100 active:scale-95 transition-transform cursor-pointer"
+              aria-label={t('feltThis')}
+              className="w-11 h-11 rounded-full bg-gradient-to-br from-[#FF453A] to-[#D70015] text-white flex items-center justify-center shadow-[0_8px_20px_-4px_rgba(255,59,48,0.6)] ring-4 ring-base-100 active:scale-95 transition-transform cursor-pointer"
             >
-              <Plus className="w-6 h-6" />
+              <Plus className="w-5 h-5" />
             </button>
+            <span className="text-[9.5px] font-bold text-[#D70015] dark:text-[#FF6961] leading-tight mt-0.5 whitespace-nowrap">
+              {pick('รู้สึกสั่น', 'Felt', '震感')}
+            </span>
           </div>
 
           <button
@@ -1841,7 +1869,7 @@ export default function App() {
             <div className="w-10 h-1 rounded-full bg-base-content/20 mx-auto -mt-1" aria-hidden="true" />
             <div className="flex items-center justify-between px-0.5">
               <span className="font-bold text-base tracking-[-0.02em] text-base-content">
-                {pick('หน้าย่อยทั้งหมด', 'More Features', '更多功能')}
+                {pick('เมนูเพิ่มเติม', 'More Tools', '更多工具')}
               </span>
               <button
                 type="button"
@@ -1983,6 +2011,7 @@ export default function App() {
         open={alertPopupOpen}
         prediction={prediction}
         locationLabel={locationLabel}
+        preview={alertPopupPreview}
         onClose={() => setAlertPopupOpen(false)}
         onOpenForecast={() => {
           setMode('live');

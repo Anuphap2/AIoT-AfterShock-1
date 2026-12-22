@@ -32,7 +32,7 @@ interface VirtualIoTPanelProps {
 const ALERT_REASON_THAI: Record<string, string> = {
   SHAKE_CRITICAL: 'แรงสั่นระดับวิกฤตใกล้คุณ เปิดไฟแดงและส่งเสียงเตือน',
   SHAKE_ALERT: 'แรงสั่นระดับเตือนภัยใกล้คุณ เปิดไฟส้มและส่งเสียงเตือน',
-  AFTERSHOCK_ELEVATED: 'โอกาสอาฟเตอร์ช็อกสูงใกล้พิกัด เปิดไฟเตือนและส่งเสียง',
+  AFTERSHOCK_ELEVATED: 'โอกาสอาฟเตอร์ช็อกสูงใกล้พิกัด เปิดไฟแดงและส่งเสียงเตือน',
   WATCH_SILENT: 'ระดับเฝ้าระวัง เปิดไฟแสดงสถานะแต่ยังไม่ส่งเสียงดัง',
   HISTORICAL_SILENT: 'เหตุผ่านมานานกว่า 30 นาทีแล้ว ปิดเสียงอัตโนมัติเพื่อไม่ให้เตือนซ้ำ',
   STALE_OR_NO_DATA: 'ยังไม่ได้รับข้อมูลใหม่ พักเสียงเตือนไว้ชั่วคราว',
@@ -63,58 +63,71 @@ export function VirtualIoTPanel({
     mode === 'live'
       ? iotStatus
       : prediction?.mode === 'simulation'
-        ? {
-            level: prediction.siteImpact.alertLevel,
-            label: prediction.siteImpact.alertLabel,
-            led: prediction.mlComparison.watch?.level === 'ELEVATED' || prediction.siteImpact.alertLevel === 3
+        ? (() => {
+            const isCriticalLed =
+              prediction.mlComparison.watch?.level === 'ELEVATED' ||
+              prediction.siteImpact.alertLevel === 3;
+            const isAlertLed = !isCriticalLed && prediction.siteImpact.alertLevel === 2;
+            const isWatchLed =
+              !isCriticalLed &&
+              !isAlertLed &&
+              (prediction.mlComparison.watch?.level === 'WATCH' ||
+                prediction.siteImpact.alertLevel === 1);
+            const resolvedLed = isCriticalLed
               ? 'RED'
-              : prediction.siteImpact.alertLevel === 2
+              : isAlertLed
                 ? 'ORANGE'
-                : prediction.mlComparison.watch?.level === 'WATCH' || prediction.siteImpact.alertLevel === 1
+                : isWatchLed
                   ? 'YELLOW'
-                  : 'GREEN',
-            buzzer:
-              prediction.siteImpact.estimatedMmi >= 5.0
-                ? 3
-                : prediction.siteImpact.estimatedMmi >= 4.0 ||
-                    prediction.mlComparison.watch?.level === 'ELEVATED'
-                  ? 2
-                  : 0,
-            alertId:
-              prediction.siteImpact.estimatedMmi >= 4.0
-                ? `shake:${prediction.event.id}`
-                : prediction.mlComparison.watch?.level === 'ELEVATED'
-                  ? `elevated:${prediction.event.id}`
-                  : null,
-            shouldAlert:
-              prediction.siteImpact.estimatedMmi >= 4.0 ||
-              prediction.mlComparison.watch?.level === 'ELEVATED',
-            alertReason:
+                  : 'GREEN';
+            const resolvedReason =
               prediction.siteImpact.estimatedMmi >= 5.0
                 ? 'SHAKE_CRITICAL'
-                : prediction.siteImpact.estimatedMmi >= 4.0
-                  ? 'SHAKE_ALERT'
-                  : prediction.mlComparison.watch?.level === 'ELEVATED'
-                    ? 'AFTERSHOCK_ELEVATED'
+                : prediction.mlComparison.watch?.level === 'ELEVATED'
+                  ? 'AFTERSHOCK_ELEVATED'
+                  : prediction.siteImpact.estimatedMmi >= 4.0
+                    ? 'SHAKE_ALERT'
                     : prediction.mlComparison.watch?.level === 'WATCH'
                       ? 'WATCH_SILENT'
-                      : 'NORMAL',
-            fresh: true,
-            eventId: prediction.event.id,
-            place: prediction.event.place,
-            mag: prediction.event.mag,
-            magType: prediction.event.magType,
-            distKm: prediction.siteImpact.epicentralDistKm,
-            mmi: prediction.siteImpact.estimatedMmi,
-            watchLevel: prediction.mlComparison.watch?.level ?? null,
-            ensembleProb24hM4: prediction.mlComparison.watch?.ensemble ?? null,
-            asProb24hM4:
-              prediction.mlComparison.watch?.probability ??
-              prediction.mlComparison.bayesianProb24hM4,
-            checkpointHours: prediction.mlComparison.checkpointHours,
-            stale: false,
-            updatedMs: prediction.mlComparison.forecastStartMs,
-          }
+                      : 'NORMAL';
+            return {
+              level: prediction.siteImpact.alertLevel,
+              label: prediction.siteImpact.alertLabel,
+              led: resolvedLed,
+              buzzer:
+                prediction.siteImpact.estimatedMmi >= 5.0
+                  ? 3
+                  : prediction.siteImpact.estimatedMmi >= 4.0 ||
+                      prediction.mlComparison.watch?.level === 'ELEVATED'
+                    ? 2
+                    : 0,
+              alertId:
+                prediction.siteImpact.estimatedMmi >= 4.0
+                  ? `shake:${prediction.event.id}`
+                  : prediction.mlComparison.watch?.level === 'ELEVATED'
+                    ? `elevated:${prediction.event.id}`
+                    : null,
+              shouldAlert:
+                prediction.siteImpact.estimatedMmi >= 4.0 ||
+                prediction.mlComparison.watch?.level === 'ELEVATED',
+              alertReason: resolvedReason,
+              fresh: true,
+              eventId: prediction.event.id,
+              place: prediction.event.place,
+              mag: prediction.event.mag,
+              magType: prediction.event.magType,
+              distKm: prediction.siteImpact.epicentralDistKm,
+              mmi: prediction.siteImpact.estimatedMmi,
+              watchLevel: prediction.mlComparison.watch?.level ?? null,
+              ensembleProb24hM4: prediction.mlComparison.watch?.ensemble ?? null,
+              asProb24hM4:
+                prediction.mlComparison.watch?.probability ??
+                prediction.mlComparison.bayesianProb24hM4,
+              checkpointHours: prediction.mlComparison.checkpointHours,
+              stale: false,
+              updatedMs: prediction.mlComparison.forecastStartMs,
+            };
+          })()
         : null;
 
   const hasEvent = !!effectivePayload?.eventId && !effectivePayload.stale;
@@ -171,9 +184,9 @@ export function VirtualIoTPanel({
             </div>
             <p className="text-xs text-secondary-ink">
               {pick(
-                'โมเดล 3 มิติ · เซนเซอร์ ADXL345 · จอ OLED · ไฟเตือน 4 ระดับ',
-                '3D model · ADXL345 sensor · OLED screen · 4-level LEDs · piezo buzzer',
-                '3D 模型 · ADXL345 传感器 · OLED 屏幕 · 4级指示灯 · 蜂鸣器'
+                'ต้นแบบอุปกรณ์เตือน AIoT (โมเดล 3 มิติ + เซนเซอร์ ADXL345 + ไฟเตือน 4 ระดับ)',
+                'AIoT alert prototype (3D model · ADXL345 sensor · 4-level LEDs · piezo buzzer)',
+                'AIoT 预警原型（3D 模型 · ADXL345 传感器 · 4级指示灯 · 蜂鸣器）'
               )}
               {updatedText ? ` · ${pick('ตรวจล่าสุด', 'Updated', '更新于')} ${updatedText}` : ''}
             </p>

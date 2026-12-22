@@ -156,9 +156,9 @@ export function WatchResults({ report, legacyMetrics }: WatchResultsProps) {
             <h2 className="text-xl font-bold text-base-content">{pick('ความแม่นยำระบบ', 'Model Accuracy & Backtest', '模型准确度与历史回测')}</h2>
             <p className="text-xs text-secondary-ink">
               {pick(
-                `ทดสอบย้อนหลัง ${report.n.toLocaleString()} ลำดับเหตุการณ์ในอาเซียน (ฝึกจากข้อมูลล่วงหน้า ${report.trainingYears ?? 10} ปี)`,
+                `ทดสอบย้อนหลัง ${report.n.toLocaleString()} ลำดับเหตุการณ์ในอาเซียน (ฝึกจากข้อมูลย้อนหลัง ${report.trainingYears ?? 10} ปี)`,
                 `Backtested across ${report.n.toLocaleString()} ASEAN sequences (${report.trainingYears ?? 10}-year training history)`,
-                `基于东盟 ${report.n.toLocaleString()} 组地震序列历史回测（${report.trainingYears ?? 10} 年训练数据）`
+                `基于东盟 ${report.n.toLocaleString()} 组地震序列历史回测（${report.trainingYears ?? 10} 年历史训练数据）`
               )}
             </p>
           </div>
@@ -191,6 +191,21 @@ export function WatchResults({ report, legacyMetrics }: WatchResultsProps) {
           </select>
         </div>
       </section>
+
+      {/* 1-line Plain-Thai Takeaway for Non-Technical Visitors */}
+      <div className="obs-panel px-4 py-3 text-xs sm:text-[13px] text-base-content bg-primary/[0.04] border border-primary/20 leading-relaxed">
+        {pick(
+          <>
+            <strong>สรุปสั้น ๆ:</strong> ระบบนี้ตั้งใจเตือนเผื่อความปลอดภัยไว้ก่อน เมื่อเกิดอาฟเตอร์ช็อกจริงระบบจะ<strong>จับได้เกือบทั้งหมด ({pct(1 - miss)})</strong> แม้บางครั้งอาจมีเตือนเก้อบ้างเพื่อให้คนไม่พลาดเหตุสำคัญ
+          </>,
+          <>
+            <strong>In short:</strong> The system prioritizes safety, catching <strong>{pct(1 - miss)}</strong> of real aftershock sequences, with some extra watch alerts so major follow-ups are less likely to be missed.
+          </>,
+          <>
+            <strong>一句话总结：</strong>系统优先保障安全，可捕获约 <strong>{pct(1 - miss)}</strong> 的真实余震序列，宁可多提醒一次也尽量避免漏报。
+          </>
+        )}
+      </div>
 
       {/* 3 Crisp KPI Cards */}
       <section className="grid grid-cols-1 sm:grid-cols-3 gap-4" aria-live="polite">
@@ -238,7 +253,7 @@ export function WatchResults({ report, legacyMetrics }: WatchResultsProps) {
               {pct(meanEce)}
             </div>
             <div className="text-[11px] text-secondary-ink">
-              {pick('ยิ่งใกล้ 0% ยิ่งทำนายเปอร์เซ็นต์แม่น (ECE)', 'Closer to 0% = more accurate probabilities', '越接近 0% 说明概率越准确')}
+              {pick('ยิ่งใกล้ 0% ยิ่งทำนายเปอร์เซ็นต์แม่น', 'Closer to 0% = more accurate probabilities', '越接近 0% 说明概率越准确')}
             </div>
           </div>
         </div>
@@ -253,9 +268,9 @@ export function WatchResults({ report, legacyMetrics }: WatchResultsProps) {
             </h3>
             <p className="text-[11px] text-secondary-ink mt-0.5">
               {pick(
-                'TP = เตือนแล้วเกิดจริง · FP = เตือนแต่ไม่เกิด · FN = ไม่เตือนแต่เกิด · TN = ไม่เตือนและไม่เกิด',
-                'TP = Alerted & occurred · FP = False alarm · FN = Missed · TN = Correctly quiet',
-                'TP = 预警且发生 · FP = 误报 · FN = 漏报 · TN = 正确静默'
+                'เงียบถูก (TN) · เตือนถูก (TP) · เตือนเก้อ (FP) · พลาด (FN)',
+                'TN = Correctly quiet · TP = Alerted & occurred · FP = False alarm · FN = Missed',
+                'TN = 正确静默 · TP = 预警且发生 · FP = 误报 · FN = 漏报'
               )}
             </p>
           </div>

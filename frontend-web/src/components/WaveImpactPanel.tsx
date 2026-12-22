@@ -66,12 +66,12 @@ export function WaveImpactPanel({ prediction }: WaveImpactPanelProps) {
         </div>
 
         <div className="py-2 sm:py-0 sm:pl-4">
-          <div className="text-xs text-base-content/70">{pick('คลื่นแรงมาถึงใน (คลื่น S)', 'Strong Wave Arrival (S)', '强震波到达 (S波)')}</div>
-          <div className="font-data text-2xl font-bold text-error mt-0.5">
+          <div className="text-xs text-base-content/70">{pick('เวลาเดินทางโดยประมาณ (คลื่น S)', 'Est. S-Wave Travel Time', 'S波估算传播时间')}</div>
+          <div className="font-data text-2xl font-bold text-primary mt-0.5">
             {formatThaiDuration(siteImpact.sWaveSec)}
           </div>
           <div className="text-[11px] text-base-content/70 mt-1">
-            {pick(`คลื่นแรกนำหน้า (P) ใช้เวลา ${formatThaiDuration(siteImpact.pWaveSec)}`, `First wave (P): ${formatThaiDuration(siteImpact.pWaveSec)}`, `初至波 (P波): ${formatThaiDuration(siteImpact.pWaveSec)}`)}
+            {pick(`ใช้เวลาเดินทางสมมติ · คลื่นแรก (P) ${formatThaiDuration(siteImpact.pWaveSec)}`, `Travel time estimate · P-wave ${formatThaiDuration(siteImpact.pWaveSec)}`, `传播耗时参考 · P波 ${formatThaiDuration(siteImpact.pWaveSec)}`)}
           </div>
         </div>
       </div>

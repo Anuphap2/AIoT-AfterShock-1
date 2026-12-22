@@ -53,7 +53,7 @@ function pointTowardUser(
   return [lat1 + (lat2 - lat1) * f, lon1 + (lon2 - lon1) * f];
 }
 
-function makeUserPinIcon(label: string) {
+function makeUserPinIcon(label: string, prefix = 'คุณอยู่ที่นี่') {
   return L.divIcon({
     className: 'custom-user-pin',
     iconSize: [180, 44],
@@ -61,7 +61,7 @@ function makeUserPinIcon(label: string) {
     html: `
       <div style="width:180px;display:flex;flex-direction:column;align-items:center;pointer-events:auto;cursor:grab;">
         <div style="background:#0f5c63;color:#ffffff;font-family:'IBM Plex Sans Thai',sans-serif;font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;border:2px solid #ffffff;box-shadow:0 2px 8px rgba(0,0,0,0.28);white-space:nowrap;">
-          คุณอยู่ที่นี่ (${label})
+          ${prefix} (${label})
         </div>
         <div style="width:14px;height:14px;border-radius:999px;background:#0f5c63;border:3px solid #ffffff;box-shadow:0 0 0 3px rgba(15,92,99,0.32),0 2px 6px rgba(0,0,0,0.35);margin-top:2px;"></div>
       </div>
@@ -69,7 +69,7 @@ function makeUserPinIcon(label: string) {
   });
 }
 
-function makeEpicenterPinIcon(magText: string) {
+function makeEpicenterPinIcon(magText: string, prefix = 'จุดเกิดเหตุ') {
   return L.divIcon({
     className: 'custom-epicenter-pin',
     iconSize: [140, 46],
@@ -78,7 +78,7 @@ function makeEpicenterPinIcon(magText: string) {
       <div style="width:140px;display:flex;flex-direction:column;align-items:center;pointer-events:none;">
         <div style="width:18px;height:18px;border-radius:999px;background:#b91c1c;border:3px solid #ffffff;box-shadow:0 0 0 4px rgba(185,28,28,0.3);"></div>
         <div style="margin-top:3px;background:#991b1b;color:#ffffff;font-family:'IBM Plex Sans Thai',sans-serif;font-size:10px;font-weight:700;padding:2px 7px;border-radius:4px;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,0.28);">
-          จุดเกิดเหตุ ${magText}
+          ${prefix} ${magText}
         </div>
       </div>
     `,
@@ -120,7 +120,7 @@ export function SeismicMap({
   onUseGps,
   onOpenLocationPicker,
 }: SeismicMapProps) {
-  const { pick } = useI18n();
+  const { lang, pick } = useI18n();
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
   const tileRef = useRef<L.TileLayer | null>(null);
@@ -601,7 +601,7 @@ export function SeismicMap({
     ).addTo(group);
 
     L.marker([lat, lon], {
-      icon: makeEpicenterPinIcon(`M ${mag.toFixed(1)}`),
+      icon: makeEpicenterPinIcon(`M ${mag.toFixed(1)}`, pick('จุดเกิดเหตุ', 'Epicenter', '震中')),
       interactive: false,
       zIndexOffset: 500,
     }).addTo(group);
@@ -656,7 +656,7 @@ export function SeismicMap({
         animate: true,
       });
     }
-  }, [simKey]);
+  }, [simKey, lang]);
 
   const injectedCount = prediction?.simulationMeta?.injectedCount ?? 0;
   const prevInjectedRef = useRef(injectedCount);
@@ -794,7 +794,7 @@ export function SeismicMap({
       }).addTo(group);
     }
 
-    const icon = makeUserPinIcon(locationLabel);
+    const icon = makeUserPinIcon(locationLabel, pick('คุณอยู่ที่นี่', 'You are here', '您的位置'));
     if (userMarkerRef.current) {
       userMarkerRef.current.setLatLng([userLat, userLon]);
       userMarkerRef.current.setIcon(icon);
@@ -818,7 +818,7 @@ export function SeismicMap({
       });
       userMarkerRef.current = marker;
     }
-  }, [userLat, userLon, locationLabel]);
+  }, [userLat, userLon, locationLabel, lang]);
 
   const handleFitBoth = () => {
     const map = mapRef.current;
@@ -1221,9 +1221,10 @@ export function SeismicMap({
         {/* Actionable "Where Are You & What To Do" Zone Status Card (hidden while epicenter search popover is open) */}
         {prediction && !showEpicenterSearch && (() => {
           const distKm = Math.round(prediction.siteImpact.epicentralDistKm);
+          const estMmi = prediction.siteImpact.estimatedMmi;
           const { highRiskMmi6Km, moderateRiskMmi45Km, feltMmi3Km, aftershockZoneKm } = prediction.radii;
           const userZone: { key: string; pose: SafetyPose; badge: string; badgeCls: string; action: string } =
-            highRiskMmi6Km > 0 && distKm <= highRiskMmi6Km
+            estMmi >= 5.0 || (highRiskMmi6Km > 0 && distKm <= highRiskMmi6Km)
               ? {
                   key: 'high',
                   pose: 'drop',
@@ -1231,7 +1232,7 @@ export function SeismicMap({
                   badgeCls: 'bg-[#FF3B30] text-white',
                   action: pick('หมอบใต้โต๊ะ บังศีรษะทันที และห้ามใช้ลิฟต์', 'Drop under table, cover head, no lifts.', '立即趴下护头，禁止乘电梯。'),
                 }
-              : moderateRiskMmi45Km > 0 && distKm <= moderateRiskMmi45Km
+              : estMmi >= 4.0 || (moderateRiskMmi45Km > 0 && distKm <= moderateRiskMmi45Km)
                 ? {
                     key: 'mod',
                     pose: 'stay-away',
@@ -1239,7 +1240,7 @@ export function SeismicMap({
                     badgeCls: 'bg-[#FF9500] text-white',
                     action: pick('ออกห่างกระจก/ตู้สูง พักการใช้ลิฟต์ชั่วคราว', 'Stay away from glass & tall shelves.', '远离玻璃与高柜，暂停使用电梯。'),
                   }
-                : feltMmi3Km > 0 && distKm <= feltMmi3Km
+                : estMmi >= 2.5 || (feltMmi3Km > 0 && distKm <= feltMmi3Km)
                   ? {
                       key: 'felt',
                       pose: 'stay-away',
@@ -1404,9 +1405,10 @@ export function SeismicMap({
               <span className="w-2.5 h-2.5 rounded-full bg-[#64748b] inline-block shrink-0" />
               {pick('เบา <4', '<M4', '<4级')}
             </span>
-            <span className="inline-flex items-center gap-1.5 ml-auto text-[#0f5c63] dark:text-[#29bfc7] font-bold whitespace-nowrap">
+            <span className="inline-flex items-center gap-1.5 ml-auto text-[#0f5c63] dark:text-[#29bfc7] font-bold whitespace-nowrap shrink-0">
               <span className="w-2.5 h-2.5 rounded-full bg-[#0f5c63] dark:bg-[#29bfc7] ring-2 ring-[#0f5c63]/30 dark:ring-[#29bfc7]/30 inline-block shrink-0" />
-              {pick('ตำแหน่งคุณ', 'You', '您的位置')}
+              <span className="sm:hidden">{pick('คุณ', 'You', '您')}</span>
+              <span className="hidden sm:inline">{pick('ตำแหน่งคุณ', 'You', '您的位置')}</span>
             </span>
           </>
         )}

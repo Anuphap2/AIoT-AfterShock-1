@@ -21,6 +21,7 @@ interface SeismicAlertPopupProps {
   open: boolean;
   prediction: PredictionResult | null;
   locationLabel: string;
+  preview?: boolean;
   onClose: () => void;
   onOpenForecast: () => void;
 }
@@ -75,11 +76,12 @@ export function SeismicAlertPopup({
   open,
   prediction,
   locationLabel,
+  preview = false,
   onClose,
   onOpenForecast,
 }: SeismicAlertPopupProps) {
   const { lang, pick } = useI18n();
-  const [soundEnabled, setSoundEnabled] = useState(true);
+  const [soundEnabled, setSoundEnabled] = useState(!preview);
   const [wakeUpBoost, setWakeUpBoost] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
   const [audioBlocked, setAudioBlocked] = useState(false);
@@ -255,7 +257,14 @@ export function SeismicAlertPopup({
   );
 
   useEffect(() => {
-    if (open && prediction && soundEnabled) {
+    if (open) {
+      stopAlarm();
+      setSoundEnabled(!preview);
+    }
+  }, [open, preview, stopAlarm]);
+
+  useEffect(() => {
+    if (open && prediction && soundEnabled && !preview) {
       startContinuousAlarm(prediction.siteImpact.estimatedMmi, wakeUpBoost);
     } else {
       stopAlarm();
@@ -265,6 +274,7 @@ export function SeismicAlertPopup({
     };
   }, [
     open,
+    preview,
     prediction?.event.id,
     prediction?.mode,
     prediction?.siteImpact.estimatedMmi,
@@ -277,6 +287,8 @@ export function SeismicAlertPopup({
   if (!open || !prediction) return null;
 
   const isSim = prediction.mode === 'simulation';
+  const eventAgeHours = Math.max(0, (Date.now() - prediction.event.timeMs) / 3_600_000);
+  const isPreviewMode = preview || isSim || (eventAgeHours > 6 && prediction.siteImpact.estimatedMmi < 3.0);
   const mmi = prediction.siteImpact.estimatedMmi;
   const shaking = describeShaking(mmi, lang);
   const region = detectRegion(prediction.event.place, prediction.event.lat, prediction.event.lon);
@@ -299,7 +311,7 @@ export function SeismicAlertPopup({
 
   return (
     <div
-      className="ios-backdrop-enter fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 backdrop-blur-[5px] p-0 sm:p-4"
+      className="ios-backdrop-enter fixed inset-0 z-[100] flex items-end sm:items-center justify-center bg-black/50 backdrop-blur-[5px] p-0 sm:p-4"
       role="alertdialog"
       aria-modal="true"
       aria-labelledby="seismic-alert-popup-title"
@@ -320,6 +332,11 @@ export function SeismicAlertPopup({
                 <>
                   <AlertTriangle className="w-3.5 h-3.5 text-yellow-200" />
                   {pick('โหมดลองจำลอง (ไม่ใช่เหตุจริง)', 'Simulation Mode (Not Real)', '模拟模式（非真实事件）')}
+                </>
+              ) : isPreviewMode ? (
+                <>
+                  <BellRing className="w-3.5 h-3.5" />
+                  {pick('ตัวอย่างเสียงเตือน (ไม่ใช่เหตุจริงตอนนี้)', 'Alert Preview (Not Active Now)', '警报预览（非当前真实警报）')}
                 </>
               ) : (
                 <>
