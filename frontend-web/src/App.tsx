@@ -166,7 +166,7 @@ export default function App() {
   const [backtest, setBacktest] = useState<BacktestMetrics | null>(null);
 
   const [simValues, setSimValues] = useState<SimulationFormValues>(SIMULATION_PRESETS[0].values);
-  const [simInspectorTab, setSimInspectorTab] = useState<'params' | 'timeline' | 'verdict'>('params');
+  const [simInspectorTab, setSimInspectorTab] = useState<'mag' | 'depth' | 'regime' | 'advanced' | 'timeline' | 'verdict'>('mag');
   const [simPanelOpen, setSimPanelOpen] = useState(true);
   const [simulatedAftershocks, setSimulatedAftershocks] = useState<SimulatedAftershock[]>([]);
   const [activeSimAftershockId, setActiveSimAftershockId] = useState<string | null>(null);
@@ -1335,90 +1335,124 @@ export default function App() {
                 />
               </div>
 
-              {/* Right (Collapsible Compact 336px): iOS Page Navigation (< · ● ○ ○ · >) + Close Button */}
-              {simPanelOpen && (
+              {/* Right (Collapsible Compact 336px): 1 Page = 1 Setting + Adjusted Status Dots */}
+              {simPanelOpen && (() => {
+                const base = SIMULATION_PRESETS[0].values;
+                const editedMap = {
+                  mag: Math.abs(simValues.mag - base.mag) > 0.05,
+                  depth: Math.abs(simValues.depth - base.depth) > 0.5,
+                  regime: simValues.regime !== base.regime,
+                  advanced:
+                    Math.abs(simValues.lat - base.lat) > 0.01 ||
+                    Math.abs(simValues.lon - base.lon) > 0.01 ||
+                    Math.abs(simValues.vpKmPerSec - base.vpKmPerSec) > 0.01 ||
+                    Math.abs(simValues.vsKmPerSec - base.vsKmPerSec) > 0.01 ||
+                    simValues.injectedAftershocks.length > 0,
+                  timeline: simulatedAftershocks.length > 0,
+                  verdict: prediction?.mode === 'simulation',
+                };
+
+                const pages: Array<{
+                  key: 'mag' | 'depth' | 'regime' | 'advanced' | 'timeline' | 'verdict';
+                  label: string;
+                  edited: boolean;
+                }> = [
+                  { key: 'mag', label: pick('ความแรง (M)', 'Strength (M)', '震级'), edited: editedMap.mag },
+                  { key: 'depth', label: pick('ความลึก', 'Depth', '深度'), edited: editedMap.depth },
+                  { key: 'regime', label: pick('รอยเลื่อน', 'Fault', '断层'), edited: editedMap.regime },
+                  { key: 'advanced', label: pick('พิกัด/คลื่น', 'Coords/Waves', '高级'), edited: editedMap.advanced },
+                  { key: 'timeline', label: t('simPage2'), edited: editedMap.timeline },
+                  { key: 'verdict', label: t('simPage3'), edited: editedMap.verdict },
+                ];
+                const idx = Math.max(0, pages.findIndex((p) => p.key === simInspectorTab));
+                const currentPage = pages[idx] ?? pages[0];
+                const goPrev = () => setSimInspectorTab(pages[(idx - 1 + pages.length) % pages.length].key);
+                const goNext = () => setSimInspectorTab(pages[(idx + 1) % pages.length].key);
+
+                return (
               <div className="min-w-0 min-h-0 h-full flex flex-col gap-2 overflow-hidden">
-                {(() => {
-                  const pages: Array<{ key: 'params' | 'timeline' | 'verdict'; label: string }> = [
-                    { key: 'params', label: t('simPage1') },
-                    { key: 'timeline', label: t('simPage2') },
-                    { key: 'verdict', label: t('simPage3') },
-                  ];
-                  const idx = pages.findIndex((p) => p.key === simInspectorTab);
-                  const currentPage = pages[idx] ?? pages[0];
-                  const goPrev = () => setSimInspectorTab(pages[(idx - 1 + pages.length) % pages.length].key);
-                  const goNext = () => setSimInspectorTab(pages[(idx + 1) % pages.length].key);
+                <div
+                  className="obs-panel px-2.5 py-1.5 flex items-center justify-between gap-1.5 shrink-0"
+                  role="navigation"
+                  aria-label="เปลี่ยนหน้าเครื่องมือจำลอง"
+                >
+                  <button
+                    type="button"
+                    onClick={goPrev}
+                    aria-label="หน้าก่อนหน้า"
+                    className="ios-press w-7 h-7 rounded-full bg-base-200/80 hover:bg-base-200 flex items-center justify-center text-base-content cursor-pointer shrink-0"
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                  </button>
 
-                  return (
-                    <div
-                      className="obs-panel px-2.5 py-1.5 flex items-center justify-between gap-1.5 shrink-0"
-                      role="navigation"
-                      aria-label="เปลี่ยนหน้าเครื่องมือจำลอง"
-                    >
-                      <button
-                        type="button"
-                        onClick={goPrev}
-                        aria-label="หน้าก่อนหน้า"
-                        className="ios-press w-7 h-7 rounded-full bg-base-200/80 hover:bg-base-200 flex items-center justify-center text-base-content cursor-pointer shrink-0"
-                      >
-                        <ChevronLeft className="w-4 h-4" />
-                      </button>
-
-                      <div className="flex flex-col items-center min-w-0 flex-1">
-                        <span className="text-xs font-bold text-base-content truncate">
-                          {idx + 1}/{pages.length} · {currentPage.label}
-                        </span>
-                        <div className="flex items-center gap-1.5 mt-1">
-                          {pages.map((p) => {
-                            const active = p.key === simInspectorTab;
-                            return (
-                              <button
-                                key={p.key}
-                                type="button"
-                                aria-label={p.label}
-                                title={p.label}
-                                onClick={() => setSimInspectorTab(p.key)}
-                                className={`h-1.5 rounded-full transition-all cursor-pointer ${
-                                  active ? 'w-5 bg-primary' : 'w-1.5 bg-base-content/25 hover:bg-base-content/45'
-                                }`}
-                              />
-                            );
-                          })}
-                        </div>
-                      </div>
-
-                      <button
-                        type="button"
-                        onClick={goNext}
-                        aria-label="หน้าถัดไป"
-                        className="ios-press w-7 h-7 rounded-full bg-base-200/80 hover:bg-base-200 flex items-center justify-center text-base-content cursor-pointer shrink-0"
-                      >
-                        <ChevronRight className="w-4 h-4" />
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setSimPanelOpen(false);
-                          window.setTimeout(() => window.dispatchEvent(new Event('resize')), 60);
-                        }}
-                        title={pick('ซ่อนแถบเพื่อดูแผนที่เต็มจอ', 'Hide panel for full map', '隐藏面板查看全屏地图')}
-                        aria-label={pick('ซ่อนแถบปรับค่า', 'Hide panel', '隐藏面板')}
-                        className="ios-press w-7 h-7 rounded-full bg-base-200/80 hover:bg-error/15 hover:text-error flex items-center justify-center text-secondary-ink cursor-pointer shrink-0"
-                      >
-                        <X className="w-3.5 h-3.5" />
-                      </button>
+                  <div className="flex flex-col items-center min-w-0 flex-1">
+                    <span className="text-xs font-bold text-base-content truncate inline-flex items-center gap-1.5">
+                      <span>{idx + 1}/{pages.length} · {currentPage.label}</span>
+                      {currentPage.edited && (
+                        <span
+                          className="w-2 h-2 rounded-full bg-[#34C759] shrink-0"
+                          title={pick('ปรับค่าแล้ว', 'Edited', '已调整')}
+                        />
+                      )}
+                    </span>
+                    <div className="flex items-center gap-1.5 mt-1">
+                      {pages.map((p) => {
+                        const active = p.key === simInspectorTab;
+                        return (
+                          <button
+                            key={p.key}
+                            type="button"
+                            aria-label={p.label}
+                            title={`${p.label} (${p.edited ? pick('ปรับแล้ว', 'Edited', '已调整') : pick('ค่าเดิม', 'Default', '默认')})`}
+                            onClick={() => setSimInspectorTab(p.key)}
+                            className={`h-1.5 rounded-full transition-all cursor-pointer ${
+                              active
+                                ? 'w-5 bg-primary'
+                                : p.edited
+                                  ? 'w-2 bg-[#34C759]'
+                                  : 'w-1.5 bg-base-content/25 hover:bg-base-content/45'
+                            }`}
+                          />
+                        );
+                      })}
                     </div>
-                  );
-                })()}
+                  </div>
 
-                {/* Active Inspector Content */}
+                  <button
+                    type="button"
+                    onClick={goNext}
+                    aria-label="หน้าถัดไป"
+                    className="ios-press w-7 h-7 rounded-full bg-base-200/80 hover:bg-base-200 flex items-center justify-center text-base-content cursor-pointer shrink-0"
+                  >
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSimPanelOpen(false);
+                      window.setTimeout(() => window.dispatchEvent(new Event('resize')), 60);
+                    }}
+                    title={pick('ซ่อนแถบเพื่อดูแผนที่เต็มจอ', 'Hide panel for full map', '隐藏面板查看全屏地图')}
+                    aria-label={pick('ซ่อนแถบปรับค่า', 'Hide panel', '隐藏面板')}
+                    className="ios-press w-7 h-7 rounded-full bg-base-200/80 hover:bg-error/15 hover:text-error flex items-center justify-center text-secondary-ink cursor-pointer shrink-0"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+
+                {/* Active Inspector Content (Zero-Scroll 1 Page = 1 Setting) */}
                 <div key={simInspectorTab} className="ios-view-enter flex-1 min-h-0 overflow-y-auto thin-scroll">
-                  {simInspectorTab === 'params' && (
+                  {(simInspectorTab === 'mag' ||
+                    simInspectorTab === 'depth' ||
+                    simInspectorTab === 'regime' ||
+                    simInspectorTab === 'advanced') && (
                     <SimulationParamsPanel
                       values={simValues}
                       validationErrors={simValidation.errors}
                       busy={busyPred}
+                      page={simInspectorTab}
+                      edited={editedMap[simInspectorTab]}
                       onChange={setSimValues}
                       onRun={executeSimulation}
                     />
@@ -1678,7 +1712,8 @@ export default function App() {
                   )}
                 </div>
               </div>
-              )}
+                );
+              })()}
             </div>
           </div>
         )}
