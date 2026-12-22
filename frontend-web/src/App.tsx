@@ -1283,24 +1283,53 @@ export default function App() {
         {/* 3. SIMULATION SUB-PAGE — ZERO-SCROLL COCKPIT WITH PROMINENT TABS */}
         {activeTab === 'monitor' && mode === 'simulation' && (
           <div className="ios-view-enter flex-1 min-h-0 flex flex-col gap-2 p-2.5 lg:p-3.5 pb-24 lg:pb-3.5 overflow-y-auto lg:overflow-hidden">
-            {/* Persistent Simulation Mode Banner + Clean Reopen Panel Button (never overlaps playback!) */}
-            <div className="flex items-center gap-2 shrink-0">
-              <div className="flex-1 min-w-0">
+            {/* Persistent Simulation Mode Banner + Quick Top Buttons (ปรับค่า & ผลประเมิน) */}
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <div className="flex-1 min-w-[200px]">
                 <SimulationBanner onExitSimulation={() => toggleMode('live')} />
               </div>
-              {!simPanelOpen && (
+              <div className="flex items-center gap-1.5 shrink-0">
                 <button
                   type="button"
                   onClick={() => {
-                    setSimPanelOpen(true);
+                    if (simPanelOpen && simInspectorTab !== 'verdict') {
+                      setSimPanelOpen(false);
+                    } else {
+                      setSimInspectorTab('mag');
+                      setSimPanelOpen(true);
+                    }
                     window.setTimeout(() => window.dispatchEvent(new Event('resize')), 60);
                   }}
-                  className="ios-press shrink-0 rounded-full bg-[#FF2D20] hover:bg-[#d92318] text-white px-3.5 py-2 text-xs font-bold shadow-sm inline-flex items-center gap-1.5 cursor-pointer"
+                  className={`ios-press shrink-0 rounded-full px-3 py-1.5 text-xs font-bold shadow-sm inline-flex items-center gap-1.5 cursor-pointer border ${
+                    simPanelOpen && simInspectorTab !== 'verdict'
+                      ? 'bg-[#FF2D20] text-white border-[#FF2D20]'
+                      : 'bg-base-100 text-base-content border-base-300/80 hover:bg-base-200'
+                  }`}
                 >
                   <FlaskConical className="w-3.5 h-3.5" />
-                  <span>{pick('ปรับค่า', 'Edit', '设置')}</span>
+                  <span>{pick('ปรับค่า', 'Edit', '调参')}</span>
                 </button>
-              )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (simPanelOpen && simInspectorTab === 'verdict') {
+                      setSimPanelOpen(false);
+                    } else {
+                      setSimInspectorTab('verdict');
+                      setSimPanelOpen(true);
+                    }
+                    window.setTimeout(() => window.dispatchEvent(new Event('resize')), 60);
+                  }}
+                  className={`ios-press shrink-0 rounded-full px-3 py-1.5 text-xs font-bold shadow-sm inline-flex items-center gap-1.5 cursor-pointer border ${
+                    simPanelOpen && simInspectorTab === 'verdict'
+                      ? 'bg-[#FF2D20] text-white border-[#FF2D20]'
+                      : 'bg-base-100 text-base-content border-base-300/80 hover:bg-base-200'
+                  }`}
+                >
+                  <Activity className="w-3.5 h-3.5" />
+                  <span>{pick('ผลประเมิน', 'Verdict', '震感评估')}</span>
+                </button>
+              </div>
             </div>
 
             {/* Main Wide-Map + Collapsible Compact 336px Inspector Simulation Workspace */}
