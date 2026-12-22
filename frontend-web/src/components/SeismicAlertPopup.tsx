@@ -370,10 +370,10 @@ export function SeismicAlertPopup({
               <Vibrate className={`w-3.5 h-3.5 ${isPlaying ? 'animate-bounce' : 'opacity-60'}`} />
               <span>
                 {audioBlocked
-                  ? pick('เบราว์เซอร์บล็อกเสียง — แตะปุ่มเปิดเสียง', 'Audio blocked — tap Sound', '浏览器拦截音频 — 请点击开启')
+                  ? pick('เบราว์เซอร์ปิดเสียงไว้ แตะ "เปิดเสียง" เพื่อฟัง', 'Audio blocked. Tap Sound to enable.', '浏览器已静音，请点击“开启警报”。')
                   : isPlaying
                     ? isUrgentSound
-                      ? pick('ไซเรนปลุกฉุกเฉิน + สั่นต่อเนื่อง', 'Wake-up Siren + Continuous Vibration', '紧急唤醒警报 + 持续震动')
+                      ? pick('เสียงเตือนฉุกเฉิน + สั่นต่อเนื่อง', 'Urgent Alarm + Continuous Vibration', '紧急警报 + 持续震动')
                       : pick('เสียงเตือน + สั่นเครื่องต่อเนื่อง', 'Continuous Alert + Vibration', '持续警报音 + 设备震动')
                     : pick('ปิดเสียงเตือนชั่วคราว', 'Alert muted', '已暂停警报音')}
               </span>
@@ -393,7 +393,7 @@ export function SeismicAlertPopup({
                     : 'bg-white/20 hover:bg-white/30 text-white'
                 }`}
               >
-                {wakeUpBoost ? pick('กำลังปลุกแรงสุด', 'Max Wake-Up ON', '最大唤醒模式') : pick('ลองไซเรนปลุก', 'Test Wake Siren', '测试强警报')}
+                {wakeUpBoost ? pick('เปิดเสียงดังสุด', 'Loudest ON', '最大音量已开') : pick('ทดลองเสียงฉุกเฉิน', 'Test Urgent Sound', '测试紧急警报')}
               </button>
             )}
           </div>
@@ -431,8 +431,8 @@ export function SeismicAlertPopup({
           {/* Key Metric Strip (Flat hairline-divided) */}
           <div className="grid grid-cols-3 divide-x divide-white/20 border-t border-white/20 pt-2.5 text-center">
             <div className="px-2">
-              <div className="text-[10px] text-white/80">{pick(`แรงสั่นที่ ${locationLabel}`, `MMI at ${locationLabel}`, `${locationLabel} 烈度`)}</div>
-              <div className="font-data text-sm font-bold">{prediction.siteImpact.mmiRoman}</div>
+              <div className="text-[10px] text-white/80">{pick(`แรงสั่นที่ ${locationLabel}`, `Shaking at ${locationLabel}`, `${locationLabel} 震感`)}</div>
+              <div className="font-data text-sm font-bold">{pick(`ระดับ ${Math.round(mmi)} (${prediction.siteImpact.mmiRoman})`, `Lv ${Math.round(mmi)} (${prediction.siteImpact.mmiRoman})`, `${Math.round(mmi)}级 (${prediction.siteImpact.mmiRoman})`)}</div>
             </div>
             <div className="px-2">
               <div className="text-[10px] text-white/80">{pick('คลื่น S เดินทาง', 'S-Wave ETA', 'S波到达时间')}</div>

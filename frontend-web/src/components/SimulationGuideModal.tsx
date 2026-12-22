@@ -12,11 +12,11 @@ const SLIDES = [
   {
     step: 1,
     title: 'ปักจุด & ปรับขนาด',
-    desc: 'เลือกจุดบนแผนที่ หรือปรับขนาด/ความลึกที่แผงขวา (1/3)',
+    desc: 'เลือกจุดบนแผนที่ หรือปรับขนาด/ความลึกที่แผงขวา (หน้า 1/6)',
   },
   {
     step: 2,
-    title: 'กด ▶ เพื่อปล่อยคลื่น',
+    title: 'กดปุ่มเล่นเพื่อปล่อยคลื่น',
     desc: 'กดเล่นใต้แผนที่ ปรับความเร็วได้ 1× / 5× / 15×',
   },
   {
@@ -117,14 +117,14 @@ export function SimulationGuideModal({ open, onClose }: SimulationGuideModalProp
       step: 1 as const,
       title: pick('ปักจุด & ปรับขนาด', 'Pin Epicenter & Set Magnitude', '设置震中与震级'),
       desc: pick(
-        'เลือกจุดบนแผนที่ หรือปรับขนาด/ความลึกที่แผงขวา (1/3)',
-        'Search or tap on the map, or tune Magnitude & Depth on panel 1/3',
-        '搜索或点击地图定位震中，在右侧 1/3 面板调整震级与深度'
+        'เลือกจุดบนแผนที่ หรือปรับขนาด/ความลึกที่แผงขวา (หน้า 1/6)',
+        'Search or tap on the map, or tune Magnitude & Depth on panel 1/6',
+        '搜索或点击地图定位震中，在右侧 1/6 面板调整震级与深度'
       ),
     },
     {
       step: 2 as const,
-      title: pick('กด ▶ เพื่อปล่อยคลื่น', 'Press ▶ to Release Waves', '点击 ▶ 释放地震波'),
+      title: pick('กดปุ่มเล่นเพื่อปล่อยคลื่น', 'Press Play to Release Waves', '点击播放释放地震波'),
       desc: pick(
         'กดเล่นใต้แผนที่ ปรับความเร็วได้ 1× / 5× / 15×',
         'Press Play under the map and adjust speed (1× / 5× / 15×)',
@@ -243,7 +243,7 @@ export function SimulationGuideModal({ open, onClose }: SimulationGuideModalProp
               onClick={onClose}
               className="ios-press flex-1 py-2.5 px-4 rounded-2xl bg-primary text-white text-sm font-bold shadow-[0_8px_20px_-6px_rgba(255,59,48,0.5)] cursor-pointer"
             >
-              เริ่มสั่งจำลองเองเลย
+              {pick('เริ่มทดลองจำลองเลย', 'Start Simulating', '开始模拟')}
             </button>
           ) : (
             <button
@@ -251,7 +251,7 @@ export function SimulationGuideModal({ open, onClose }: SimulationGuideModalProp
               onClick={() => setPageIndex((i) => Math.min(SLIDES.length - 1, i + 1))}
               className="ios-press flex-1 py-2.5 px-4 rounded-2xl bg-primary text-white text-sm font-bold inline-flex items-center justify-center gap-1 shadow-[0_8px_20px_-6px_rgba(255,59,48,0.45)] cursor-pointer"
             >
-              <span>ถัดไป</span>
+              <span>{pick('ถัดไป', 'Next', '下一步')}</span>
               <ChevronRight className="w-4 h-4" />
             </button>
           )}

@@ -30,13 +30,13 @@ interface VirtualIoTPanelProps {
 }
 
 const ALERT_REASON_THAI: Record<string, string> = {
-  SHAKE_CRITICAL: 'แรงสั่นระดับวิกฤตใกล้คุณ — เปิดไฟแดงและส่งเสียงเตือน',
-  SHAKE_ALERT: 'แรงสั่นระดับเตือนภัยใกล้คุณ — เปิดไฟส้มและส่งเสียงเตือน',
-  AFTERSHOCK_ELEVATED: 'โอกาสอาฟเตอร์ช็อกสูงใกล้พิกัด — เปิดไฟเตือนและส่งเสียง',
-  WATCH_SILENT: 'ระดับเฝ้าระวัง — เปิดไฟแสดงสถานะ แต่ยังไม่ส่งเสียงดัง',
-  HISTORICAL_SILENT: 'เหตุผ่านมานานกว่า 30 นาทีแล้ว — ปิดเสียงอัตโนมัติเพื่อไม่ให้เตือนซ้ำ',
-  STALE_OR_NO_DATA: 'ยังไม่ได้รับข้อมูลใหม่ — เข้าโหมดปลอดภัยอัตโนมัติ (พักเสียงเตือน)',
-  NORMAL: 'สถานการณ์ปกติ — ไฟเขียว ไม่มีเสียงเตือน',
+  SHAKE_CRITICAL: 'แรงสั่นระดับวิกฤตใกล้คุณ เปิดไฟแดงและส่งเสียงเตือน',
+  SHAKE_ALERT: 'แรงสั่นระดับเตือนภัยใกล้คุณ เปิดไฟส้มและส่งเสียงเตือน',
+  AFTERSHOCK_ELEVATED: 'โอกาสอาฟเตอร์ช็อกสูงใกล้พิกัด เปิดไฟเตือนและส่งเสียง',
+  WATCH_SILENT: 'ระดับเฝ้าระวัง เปิดไฟแสดงสถานะแต่ยังไม่ส่งเสียงดัง',
+  HISTORICAL_SILENT: 'เหตุผ่านมานานกว่า 30 นาทีแล้ว ปิดเสียงอัตโนมัติเพื่อไม่ให้เตือนซ้ำ',
+  STALE_OR_NO_DATA: 'ยังไม่ได้รับข้อมูลใหม่ พักเสียงเตือนไว้ชั่วคราว',
+  NORMAL: 'สถานการณ์ปกติ ไฟเขียว ไม่มีเสียงเตือน',
 };
 
 const LED_BADGE_MAP: Record<string, { label: [string, string, string]; cls: string }> = {
@@ -172,8 +172,8 @@ export function VirtualIoTPanel({
             <p className="text-xs text-secondary-ink">
               {pick(
                 'โมเดล 3 มิติ · เซนเซอร์ ADXL345 · จอ OLED · ไฟเตือน 4 ระดับ',
-                'Interactive ESP32-WROOM-32 + SSD1306 OLED + 4-level LEDs + smart piezo buzzer',
-                '交互式 ESP32-WROOM-32 + SSD1306 OLED + 4级LED灯 + 智能蜂鸣器模拟'
+                '3D model · ADXL345 sensor · OLED screen · 4-level LEDs · piezo buzzer',
+                '3D 模型 · ADXL345 传感器 · OLED 屏幕 · 4级指示灯 · 蜂鸣器'
               )}
               {updatedText ? ` · ${pick('ตรวจล่าสุด', 'Updated', '更新于')} ${updatedText}` : ''}
             </p>
@@ -205,11 +205,15 @@ export function VirtualIoTPanel({
                 <div>
                   <h3 className="font-bold text-base text-base-content">
                     {effectivePayload?.stale
-                      ? 'ข้อมูลล่าช้า — เข้าสู่โหมด Fail-Safe'
-                      : 'ยังไม่มีข้อมูลสำหรับเหตุที่เลือก'}
+                      ? pick('ยังไม่ได้รับข้อมูลใหม่ พักการเตือนชั่วคราว', 'No fresh data yet — alerts paused', '暂无最新数据，已暂停预警')
+                      : pick('ยังไม่มีข้อมูลสำหรับเหตุที่เลือก', 'No data for the selected event', '所选地震暂无数据')}
                   </h3>
                   <p className="text-xs sm:text-sm text-secondary-ink mt-0.5">
-                    พักการเตือนจาก API ระหว่างรอข้อมูลใหม่ เซนเซอร์ที่ตัวเครื่องยังทำงานแยกได้
+                    {pick(
+                      'พักการเตือนจาก API ระหว่างรอข้อมูลใหม่ เซนเซอร์ที่ตัวเครื่องยังทำงานแยกได้',
+                      'API alerts are paused until new data arrives. The on-device sensor still works independently.',
+                      '等待新数据时暂停 API 预警，设备本地传感器仍独立运行。'
+                    )}
                   </p>
                 </div>
               </div>
@@ -339,7 +343,7 @@ export function VirtualIoTPanel({
                 <div>
                   <h3 className="font-bold text-sm text-base-content">กันเสียงดังซ้ำ</h3>
                   <p className="text-xs text-secondary-ink mt-1 leading-relaxed">
-                    จำ <code className="font-data text-[11px]">lastAlertId</code> เตือนครั้งเดียวต่อเหตุ และปิดเสียงอัตโนมัติเมื่อเกิน 30 นาที
+                    จำรหัสเหตุล่าสุดไว้ เตือนครั้งเดียวต่อเหตุ และปิดเสียงอัตโนมัติเมื่อเกิน 30 นาที
                   </p>
                 </div>
               </div>

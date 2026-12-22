@@ -37,7 +37,7 @@ export function SimulationBanner({ onExitSimulation }: { onExitSimulation: () =>
     >
       <span className="inline-flex items-center gap-1 font-bold whitespace-nowrap">
         <AlertTriangle className="w-3.5 h-3.5 text-warning shrink-0" />
-        <span>{pick('จำลอง', 'Sim', '模拟')}</span>
+        <span>{pick('โหมดจำลอง', 'Sim mode', '模拟模式')}</span>
       </span>
       <button
         type="button"
@@ -45,7 +45,7 @@ export function SimulationBanner({ onExitSimulation }: { onExitSimulation: () =>
         className="ios-press inline-flex items-center gap-1 rounded-full bg-base-100/90 hover:bg-base-100 text-base-content px-2 py-0.5 text-[11px] font-semibold border border-base-300/70 cursor-pointer whitespace-nowrap"
       >
         <ArrowLeft className="w-3 h-3" />
-        {pick('จริง', 'Live', '实时')}
+        {pick('กลับข้อมูลจริง', 'Live data', '返回实时')}
       </button>
     </div>
   );
@@ -607,7 +607,7 @@ export function SimulationTimelineBar({
               }`}
             >
               {timelinePlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
-              {timelinePlaying ? 'หยุด' : 'เล่น'}
+              {timelinePlaying ? pick('หยุด', 'Pause', '暂停') : pick('เล่น', 'Play', '播放')}
             </button>
           ) : null}
 
@@ -620,7 +620,9 @@ export function SimulationTimelineBar({
             }`}
           >
             <Shuffle className="w-4 h-4" />
-            {simulatedAftershocks.length > 0 ? 'สุ่มชุดใหม่' : 'สร้างชุด 48 ชม.'}
+            {simulatedAftershocks.length > 0
+              ? pick('สุ่มชุดใหม่', 'Regenerate', '重新生成')
+              : pick('สุ่มชุด 48 ชม.', 'Generate 48h', '生成 48h 序列')}
           </button>
 
           {(simulatedAftershocks.length > 0 || values.injectedAftershocks.length > 0) && (
@@ -630,7 +632,7 @@ export function SimulationTimelineBar({
               className="btn btn-sm btn-ghost border border-base-300 min-h-[40px]"
             >
               <Trash2 className="w-4 h-4" />
-              ล้าง
+              {pick('ล้าง', 'Clear', '清空')}
             </button>
           )}
         </div>
@@ -640,11 +642,19 @@ export function SimulationTimelineBar({
       {simulatedAftershocks.length > 0 && (
         <div className="pt-2.5 border-t border-base-300/75 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
           <span className="text-xs text-secondary-ink shrink-0 pr-1">
-            ลูกอาฟเตอร์ช็อกถึง {timeLabel(values.observationHours)}:
+            {pick(
+              `อาฟเตอร์ช็อกถึง ${timeLabel(values.observationHours)}:`,
+              `Aftershocks up to ${timeLabel(values.observationHours)}:`,
+              `${timeLabel(values.observationHours)} 内余震:`
+            )}
           </span>
           {visibleSimEvents.length === 0 ? (
             <span className="text-xs text-secondary-ink">
-              ยังไม่เกิดลูกก่อนครบ {timeLabel(values.observationHours)} — กด “เล่น” หรือเลือกเวลาถัดไป
+              {pick(
+                `ยังไม่เกิดอาฟเตอร์ช็อกก่อนครบ ${timeLabel(values.observationHours)} กดเล่นหรือเลือกเวลาถัดไป`,
+                `No aftershocks before ${timeLabel(values.observationHours)}. Press Play or pick a later hour.`,
+                `${timeLabel(values.observationHours)} 前尚无余震，请点击播放或选择后续时间点。`
+              )}
             </span>
           ) : (
             visibleSimEvents.map((item) => {
@@ -657,9 +667,9 @@ export function SimulationTimelineBar({
                   className={`btn btn-xs font-data min-h-[30px] shrink-0 ${
                     active ? 'btn-accent' : 'btn-outline border-base-300'
                   }`}
-                  title="คลิกเพื่อปล่อยคลื่นจากลูกนี้บนแผนที่"
+                  title={pick('คลิกเพื่อปล่อยคลื่นจากลูกนี้บนแผนที่', 'Click to animate waves from this aftershock', '点击在地图上释放此次余震波')}
                 >
-                  #{item.index} M{item.mag.toFixed(1)} (+{item.hoursAfterMainshock.toFixed(1)}h)
+                  #{item.index} M{item.mag.toFixed(1)} (+{item.hoursAfterMainshock.toFixed(1)}{pick(' ชม.', 'h', 'h')})
                 </button>
               );
             })

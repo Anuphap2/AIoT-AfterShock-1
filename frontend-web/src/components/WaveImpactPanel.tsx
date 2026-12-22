@@ -80,9 +80,21 @@ export function WaveImpactPanel({ prediction }: WaveImpactPanelProps) {
         <div className="px-3 py-2.5 rounded-box bg-accent/10 border border-accent/35 text-xs flex items-start gap-2">
           <Layers className="w-4 h-4 text-accent shrink-0 mt-0.5" />
           <span>
-            ตำแหน่งของคุณอยู่ใน <strong>แอ่งดินอ่อนกรุงเทพฯ และปริมณฑล</strong> ระบบบวกผลขยายแรงสั่นเพิ่ม{' '}
-            <span className="font-data font-semibold">+{siteImpact.basinOffsetMmi.toFixed(2)} MMI</span>{' '}
-            ซึ่งมีผลชัดเจนกับผู้ที่อยู่บนอาคารสูง
+            {pick(
+              <>
+                ตำแหน่งของคุณอยู่ใน <strong>แอ่งดินอ่อนกรุงเทพฯ และปริมณฑล</strong> ระบบบวกผลขยายแรงสั่นเพิ่ม{' '}
+                <span className="font-data font-semibold">+{siteImpact.basinOffsetMmi.toFixed(2)} MMI</span>{' '}
+                ซึ่งมีผลชัดเจนกับผู้ที่อยู่บนอาคารสูง
+              </>,
+              <>
+                Your location is in the <strong>Bangkok soft-soil basin</strong>. Shaking is adjusted by{' '}
+                <span className="font-data font-semibold">+{siteImpact.basinOffsetMmi.toFixed(2)} MMI</span>, which is felt more strongly on upper floors.
+              </>,
+              <>
+                您的位置位于 <strong>曼谷软土盆地</strong>，系统已增加{' '}
+                <span className="font-data font-semibold">+{siteImpact.basinOffsetMmi.toFixed(2)} MMI</span> 放大修正，高层建筑震感更明显。
+              </>
+            )}
           </span>
         </div>
       )}
@@ -91,22 +103,50 @@ export function WaveImpactPanel({ prediction }: WaveImpactPanelProps) {
         <div className="px-3 py-2.5 rounded-box bg-error/10 border border-error/40 text-xs text-error flex items-start gap-2">
           <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5" />
           <span>
-            <strong>อยู่ใกล้ศูนย์กลางมาก:</strong> แรงสั่นอาจมาถึงก่อนการแจ้งเตือนออนไลน์ หากรู้สึกสั่นให้หมอบ หาที่กำบัง และยึดจับทันที
+            {pick(
+              <>
+                <strong>อยู่ใกล้ศูนย์กลางมาก:</strong> แรงสั่นอาจมาถึงก่อนการแจ้งเตือนออนไลน์ หากรู้สึกสั่นให้หมอบ หาที่กำบัง และยึดจับทันที
+              </>,
+              <>
+                <strong>Very close to epicenter:</strong> shaking may arrive before online alerts. If you feel shaking, drop, cover, and hold on immediately.
+              </>,
+              <>
+                <strong>距离震中很近：</strong>震感可能早于网络警报到达。若感到震动，请立即趴下、掩护并抓牢。
+              </>
+            )}
           </span>
         </div>
       ) : (
         <p className="text-xs text-base-content/75">
           {siteImpact.remainingSSec > 0 ? (
-            <>
-              ในสถานการณ์นี้คลื่นสั่นหลักเหลือเวลาประมาณ{' '}
-              <strong className="font-data text-base-content">{siteImpact.remainingSSec} วินาที</strong>{' '}
-              (ค่าประมาณทางฟิสิกส์ ไม่ใช่เวลาเตือนที่รับประกัน)
-            </>
+            pick(
+              <>
+                ในสถานการณ์นี้คลื่นสั่นหลักเหลือเวลาประมาณ{' '}
+                <strong className="font-data text-base-content">{siteImpact.remainingSSec} วินาที</strong>{' '}
+                (ค่าประมาณทางฟิสิกส์ ไม่ใช่เวลาเตือนที่รับประกัน)
+              </>,
+              <>
+                Strong wave arrival is roughly{' '}
+                <strong className="font-data text-base-content">{siteImpact.remainingSSec}s</strong> away (physics estimate, not a guaranteed warning time).
+              </>,
+              <>
+                预计强震波还需约{' '}
+                <strong className="font-data text-base-content">{siteImpact.remainingSSec} 秒</strong> 到达（物理估算，非保证预警时间）。
+              </>
+            )
           ) : (
-            <>
-              คลื่นจากเหตุการณ์นี้ผ่านตำแหน่งของคุณไปแล้ว (เกิดเหตุมาแล้ว{' '}
-              <span className="font-data">{formatThaiDuration(Math.round(siteImpact.elapsedSec))}</span>)
-            </>
+            pick(
+              <>
+                คลื่นจากเหตุการณ์นี้ผ่านตำแหน่งของคุณไปแล้ว (เกิดเหตุมาแล้ว{' '}
+                <span className="font-data">{formatThaiDuration(Math.round(siteImpact.elapsedSec))}</span>)
+              </>,
+              <>
+                Waves from this event have already passed your area ({Math.round(siteImpact.elapsedSec / 60)} min ago).
+              </>,
+              <>
+                本次地震波已通过您所在区域（发生于约 {Math.round(siteImpact.elapsedSec / 60)} 分钟前）。
+              </>
+            )
           )}
         </p>
       )}

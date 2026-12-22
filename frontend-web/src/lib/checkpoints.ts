@@ -9,6 +9,6 @@ export function timeLabel(hour: number) {
 
 export const watchLabels = {
   MONITOR: 'ปกติ · ติดตามทั่วไป',
-  WATCH: 'จับตาดูเงียบ ๆ',
+  WATCH: 'เฝ้าระวัง (ยังไม่ส่งเสียงเตือน)',
   ELEVATED: 'เฝ้าระวังสูง · แจ้งเตือน',
 };

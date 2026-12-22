@@ -169,12 +169,13 @@ export function HumanStatusHero({
   const aftershock = describeAftershockChance(prob, mlComparison.watch?.level ?? null, lang);
   const isSim = prediction.mode === 'simulation';
   const windowLabel = mlComparison.watch ? pick('48 ชม.', '48h', '48小时') : pick('24 ชม.', '24h', '24小时');
+  const timeLocale = lang === 'en' ? 'en-US' : lang === 'zh' ? 'zh-CN' : 'th-TH';
   const startLabel =
     !isSim && mlComparison.forecastStartMs
-      ? new Date(mlComparison.forecastStartMs).toLocaleTimeString('th-TH', {
+      ? new Date(mlComparison.forecastStartMs).toLocaleTimeString(timeLocale, {
           hour: '2-digit',
           minute: '2-digit',
-        }) + ' น.'
+        }) + (lang === 'th' ? ' น.' : '')
       : null;
 
   return (
@@ -209,8 +210,8 @@ export function HumanStatusHero({
               {!isSim && (!apiOnline || mlComparison.stale) && (
                 <span className="inline-flex items-center gap-1 rounded-full bg-warning/15 text-[#B25000] dark:text-[#FF9F0A] px-2 py-0.5 text-[11px] font-bold">
                   {pick(
-                    `ข้อมูลเก่า${lastUpdatedMs ? ` · อัปเดตล่าสุด ${new Date(lastUpdatedMs).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })} น.` : ''}`,
-                    `Stale data${lastUpdatedMs ? ` · Updated ${new Date(lastUpdatedMs).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}` : ''}`,
+                    `ข้อมูลเดิม${lastUpdatedMs ? ` · อัปเดตล่าสุด ${new Date(lastUpdatedMs).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })} น.` : ''}`,
+                    `Cached data${lastUpdatedMs ? ` · Updated ${new Date(lastUpdatedMs).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}` : ''}`,
                     `旧缓存数据${lastUpdatedMs ? ` · 更新于 ${new Date(lastUpdatedMs).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })}` : ''}`
                   )}
                 </span>
@@ -303,7 +304,7 @@ export function HumanStatusHero({
                 mlComparison.stale ? 'text-secondary-ink' : TONE_TEXT[aftershock.tone]
               }`}
             >
-              {mlComparison.stale ? pick('ข้อมูลแคช', 'Cached', '缓存数据') : aftershock.label}
+              {mlComparison.stale ? pick('ข้อมูลเดิม', 'Cached', '缓存数据') : aftershock.label}
             </span>
           </div>
 

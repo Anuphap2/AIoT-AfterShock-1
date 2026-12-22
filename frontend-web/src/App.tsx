@@ -14,6 +14,8 @@ import {
   MapPin,
   Menu,
   Moon,
+  Pause,
+  Play,
   Plus,
   RefreshCw,
   Sun,
@@ -601,7 +603,7 @@ export default function App() {
           {
             num: 1,
             title: 'เลือกเหตุการณ์',
-            hint: 'preset หรือปักจุดเอง',
+            hint: 'ตัวอย่างเหตุการณ์ หรือปักจุดเอง',
             done: prediction?.mode === 'simulation',
             active: prediction?.mode !== 'simulation',
             onClick: () =>
@@ -1198,7 +1200,7 @@ export default function App() {
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div>
                           <h2 className="font-bold text-base text-base-content">
-                            {pick('ป้ายสัญลักษณ์ปฏิบัติตัว (Universal Signage)', 'Universal Safety Signage', '国际通用安全标识 (ISO 7010)')}
+                            {pick('วิธีปฏิบัติตัวเบื้องต้น', 'Safety Action Guide', '基本应对指南')}
                           </h2>
                           <p className="text-xs text-secondary-ink">
                             {pick(
@@ -1491,9 +1493,9 @@ export default function App() {
                         </h3>
                         <p className="text-[11px] text-secondary-ink">
                           {pick(
-                            'แตะเลือกช่วงเวลา หรือกดสุ่มชุดใหม่ก่อนเล่นลำดับลูกอาฟเตอร์ช็อก',
-                            'Tap a checkpoint or generate a sequence before playing',
-                            '点击时间点，或先生成余震序列再播放'
+                            'ชุดสุ่มครอบคลุม 48 ชม. แต่ดูจุดประเมินทีละช่วงถึง 24 ชม.',
+                            'Generated shocks span 48h; checkpoints cover 0–24h.',
+                            '生成序列覆盖 48 小时，评估时间点为 0–24 小时。'
                           )}
                         </p>
                       </div>
@@ -1511,7 +1513,17 @@ export default function App() {
                           }
                           className="ios-press btn btn-sm btn-primary rounded-xl text-xs disabled:opacity-50"
                         >
-                          {timelinePlaying ? pick('หยุด', 'Pause', '暂停') : pick('▶ เล่น', '▶ Play', '▶ 播放')}
+                          {timelinePlaying ? (
+                            <>
+                              <Pause className="w-3.5 h-3.5" />
+                              {pick('หยุด', 'Pause', '暂停')}
+                            </>
+                          ) : (
+                            <>
+                              <Play className="w-3.5 h-3.5" />
+                              {pick('เล่น', 'Play', '播放')}
+                            </>
+                          )}
                         </button>
                         <button
                           type="button"
@@ -1606,7 +1618,7 @@ export default function App() {
                                   ? { short: pick('หน้าต่าง/จานสั่นดัง', 'Windows & dishes rattle', '门窗器皿作响'), body: pick('รู้สึกชัดในอาคาร หน้าต่าง-จานกระทบกัน ของแขวนแกว่ง', 'Felt clearly indoors, windows and dishes rattle, hanging lights swing.', '室内震感明显，门窗器皿碰撞作响，吊灯摇摆。'), pose: 'stay-away' as SafetyPose }
                                   : mmi >= 3.0
                                     ? { short: pick('โยกเบา ๆ คล้ายรถบรรทุก', 'Light sway like a truck', '类似卡车经过的轻晃'), body: pick('ตึกสูงรู้สึกโยกเบา ๆ โคมไฟแกว่ง ไม่มีของเสียหาย', 'Upper floors feel gentle sway, light fixtures swing, no damage.', '高层建筑感到轻微摇晃，灯具微摆，无物品损坏。'), pose: 'stay-away' as SafetyPose }
-                                    : { short: pick('แทบไม่รู้สึก', 'Not felt', '几乎无震感'), body: pick('ปกติ ปลอดภัย ไม่มีผลกระทบ', 'Normal and safe. No expected impact at your location.', '正常安全，对您所在位置无影响。'), pose: 'calm' as SafetyPose };
+                                    : { short: pick('แทบไม่รู้สึก', 'Not felt', '几乎无震感'), body: pick('ไม่กระทบอาคารหรือสิ่งของรอบตัว ใช้ชีวิตได้ตามปกติ', 'No impact expected on buildings or objects around you.', '对周围建筑和物品无影响，可正常生活。'), pose: 'calm' as SafetyPose };
 
                         return (
                           <>
@@ -1731,7 +1743,11 @@ export default function App() {
                         );
                       })() : (
                         <p className="text-xs text-secondary-ink text-center py-6">
-                          กด "คำนวณใหม่" ในหน้า 1/3 เพื่อดูผลประเมินพื้นที่
+                          {pick(
+                            'กด "คำนวณใหม่" ในหน้า 1/6 (ความแรง) เพื่อดูผลประเมินพื้นที่',
+                            'Press "Recalculate" on panel 1/6 (Strength) to view the site verdict',
+                            '请在 1/6 面板（震级）点击“重新计算”查看评估结果'
+                          )}
                         </p>
                       )}
                     </section>

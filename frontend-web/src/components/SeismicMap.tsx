@@ -876,9 +876,9 @@ export function SeismicMap({
             }`}
           >
             <MapPin className="w-4 h-4" />
-            <span className="hidden sm:inline">
+            <span className="sm:inline">
               {clickMode === 'pick-user'
-                ? pick('กำลังปักตำแหน่ง...', 'Picking...', '选点中...')
+                ? pick('เลือกบนแผนที่...', 'Picking...', '选点中...')
                 : pick('ปักตำแหน่งฉัน', 'My Location', '我的位置')}
             </span>
           </button>
@@ -898,10 +898,10 @@ export function SeismicMap({
               }`}
             >
               <Crosshair className={`w-4 h-4 ${showEpicenterSearch || clickMode === 'pick-epicenter' ? 'text-white' : 'text-error'}`} />
-              <span className="hidden sm:inline">
+              <span className="sm:inline">
                 {clickMode === 'pick-epicenter'
-                  ? pick('กำลังย้ายจุด...', 'Moving...', '移动中...')
-                  : pick('ย้ายจุดเกิดเหตุ', 'Move Epicenter', '移动震中')}
+                  ? pick('กำลังย้าย...', 'Moving...', '移动中...')
+                  : pick('ย้ายจุดเกิดเหตุ', 'Epicenter', '移动震中')}
               </span>
             </button>
           )}
@@ -914,7 +914,7 @@ export function SeismicMap({
           title={pick('จัดมุมมองให้เห็นทั้งจุดเกิดเหตุและตำแหน่งของคุณ', 'Fit epicenter and your location', '自适应视角')}
         >
           <Maximize2 className="w-4 h-4" />
-          <span className="hidden sm:inline">{pick('จัดมุมมอง', 'Fit View', '重置视角')}</span>
+          <span className="sm:inline">{pick('จัดมุมมอง', 'Fit View', '重置视角')}</span>
         </button>
 
         {/* Searchable Epicenter Picker Popover (Nominatim Worldwide + Tap-on-Map) */}
@@ -1281,9 +1281,9 @@ export function SeismicMap({
                       >
                         <span className="inline-flex items-center gap-1.5">
                           <span className="w-2.5 h-2.5 rounded-full bg-[#dc2626]/45 border border-[#b91c1c] shrink-0" />
-                          สั่นแรงมาก {userZone.key === 'high' ? '← คุณ' : ''}
+                          {pick('สั่นแรงมาก', 'Severe', '强震区')} {userZone.key === 'high' ? pick('← คุณ', '← You', '← 您') : ''}
                         </span>
-                        <span className="font-data tabular-nums">≤ {Math.round(highRiskMmi6Km)} กม.</span>
+                        <span className="font-data tabular-nums">≤ {Math.round(highRiskMmi6Km)} {pick('กม.', 'km', 'km')}</span>
                       </div>
                     )}
                     {moderateRiskMmi45Km > 0 && (
@@ -1294,9 +1294,9 @@ export function SeismicMap({
                       >
                         <span className="inline-flex items-center gap-1.5">
                           <span className="w-2.5 h-2.5 rounded-full bg-[#f97316]/40 border border-[#c2410c] shrink-0" />
-                          สั่นชัด {userZone.key === 'mod' ? '← คุณ' : ''}
+                          {pick('สั่นชัด', 'Noticeable', '明显震感')} {userZone.key === 'mod' ? pick('← คุณ', '← You', '← 您') : ''}
                         </span>
-                        <span className="font-data tabular-nums">≤ {Math.round(moderateRiskMmi45Km)} กม.</span>
+                        <span className="font-data tabular-nums">≤ {Math.round(moderateRiskMmi45Km)} {pick('กม.', 'km', 'km')}</span>
                       </div>
                     )}
                     {feltMmi3Km > 0 && (
@@ -1307,17 +1307,17 @@ export function SeismicMap({
                       >
                         <span className="inline-flex items-center gap-1.5">
                           <span className="w-2.5 h-2.5 rounded-full bg-[#eab308]/35 border border-[#ca8a04] shrink-0" />
-                          สั่นเบา ๆ {userZone.key === 'felt' ? '← คุณ' : ''}
+                          {pick('สั่นเบา ๆ', 'Light', '轻微震感')} {userZone.key === 'felt' ? pick('← คุณ', '← You', '← 您') : ''}
                         </span>
-                        <span className="font-data tabular-nums">≤ {Math.round(feltMmi3Km)} กม.</span>
+                        <span className="font-data tabular-nums">≤ {Math.round(feltMmi3Km)} {pick('กม.', 'km', 'km')}</span>
                       </div>
                     )}
                     <div className="flex items-center justify-between gap-2 px-1.5 py-0.5">
                       <span className="inline-flex items-center gap-1.5">
                         <span className="w-3 border-t-2 border-dashed border-[#0f5c63] shrink-0" />
-                        พื้นที่อาจสั่นซ้ำ
+                        {pick('พื้นที่อาจสั่นซ้ำ', 'Aftershock zone', '可能余震区')}
                       </span>
-                      <span className="font-data tabular-nums">≤ {Math.round(aftershockZoneKm)} กม.</span>
+                      <span className="font-data tabular-nums">≤ {Math.round(aftershockZoneKm)} {pick('กม.', 'km', 'km')}</span>
                     </div>
                   </div>
                 </div>
@@ -1361,11 +1361,11 @@ export function SeismicMap({
             </span>
             <span className="inline-flex items-center gap-1 whitespace-nowrap">
               <span className="w-3.5 border-t-2 border-dashed border-[#0284c7] inline-block shrink-0" />
-              {pick('คลื่นแรก P', 'P-Wave', 'P波')}
+              {pick('คลื่น P (มาก่อน)', 'P-Wave (faster)', 'P波 (较快)')}
             </span>
             <span className="inline-flex items-center gap-1 whitespace-nowrap">
               <span className="w-3.5 border-t-2 border-dashed border-[#dc2626] inline-block shrink-0" />
-              {pick('คลื่นแรง S', 'S-Wave', 'S波')}
+              {pick('คลื่น S (สั่นแรง)', 'S-Wave (stronger)', 'S波 (较强)')}
             </span>
           </>
         ) : (
@@ -1374,15 +1374,19 @@ export function SeismicMap({
               {pick(`${quakes.length} เหตุ:`, `${quakes.length} quakes:`, `${quakes.length} 次:`)}
             </span>
             <span className="inline-flex items-center gap-1 whitespace-nowrap">
-              <span className="w-2.5 h-2.5 rounded-full bg-[#ea580c] inline-block shrink-0" />
+              <span className="w-2.5 h-2.5 rounded-full bg-[#b91c1c] inline-block shrink-0" />
+              {pick('แรงมาก 6+', 'M6+', '6级+')}
+            </span>
+            <span className="inline-flex items-center gap-1 whitespace-nowrap">
+              <span className="w-2.5 h-2.5 rounded-full bg-[#c2410c] inline-block shrink-0" />
               {pick('แรง 5+', 'M5+', '5级+')}
             </span>
             <span className="inline-flex items-center gap-1 whitespace-nowrap">
-              <span className="w-2.5 h-2.5 rounded-full bg-[#f59e0b] inline-block shrink-0" />
+              <span className="w-2.5 h-2.5 rounded-full bg-[#ca8a04] inline-block shrink-0" />
               {pick('กลาง 4+', 'M4+', '4级+')}
             </span>
             <span className="inline-flex items-center gap-1 whitespace-nowrap">
-              <span className="w-2.5 h-2.5 rounded-full bg-[#84a98c] inline-block shrink-0" />
+              <span className="w-2.5 h-2.5 rounded-full bg-[#64748b] inline-block shrink-0" />
               {pick('เบา <4', '<M4', '<4级')}
             </span>
             <span className="inline-flex items-center gap-1.5 ml-auto text-[#0f5c63] dark:text-[#29bfc7] font-bold whitespace-nowrap">

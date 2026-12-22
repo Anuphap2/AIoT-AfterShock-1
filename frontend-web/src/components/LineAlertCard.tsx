@@ -81,14 +81,14 @@ export function LineAlertCard({ locationLabel, prediction }: LineAlertCardProps)
               </h2>
               <span className="inline-flex items-center gap-1 text-[10.5px] font-bold px-2 py-0.5 rounded-full bg-[#06C755]/15 text-[#04963F] dark:text-[#22E06F]">
                 <Sparkles className="w-3 h-3" />
-                {pick('เตรียมเชื่อมต่อ LINE OA', 'LINE OA Ready', '预留 LINE OA 接口')}
+                {pick('ตัวอย่าง · ยังไม่เปิดส่งจริง', 'Preview · Not live yet', '界面预览 · 暂未接入')}
               </span>
             </div>
             <p className="text-xs text-secondary-ink mt-0.5">
               {pick(
-                `รับข้อความเตือนด่วนเข้าแชต LINE เมื่อมีแรงสั่นกระทบพื้นที่ ${locationLabel} (ยังไม่เชื่อม API จริง)`,
-                `Receive instant LINE alerts when shaking impacts ${locationLabel} (UI preview — API not connected yet)`,
-                `当震感影响 ${locationLabel} 时通过 LINE 接收预警（前端预留界面，暂未接入 API）`
+                `รับข้อความเตือนด่วนเข้าแชต LINE เมื่อมีแรงสั่นกระทบพื้นที่ ${locationLabel}`,
+                `Receive instant LINE alerts when shaking affects ${locationLabel}`,
+                `当震感影响 ${locationLabel} 时通过 LINE 接收预警`
               )}
             </p>
           </div>
@@ -98,7 +98,7 @@ export function LineAlertCard({ locationLabel, prediction }: LineAlertCardProps)
         <label className="inline-flex items-center gap-2 cursor-pointer shrink-0">
           <span className="text-xs font-semibold text-secondary-ink">
             {pref.enabled
-              ? pick('เปิดไว้ (จำลอง)', 'Enabled (Mock)', '已开启 (模拟)')
+              ? pick('เปิดไว้', 'On', '已开启')
               : pick('ปิดอยู่', 'Off', '已关闭')}
           </span>
           <input
@@ -122,9 +122,9 @@ export function LineAlertCard({ locationLabel, prediction }: LineAlertCardProps)
             <div className="grid grid-cols-3 gap-1.5">
               {(
                 [
-                  { mmi: 3 as const, title: 'MMI ≥ III', sub: pick('เริ่มรู้สึก', 'Light', '轻微') },
-                  { mmi: 4 as const, title: 'MMI ≥ IV', sub: pick('สั่นชัด', 'Noticeable', '明显') },
-                  { mmi: 5 as const, title: 'MMI ≥ V', sub: pick('สั่นแรง', 'Strong', '强烈') },
+                  { mmi: 3 as const, title: pick('ระดับ 3+', 'Level 3+', '3级+'), sub: pick('เริ่มรู้สึก', 'Light', '轻微') },
+                  { mmi: 4 as const, title: pick('ระดับ 4+', 'Level 4+', '4级+'), sub: pick('สั่นชัด', 'Noticeable', '明显') },
+                  { mmi: 5 as const, title: pick('ระดับ 5+', 'Level 5+', '5级+'), sub: pick('สั่นแรง', 'Strong', '强烈') },
                 ] as const
               ).map((opt) => {
                 const active = pref.minMmi === opt.mmi;
@@ -165,7 +165,7 @@ export function LineAlertCard({ locationLabel, prediction }: LineAlertCardProps)
             {previewSent && (
               <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#04963F] dark:text-[#22E06F]">
                 <CheckCircle2 className="w-3.5 h-3.5" />
-                {pick('แสดงตัวอย่างแล้ว (รอเชื่อม LINE API)', 'Preview ready (API pending)', '已预览（待接入 API）')}
+                {pick('แสดงตัวอย่างแล้ว', 'Preview shown', '已展示预览')}
               </span>
             )}
           </div>
@@ -177,7 +177,6 @@ export function LineAlertCard({ locationLabel, prediction }: LineAlertCardProps)
             <span className="font-semibold">
               {pick('ตัวอย่างข้อความที่จะส่งเข้า LINE', 'LINE Message Preview', 'LINE 推送消息预览')}
             </span>
-            <span className="font-data">LINE Flex · Mock</span>
           </div>
 
           <div

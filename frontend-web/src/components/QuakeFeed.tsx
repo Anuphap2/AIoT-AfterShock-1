@@ -356,7 +356,7 @@ export function QuakeFeed({
                   {t('radiusAround')} {filter.anchorPlace ? filter.anchorPlace.name : t('you')}
                 </span>
                 <span className="font-data font-bold text-secondary">
-                  {filter.maxDistKm === 0 ? t('unlimited') : `≤ ${filter.maxDistKm.toLocaleString()} km`}
+                  {filter.maxDistKm === 0 ? t('unlimited') : `≤ ${filter.maxDistKm.toLocaleString()} ${pick('กม.', 'km', 'km')}`}
                 </span>
               </div>
               <input
@@ -380,9 +380,9 @@ export function QuakeFeed({
                 {(
                   [
                     { key: 'all', label: t('all') },
-                    { key: 'shallow', label: pick('ตื้น ≤70', '≤70 km', '浅源') },
-                    { key: 'medium', label: pick('กลาง', '70–300', '中源') },
-                    { key: 'deep', label: pick('ลึก >300', '>300 km', '深源') },
+                    { key: 'shallow', label: pick('ตื้น ≤70 กม.', '≤70 km', '浅源') },
+                    { key: 'medium', label: pick('กลาง 70–300', '70–300', '中源') },
+                    { key: 'deep', label: pick('ลึก >300 กม.', '>300 km', '深源') },
                   ] as Array<{ key: DepthFilter; label: string }>
                 ).map((d) => (
                   <button

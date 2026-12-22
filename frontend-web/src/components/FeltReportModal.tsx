@@ -193,7 +193,7 @@ export function FeltReportModal({
         <div className="flex items-start justify-between gap-3">
           <div>
             <p className="text-[11px] font-semibold uppercase tracking-wider text-primary">
-              {pick('รายงานแรงสั่นสะเทือน', 'Felt Shaking Report', '震感上报')} · Step {submitted ? '2/2' : '1/2'}
+              {pick('รายงานแรงสั่นสะเทือน', 'Felt Shaking Report', '震感上报')} · {pick('ขั้นตอน', 'Step', '步骤')} {submitted ? '2/2' : '1/2'}
             </p>
             <h2 id="felt-report-title" className="text-xl font-bold text-base-content mt-0.5">
               {submitted
@@ -281,7 +281,7 @@ export function FeltReportModal({
                           : 'bg-base-200 text-base-content hover:bg-primary hover:text-white'
                       }`}
                     >
-                      I Felt This
+                      {pick('ฉันรู้สึกแบบนี้', 'I Felt This', '我有此震感')}
                     </button>
                   </div>
                   <BuildingIllustration
