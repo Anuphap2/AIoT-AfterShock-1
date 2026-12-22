@@ -1464,19 +1464,6 @@ export default function App() {
                   >
                     <ChevronRight className="w-4 h-4" />
                   </button>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSimPanelOpen(false);
-                      window.setTimeout(() => window.dispatchEvent(new Event('resize')), 60);
-                    }}
-                    title={pick('ซ่อนแถบเพื่อดูแผนที่เต็มจอ', 'Hide panel for full map', '隐藏面板查看全屏地图')}
-                    aria-label={pick('ซ่อนแถบปรับค่า', 'Hide panel', '隐藏面板')}
-                    className="ios-press w-7 h-7 rounded-full bg-base-200/80 hover:bg-error/15 hover:text-error flex items-center justify-center text-secondary-ink cursor-pointer shrink-0"
-                  >
-                    <X className="w-3.5 h-3.5" />
-                  </button>
                 </div>
 
                 {/* Active Inspector Content (Zero-Scroll 1 Page = 1 Setting) */}
