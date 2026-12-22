@@ -18,7 +18,6 @@ import { useI18n } from '../lib/i18n';
 import {
   countActiveSecondaryFilters,
   countTodayEvents,
-  formatLocalTimeInput,
   type DateFilterMode,
   type DepthFilter,
   type QuakeFilterState,
@@ -136,7 +135,12 @@ export function QuakeFeed({
   const refLon = filter.anchorPlace?.lon ?? userLon;
 
   const setDateMode = (dateMode: DateFilterMode) => {
-    onChangeFilter({ ...filter, dateMode });
+    onChangeFilter({
+      ...filter,
+      dateMode,
+      timeStart: dateMode === 'single' || dateMode === 'range' ? filter.timeStart : '00:00',
+      timeEnd: dateMode === 'single' || dateMode === 'range' ? filter.timeEnd : '23:59',
+    });
   };
 
   const isCalendarActive =
@@ -245,7 +249,7 @@ export function QuakeFeed({
                       ...filter,
                       dateMode: 'today',
                       timeStart: '00:00',
-                      timeEnd: formatLocalTimeInput(new Date()),
+                      timeEnd: '23:59',
                     })
                   }
                   className="text-[11px] font-semibold text-secondary-ink hover:text-base-content inline-flex items-center gap-1 cursor-pointer"

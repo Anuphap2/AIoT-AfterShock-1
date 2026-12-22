@@ -8,7 +8,7 @@ import {
   PointElement,
   Tooltip,
 } from 'chart.js';
-import { Bell, ChevronDown, Layers, Target } from 'lucide-react';
+import { Bell, Calculator, ChevronDown, Layers, Target } from 'lucide-react';
 import { useState } from 'react';
 import { Bar, Line } from 'react-chartjs-2';
 import { timeLabel } from '../lib/checkpoints';
@@ -61,14 +61,21 @@ export function WatchResults({ report, legacyMetrics }: WatchResultsProps) {
   const comparison = report[mode];
   const r = comparison.rf.delays[delay];
   const miss = r.events > 0 ? r.missed / r.events : 0;
+  const eceRounds = comparison.rf.rounds.filter((row) => row.ece != null);
   const meanEce =
-    comparison.rf.rounds.reduce((sum, row) => sum + (row.ece ?? 0), 0) /
-    Math.max(1, comparison.rf.rounds.length);
+    eceRounds.length > 0
+      ? eceRounds.reduce((sum, row) => sum + (row.ece ?? 0), 0) / eceRounds.length
+      : 0;
+  const elevPrecRounds = comparison.rf.rounds.filter(
+    (row) => row.elevated.tp + row.elevated.fp > 0
+  );
   const avgElevPrec =
-    comparison.rf.rounds.reduce(
-      (sum, row) => sum + row.elevated.tp / Math.max(1, row.elevated.tp + row.elevated.fp),
-      0
-    ) / Math.max(1, comparison.rf.rounds.length);
+    elevPrecRounds.length > 0
+      ? elevPrecRounds.reduce(
+          (sum, row) => sum + row.elevated.tp / (row.elevated.tp + row.elevated.fp),
+          0
+        ) / elevPrecRounds.length
+      : 0;
   const avgElevAcc =
     comparison.rf.rounds.reduce(
       (sum, row) => sum + (row.elevated.tp + row.elevated.tn) / Math.max(1, report.n),
@@ -77,16 +84,18 @@ export function WatchResults({ report, legacyMetrics }: WatchResultsProps) {
 
   // Build comparison chart data from legacy metrics (or RF fallback)
   const activeLegacyModels = legacyMetrics?.byHour[legacyHour] ?? null;
-  const brierLabels = activeLegacyModels
-    ? Object.keys(activeLegacyModels)
+  const hasLegacyModels = Boolean(activeLegacyModels && Object.keys(activeLegacyModels).length > 0);
+  const brierLabels = hasLegacyModels
+    ? Object.keys(activeLegacyModels!)
     : (['RF', 'XGB', 'LGB'] as const);
+  const secondSeriesLabel = hasLegacyModels ? 'F1 (สูงดีกว่า)' : 'Precision (สูงดีกว่า)';
   const brierChart = {
     labels: [...brierLabels],
     datasets: [
       {
         label: 'Brier (ต่ำดีกว่า)',
-        data: activeLegacyModels
-          ? Object.keys(activeLegacyModels).map((m) => activeLegacyModels[m].brier_score)
+        data: hasLegacyModels
+          ? Object.keys(activeLegacyModels!).map((m) => activeLegacyModels![m].brier_score)
           : (['rf', 'xgb', 'lgb'] as const).map(
               (k) =>
                 comparison[k].rounds.reduce((s, row) => s + row.brier, 0) /
@@ -96,9 +105,9 @@ export function WatchResults({ report, legacyMetrics }: WatchResultsProps) {
         borderRadius: 6,
       },
       {
-        label: 'F1 / Precision (สูงดีกว่า)',
-        data: activeLegacyModels
-          ? Object.keys(activeLegacyModels).map((m) => activeLegacyModels[m].f1)
+        label: secondSeriesLabel,
+        data: hasLegacyModels
+          ? Object.keys(activeLegacyModels!).map((m) => activeLegacyModels![m].f1)
           : (['rf', 'xgb', 'lgb'] as const).map((k) => {
               const c = comparison[k].delays[delay].confusion;
               return (c.tp + c.fp) > 0 ? c.tp / (c.tp + c.fp) : 0;
@@ -109,7 +118,20 @@ export function WatchResults({ report, legacyMetrics }: WatchResultsProps) {
     ],
   };
 
-  const selectedBins = activeLegacyModels?.[legacyMetrics!.selectedModel]?.calibration_bins ?? [];
+  const selectedBins =
+    hasLegacyModels && legacyMetrics?.selectedModel
+      ? activeLegacyModels?.[legacyMetrics.selectedModel]?.calibration_bins ?? []
+      : [];
+  const rfConfusion = r.confusion;
+  const rfRecall = rfConfusion.tp + rfConfusion.fn > 0 ? rfConfusion.tp / (rfConfusion.tp + rfConfusion.fn) : 0;
+  const rfPrecision = r.watched > 0 ? rfConfusion.tp / r.watched : 0;
+  const rfAccuracy =
+    rfConfusion.tp + rfConfusion.tn + rfConfusion.fp + rfConfusion.fn > 0
+      ? (rfConfusion.tp + rfConfusion.tn) /
+        (rfConfusion.tp + rfConfusion.tn + rfConfusion.fp + rfConfusion.fn)
+      : 0;
+  const rfF1 =
+    rfPrecision + rfRecall > 0 ? (2 * rfPrecision * rfRecall) / (rfPrecision + rfRecall) : 0;
   const binLabels = selectedBins.map((b) => b.bin);
   const calibrationChart = {
     labels: binLabels,
@@ -313,7 +335,11 @@ export function WatchResults({ report, legacyMetrics }: WatchResultsProps) {
         <section className="obs-panel p-4 sm:p-5 space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-1">
             <h3 className="font-bold text-sm text-base-content">{pick('เปรียบเทียบคะแนนแต่ละระบบ AI', 'AI Model Score Comparison', '各 AI 模型评分对比')}</h3>
-            <span className="text-[11px] text-secondary-ink">{pick('แท่งซ้ายต่ำดี · แท่งขวาสูงดี', 'Lower Brier · Higher F1', 'Brier 越低越好 · F1 越高越好')}</span>
+            <span className="text-[11px] text-secondary-ink">
+              {hasLegacyModels
+                ? pick('แท่งซ้ายต่ำดี (Brier) · แท่งขวาสูงดี (F1)', 'Lower Brier · Higher F1', 'Brier 越低越好 · F1 越高越好')
+                : pick('แท่งซ้ายต่ำดี (Brier) · แท่งขวาสูงดี (Precision)', 'Lower Brier · Higher Precision', 'Brier 越低越好 · Precision 越高越好')}
+            </span>
           </div>
           <div className="h-56">
             <Bar
@@ -354,6 +380,147 @@ export function WatchResults({ report, legacyMetrics }: WatchResultsProps) {
           </div>
         </section>
       </div>
+
+      {/* Detailed Calculation Formulas Section (Open by default per request) */}
+      <details className="group obs-panel overflow-hidden" open>
+        <summary className="cursor-pointer select-none px-5 py-3.5 flex items-center justify-between gap-2 list-none font-bold text-sm text-base-content">
+          <span className="inline-flex items-center gap-2">
+            <Calculator className="w-4 h-4 text-primary" />
+            {pick('สูตรการคำนวณแบบละเอียด (วัดผล + โมเดลพยากรณ์)', 'Detailed Calculation Formulas (Metrics & Model)', '详细计算公式（评估指标与预测模型）')}
+          </span>
+          <ChevronDown className="w-4 h-4 text-secondary-ink transition-transform group-open:rotate-180" />
+        </summary>
+
+        <div className="px-5 pb-5 pt-3 border-t border-base-300 space-y-5 text-xs">
+          {/* Group 1: Evaluation Metrics with LIVE plugged-in numbers */}
+          <div className="space-y-2.5">
+            <h4 className="font-bold text-sm text-base-content">
+              {pick('1. สูตรวัดผลความแม่นยำ (แทนค่าจริงจากรอบปัจจุบัน)', '1. Accuracy & Evaluation Formulas (Live Values)', '1. 评估指标公式（代入当前轮次实测值）')}
+            </h4>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div className="rounded-2xl bg-base-200/60 border border-base-300/70 p-3.5 space-y-1">
+                <div className="font-bold text-base-content">{pick('อัตราเฝ้าทัน (Recall / Event Coverage)', 'Event Coverage (Recall)', '召回率 / 监测捕获率')}</div>
+                <div className="font-data text-[12px] text-primary bg-base-100 rounded-xl px-2.5 py-1.5 border border-base-300/60">
+                  Coverage = (เหตุทั้งหมด − พลาด) / เหตุทั้งหมด · Recall = TP / (TP + FN)
+                </div>
+                <p className="text-[11px] text-secondary-ink tabular-nums">
+                  {pick(
+                    `แทนค่า: (${r.events.toLocaleString()} − ${r.missed.toLocaleString()}) / ${r.events.toLocaleString()} = ${pct(1 - miss)} (อัตราพลาด ${pct(miss)})`,
+                    `Values: (${r.events.toLocaleString()} − ${r.missed.toLocaleString()}) / ${r.events.toLocaleString()} = ${pct(1 - miss)} (Miss ${pct(miss)})`,
+                    `代入: (${r.events.toLocaleString()} − ${r.missed.toLocaleString()}) / ${r.events.toLocaleString()} = ${pct(1 - miss)} (漏报 ${pct(miss)})`
+                  )}
+                </p>
+              </div>
+
+              <div className="rounded-2xl bg-base-200/60 border border-base-300/70 p-3.5 space-y-1">
+                <div className="font-bold text-base-content">{pick('ความแม่นยำเมื่อเตือน (Precision)', 'Precision', '精确率 (Precision)')}</div>
+                <div className="font-data text-[12px] text-primary bg-base-100 rounded-xl px-2.5 py-1.5 border border-base-300/60">
+                  Precision = TP / (TP + FP) &nbsp;·&nbsp; ตาราง 48 ชม.: TP / จำนวนที่เฝ้า
+                </div>
+                <p className="text-[11px] text-secondary-ink tabular-nums">
+                  {pick(
+                    `แทนค่า (RF): ${rfConfusion.tp.toLocaleString()} / ${r.watched.toLocaleString()} = ${pct(rfPrecision)} · เฉลี่ยระดับสูง = ${pct(avgElevPrec)}`,
+                    `Values (RF): ${rfConfusion.tp.toLocaleString()} / ${r.watched.toLocaleString()} = ${pct(rfPrecision)} · Elevated avg = ${pct(avgElevPrec)}`,
+                    `代入 (RF): ${rfConfusion.tp.toLocaleString()} / ${r.watched.toLocaleString()} = ${pct(rfPrecision)} · 高风险均值 = ${pct(avgElevPrec)}`
+                  )}
+                </p>
+              </div>
+
+              <div className="rounded-2xl bg-base-200/60 border border-base-300/70 p-3.5 space-y-1">
+                <div className="font-bold text-base-content">{pick('ความแม่นยำรวม (Accuracy) และ F1', 'Accuracy & F1 Score', '总体准确率与 F1 分数')}</div>
+                <div className="font-data text-[12px] text-primary bg-base-100 rounded-xl px-2.5 py-1.5 border border-base-300/60">
+                  Accuracy = (TP + TN) / N &nbsp;·&nbsp; F1 = 2·P·R / (P + R)
+                </div>
+                <p className="text-[11px] text-secondary-ink tabular-nums">
+                  {pick(
+                    `แทนค่า (RF): Accuracy = ${pct(rfAccuracy)} · F1 = ${pct(rfF1)} · เฉลี่ยระดับสูง = ${pct(avgElevAcc)}`,
+                    `Values (RF): Accuracy = ${pct(rfAccuracy)} · F1 = ${pct(rfF1)} · Elevated avg = ${pct(avgElevAcc)}`,
+                    `代入 (RF): Accuracy = ${pct(rfAccuracy)} · F1 = ${pct(rfF1)} · 高风险均值 = ${pct(avgElevAcc)}`
+                  )}
+                </p>
+              </div>
+
+              <div className="rounded-2xl bg-base-200/60 border border-base-300/70 p-3.5 space-y-1">
+                <div className="font-bold text-base-content">{pick('Brier Score และ ECE (ความตรงเปอร์เซ็นต์)', 'Brier Score & ECE (Calibration)', 'Brier 分数与 ECE 校准误差')}</div>
+                <div className="font-data text-[12px] text-primary bg-base-100 rounded-xl px-2.5 py-1.5 border border-base-300/60">
+                  Brier = (1/N) Σ (pᵢ − yᵢ)² &nbsp;·&nbsp; ECE = Σ (n_b / N) |p̄_b − ȳ_b|
+                </div>
+                <p className="text-[11px] text-secondary-ink tabular-nums">
+                  {pick(
+                    `แบ่ง 5 ช่วงโอกาส (0–20%, ..., 80–100%) · ยิ่งใกล้ 0 ยิ่งแม่น · ค่าเฉลี่ย ECE ปัจจุบัน = ${pct(meanEce)} (จาก ${eceRounds.length} รอบ)`,
+                    `5 equal bins (0–20%, ..., 80–100%). Closer to 0 is better. Mean ECE = ${pct(meanEce)} (${eceRounds.length} rounds).`,
+                    `划分 5 个概率区间，越接近 0 越准确 · 当前平均 ECE = ${pct(meanEce)}（${eceRounds.length} 轮）`
+                  )}
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {/* Group 2: Underlying Seismology & ML Equations used in backend-api */}
+          <div className="space-y-2.5 pt-2 border-t border-base-300/70">
+            <h4 className="font-bold text-sm text-base-content">
+              {pick('2. สมการคำนวณอาฟเตอร์ช็อกที่ใช้จริงในระบบ (Backend)', '2. Aftershock Model Equations (Backend)', '2. 后端实际使用的余震预测方程')}
+            </h4>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div className="rounded-2xl bg-base-200/60 border border-base-300/70 p-3.5 space-y-1">
+                <div className="font-bold text-base-content">Reasenberg–Jones (1989) + Omori–Utsu</div>
+                <div className="font-data text-[12px] text-primary bg-base-100 rounded-xl px-2.5 py-1.5 border border-base-300/60">
+                  λ(t, M ≥ m) = 10^(a + b·(M_main − m)) / (t + c)^p
+                </div>
+                <p className="text-[11px] text-secondary-ink leading-relaxed">
+                  {pick(
+                    'หาอัตราการเกิดอาฟเตอร์ช็อก (ครั้ง/วัน) เมื่อผ่านไป t วันหลังเหตุหลัก โดยความถี่จะลดลงตามเวลา (c, p)',
+                    'Expected aftershock rate (events/day) at t days after mainshock, decaying with parameters (c, p).',
+                    '计算主震后第 t 天的余震发生率（次/天），随时间按 (c, p) 衰减。'
+                  )}
+                </p>
+              </div>
+
+              <div className="rounded-2xl bg-base-200/60 border border-base-300/70 p-3.5 space-y-1">
+                <div className="font-bold text-base-content">{pick('จำนวนคาดหมาย & ความน่าจะเป็น Poisson', 'Expected Count & Poisson Probability', '期望次数与泊松概率')}</div>
+                <div className="font-data text-[12px] text-primary bg-base-100 rounded-xl px-2.5 py-1.5 border border-base-300/60">
+                  N(t₁, t₂) = ∫[t₁→t₂] λ(t) dt &nbsp;·&nbsp; P(≥1) = 1 − e^(−N)
+                </div>
+                <p className="text-[11px] text-secondary-ink leading-relaxed">
+                  {pick(
+                    'แปลงจำนวนลูกที่คาดว่าจะเกิดในหน้าต่างเวลา [t₁, t₂] เป็นโอกาสที่จะเกิดอย่างน้อย 1 ครั้ง',
+                    'Integrates rate over [t₁, t₂] into the expected count N and converts it to probability of ≥1 event.',
+                    '对时间窗 [t₁, t₂] 积分得到期望次数 N，再转化为至少发生 1 次的概率。'
+                  )}
+                </p>
+              </div>
+
+              <div className="rounded-2xl bg-base-200/60 border border-base-300/70 p-3.5 space-y-1">
+                <div className="font-bold text-base-content">{pick('ปรับค่า a แบบ Bayesian + Spatial ETAS', 'Bayesian a-Update & Spatial ETAS', '贝叶斯 a 值更新与空间 ETAS')}</div>
+                <div className="font-data text-[12px] text-primary bg-base-100 rounded-xl px-2.5 py-1.5 border border-base-300/60">
+                  wᵢ ∝ exp(logPostᵢ − maxLogPost) &nbsp;·&nbsp; σ(z) = 1 / (1 + e^(−z))
+                </div>
+                <p className="text-[11px] text-secondary-ink leading-relaxed">
+                  {pick(
+                    'อัปเดตค่าความคึกคัก (a) เมื่อมีลูกจริงเกิดเพิ่ม แล้วรวมพลังงาน log₁₀(ΣE + 1), b-positive และฟีเจอร์ ETAS เข้าสมการ Logistic (σ) เพื่อออกเปอร์เซ็นต์เฝ้าระวัง 48 ชม.',
+                    'Updates productivity (a) with observed aftershocks, then combines log₁₀(ΣE + 1), b-positive, and Spatial ETAS terms via logistic sigmoid σ(z) for the 48h watch score.',
+                    '结合实测余震更新活跃度参数 a，再融合能量、b-positive 与空间 ETAS 特征经 σ(z) 输出 48h 预警概率。'
+                  )}
+                </p>
+              </div>
+
+              <div className="rounded-2xl bg-base-200/60 border border-base-300/70 p-3.5 space-y-1">
+                <div className="font-bold text-base-content">{pick('ระยะห่างและกฎ Båth’s Law', 'Distance & Båth’s Law', '震中距与 Båth 定律')}</div>
+                <div className="font-data text-[12px] text-primary bg-base-100 rounded-xl px-2.5 py-1.5 border border-base-300/60">
+                  R_hyp = √(R_epi² + Depth²) &nbsp;·&nbsp; M_max ≈ M_main − 1.2
+                </div>
+                <p className="text-[11px] text-secondary-ink leading-relaxed">
+                  {pick(
+                    'ระยะตรง (R_hyp) ใช้คำนวณเวลาเดินทางคลื่น P/S และความรุนแรงสั่น ส่วน Båth ใช้ประเมินขนาดลูกใหญ่สุดเฉลี่ย (ไม่ใช่เพดานสูงสุด)',
+                    'Hypocentral distance R_hyp drives P/S wave travel time and shaking intensity. Båth’s law estimates the average largest aftershock (not a hard upper cap).',
+                    '震源距 R_hyp 用于计算 P/S 波时间与震感强度；Båth 定律给出最大余震的统计均值（非绝对上限）。'
+                  )}
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </details>
 
       {/* Collapsible Accordion 1: 9-Checkpoint Table */}
       <details className="group obs-panel overflow-hidden">
@@ -414,7 +581,7 @@ export function WatchResults({ report, legacyMetrics }: WatchResultsProps) {
                       <td className="text-left whitespace-nowrap font-sans">
                         {timeLabel(row.minute / 60)}
                       </td>
-                      <td>{cutoff >= 1 ? 'ปิด' : pct(cutoff)}</td>
+                      <td>{cutoff == null || !Number.isFinite(cutoff) || cutoff >= 1 ? 'ปิด' : pct(cutoff)}</td>
                       <Cells counts={row[tier]} />
                       <td>{row.brier.toFixed(4)}</td>
                       <td>{row.ece != null ? pct(row.ece) : '—'}</td>
@@ -471,7 +638,7 @@ export function WatchResults({ report, legacyMetrics }: WatchResultsProps) {
                   </tr>
                 </thead>
                 <tbody>
-                  {Object.keys(legacyMetrics.byHour[legacyHour]).map((name) => {
+                  {Object.keys(legacyMetrics.byHour[legacyHour] ?? {}).map((name) => {
                     const m = legacyMetrics.byHour[legacyHour][name];
                     return (
                       <tr key={name} className={name === 'Hybrid' ? 'bg-primary/[0.06] font-semibold' : ''}>

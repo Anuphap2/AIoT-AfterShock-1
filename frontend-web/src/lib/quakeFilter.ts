@@ -43,7 +43,7 @@ export function createDefaultQuakeFilter(): QuakeFilterState {
     rangeStart: formatLocalDateInput(weekAgo),
     rangeEnd: todayStr,
     timeStart: '00:00',
-    timeEnd: formatLocalTimeInput(now),
+    timeEnd: '23:59',
     minMag: 0,
     maxDistKm: 0,
     depthFilter: 'all',
@@ -104,9 +104,8 @@ export function filterQuakeEvents(
   const q = filter.placeQuery.trim().toLowerCase();
 
   const isCustomTimeOfDay =
-    filter.timeStart !== '00:00' ||
-    (filter.timeEnd !== '23:59' &&
-      !(filter.dateMode === 'today' && filter.timeEnd === formatLocalTimeInput(now)));
+    (filter.dateMode === 'single' || filter.dateMode === 'range') &&
+    (filter.timeStart !== '00:00' || filter.timeEnd !== '23:59');
   const startMin = parseTimeMinutes(filter.timeStart) ?? 0;
   const endMin = parseTimeMinutes(filter.timeEnd) ?? 1439;
 
@@ -175,10 +174,9 @@ export function filterQuakeEvents(
 }
 
 export function countActiveSecondaryFilters(filter: QuakeFilterState): number {
-  const nowStr = formatLocalTimeInput(new Date());
   const hasCustomTime =
-    filter.timeStart !== '00:00' ||
-    (filter.timeEnd !== '23:59' && !(filter.dateMode === 'today' && filter.timeEnd === nowStr));
+    (filter.dateMode === 'single' || filter.dateMode === 'range') &&
+    (filter.timeStart !== '00:00' || filter.timeEnd !== '23:59');
   return (
     (filter.minMag > 0 ? 1 : 0) +
     (filter.maxDistKm > 0 ? 1 : 0) +
