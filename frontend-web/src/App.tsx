@@ -1286,10 +1286,8 @@ export default function App() {
         {activeTab === 'monitor' && mode === 'simulation' && (
           <div className="ios-view-enter flex-1 min-h-0 flex flex-col gap-2 p-2.5 lg:p-3.5 pb-20 lg:pb-3.5 overflow-hidden">
             {/* Persistent Simulation Mode Banner + Quick Top Buttons (ปรับค่า & ผลประเมิน) */}
-            <div className="flex flex-wrap items-center gap-2 shrink-0">
-              <div className="flex-1 min-w-[200px]">
-                <SimulationBanner onExitSimulation={() => toggleMode('live')} />
-              </div>
+            <div className="flex items-center justify-between gap-1.5 shrink-0">
+              <SimulationBanner onExitSimulation={() => toggleMode('live')} />
               <div className="flex items-center gap-1.5 shrink-0">
                 <button
                   type="button"
