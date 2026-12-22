@@ -1282,31 +1282,35 @@ export default function App() {
 
         {/* 3. SIMULATION SUB-PAGE — ZERO-SCROLL COCKPIT WITH PROMINENT TABS */}
         {activeTab === 'monitor' && mode === 'simulation' && (
-          <div className="ios-view-enter flex-1 min-h-0 flex flex-col gap-2.5 p-2.5 lg:p-3.5 pb-20 lg:pb-3.5 overflow-hidden">
-            {/* Persistent Simulation Mode Banner (P0·13: prevents mistaking simulation for live data) */}
-            <SimulationBanner onExitSimulation={() => toggleMode('live')} />
+          <div className="ios-view-enter flex-1 min-h-0 flex flex-col gap-2 p-2.5 lg:p-3.5 pb-24 lg:pb-3.5 overflow-y-auto lg:overflow-hidden">
+            {/* Persistent Simulation Mode Banner + Clean Reopen Panel Button (never overlaps playback!) */}
+            <div className="flex items-center gap-2 shrink-0">
+              <div className="flex-1 min-w-0">
+                <SimulationBanner onExitSimulation={() => toggleMode('live')} />
+              </div>
+              {!simPanelOpen && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSimPanelOpen(true);
+                    window.setTimeout(() => window.dispatchEvent(new Event('resize')), 60);
+                  }}
+                  className="ios-press shrink-0 rounded-full bg-[#FF2D20] hover:bg-[#d92318] text-white px-3.5 py-2 text-xs font-bold shadow-sm inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <FlaskConical className="w-3.5 h-3.5" />
+                  <span>{pick('ปรับค่า', 'Edit', '设置')}</span>
+                </button>
+              )}
+            </div>
 
             {/* Main Wide-Map + Collapsible Compact 336px Inspector Simulation Workspace */}
             <div
-              className={`flex-1 min-h-0 grid grid-cols-1 gap-3 overflow-hidden ${
+              className={`flex-1 min-h-0 grid grid-cols-1 gap-3 lg:overflow-hidden ${
                 simPanelOpen ? 'lg:grid-cols-[minmax(0,1fr)_336px]' : 'lg:grid-cols-1'
               }`}
             >
               {/* Left: Wide Simulation Map + Wave Playback (expands 100% when panel is closed!) */}
-              <div className="min-w-0 min-h-0 h-full relative">
-                {!simPanelOpen && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSimPanelOpen(true);
-                      window.setTimeout(() => window.dispatchEvent(new Event('resize')), 60);
-                    }}
-                    className="ios-press absolute bottom-28 right-3 z-30 rounded-full bg-[#FF2D20] hover:bg-[#d92318] text-white px-3.5 py-2 text-xs font-bold shadow-[0_8px_22px_-4px_rgba(255,45,32,0.55)] inline-flex items-center gap-1.5 cursor-pointer"
-                  >
-                    <FlaskConical className="w-3.5 h-3.5" />
-                    <span>{pick('เปิดแถบปรับค่า', 'Edit Simulation', '打开模拟设置')}</span>
-                  </button>
-                )}
+              <div className="min-w-0 min-h-[420px] lg:min-h-0 h-full relative">
                 <SeismicMap
                   quakes={quakesData?.events ?? []}
                   selectedQuakeId={selectedQuake?.id ?? null}
