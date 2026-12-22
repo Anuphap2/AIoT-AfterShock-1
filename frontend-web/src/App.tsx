@@ -26,6 +26,7 @@ import { BacktestView } from './components/BacktestView';
 import { FeltReportModal } from './components/FeltReportModal';
 import { HumanStatusHero } from './components/HumanStatusHero';
 import { IosLiveHud } from './components/IosLiveHud';
+import { LineAlertCard } from './components/LineAlertCard';
 import { LiquidThemeSwitcher, type AppThemeMode } from './components/LiquidThemeSwitcher';
 import { LocationManagerModal } from './components/LocationManagerModal';
 import { LocationPermissionModal } from './components/LocationPermissionModal';
@@ -1266,7 +1267,10 @@ export default function App() {
                   </div>
                 </section>
 
-                {/* 4. Deep Analytics: Wave Impact (Left/Top priority) + Aftershock Trends */}
+                {/* 4. LINE Alert Notification Card (Placeholder ready for LINE OA API) */}
+                <LineAlertCard locationLabel={locationLabel} prediction={prediction} />
+
+                {/* 5. Deep Analytics: Wave Impact (Left/Top priority) + Aftershock Trends */}
                 <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 items-stretch">
                   <WaveImpactPanel prediction={prediction} />
                   <AftershockPanel prediction={prediction} />
@@ -1677,7 +1681,7 @@ export default function App() {
 
         {/* 4. IoT SUB-PAGE */}
         {activeTab === 'iot' && (
-          <div className="ios-view-enter flex-1 min-h-0 overflow-y-auto thin-scroll p-3.5 lg:p-6 pb-24 lg:pb-6">
+          <div className="ios-view-enter flex-1 min-h-0 overflow-y-auto thin-scroll p-3.5 lg:p-6 pb-24 lg:pb-6 space-y-4">
             <VirtualIoTPanel
               iotStatus={iotStatus}
               prediction={prediction}
@@ -1687,6 +1691,9 @@ export default function App() {
               onRefreshIoT={mode === 'simulation' ? () => void executeSimulation() : refresh}
               onExitSimulation={() => toggleMode('live')}
             />
+            <div className="max-w-[1280px] mx-auto">
+              <LineAlertCard locationLabel={locationLabel} prediction={prediction} />
+            </div>
           </div>
         )}
 
