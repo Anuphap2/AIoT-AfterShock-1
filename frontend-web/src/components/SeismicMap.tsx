@@ -853,32 +853,38 @@ export function SeismicMap({
 
   return (
     <div className="obs-panel overflow-hidden flex flex-col h-full">
-      {/* Compact iOS-style Map Header Bar */}
-      <div className="px-3.5 py-2 border-b border-base-300/70 flex flex-wrap items-center justify-between gap-2 relative bg-base-100/80">
-        <div className="flex flex-wrap items-center gap-1.5">
+      {/* Compact iOS-style Map Header Bar (Icon-only single row on mobile, full labels on sm+) */}
+      <div className="px-2.5 sm:px-3.5 py-1.5 sm:py-2 border-b border-base-300/70 flex items-center justify-between gap-1.5 sm:gap-2 relative bg-base-100/80">
+        <div className="flex items-center gap-1.5 min-w-0">
           <button
             type="button"
             onClick={() => setShowLayersMenu((v) => !v)}
             aria-expanded={showLayersMenu}
-            className={`btn btn-sm min-h-[38px] ${
+            aria-label={pick('ชั้นข้อมูลแผนที่', 'Map Layers', '地图图层')}
+            title={pick('ชั้นข้อมูลแผนที่', 'Map Layers', '地图图层')}
+            className={`btn btn-sm min-h-[34px] h-[34px] sm:min-h-[38px] sm:h-[38px] w-9 sm:w-auto px-0 sm:px-3 ${
               showLayersMenu || showFaults ? 'btn-primary btn-outline' : 'btn-outline border-base-300'
             }`}
           >
-            <Layers className="w-4 h-4" />
-            <span>{pick('ชั้นข้อมูล', 'Layers', '图层')}</span>
+            <Layers className="w-4 h-4 shrink-0" />
+            <span className="hidden sm:inline">{pick('ชั้นข้อมูล', 'Layers', '图层')}</span>
           </button>
 
           <button
             type="button"
             onClick={() => onChangeClickMode(clickMode === 'pick-user' ? 'browse' : 'pick-user')}
-            className={`btn btn-sm min-h-[38px] ${
-              clickMode === 'pick-user' ? 'btn-primary' : 'btn-ghost border border-base-300'
+            aria-label={pick('ปักตำแหน่งฉัน', 'My Location', '我的位置')}
+            title={pick('ปักตำแหน่งฉัน', 'My Location', '我的位置')}
+            className={`btn btn-sm min-h-[34px] h-[34px] sm:min-h-[38px] sm:h-[38px] ${
+              clickMode === 'pick-user'
+                ? 'btn-primary px-2.5 sm:px-3'
+                : 'btn-ghost border border-base-300 w-9 sm:w-auto px-0 sm:px-3'
             }`}
           >
-            <MapPin className="w-4 h-4" />
-            <span className="sm:inline">
+            <MapPin className="w-4 h-4 shrink-0" />
+            <span className={clickMode === 'pick-user' ? 'inline text-xs' : 'hidden sm:inline'}>
               {clickMode === 'pick-user'
-                ? pick('เลือกบนแผนที่...', 'Picking...', '选点中...')
+                ? pick('แตะแผนที่...', 'Tap map...', '点选地图...')
                 : pick('ปักตำแหน่งฉัน', 'My Location', '我的位置')}
             </span>
           </button>
@@ -891,14 +897,16 @@ export function SeismicMap({
                 setShowEpicenterSearch((v) => !v);
               }}
               aria-expanded={showEpicenterSearch}
-              className={`btn btn-sm min-h-[38px] ${
+              aria-label={pick('ย้ายจุดเกิดเหตุ', 'Move Epicenter', '移动震中')}
+              title={pick('ย้ายจุดเกิดเหตุ', 'Move Epicenter', '移动震中')}
+              className={`btn btn-sm min-h-[34px] h-[34px] sm:min-h-[38px] sm:h-[38px] ${
                 showEpicenterSearch || clickMode === 'pick-epicenter'
-                  ? 'btn-error text-white'
-                  : 'btn-ghost border border-base-300'
+                  ? 'btn-error text-white px-2.5 sm:px-3'
+                  : 'btn-ghost border border-base-300 w-9 sm:w-auto px-0 sm:px-3'
               }`}
             >
-              <Crosshair className={`w-4 h-4 ${showEpicenterSearch || clickMode === 'pick-epicenter' ? 'text-white' : 'text-error'}`} />
-              <span className="sm:inline">
+              <Crosshair className={`w-4 h-4 shrink-0 ${showEpicenterSearch || clickMode === 'pick-epicenter' ? 'text-white' : 'text-error'}`} />
+              <span className={clickMode === 'pick-epicenter' ? 'inline text-xs' : 'hidden sm:inline'}>
                 {clickMode === 'pick-epicenter'
                   ? pick('กำลังย้าย...', 'Moving...', '移动中...')
                   : pick('ย้ายจุดเกิดเหตุ', 'Epicenter', '移动震中')}
@@ -910,11 +918,12 @@ export function SeismicMap({
         <button
           type="button"
           onClick={handleFitBoth}
-          className="btn btn-sm btn-ghost border border-base-300 min-h-[38px]"
+          aria-label={pick('จัดมุมมอง', 'Fit View', '重置视角')}
+          className="btn btn-sm btn-ghost border border-base-300 min-h-[34px] h-[34px] sm:min-h-[38px] sm:h-[38px] w-9 sm:w-auto px-0 sm:px-3 shrink-0"
           title={pick('จัดมุมมองให้เห็นทั้งจุดเกิดเหตุและตำแหน่งของคุณ', 'Fit epicenter and your location', '自适应视角')}
         >
-          <Maximize2 className="w-4 h-4" />
-          <span className="sm:inline">{pick('จัดมุมมอง', 'Fit View', '重置视角')}</span>
+          <Maximize2 className="w-4 h-4 shrink-0" />
+          <span className="hidden sm:inline">{pick('จัดมุมมอง', 'Fit View', '重置视角')}</span>
         </button>
 
         {/* Searchable Epicenter Picker Popover (Nominatim Worldwide + Tap-on-Map) */}

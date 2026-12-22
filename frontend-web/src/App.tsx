@@ -8,11 +8,11 @@ import {
   ChevronRight,
   Cpu,
   FlaskConical,
+  LayoutGrid,
   List,
   LocateFixed,
   Map as MapIcon,
   MapPin,
-  Menu,
   Moon,
   Pause,
   Play,
@@ -1862,7 +1862,7 @@ export default function App() {
                 : 'text-secondary-ink'
             }`}
           >
-            <Menu className="w-[18px] h-[18px]" />
+            <LayoutGrid className="w-[18px] h-[18px]" />
             <span>{t('mobileMore')}</span>
           </button>
         </div>
