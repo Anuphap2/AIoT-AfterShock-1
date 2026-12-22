@@ -32,10 +32,12 @@ export interface ChannelSendResult {
   error?: string;
 }
 
+type ChannelPayload = NotificationPayload | { motionText: string };
+
 export interface NotificationChannel {
   readonly name: ChannelName;
   isConfigured(): boolean;
-  send(payload: NotificationPayload, fetchFn?: typeof fetch): Promise<ChannelSendResult>;
+  send(payload: ChannelPayload, fetchFn?: typeof fetch): Promise<ChannelSendResult>;
 }
 
 const DEFAULT_WEB_URL = 'https://asean-aftershock-web.syncspace-api.workers.dev';
@@ -111,7 +113,7 @@ export class DiscordWebhookChannel implements NotificationChannel {
     return this.webhookUrl.startsWith('https://');
   }
 
-  async send(payload: NotificationPayload, fetchFn: typeof fetch = fetch): Promise<ChannelSendResult> {
+  async send(payload: ChannelPayload, fetchFn: typeof fetch = fetch): Promise<ChannelSendResult> {
     if (!this.isConfigured()) {
       return { channel: this.name, ok: false, error: 'not_configured' };
     }
@@ -119,7 +121,9 @@ export class DiscordWebhookChannel implements NotificationChannel {
       const resp = await fetchFn(this.webhookUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(buildDiscordWebhookBody(payload)),
+        body: JSON.stringify('motionText' in payload
+          ? { content: payload.motionText, allowed_mentions: { parse: [] } }
+          : buildDiscordWebhookBody(payload)),
         signal: AbortSignal.timeout(DISPATCH_TIMEOUT_MS),
       });
       if (!resp.ok) {
@@ -154,14 +158,14 @@ export class LineMessagingChannel implements NotificationChannel {
     return this.accessToken.length > 0;
   }
 
-  async send(payload: NotificationPayload, fetchFn: typeof fetch = fetch): Promise<ChannelSendResult> {
+  async send(payload: ChannelPayload, fetchFn: typeof fetch = fetch): Promise<ChannelSendResult> {
     if (!this.isConfigured()) {
       return { channel: this.name, ok: false, error: 'not_configured' };
     }
     const endpoint = this.targetId
       ? 'https://api.line.me/v2/bot/message/push'
       : 'https://api.line.me/v2/bot/message/broadcast';
-    const messages = [{ type: 'text', text: buildLineMessageText(payload) }];
+    const messages = [{ type: 'text', text: 'motionText' in payload ? payload.motionText : buildLineMessageText(payload) }];
     const body = this.targetId ? { to: this.targetId, messages } : { messages };
     try {
       const resp = await fetchFn(endpoint, {
