@@ -853,20 +853,21 @@ export function SeismicMap({
 
   return (
     <div className="obs-panel overflow-hidden flex flex-col h-full">
-      {/* Compact iOS-style Map Header Bar (Icon-only single row on mobile, full labels on sm+) */}
-      <div className="px-2.5 sm:px-3.5 py-1.5 sm:py-2 border-b border-base-300/70 flex items-center justify-between gap-1.5 sm:gap-2 relative bg-base-100/80">
-        <div className="flex items-center gap-1.5 min-w-0">
+      {/* Compact iOS-style Map Header Bar — single non-wrapping row on mobile */}
+      <div className="px-2.5 sm:px-3.5 py-1.5 sm:py-2 border-b border-base-300/70 flex items-center justify-between gap-1.5 relative bg-base-100/80 overflow-x-auto no-scrollbar">
+        <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
           <button
             type="button"
             onClick={() => setShowLayersMenu((v) => !v)}
             aria-expanded={showLayersMenu}
             aria-label={pick('ชั้นข้อมูลแผนที่', 'Map Layers', '地图图层')}
             title={pick('ชั้นข้อมูลแผนที่', 'Map Layers', '地图图层')}
-            className={`btn btn-sm min-h-[34px] h-[34px] sm:min-h-[38px] sm:h-[38px] w-9 sm:w-auto px-0 sm:px-3 ${
+            className={`btn btn-xs sm:btn-sm min-h-[34px] sm:min-h-[38px] px-2 sm:px-3 shrink-0 whitespace-nowrap ${
               showLayersMenu || showFaults ? 'btn-primary btn-outline' : 'btn-outline border-base-300'
             }`}
           >
-            <Layers className="w-4 h-4 shrink-0" />
+            <Layers className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+            <span className="sm:hidden">{pick('ชั้น', 'Layers', '图层')}</span>
             <span className="hidden sm:inline">{pick('ชั้นข้อมูล', 'Layers', '图层')}</span>
           </button>
 
@@ -875,14 +876,15 @@ export function SeismicMap({
             onClick={() => onChangeClickMode(clickMode === 'pick-user' ? 'browse' : 'pick-user')}
             aria-label={pick('ปักตำแหน่งฉัน', 'My Location', '我的位置')}
             title={pick('ปักตำแหน่งฉัน', 'My Location', '我的位置')}
-            className={`btn btn-sm min-h-[34px] h-[34px] sm:min-h-[38px] sm:h-[38px] ${
-              clickMode === 'pick-user'
-                ? 'btn-primary px-2.5 sm:px-3'
-                : 'btn-ghost border border-base-300 w-9 sm:w-auto px-0 sm:px-3'
+            className={`btn btn-xs sm:btn-sm min-h-[34px] sm:min-h-[38px] px-2 sm:px-3 shrink-0 whitespace-nowrap ${
+              clickMode === 'pick-user' ? 'btn-primary' : 'btn-ghost border border-base-300'
             }`}
           >
-            <MapPin className="w-4 h-4 shrink-0" />
-            <span className={clickMode === 'pick-user' ? 'inline text-xs' : 'hidden sm:inline'}>
+            <MapPin className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+            <span className="sm:hidden">
+              {clickMode === 'pick-user' ? pick('แตะแผนที่...', 'Tap...', '点选') : pick('หมุดฉัน', 'Me', '我')}
+            </span>
+            <span className="hidden sm:inline">
               {clickMode === 'pick-user'
                 ? pick('แตะแผนที่...', 'Tap map...', '点选地图...')
                 : pick('ปักตำแหน่งฉัน', 'My Location', '我的位置')}
@@ -899,14 +901,17 @@ export function SeismicMap({
               aria-expanded={showEpicenterSearch}
               aria-label={pick('ย้ายจุดเกิดเหตุ', 'Move Epicenter', '移动震中')}
               title={pick('ย้ายจุดเกิดเหตุ', 'Move Epicenter', '移动震中')}
-              className={`btn btn-sm min-h-[34px] h-[34px] sm:min-h-[38px] sm:h-[38px] ${
+              className={`btn btn-xs sm:btn-sm min-h-[34px] sm:min-h-[38px] px-2 sm:px-3 shrink-0 whitespace-nowrap ${
                 showEpicenterSearch || clickMode === 'pick-epicenter'
-                  ? 'btn-error text-white px-2.5 sm:px-3'
-                  : 'btn-ghost border border-base-300 w-9 sm:w-auto px-0 sm:px-3'
+                  ? 'btn-error text-white'
+                  : 'btn-ghost border border-base-300'
               }`}
             >
-              <Crosshair className={`w-4 h-4 shrink-0 ${showEpicenterSearch || clickMode === 'pick-epicenter' ? 'text-white' : 'text-error'}`} />
-              <span className={clickMode === 'pick-epicenter' ? 'inline text-xs' : 'hidden sm:inline'}>
+              <Crosshair className={`w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 ${showEpicenterSearch || clickMode === 'pick-epicenter' ? 'text-white' : 'text-error'}`} />
+              <span className="sm:hidden">
+                {clickMode === 'pick-epicenter' ? pick('ย้าย...', 'Move...', '移动') : pick('ย้ายจุด', 'Move', '震中')}
+              </span>
+              <span className="hidden sm:inline">
                 {clickMode === 'pick-epicenter'
                   ? pick('กำลังย้าย...', 'Moving...', '移动中...')
                   : pick('ย้ายจุดเกิดเหตุ', 'Epicenter', '移动震中')}
@@ -919,10 +924,11 @@ export function SeismicMap({
           type="button"
           onClick={handleFitBoth}
           aria-label={pick('จัดมุมมอง', 'Fit View', '重置视角')}
-          className="btn btn-sm btn-ghost border border-base-300 min-h-[34px] h-[34px] sm:min-h-[38px] sm:h-[38px] w-9 sm:w-auto px-0 sm:px-3 shrink-0"
+          className="btn btn-xs sm:btn-sm btn-ghost border border-base-300 min-h-[34px] sm:min-h-[38px] px-2 sm:px-3 shrink-0 whitespace-nowrap"
           title={pick('จัดมุมมองให้เห็นทั้งจุดเกิดเหตุและตำแหน่งของคุณ', 'Fit epicenter and your location', '自适应视角')}
         >
-          <Maximize2 className="w-4 h-4 shrink-0" />
+          <Maximize2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+          <span className="sm:hidden">{pick('พอดีจอ', 'Fit', '视角')}</span>
           <span className="hidden sm:inline">{pick('จัดมุมมอง', 'Fit View', '重置视角')}</span>
         </button>
 
@@ -1356,8 +1362,8 @@ export function SeismicMap({
         )}
       </div>
 
-      {/* Integrated Clean Single-Line Legend (Matches Exact Map Pin Colors!) */}
-      <div className="px-3 py-1.5 border-t border-base-300 bg-base-200/35 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-secondary-ink">
+      {/* Integrated Clean Single-Line Legend (No 2-line wrap on mobile) */}
+      <div className="px-2.5 sm:px-3 py-1 sm:py-1.5 border-t border-base-300 bg-base-200/35 flex items-center gap-x-2.5 sm:gap-x-3 text-[10.5px] sm:text-[11px] text-secondary-ink overflow-x-auto no-scrollbar shrink-0">
         {isSimMode ? (
           <>
             <span className="inline-flex items-center gap-1 whitespace-nowrap">
@@ -1414,9 +1420,9 @@ export function SeismicMap({
 
       {/* Wave Playback Bar cleanly docked at bottom in Simulation Mode */}
       {isSimMode && prediction && (
-        <div className="px-3 py-2 border-t border-base-300 bg-base-100 space-y-2 shrink-0">
-          {/* Row 1: Play / Reset / Speed + Aftershock Wave (clean single row on mobile) */}
-          <div className="flex items-center justify-between gap-1.5 flex-wrap">
+        <div className="px-2.5 sm:px-3 py-1.5 sm:py-2 border-t border-base-300 bg-base-100 space-y-1.5 sm:space-y-2 shrink-0">
+          {/* Row 1: Play / Reset / Speed + Aftershock Wave */}
+          <div className="flex items-center justify-between gap-1.5">
             <div className="flex items-center gap-1.5">
               <button
                 type="button"
@@ -1429,7 +1435,7 @@ export function SeismicMap({
                 }}
                 aria-label={wavePlaying ? 'หยุดคลื่น' : 'เล่นคลื่น'}
                 title={wavePlaying ? 'หยุดคลื่นชั่วคราว' : 'เริ่มเล่นคลื่น'}
-                className="ios-press btn btn-sm btn-circle btn-primary min-h-[34px] w-8.5 h-8.5"
+                className="ios-press btn btn-xs sm:btn-sm btn-circle btn-primary min-h-[30px] sm:min-h-[34px] w-7.5 h-7.5 sm:w-8.5 sm:h-8.5"
               >
                 {wavePlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5 ml-0.5" />}
               </button>
@@ -1444,7 +1450,7 @@ export function SeismicMap({
                 }}
                 aria-label="เริ่มคลื่นใหม่"
                 title="เริ่มปล่อยคลื่นใหม่ตั้งแต่ 00:00"
-                className="ios-press btn btn-sm btn-ghost border border-base-300 min-h-[34px] h-8.5 px-2"
+                className="ios-press btn btn-xs sm:btn-sm btn-ghost border border-base-300 min-h-[30px] sm:min-h-[34px] h-7.5 sm:h-8.5 px-2"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
               </button>
@@ -1456,7 +1462,7 @@ export function SeismicMap({
                     type="button"
                     data-active={waveSpeed === spd}
                     onClick={() => setWaveSpeed(spd)}
-                    className="ios-segmented-item font-data px-2 py-0.5 text-[11px]"
+                    className="ios-segmented-item font-data px-1.5 sm:px-2 py-0.5 text-[10.5px] sm:text-[11px]"
                   >
                     {spd}×
                   </button>
@@ -1472,9 +1478,9 @@ export function SeismicMap({
                 setAsWaveActive(true);
                 setWavePlaying(true);
               }}
-              className="ios-press btn btn-xs btn-outline border-accent/50 text-base-content min-h-[32px] px-2.5 rounded-full"
+              className="ios-press btn btn-xs btn-outline border-accent/50 text-base-content min-h-[28px] sm:min-h-[32px] px-2 sm:px-2.5 rounded-full shrink-0"
             >
-              <Waves className="w-3.5 h-3.5 text-accent" />
+              <Waves className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-accent" />
               <span>{pick('อาฟเตอร์ช็อก', 'Aftershock', '余震波')}</span>
             </button>
           </div>
@@ -1484,7 +1490,7 @@ export function SeismicMap({
             <span className="text-[10.5px] font-semibold text-secondary-ink hidden md:inline shrink-0">
               {pick('เล่นคลื่น · นาที/วินาที', 'Wave · mm:ss', '波速 · 分:秒')}
             </span>
-            <span className="font-data text-[11.5px] font-bold text-base-content shrink-0 tabular-nums">
+            <span className="font-data text-[11px] sm:text-[11.5px] font-bold text-base-content shrink-0 tabular-nums">
               t = {formatClockMMSS(simElapsedSec)}
             </span>
             <input
@@ -1502,29 +1508,32 @@ export function SeismicMap({
             />
           </div>
 
-          {/* Row 3: Crisp 3-Column Countdown (Stacked vertically on mobile, inline on desktop — zero wrapping/clipping!) */}
+          {/* Row 3: Crisp 3-Column Countdown */}
           <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
-            <div className="rounded-xl bg-[#0284c7]/10 px-2 py-1.5 flex flex-col sm:flex-row items-center sm:justify-between text-center sm:text-left gap-0.5 sm:gap-2">
+            <div className="rounded-lg sm:rounded-xl bg-[#0284c7]/10 px-1.5 sm:px-2 py-1 sm:py-1.5 flex items-center justify-between gap-1">
               <span className="text-[10px] sm:text-[11px] font-semibold text-[#0284c7] leading-tight whitespace-nowrap">
-                {pick('คลื่น P', 'P-Wave', 'P波')}
+                <span className="sm:hidden">P</span>
+                <span className="hidden sm:inline">{pick('คลื่น P', 'P-Wave', 'P波')}</span>
               </span>
-              <strong className="font-data text-xs sm:text-base font-extrabold text-[#0284c7] tabular-nums leading-tight whitespace-nowrap">
+              <strong className="font-data text-[11.5px] sm:text-base font-extrabold text-[#0284c7] tabular-nums leading-tight whitespace-nowrap">
                 {pRem > 0 ? formatClockMMSS(pRem) : pick('ถึงแล้ว', 'Here', '已到')}
               </strong>
             </div>
-            <div className="rounded-xl bg-[#dc2626]/12 ring-1 ring-[#dc2626]/25 px-2 py-1.5 flex flex-col sm:flex-row items-center sm:justify-between text-center sm:text-left gap-0.5 sm:gap-2">
+            <div className="rounded-lg sm:rounded-xl bg-[#dc2626]/12 ring-1 ring-[#dc2626]/25 px-1.5 sm:px-2 py-1 sm:py-1.5 flex items-center justify-between gap-1">
               <span className="text-[10px] sm:text-[11px] font-semibold text-[#dc2626] leading-tight whitespace-nowrap">
-                {pick('คลื่น S', 'S-Wave', 'S波')}
+                <span className="sm:hidden">S</span>
+                <span className="hidden sm:inline">{pick('คลื่น S', 'S-Wave', 'S波')}</span>
               </span>
-              <strong className="font-data text-xs sm:text-base font-extrabold text-[#dc2626] tabular-nums leading-tight whitespace-nowrap">
+              <strong className="font-data text-[11.5px] sm:text-base font-extrabold text-[#dc2626] tabular-nums leading-tight whitespace-nowrap">
                 {sRem > 0 ? formatClockMMSS(sRem) : pick('ถึงแล้ว', 'Here', '已到')}
               </strong>
             </div>
-            <div className="rounded-xl bg-[#ea580c]/10 px-2 py-1.5 flex flex-col sm:flex-row items-center sm:justify-between text-center sm:text-left gap-0.5 sm:gap-2">
+            <div className="rounded-lg sm:rounded-xl bg-[#ea580c]/10 px-1.5 sm:px-2 py-1 sm:py-1.5 flex items-center justify-between gap-1">
               <span className="text-[10px] sm:text-[11px] font-semibold text-[#c2410c] leading-tight whitespace-nowrap">
-                {pick('อาฟเตอร์ช็อก', 'Aftershock', '余震')}
+                <span className="sm:hidden">{pick('ตาม', 'AS', '余震')}</span>
+                <span className="hidden sm:inline">{pick('อาฟเตอร์ช็อก', 'Aftershock', '余震')}</span>
               </span>
-              <strong className="font-data text-xs sm:text-base font-extrabold text-[#c2410c] tabular-nums leading-tight whitespace-nowrap">
+              <strong className="font-data text-[11.5px] sm:text-base font-extrabold text-[#c2410c] tabular-nums leading-tight whitespace-nowrap">
                 {asWaveActive ? (asRem > 0 ? formatClockMMSS(asRem) : pick('ถึงแล้ว', 'Here', '已到')) : formatClockMMSS(asMinS)}
               </strong>
             </div>

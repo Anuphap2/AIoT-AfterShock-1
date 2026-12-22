@@ -45,7 +45,8 @@ export function SimulationBanner({ onExitSimulation }: { onExitSimulation: () =>
         className="ios-press inline-flex items-center gap-1 rounded-full bg-base-100/90 hover:bg-base-100 text-base-content px-2 py-0.5 text-[11px] font-semibold border border-base-300/70 cursor-pointer whitespace-nowrap"
       >
         <ArrowLeft className="w-3 h-3" />
-        {pick('กลับข้อมูลจริง', 'Live data', '返回实时')}
+        <span className="sm:hidden">{pick('จริง', 'Live', '实时')}</span>
+        <span className="hidden sm:inline">{pick('กลับข้อมูลจริง', 'Live data', '返回实时')}</span>
       </button>
     </div>
   );
@@ -128,27 +129,45 @@ interface SimulationParamsPanelProps {
   values: SimulationFormValues;
   validationErrors: string[];
   busy: boolean;
-  page?: 'mag' | 'depth' | 'regime' | 'advanced';
-  edited?: boolean;
   onChange: (next: SimulationFormValues) => void;
   onRun: (next?: SimulationFormValues) => void;
+  onSelectPreset?: (presetValues: SimulationFormValues) => void;
+  onResetDefault?: () => void;
+  edited?: boolean;
 }
 
 export function SimulationParamsPanel({
   values,
   validationErrors,
   busy,
-  page = 'mag',
-  edited = false,
   onChange,
   onRun,
+  onSelectPreset,
+  onResetDefault,
+  edited = false,
 }: SimulationParamsPanelProps) {
   const { pick } = useI18n();
   const [injectMag, setInjectMag] = useState('4.5');
 
+  const activePresetKey = useMemo(() => {
+    const match = SIMULATION_PRESETS.find(
+      (p) =>
+        Math.abs(p.values.lat - values.lat) < 0.005 &&
+        Math.abs(p.values.lon - values.lon) < 0.005 &&
+        Math.abs(p.values.mag - values.mag) < 0.05 &&
+        Math.abs(p.values.depth - values.depth) < 0.1
+    );
+    return match?.key ?? null;
+  }, [values.lat, values.lon, values.mag, values.depth]);
+
   const updateNum = (field: keyof SimulationFormValues, raw: string) => {
     const parsed = Number(raw);
     onChange({ ...values, [field]: Number.isNaN(parsed) ? 0 : parsed });
+  };
+
+  const applyAndRun = (next: SimulationFormValues) => {
+    onChange(next);
+    onRun(next);
   };
 
   const stepNum = (
@@ -169,30 +188,17 @@ export function SimulationParamsPanel({
       injectedHours: [...values.injectedHours, values.observationHours],
       injectedAftershocks: [...values.injectedAftershocks, Number(magVal.toFixed(1))],
     };
-    onChange(next);
-    onRun(next);
+    applyAndRun(next);
   };
 
   const vpInvalid = !Number.isFinite(values.vpKmPerSec) || !Number.isFinite(values.vsKmPerSec) || values.vsKmPerSec <= 0 || values.vpKmPerSec <= values.vsKmPerSec;
   const depthInvalid = !Number.isFinite(values.depth) || values.depth < 0 || values.depth > 700;
   const magInvalid = !Number.isFinite(values.mag) || values.mag < 2 || values.mag > 9.5;
 
-  const statusBadge = edited ? (
-    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#34C759]/16 text-[#1E7E34] dark:text-[#30D158] text-[10.5px] font-bold shrink-0">
-      <span className="w-1.5 h-1.5 rounded-full bg-[#34C759]" />
-      {pick('ปรับแล้ว', 'Edited', '已调整')}
-    </span>
-  ) : (
-    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-base-200 text-secondary-ink text-[10.5px] font-semibold shrink-0">
-      <span className="w-1.5 h-1.5 rounded-full bg-base-content/30" />
-      {pick('ค่าเดิม', 'Default', '默认值')}
-    </span>
-  );
-
   return (
-    <aside className="obs-panel p-3.5 flex flex-col justify-between gap-2.5">
+    <aside className="obs-panel p-4 flex flex-col gap-3.5">
       {validationErrors.length > 0 && (
-        <div role="alert" className="rounded-lg bg-error/10 border border-error/35 px-2.5 py-1.5 text-[11px] tone-critical-text">
+        <div role="alert" className="rounded-xl bg-error/10 border border-error/35 px-3 py-2 text-[11.5px] tone-critical-text">
           <div className="font-semibold flex items-center gap-1.5">
             <AlertCircle className="w-3.5 h-3.5 shrink-0" />
             {validationErrors[0]}
@@ -200,212 +206,220 @@ export function SimulationParamsPanel({
         </div>
       )}
 
-      {/* PAGE 1: MAGNITUDE (Matches Depth Pattern · No Slider · Typeable +/- Stepper) */}
-      {page === 'mag' && (
-        <div className="space-y-2.5">
-          <div className="flex items-center justify-between gap-2">
-            <label htmlFor="sim-mag-input" className="text-sm font-bold text-base-content">
-              {pick('1. ความแรงแผ่นดินไหว', '1. Earthquake Strength', '1. 地震强度')}
-            </label>
-            {statusBadge}
-          </div>
-
-          <div className="text-center">
-            <span className={`font-data text-3xl font-extrabold tabular-nums ${magInvalid ? 'text-error' : 'text-primary'}`}>
-              <span className="text-xl font-bold mr-1">M</span>
-              {values.mag.toFixed(1)}
+      {/* Header + Quick Scenario Pills */}
+      <div className="space-y-2">
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="text-sm font-bold text-base-content">
+            {pick('ตั้งค่าเหตุการณ์จำลอง', 'Simulation Settings', '模拟参数设置')}
+          </h3>
+          {edited && onResetDefault ? (
+            <button
+              type="button"
+              onClick={onResetDefault}
+              className="inline-flex items-center gap-1 text-[11px] font-semibold text-secondary-ink hover:text-base-content cursor-pointer"
+            >
+              <RotateCcw className="w-3 h-3" />
+              {pick('ค่าเดิม', 'Reset', '重置')}
+            </button>
+          ) : (
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-base-200 text-secondary-ink text-[10.5px] font-semibold">
+              {pick('ค่าเดิม', 'Default', '默认值')}
             </span>
-          </div>
+          )}
+        </div>
 
-          <div className="grid grid-cols-3 gap-1.5">
-            {[
-              { mag: 4.5, label: pick('เบา (4.5)', 'Light 4.5', '轻震 4.5') },
-              { mag: 6.3, label: pick('แรง (6.3)', 'Strong 6.3', '强震 6.3') },
-              { mag: 7.5, label: pick('รุนแรง (7.5)', 'Major 7.5', '大震 7.5') },
-            ].map((preset) => {
-              const active = Math.abs(values.mag - preset.mag) < 0.15;
+        {onSelectPreset && (
+          <div className="grid grid-cols-2 gap-1.5">
+            {SIMULATION_PRESETS.map((preset) => {
+              const isActive = preset.key === activePresetKey;
               return (
                 <button
-                  key={preset.mag}
+                  key={preset.key}
                   type="button"
-                  onClick={() => onChange({ ...values, mag: preset.mag })}
-                  className={`ios-press py-1.5 rounded-xl text-[11.5px] font-semibold cursor-pointer ${
-                    active
-                      ? 'bg-primary text-white shadow-sm'
-                      : 'bg-base-200/80 text-secondary-ink hover:text-base-content'
+                  title={preset.summary}
+                  aria-pressed={isActive}
+                  onClick={() => onSelectPreset(preset.values)}
+                  className={`ios-press px-2.5 py-1.5 rounded-xl border text-[11.5px] font-semibold whitespace-nowrap text-center cursor-pointer transition-colors ${
+                    isActive
+                      ? 'bg-accent/15 border-accent text-base-content'
+                      : 'bg-base-100 border-base-300/80 text-secondary-ink hover:bg-base-200 hover:text-base-content'
                   }`}
                 >
-                  {preset.label}
+                  {SHORT_PRESET_LABELS[preset.key] ?? preset.label}
                 </button>
               );
             })}
           </div>
+        )}
+      </div>
 
-          <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-base-300/60 text-xs">
-            <span className="text-secondary-ink">{pick('ปรับละเอียด (M)', 'Exact (M)', '精确震级')}</span>
-            <div className="flex items-center border border-base-300 rounded-xl overflow-hidden bg-base-100">
-              <button
-                type="button"
-                aria-label="ลดความแรง 0.1"
-                onClick={() => stepNum('mag', -0.1, 2.0, 9.5, 1)}
-                className="w-7 h-7 flex items-center justify-center hover:bg-base-200 border-r border-base-300 cursor-pointer"
-              >
-                <Minus className="w-3 h-3" />
-              </button>
-              <input
-                id="sim-mag-input"
-                type="number"
-                inputMode="decimal"
-                step="0.1"
-                min="2.0"
-                max="9.5"
-                value={values.mag}
-                aria-invalid={magInvalid}
-                onChange={(e) => updateNum('mag', e.target.value)}
-                className={`w-12 h-7 text-center font-data font-bold text-xs bg-transparent focus:outline-none ${
-                  magInvalid ? 'text-error' : 'text-base-content'
-                }`}
-              />
-              <button
-                type="button"
-                aria-label="เพิ่มความแรง 0.1"
-                onClick={() => stepNum('mag', 0.1, 2.0, 9.5, 1)}
-                className="w-7 h-7 flex items-center justify-center hover:bg-base-200 border-l border-base-300 cursor-pointer"
-              >
-                <Plus className="w-3 h-3" />
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* PAGE 2: DEPTH (Consistent Pattern · Zero Scroll) */}
-      {page === 'depth' && (
-        <div className="space-y-2.5">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-sm font-bold text-base-content">{pick('2. ความลึกใต้ดิน', '2. Focal Depth', '2. 震源深度')}</span>
-            {statusBadge}
-          </div>
-
-          <div className="text-center">
-            <span className={`font-data text-3xl font-extrabold tabular-nums ${depthInvalid ? 'text-error' : 'text-base-content'}`}>
-              {values.depth.toFixed(0)} <span className="text-sm font-semibold text-secondary-ink">{pick('กม.', 'km', 'km')}</span>
-            </span>
-          </div>
-
-          <div className="grid grid-cols-3 gap-1.5">
-            {[
-              { depth: 10, label: pick('ตื้น · สั่นแรง', 'Shallow', '浅源(强)') },
-              { depth: 50, label: pick('กลาง', 'Mid', '中源') },
-              { depth: 150, label: pick('ลึก · สั่นเบา', 'Deep', '深源(弱)') },
-            ].map((opt) => {
-              const active =
-                (opt.depth === 10 && values.depth <= 25) ||
-                (opt.depth === 50 && values.depth > 25 && values.depth <= 100) ||
-                (opt.depth === 150 && values.depth > 100);
-              return (
-                <button
-                  key={opt.depth}
-                  type="button"
-                  onClick={() => onChange({ ...values, depth: opt.depth })}
-                  className={`ios-press py-1.5 rounded-xl text-[11.5px] font-semibold cursor-pointer ${
-                    active
-                      ? 'bg-primary text-white shadow-sm'
-                      : 'bg-base-200/80 text-secondary-ink hover:text-base-content'
-                  }`}
-                >
-                  {opt.label}
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-base-300/60 text-xs">
-            <span className="text-secondary-ink">{pick('ปรับละเอียด (กม.)', 'Exact (km)', '精确深度')}</span>
-            <div className="flex items-center border border-base-300 rounded-xl overflow-hidden bg-base-100">
-              <button
-                type="button"
-                aria-label="ลดความลึก"
-                onClick={() => stepNum('depth', -2, 0, 700, 1)}
-                className="w-7 h-7 flex items-center justify-center hover:bg-base-200 border-r border-base-300 cursor-pointer"
-              >
-                <Minus className="w-3 h-3" />
-              </button>
-              <input
-                id="sim-depth-input"
-                type="number"
-                step="1"
-                min="0"
-                max="700"
-                value={values.depth}
-                aria-invalid={depthInvalid}
-                onChange={(e) => updateNum('depth', e.target.value)}
-                className={`w-12 h-7 text-center font-data font-bold text-xs bg-transparent focus:outline-none ${
-                  depthInvalid ? 'text-error' : 'text-base-content'
-                }`}
-              />
-              <button
-                type="button"
-                aria-label="เพิ่มความลึก"
-                onClick={() => stepNum('depth', 2, 0, 700, 1)}
-                className="w-7 h-7 flex items-center justify-center hover:bg-base-200 border-l border-base-300 cursor-pointer"
-              >
-                <Plus className="w-3 h-3" />
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* PAGE 3: FAULT LOCATION (Consistent Pattern · Zero Scroll) */}
-      {page === 'regime' && (
-        <div className="space-y-2.5">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-sm font-bold text-base-content">{pick('3. ตำแหน่งรอยเลื่อน', '3. Fault Location', '3. 断层位置')}</span>
-            {statusBadge}
-          </div>
-
-          <div className="grid grid-cols-2 gap-2">
+      {/* 1. MAGNITUDE (Single inline row + 1-tap presets) */}
+      <div className="pt-3 border-t border-base-300/60 space-y-2">
+        <div className="flex items-center justify-between gap-2">
+          <label htmlFor="sim-mag-input" className="text-[13px] font-bold text-base-content">
+            {pick('ความแรง (M)', 'Magnitude (M)', '震级 (M)')}
+          </label>
+          <div className="flex items-center border border-base-300 rounded-xl overflow-hidden bg-base-100">
             <button
               type="button"
-              onClick={() => onChange({ ...values, regime: 'crustal' })}
-              className={`ios-press p-3 rounded-2xl border text-center space-y-0.5 cursor-pointer ${
-                values.regime === 'crustal'
-                  ? 'bg-primary text-white border-primary shadow-sm'
-                  : 'bg-base-200/75 text-base-content border-transparent hover:bg-base-200'
-              }`}
+              aria-label="ลดความแรง 0.1"
+              onClick={() => stepNum('mag', -0.1, 2.0, 9.5, 1)}
+              className="w-8 h-8 flex items-center justify-center hover:bg-base-200 border-r border-base-300 cursor-pointer"
             >
-              <div className="text-sm font-bold">{pick('บนบก', 'On Land', '陆地')}</div>
-              <div className={`text-[10.5px] ${values.regime === 'crustal' ? 'text-white/85' : 'text-secondary-ink'}`}>
-                {pick('รอยเลื่อนเปลือกโลก', 'Crustal fault', '陆地断层')}
-              </div>
+              <Minus className="w-3.5 h-3.5" />
             </button>
+            <input
+              id="sim-mag-input"
+              type="number"
+              inputMode="decimal"
+              step="0.1"
+              min="2.0"
+              max="9.5"
+              value={values.mag}
+              aria-invalid={magInvalid}
+              onChange={(e) => updateNum('mag', e.target.value)}
+              className={`w-14 h-8 text-center font-data font-bold text-sm bg-transparent focus:outline-none tabular-nums ${
+                magInvalid ? 'text-error' : 'text-primary'
+              }`}
+            />
             <button
               type="button"
-              onClick={() => onChange({ ...values, regime: 'subduction' })}
-              className={`ios-press p-3 rounded-2xl border text-center space-y-0.5 cursor-pointer ${
-                values.regime === 'subduction'
-                  ? 'bg-primary text-white border-primary shadow-sm'
-                  : 'bg-base-200/75 text-base-content border-transparent hover:bg-base-200'
-              }`}
+              aria-label="เพิ่มความแรง 0.1"
+              onClick={() => stepNum('mag', 0.1, 2.0, 9.5, 1)}
+              className="w-8 h-8 flex items-center justify-center hover:bg-base-200 border-l border-base-300 cursor-pointer"
             >
-              <div className="text-sm font-bold">{pick('ในทะเล', 'Offshore', '海域')}</div>
-              <div className={`text-[10.5px] ${values.regime === 'subduction' ? 'text-white/85' : 'text-secondary-ink'}`}>
-                {pick('เขตมุดตัวในทะเล', 'Subduction zone', '海沟俯冲带')}
-              </div>
+              <Plus className="w-3.5 h-3.5" />
             </button>
           </div>
         </div>
-      )}
 
-      {/* PAGE 4: COORDINATES & WAVE SPEEDS (Consistent Compact 2x2 · Zero Scroll) */}
-      {page === 'advanced' && (
-        <div className="space-y-2 text-xs">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-sm font-bold text-base-content">{pick('4. พิกัด & ความเร็วคลื่น', '4. Coords & Waves', '4. 坐标与波速')}</span>
-            {statusBadge}
+        <div className="grid grid-cols-3 gap-1.5">
+          {[
+            { mag: 4.5, label: pick('เบา 4.5', 'Light 4.5', '轻震 4.5') },
+            { mag: 6.3, label: pick('แรง 6.3', 'Strong 6.3', '强震 6.3') },
+            { mag: 7.5, label: pick('รุนแรง 7.5', 'Major 7.5', '大震 7.5') },
+          ].map((preset) => {
+            const active = Math.abs(values.mag - preset.mag) < 0.15;
+            return (
+              <button
+                key={preset.mag}
+                type="button"
+                onClick={() => applyAndRun({ ...values, mag: preset.mag })}
+                className={`ios-press py-2 rounded-xl text-xs font-semibold cursor-pointer ${
+                  active
+                    ? 'bg-primary text-white shadow-sm'
+                    : 'bg-base-200/80 text-secondary-ink hover:text-base-content hover:bg-base-200'
+                }`}
+              >
+                {preset.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* 2. FOCAL DEPTH (Single inline row + 1-tap presets) */}
+      <div className="pt-3 border-t border-base-300/60 space-y-2">
+        <div className="flex items-center justify-between gap-2">
+          <label htmlFor="sim-depth-input" className="text-[13px] font-bold text-base-content">
+            {pick('ความลึก (กม.)', 'Depth (km)', '震源深度 (km)')}
+          </label>
+          <div className="flex items-center border border-base-300 rounded-xl overflow-hidden bg-base-100">
+            <button
+              type="button"
+              aria-label="ลดความลึก"
+              onClick={() => stepNum('depth', -2, 0, 700, 1)}
+              className="w-8 h-8 flex items-center justify-center hover:bg-base-200 border-r border-base-300 cursor-pointer"
+            >
+              <Minus className="w-3.5 h-3.5" />
+            </button>
+            <input
+              id="sim-depth-input"
+              type="number"
+              step="1"
+              min="0"
+              max="700"
+              value={values.depth}
+              aria-invalid={depthInvalid}
+              onChange={(e) => updateNum('depth', e.target.value)}
+              className={`w-14 h-8 text-center font-data font-bold text-sm bg-transparent focus:outline-none tabular-nums ${
+                depthInvalid ? 'text-error' : 'text-base-content'
+              }`}
+            />
+            <button
+              type="button"
+              aria-label="เพิ่มความลึก"
+              onClick={() => stepNum('depth', 2, 0, 700, 1)}
+              className="w-8 h-8 flex items-center justify-center hover:bg-base-200 border-l border-base-300 cursor-pointer"
+            >
+              <Plus className="w-3.5 h-3.5" />
+            </button>
           </div>
+        </div>
 
+        <div className="grid grid-cols-3 gap-1.5">
+          {[
+            { depth: 10, label: pick('ตื้น 10', 'Shallow 10', '浅源 10') },
+            { depth: 50, label: pick('กลาง 50', 'Mid 50', '中源 50') },
+            { depth: 150, label: pick('ลึก 150', 'Deep 150', '深源 150') },
+          ].map((opt) => {
+            const active =
+              (opt.depth === 10 && values.depth <= 25) ||
+              (opt.depth === 50 && values.depth > 25 && values.depth <= 100) ||
+              (opt.depth === 150 && values.depth > 100);
+            return (
+              <button
+                key={opt.depth}
+                type="button"
+                onClick={() => applyAndRun({ ...values, depth: opt.depth })}
+                className={`ios-press py-2 rounded-xl text-xs font-semibold cursor-pointer ${
+                  active
+                    ? 'bg-primary text-white shadow-sm'
+                    : 'bg-base-200/80 text-secondary-ink hover:text-base-content hover:bg-base-200'
+                }`}
+              >
+                {opt.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* 3. FAULT LOCATION (Clean 2-way toggle) */}
+      <div className="pt-3 border-t border-base-300/60 space-y-2">
+        <span className="text-[13px] font-bold text-base-content block">
+          {pick('ตำแหน่งรอยเลื่อน', 'Fault Location', '断层位置')}
+        </span>
+        <div className="ios-segmented w-full" role="group" aria-label={pick('ตำแหน่งรอยเลื่อน', 'Fault Location', '断层位置')}>
+          <button
+            type="button"
+            data-active={values.regime === 'crustal'}
+            onClick={() => applyAndRun({ ...values, regime: 'crustal' as TectonicRegime })}
+            className="ios-segmented-item flex-1 py-1.5 text-xs font-semibold"
+          >
+            {pick('บนบก (เปลือกโลก)', 'On Land', '陆地断层')}
+          </button>
+          <button
+            type="button"
+            data-active={values.regime === 'subduction'}
+            onClick={() => applyAndRun({ ...values, regime: 'subduction' as TectonicRegime })}
+            className="ios-segmented-item flex-1 py-1.5 text-xs font-semibold"
+          >
+            {pick('ในทะเล (มุดตัว)', 'Offshore', '海域俯冲')}
+          </button>
+        </div>
+      </div>
+
+      {/* 4. ADVANCED SETTINGS (Collapsed by default so everyday users see zero clutter) */}
+      <details className="group pt-2 border-t border-base-300/60" open={vpInvalid || undefined}>
+        <summary className="cursor-pointer select-none py-1 text-xs font-semibold text-secondary-ink hover:text-base-content flex items-center justify-between gap-2 list-none">
+          <span>
+            {pick('ตั้งค่าขั้นสูง (พิกัด · ความเร็วคลื่น · เพิ่มอาฟเตอร์ช็อก)', 'Advanced (Coords · Wave speeds · Aftershock)', '高级设置 (坐标 · 波速 · 添加余震)')}
+          </span>
+          <ChevronDown className="w-4 h-4 transition-transform group-open:rotate-180 shrink-0" />
+        </summary>
+
+        <div className="pt-2.5 space-y-2.5 text-xs">
           <div className="grid grid-cols-2 gap-2">
             <label className="space-y-0.5">
               <span className="text-[10.5px] text-secondary-ink">{pick('ละติจูด (°N)', 'Latitude (°N)', '纬度 (°N)')}</span>
@@ -462,7 +476,7 @@ export function SimulationParamsPanel({
           )}
 
           {/* Compact 1-line Inject Aftershock */}
-          <div className="pt-1.5 border-t border-base-300/60 flex items-center gap-1.5">
+          <div className="pt-2 border-t border-base-300/50 flex items-center gap-1.5">
             <input
               type="number"
               step="0.1"
@@ -471,38 +485,38 @@ export function SimulationParamsPanel({
               aria-label="ขนาดอาฟเตอร์ช็อกจำลอง"
               value={injectMag}
               onChange={(e) => setInjectMag(e.target.value)}
-              className="input input-xs input-bordered font-data w-14 h-7 rounded-xl bg-base-100"
+              className="input input-xs input-bordered font-data w-14 h-8 rounded-xl bg-base-100"
             />
             <button
               type="button"
               onClick={() => handleInject(Number(injectMag))}
               title={pick('เพิ่มลูกอาฟเตอร์ช็อกลงในไทม์ไลน์', 'Add a simulated aftershock to the timeline', '向时间轴添加一次模拟余震')}
-              className="btn btn-xs btn-secondary h-7 rounded-xl flex-1"
+              className="btn btn-xs btn-secondary h-8 rounded-xl flex-1"
             >
-              <PlusCircle className="w-3 h-3" />
+              <PlusCircle className="w-3.5 h-3.5" />
               {pick('เพิ่มอาฟเตอร์ช็อก', 'Add Aftershock', '添加余震')}
             </button>
             <button
               type="button"
               onClick={() => handleInject(Number((values.mag + 0.6).toFixed(1)))}
               title={pick('ทดสอบกรณีลูกตามแรงกว่าเหตุหลัก +0.6M', 'Test a shock +0.6M larger than mainshock', '测试比主震大 0.6 级的后续地震')}
-              className="btn btn-xs btn-warning btn-outline h-7 rounded-xl"
+              className="btn btn-xs btn-warning btn-outline h-8 rounded-xl"
             >
-              {pick('ลูกใหญ่ +0.6', 'Larger +0.6', '更大 +0.6')}
+              {pick('+0.6', '+0.6', '+0.6')}
             </button>
           </div>
         </div>
-      )}
+      </details>
 
       {/* Primary Action */}
       <button
         type="button"
         disabled={busy || validationErrors.length > 0}
         onClick={() => onRun()}
-        className="ios-press btn btn-primary w-full min-h-[38px] h-10 rounded-2xl text-sm font-bold"
+        className="ios-press btn btn-primary w-full min-h-[42px] h-10.5 rounded-2xl text-sm font-bold"
       >
         <Calculator className="w-4 h-4" />
-        {busy ? pick('กำลังคำนวณ...', 'Calculating...', '计算中...') : pick('คำนวณใหม่', 'Recalculate', '重新计算')}
+        {busy ? pick('กำลังคำนวณ...', 'Calculating...', '计算中...') : pick('คำนวณผลใหม่', 'Recalculate', '重新计算')}
       </button>
     </aside>
   );

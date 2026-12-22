@@ -12,7 +12,7 @@ const SLIDES = [
   {
     step: 1,
     title: 'ปักจุด & ปรับขนาด',
-    desc: 'เลือกจุดบนแผนที่ หรือปรับขนาด/ความลึกที่แผงขวา (หน้า 1/6)',
+    desc: 'เลือกจุดบนแผนที่ หรือปรับขนาด ความลึก และรอยเลื่อนได้ในแท็บ "ปรับค่า"',
   },
   {
     step: 2,
@@ -22,7 +22,7 @@ const SLIDES = [
   {
     step: 3,
     title: 'ดูไทม์ไลน์ & ผลกระทบ',
-    desc: 'กด < > แผงขวา เพื่อดู 9 จุดเวลา และวิธีรับมือ',
+    desc: 'สลับแท็บ "ไทม์ไลน์" และ "ผลประเมิน" ด้านบนได้ทันที',
   },
 ] as const;
 
@@ -117,9 +117,9 @@ export function SimulationGuideModal({ open, onClose }: SimulationGuideModalProp
       step: 1 as const,
       title: pick('ปักจุด & ปรับขนาด', 'Pin Epicenter & Set Magnitude', '设置震中与震级'),
       desc: pick(
-        'เลือกจุดบนแผนที่ หรือปรับขนาด/ความลึกที่แผงขวา (หน้า 1/6)',
-        'Search or tap on the map, or tune Magnitude & Depth on panel 1/6',
-        '搜索或点击地图定位震中，在右侧 1/6 面板调整震级与深度'
+        'เลือกจุดบนแผนที่ หรือปรับขนาด ความลึก และรอยเลื่อนได้ในแท็บ "ปรับค่า"',
+        'Search or tap on the map, or tune strength, depth, and fault type in Settings',
+        '搜索或点击地图定位震中，在“参数”标签统一调整震级、深度与断层类型'
       ),
     },
     {
@@ -135,9 +135,9 @@ export function SimulationGuideModal({ open, onClose }: SimulationGuideModalProp
       step: 3 as const,
       title: pick('ดูไทม์ไลน์ & ผลกระทบ', 'Timeline & Safety Verdict', '查看时间线与震感评估'),
       desc: pick(
-        'กด < > แผงขวา เพื่อดู 9 จุดเวลา และวิธีรับมือ',
-        'Use < > on the right panel to inspect the 9-step timeline and safety signs',
-        '使用右侧 < > 翻页查看 9 步余震时间线与安全应对标识'
+        'สลับแท็บ "ไทม์ไลน์" และ "ผลประเมิน" ด้านบนได้ทันที',
+        'Switch straight to the Timeline and Verdict tabs at the top',
+        '直接点击顶部“时间轴”与“评估”标签查看结果'
       ),
     },
   ];
