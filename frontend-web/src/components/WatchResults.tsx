@@ -14,6 +14,7 @@ import { Bar, Line } from 'react-chartjs-2';
 import { timeLabel } from '../lib/checkpoints';
 import { useI18n } from '../lib/i18n';
 import type { BacktestMetrics, Counts, PrimaryReport } from '../types';
+import { MathTex } from './MathTex';
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, PointElement, LineElement, Tooltip, Legend);
 
@@ -398,10 +399,10 @@ export function WatchResults({ report, legacyMetrics }: WatchResultsProps) {
               {pick('1. สูตรวัดผลความแม่นยำ (แทนค่าจริงจากรอบปัจจุบัน)', '1. Accuracy & Evaluation Formulas (Live Values)', '1. 评估指标公式（代入当前轮次实测值）')}
             </h4>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              <div className="rounded-2xl bg-base-200/60 border border-base-300/70 p-3.5 space-y-1">
+              <div className="rounded-2xl bg-base-200/60 border border-base-300/70 p-3.5 space-y-1.5">
                 <div className="font-bold text-base-content">{pick('อัตราเฝ้าทัน (Recall / Event Coverage)', 'Event Coverage (Recall)', '召回率 / 监测捕获率')}</div>
-                <div className="font-data text-[12px] text-primary bg-base-100 rounded-xl px-2.5 py-1.5 border border-base-300/60">
-                  Coverage = (เหตุทั้งหมด − พลาด) / เหตุทั้งหมด · Recall = TP / (TP + FN)
+                <div className="bg-base-100 rounded-xl px-3 py-1.5 border border-base-300/60">
+                  <MathTex tex={String.raw`\mathrm{Coverage} = \frac{E_{\mathrm{total}} - E_{\mathrm{missed}}}{E_{\mathrm{total}}}, \quad \mathrm{Recall} = \frac{TP}{TP + FN}`} />
                 </div>
                 <p className="text-[11px] text-secondary-ink tabular-nums">
                   {pick(
@@ -412,10 +413,10 @@ export function WatchResults({ report, legacyMetrics }: WatchResultsProps) {
                 </p>
               </div>
 
-              <div className="rounded-2xl bg-base-200/60 border border-base-300/70 p-3.5 space-y-1">
+              <div className="rounded-2xl bg-base-200/60 border border-base-300/70 p-3.5 space-y-1.5">
                 <div className="font-bold text-base-content">{pick('ความแม่นยำเมื่อเตือน (Precision)', 'Precision', '精确率 (Precision)')}</div>
-                <div className="font-data text-[12px] text-primary bg-base-100 rounded-xl px-2.5 py-1.5 border border-base-300/60">
-                  Precision = TP / (TP + FP) &nbsp;·&nbsp; ตาราง 48 ชม.: TP / จำนวนที่เฝ้า
+                <div className="bg-base-100 rounded-xl px-3 py-1.5 border border-base-300/60">
+                  <MathTex tex={String.raw`\mathrm{Precision} = \frac{TP}{TP + FP} \quad\text{(48h: }\frac{TP}{\mathrm{Watched}}\text{)}`} />
                 </div>
                 <p className="text-[11px] text-secondary-ink tabular-nums">
                   {pick(
@@ -426,10 +427,10 @@ export function WatchResults({ report, legacyMetrics }: WatchResultsProps) {
                 </p>
               </div>
 
-              <div className="rounded-2xl bg-base-200/60 border border-base-300/70 p-3.5 space-y-1">
+              <div className="rounded-2xl bg-base-200/60 border border-base-300/70 p-3.5 space-y-1.5">
                 <div className="font-bold text-base-content">{pick('ความแม่นยำรวม (Accuracy) และ F1', 'Accuracy & F1 Score', '总体准确率与 F1 分数')}</div>
-                <div className="font-data text-[12px] text-primary bg-base-100 rounded-xl px-2.5 py-1.5 border border-base-300/60">
-                  Accuracy = (TP + TN) / N &nbsp;·&nbsp; F1 = 2·P·R / (P + R)
+                <div className="bg-base-100 rounded-xl px-3 py-1.5 border border-base-300/60">
+                  <MathTex tex={String.raw`\mathrm{Accuracy} = \frac{TP + TN}{N}, \quad F_1 = \frac{2 \cdot P \cdot R}{P + R}`} />
                 </div>
                 <p className="text-[11px] text-secondary-ink tabular-nums">
                   {pick(
@@ -440,10 +441,10 @@ export function WatchResults({ report, legacyMetrics }: WatchResultsProps) {
                 </p>
               </div>
 
-              <div className="rounded-2xl bg-base-200/60 border border-base-300/70 p-3.5 space-y-1">
+              <div className="rounded-2xl bg-base-200/60 border border-base-300/70 p-3.5 space-y-1.5">
                 <div className="font-bold text-base-content">{pick('Brier Score และ ECE (ความตรงเปอร์เซ็นต์)', 'Brier Score & ECE (Calibration)', 'Brier 分数与 ECE 校准误差')}</div>
-                <div className="font-data text-[12px] text-primary bg-base-100 rounded-xl px-2.5 py-1.5 border border-base-300/60">
-                  Brier = (1/N) Σ (pᵢ − yᵢ)² &nbsp;·&nbsp; ECE = Σ (n_b / N) |p̄_b − ȳ_b|
+                <div className="bg-base-100 rounded-xl px-3 py-1.5 border border-base-300/60">
+                  <MathTex tex={String.raw`\mathrm{Brier} = \frac{1}{N}\sum_{i=1}^{N}(p_i - y_i)^2, \quad \mathrm{ECE} = \sum_{b=1}^{5}\frac{n_b}{N}\left|\bar{p}_b - \bar{y}_b\right|`} />
                 </div>
                 <p className="text-[11px] text-secondary-ink tabular-nums">
                   {pick(
@@ -462,10 +463,10 @@ export function WatchResults({ report, legacyMetrics }: WatchResultsProps) {
               {pick('2. สมการคำนวณอาฟเตอร์ช็อกที่ใช้จริงในระบบ (Backend)', '2. Aftershock Model Equations (Backend)', '2. 后端实际使用的余震预测方程')}
             </h4>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              <div className="rounded-2xl bg-base-200/60 border border-base-300/70 p-3.5 space-y-1">
+              <div className="rounded-2xl bg-base-200/60 border border-base-300/70 p-3.5 space-y-1.5">
                 <div className="font-bold text-base-content">Reasenberg–Jones (1989) + Omori–Utsu</div>
-                <div className="font-data text-[12px] text-primary bg-base-100 rounded-xl px-2.5 py-1.5 border border-base-300/60">
-                  λ(t, M ≥ m) = 10^(a + b·(M_main − m)) / (t + c)^p
+                <div className="bg-base-100 rounded-xl px-3 py-1.5 border border-base-300/60">
+                  <MathTex tex={String.raw`\lambda(t, M \ge m) = \frac{10^{\,a + b(M_{\mathrm{main}} - m)}}{(t + c)^p}`} />
                 </div>
                 <p className="text-[11px] text-secondary-ink leading-relaxed">
                   {pick(
@@ -476,10 +477,10 @@ export function WatchResults({ report, legacyMetrics }: WatchResultsProps) {
                 </p>
               </div>
 
-              <div className="rounded-2xl bg-base-200/60 border border-base-300/70 p-3.5 space-y-1">
+              <div className="rounded-2xl bg-base-200/60 border border-base-300/70 p-3.5 space-y-1.5">
                 <div className="font-bold text-base-content">{pick('จำนวนคาดหมาย & ความน่าจะเป็น Poisson', 'Expected Count & Poisson Probability', '期望次数与泊松概率')}</div>
-                <div className="font-data text-[12px] text-primary bg-base-100 rounded-xl px-2.5 py-1.5 border border-base-300/60">
-                  N(t₁, t₂) = ∫[t₁→t₂] λ(t) dt &nbsp;·&nbsp; P(≥1) = 1 − e^(−N)
+                <div className="bg-base-100 rounded-xl px-3 py-1.5 border border-base-300/60">
+                  <MathTex tex={String.raw`N(t_1, t_2) = \int_{t_1}^{t_2} \lambda(t)\,dt, \quad P(\ge 1) = 1 - e^{-N}`} />
                 </div>
                 <p className="text-[11px] text-secondary-ink leading-relaxed">
                   {pick(
@@ -490,10 +491,10 @@ export function WatchResults({ report, legacyMetrics }: WatchResultsProps) {
                 </p>
               </div>
 
-              <div className="rounded-2xl bg-base-200/60 border border-base-300/70 p-3.5 space-y-1">
+              <div className="rounded-2xl bg-base-200/60 border border-base-300/70 p-3.5 space-y-1.5">
                 <div className="font-bold text-base-content">{pick('ปรับค่า a แบบ Bayesian + Spatial ETAS', 'Bayesian a-Update & Spatial ETAS', '贝叶斯 a 值更新与空间 ETAS')}</div>
-                <div className="font-data text-[12px] text-primary bg-base-100 rounded-xl px-2.5 py-1.5 border border-base-300/60">
-                  wᵢ ∝ exp(logPostᵢ − maxLogPost) &nbsp;·&nbsp; σ(z) = 1 / (1 + e^(−z))
+                <div className="bg-base-100 rounded-xl px-3 py-1.5 border border-base-300/60">
+                  <MathTex tex={String.raw`w_i \propto \exp(\ell_i - \ell_{\max}), \quad \sigma(z) = \frac{1}{1 + e^{-z}}`} />
                 </div>
                 <p className="text-[11px] text-secondary-ink leading-relaxed">
                   {pick(
@@ -504,10 +505,10 @@ export function WatchResults({ report, legacyMetrics }: WatchResultsProps) {
                 </p>
               </div>
 
-              <div className="rounded-2xl bg-base-200/60 border border-base-300/70 p-3.5 space-y-1">
+              <div className="rounded-2xl bg-base-200/60 border border-base-300/70 p-3.5 space-y-1.5">
                 <div className="font-bold text-base-content">{pick('ระยะห่างและกฎ Båth’s Law', 'Distance & Båth’s Law', '震中距与 Båth 定律')}</div>
-                <div className="font-data text-[12px] text-primary bg-base-100 rounded-xl px-2.5 py-1.5 border border-base-300/60">
-                  R_hyp = √(R_epi² + Depth²) &nbsp;·&nbsp; M_max ≈ M_main − 1.2
+                <div className="bg-base-100 rounded-xl px-3 py-1.5 border border-base-300/60">
+                  <MathTex tex={String.raw`R_{\mathrm{hyp}} = \sqrt{R_{\mathrm{epi}}^2 + d^2}, \quad M_{\max} \approx M_{\mathrm{main}} - 1.2`} />
                 </div>
                 <p className="text-[11px] text-secondary-ink leading-relaxed">
                   {pick(
