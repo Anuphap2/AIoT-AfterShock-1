@@ -6,17 +6,27 @@ interface BacktestViewProps {
 }
 
 export function BacktestView({ metrics }: BacktestViewProps) {
-  if (!metrics || !metrics.primaryReport) {
+  if (!metrics) {
     return (
-      <div className="bg-base-100 border border-base-300 rounded-box p-6 text-sm text-base-content/70">
-        กำลังโหลดข้อมูลผลการทดสอบความแม่นยำ...
+      <div className="obs-panel p-6 space-y-3" aria-busy="true">
+        <div className="h-6 w-48 rounded skeleton-shimmer" />
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div className="h-24 rounded-xl skeleton-shimmer" />
+          <div className="h-24 rounded-xl skeleton-shimmer" />
+          <div className="h-24 rounded-xl skeleton-shimmer" />
+        </div>
+        <div className="h-44 rounded-xl skeleton-shimmer" />
       </div>
     );
   }
 
+  if (metrics.primaryReport) {
+    return <WatchResults report={metrics.primaryReport} legacyMetrics={metrics} />;
+  }
+
   return (
-    <div className="space-y-4">
-      <WatchResults report={metrics.primaryReport} />
-    </div>
+    <section className="obs-panel p-6 text-sm text-secondary-ink">
+      ยังไม่มีรายงานผลทดสอบหลัก (primaryReport) จาก Python ML Pipeline
+    </section>
   );
 }

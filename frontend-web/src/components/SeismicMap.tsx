@@ -2,21 +2,24 @@ import L from 'leaflet';
 import {
   Crosshair,
   Layers,
+  Loader2,
   LocateFixed,
   MapPin,
   Maximize2,
   Pause,
   Play,
   RotateCcw,
+  Search,
   ShieldAlert,
-  SlidersHorizontal,
   Waves,
   X,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { SimulatedAftershock } from '../lib/aftershockSim';
+import { useI18n } from '../lib/i18n';
 import { formatClockMMSS, formatThaiDuration } from '../lib/timeFormat';
 import type { PredictionResult, StoredQuake } from '../types';
+import { SafetyPictogram, type SafetyPose } from './SafetyPictogram';
 
 type BaseLayerKey = 'esri' | 'esri-street' | 'osm';
 export type MapClickMode = 'browse' | 'pick-user' | 'pick-epicenter';
@@ -95,7 +98,9 @@ interface SeismicMapProps {
   activeSimAftershockId?: string | null;
   onSelectQuake: (quake: StoredQuake) => void;
   onChangeUserLocation: (lat: number, lon: number, label?: string) => void;
-  onPickSimEpicenter?: (lat: number, lon: number) => void;
+  onPickSimEpicenter?: (lat: number, lon: number, placeLabel?: string) => void;
+  onUseGps?: () => void;
+  onOpenLocationPicker?: () => void;
 }
 
 export function SeismicMap({
@@ -112,7 +117,10 @@ export function SeismicMap({
   onSelectQuake,
   onChangeUserLocation,
   onPickSimEpicenter,
+  onUseGps,
+  onOpenLocationPicker,
 }: SeismicMapProps) {
+  const { pick } = useI18n();
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
   const tileRef = useRef<L.TileLayer | null>(null);
@@ -135,11 +143,22 @@ export function SeismicMap({
   const asOriginMarkerRef = useRef<L.CircleMarker | null>(null);
 
   const [baseLayer, setBaseLayer] = useState<BaseLayerKey>('esri');
+  const [tilesLoading, setTilesLoading] = useState(true);
   const [fallbackNotice, setFallbackNotice] = useState<string | null>(null);
   // Default OFF so everyday users see clean cities/borders instead of 1,060 fault lines
   const [showFaults, setShowFaults] = useState(false);
   const [faultCount, setFaultCount] = useState<number>(0);
   const [showLayersMenu, setShowLayersMenu] = useState(false);
+  const [showEpicenterSearch, setShowEpicenterSearch] = useState(false);
+  const [epiQuery, setEpiQuery] = useState('');
+  const [epiResults, setEpiResults] = useState<
+    Array<{ place_id: number; display_name: string; lat: string; lon: string }>
+  >([]);
+  const [epiSearching, setEpiSearching] = useState(false);
+  const [epiError, setEpiError] = useState<string | null>(null);
+  const [showRingGuide, setShowRingGuide] = useState(
+    () => typeof window === 'undefined' || window.innerWidth >= 640
+  );
   const [hoverCoords, setHoverCoords] = useState<[number, number] | null>(null);
 
   const clickModeRef = useRef<MapClickMode>(clickMode);
@@ -154,7 +173,7 @@ export function SeismicMap({
   aftershockZoneKmRef.current = prediction?.radii.aftershockZoneKm ?? 35;
 
   const [wavePlaying, setWavePlaying] = useState(false);
-  const [waveSpeed, setWaveSpeed] = useState<1 | 5 | 15>(15);
+  const [waveSpeed, setWaveSpeed] = useState<1 | 5 | 15>(1);
   const [simElapsedSec, setSimElapsedSec] = useState(0);
   const [asWaveActive, setAsWaveActive] = useState(false);
   const [asElapsedSec, setAsElapsedSec] = useState(0);
@@ -180,6 +199,69 @@ export function SeismicMap({
     }
     window.setTimeout(() => mapRef.current?.invalidateSize(), 50);
   }, [clickMode, isSimMode, fallbackNotice]);
+
+  // Allow pressing Escape to cancel pin-drop mode immediately (P1·08)
+  useEffect(() => {
+    if (clickMode === 'browse') return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        onChangeClickMode('browse');
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [clickMode, onChangeClickMode]);
+
+  // Worldwide Nominatim search for moving simulated epicenter
+  useEffect(() => {
+    if (!showEpicenterSearch) return;
+    const trimmed = epiQuery.trim();
+    if (trimmed.length < 2) {
+      setEpiResults([]);
+      setEpiError(null);
+      setEpiSearching(false);
+      return;
+    }
+
+    const controller = new AbortController();
+    const timer = window.setTimeout(async () => {
+      setEpiSearching(true);
+      setEpiError(null);
+      try {
+        const url = `https://nominatim.openstreetmap.org/search?format=json&limit=6&accept-language=th,en&q=${encodeURIComponent(trimmed)}`;
+        const res = await fetch(url, { signal: controller.signal });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = (await res.json()) as Array<{
+          place_id: number;
+          display_name: string;
+          lat: string;
+          lon: string;
+        }>;
+        setEpiResults(data);
+      } catch (err) {
+        if ((err as Error).name !== 'AbortError') {
+          setEpiError('ค้นหาไม่สำเร็จ ลองพิมพ์ใหม่หรือแตะเลือกบนแผนที่');
+        }
+      } finally {
+        setEpiSearching(false);
+      }
+    }, 380);
+
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [epiQuery, showEpicenterSearch]);
+
+  const handleSelectEpicenterPlace = (lat: number, lon: number, label: string) => {
+    if (!onPickSimEpicenter) return;
+    onPickSimEpicenter(lat, lon, label);
+    onChangeClickMode('browse');
+    setShowEpicenterSearch(false);
+    setEpiQuery('');
+    setEpiResults([]);
+    mapRef.current?.flyTo([lat, lon], Math.max(mapRef.current.getZoom(), 6), { duration: 0.7 });
+  };
 
   // Initialize Leaflet map once
   useEffect(() => {
@@ -325,11 +407,16 @@ export function SeismicMap({
     tileErrorCountRef.current = 0;
 
     const cfg = TILE_LAYERS[baseLayer];
+    setTilesLoading(true);
     const layer = L.tileLayer(cfg.url, {
       attribution: cfg.attribution,
       maxZoom: 18,
       crossOrigin: true,
     });
+
+    const clearLoading = () => setTilesLoading(false);
+    layer.on('load', clearLoading);
+    layer.on('tileload', clearLoading);
 
     layer.on('tileerror', () => {
       tileErrorCountRef.current += 1;
@@ -340,13 +427,19 @@ export function SeismicMap({
         } else if (baseLayer === 'esri') {
           setFallbackNotice('สลับเป็นแผนที่ถนนสำรองให้แล้ว');
           setBaseLayer('esri-street');
+        } else {
+          setTilesLoading(false);
         }
       }
     });
 
+    const fallbackTimer = window.setTimeout(clearLoading, 5000);
     layer.addTo(map);
     tileRef.current = layer;
     map.invalidateSize();
+    return () => {
+      window.clearTimeout(fallbackTimer);
+    };
   }, [baseLayer]);
 
   // Toggle active faults visibility
@@ -537,12 +630,17 @@ export function SeismicMap({
         [lat, lon],
         [userLat, userLon],
       ]);
-      map.fitBounds(bounds.pad(0.28), { maxZoom: 8, animate: true });
+      map.fitBounds(bounds.pad(0.28), {
+        maxZoom: 8,
+        paddingTopLeft: [48, 48],
+        paddingBottomRight: [28, 32],
+        animate: true,
+      });
       setSimElapsedSec(0);
       setAsWaveActive(false);
       setAsElapsedSec(0);
       setAsOriginOverride(null);
-      setWavePlaying(true);
+      setWavePlaying(false);
     } else {
       setWavePlaying(false);
       setSimElapsedSec(0);
@@ -551,7 +649,12 @@ export function SeismicMap({
         [lat, lon],
         [userLat, userLon],
       ]);
-      map.fitBounds(bounds.pad(0.25), { maxZoom: 7, animate: true });
+      map.fitBounds(bounds.pad(0.25), {
+        maxZoom: 7,
+        paddingTopLeft: [48, 48],
+        paddingBottomRight: [28, 32],
+        animate: true,
+      });
     }
   }, [simKey]);
 
@@ -593,17 +696,17 @@ export function SeismicMap({
           }
           return next;
         });
-      }
 
-      if (asWaveActive) {
-        setAsElapsedSec((prev) => {
-          const next = prev + dtSim;
-          if (next >= maxAsSec) {
-            setAsWaveActive(false);
-            return maxAsSec;
-          }
-          return next;
-        });
+        if (asWaveActive) {
+          setAsElapsedSec((prev) => {
+            const next = prev + dtSim;
+            if (next >= maxAsSec) {
+              setAsWaveActive(false);
+              return maxAsSec;
+            }
+            return next;
+          });
+        }
       }
 
       rafId = requestAnimationFrame(step);
@@ -621,8 +724,14 @@ export function SeismicMap({
 
     const pDistHyp = vp * simElapsedSec;
     const sDistHyp = vs * simElapsedSec;
-    const pRadiusM = pDistHyp > depth ? Math.sqrt(pDistHyp * pDistHyp - depth * depth) * 1000 : 0;
-    const sRadiusM = sDistHyp > depth ? Math.sqrt(sDistHyp * sDistHyp - depth * depth) * 1000 : 0;
+    const pRadiusM =
+      simElapsedSec > 0
+        ? Math.max(2500, pDistHyp > depth ? Math.sqrt(pDistHyp * pDistHyp - depth * depth) * 1000 : pDistHyp * 400)
+        : 0;
+    const sRadiusM =
+      simElapsedSec > 0
+        ? Math.max(1500, sDistHyp > depth ? Math.sqrt(sDistHyp * sDistHyp - depth * depth) * 1000 : sDistHyp * 300)
+        : 0;
 
     pWaveCircleRef.current?.setRadius(pRadiusM);
     sWaveCircleRef.current?.setRadius(sRadiusM);
@@ -719,7 +828,12 @@ export function SeismicMap({
         [prediction.event.lat, prediction.event.lon],
         [userLat, userLon],
       ]);
-      map.fitBounds(bounds.pad(0.28), { maxZoom: 8, animate: true });
+      map.fitBounds(bounds.pad(0.28), {
+        maxZoom: 8,
+        paddingTopLeft: [48, 48],
+        paddingBottomRight: [28, 32],
+        animate: true,
+      });
     } else {
       map.flyTo([userLat, userLon], 7, { duration: 0.5 });
     }
@@ -738,62 +852,213 @@ export function SeismicMap({
   const asRem = Math.max(0, asMinS - asElapsedSec);
 
   return (
-    <div className="bg-base-100 border border-base-300 rounded-box overflow-hidden flex flex-col">
-      {/* Minimal, Calm Map Bar: Only 3 intuitive actions */}
-      <div className="px-3.5 py-2.5 border-b border-base-300 flex flex-wrap items-center justify-between gap-2 relative">
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => onChangeClickMode(clickMode === 'pick-user' ? 'browse' : 'pick-user')}
-            className={`btn btn-sm min-h-[38px] ${
-              clickMode === 'pick-user' ? 'btn-primary' : 'btn-outline'
-            }`}
-          >
-            <MapPin className="w-4 h-4" />
-            {clickMode === 'pick-user' ? 'กำลังเลือกตำแหน่ง...' : 'ปักตำแหน่งฉัน'}
-          </button>
-
-          {isSimMode && onPickSimEpicenter && (
-            <button
-              type="button"
-              onClick={() => onChangeClickMode(clickMode === 'pick-epicenter' ? 'browse' : 'pick-epicenter')}
-              className={`btn btn-sm min-h-[38px] ${
-                clickMode === 'pick-epicenter' ? 'btn-error' : 'btn-outline'
-              }`}
-            >
-              <Crosshair className="w-4 h-4" />
-              {clickMode === 'pick-epicenter' ? 'กำลังย้ายจุดเกิดเหตุ...' : 'ย้ายจุดเกิดเหตุ'}
-            </button>
-          )}
-        </div>
-
-        <div className="flex items-center gap-1.5">
-          <button
-            type="button"
-            onClick={handleFitBoth}
-            className="btn btn-sm btn-ghost min-h-[38px]"
-            title="จัดมุมมองให้เห็นทั้งจุดเกิดเหตุและตำแหน่งของคุณ"
-          >
-            <Maximize2 className="w-4 h-4" />
-            <span className="hidden sm:inline">จัดมุมมอง</span>
-          </button>
-
+    <div className="obs-panel overflow-hidden flex flex-col h-full">
+      {/* Compact iOS-style Map Header Bar */}
+      <div className="px-3.5 py-2 border-b border-base-300/70 flex flex-wrap items-center justify-between gap-2 relative bg-base-100/80">
+        <div className="flex flex-wrap items-center gap-1.5">
           <button
             type="button"
             onClick={() => setShowLayersMenu((v) => !v)}
             aria-expanded={showLayersMenu}
             className={`btn btn-sm min-h-[38px] ${
-              showLayersMenu || showFaults ? 'btn-neutral btn-outline' : 'btn-ghost'
+              showLayersMenu || showFaults ? 'btn-primary btn-outline' : 'btn-outline border-base-300'
             }`}
           >
-            <SlidersHorizontal className="w-4 h-4" />
-            <span className="hidden sm:inline">ชั้นข้อมูล</span>
+            <Layers className="w-4 h-4" />
+            <span>{pick('ชั้นข้อมูล', 'Layers', '图层')}</span>
           </button>
+
+          <button
+            type="button"
+            onClick={() => onChangeClickMode(clickMode === 'pick-user' ? 'browse' : 'pick-user')}
+            className={`btn btn-sm min-h-[38px] ${
+              clickMode === 'pick-user' ? 'btn-primary' : 'btn-ghost border border-base-300'
+            }`}
+          >
+            <MapPin className="w-4 h-4" />
+            <span className="hidden sm:inline">
+              {clickMode === 'pick-user'
+                ? pick('กำลังปักตำแหน่ง...', 'Picking...', '选点中...')
+                : pick('ปักตำแหน่งฉัน', 'My Location', '我的位置')}
+            </span>
+          </button>
+
+          {isSimMode && onPickSimEpicenter && (
+            <button
+              type="button"
+              onClick={() => {
+                setShowLayersMenu(false);
+                setShowEpicenterSearch((v) => !v);
+              }}
+              aria-expanded={showEpicenterSearch}
+              className={`btn btn-sm min-h-[38px] ${
+                showEpicenterSearch || clickMode === 'pick-epicenter'
+                  ? 'btn-error text-white'
+                  : 'btn-ghost border border-base-300'
+              }`}
+            >
+              <Crosshair className={`w-4 h-4 ${showEpicenterSearch || clickMode === 'pick-epicenter' ? 'text-white' : 'text-error'}`} />
+              <span className="hidden sm:inline">
+                {clickMode === 'pick-epicenter'
+                  ? pick('กำลังย้ายจุด...', 'Moving...', '移动中...')
+                  : pick('ย้ายจุดเกิดเหตุ', 'Move Epicenter', '移动震中')}
+              </span>
+            </button>
+          )}
         </div>
 
-        {/* Clean Layer Settings Popover */}
+        <button
+          type="button"
+          onClick={handleFitBoth}
+          className="btn btn-sm btn-ghost border border-base-300 min-h-[38px]"
+          title={pick('จัดมุมมองให้เห็นทั้งจุดเกิดเหตุและตำแหน่งของคุณ', 'Fit epicenter and your location', '自适应视角')}
+        >
+          <Maximize2 className="w-4 h-4" />
+          <span className="hidden sm:inline">{pick('จัดมุมมอง', 'Fit View', '重置视角')}</span>
+        </button>
+
+        {/* Searchable Epicenter Picker Popover (Nominatim Worldwide + Tap-on-Map) */}
+        {isSimMode && onPickSimEpicenter && showEpicenterSearch && (
+          <>
+            <div
+              aria-hidden="true"
+              className="fixed inset-0 z-20"
+              onMouseDown={() => setShowEpicenterSearch(false)}
+            />
+            <div className="absolute left-3 right-3 sm:right-auto sm:left-36 top-14 z-30 sm:w-80 obs-float ios-sheet-enter p-3.5 space-y-2.5 text-xs">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-bold text-base-content flex items-center gap-1.5">
+                  <Crosshair className="w-3.5 h-3.5 text-error" />
+                  ค้นหาหรือย้ายจุดเกิดเหตุจำลอง
+                </span>
+                <button
+                  type="button"
+                  aria-label="ปิดหน้าต่างค้นหาจุดเกิดเหตุ"
+                  onClick={() => setShowEpicenterSearch(false)}
+                  className="btn btn-xs btn-ghost btn-circle"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+
+              {/* Spotlight Search Input */}
+              <div className="relative">
+                <Search className="w-3.5 h-3.5 text-secondary-ink absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="text"
+                  autoFocus
+                  value={epiQuery}
+                  onChange={(e) => setEpiQuery(e.target.value)}
+                  placeholder="พิมพ์ชื่อเมือง รอยเลื่อน หรือประเทศ..."
+                  className="input input-sm input-bordered w-full pl-8 pr-8 rounded-full bg-base-200/70 focus:bg-base-100 text-xs"
+                />
+                {epiSearching ? (
+                  <Loader2 className="w-3.5 h-3.5 text-primary animate-spin absolute right-3 top-1/2 -translate-y-1/2" />
+                ) : epiQuery ? (
+                  <button
+                    type="button"
+                    aria-label="ล้างคำค้นหา"
+                    onClick={() => {
+                      setEpiQuery('');
+                      setEpiResults([]);
+                    }}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-secondary-ink hover:text-base-content cursor-pointer"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                ) : null}
+              </div>
+
+              {/* Search Results */}
+              {epiError && <p className="text-[11px] text-error px-1">{epiError}</p>}
+
+              {epiResults.length > 0 && (
+                <ul className="max-h-48 overflow-y-auto divide-y divide-base-300/60 border-t border-base-300/60 pt-1">
+                  {epiResults.map((r) => {
+                    const shortName = r.display_name.split(',').slice(0, 2).join(', ');
+                    return (
+                      <li key={r.place_id}>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            handleSelectEpicenterPlace(Number(r.lat), Number(r.lon), shortName)
+                          }
+                          className="w-full text-left py-2 px-1.5 hover:bg-base-200/80 rounded-lg transition-colors flex items-start gap-2 cursor-pointer"
+                        >
+                          <MapPin className="w-3.5 h-3.5 text-error shrink-0 mt-0.5" />
+                          <div className="min-w-0 flex-1">
+                            <div className="font-semibold text-base-content truncate">{shortName}</div>
+                            <div className="text-[10.5px] text-secondary-ink truncate">
+                              {r.display_name}
+                            </div>
+                          </div>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+
+              {epiQuery.trim().length >= 2 && !epiSearching && epiResults.length === 0 && !epiError && (
+                <p className="text-[11px] text-secondary-ink text-center py-2">
+                  ไม่พบสถานที่ "{epiQuery}" ลองพิมพ์ชื่อภาษาอังกฤษหรือชื่อเมืองใกล้เคียง
+                </p>
+              )}
+
+              {/* Quick Hotspots */}
+              {epiQuery.trim().length < 2 && (
+                <div className="space-y-1.5 pt-0.5">
+                  <div className="text-[10.5px] font-semibold text-secondary-ink">
+                    จุดรอยเลื่อนยอดนิยม (แตะเพื่อย้ายทันที)
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {[
+                      { label: 'แม่ลาว เชียงราย', lat: 19.68, lon: 99.69 },
+                      { label: 'กาญจนบุรี', lat: 14.85, lon: 98.95 },
+                      { label: 'มัณฑะเลย์ เมียนมา', lat: 21.97, lon: 96.08 },
+                      { label: 'สุมาตรา อินโดฯ', lat: 1.5, lon: 97.5 },
+                      { label: 'โตเกียว ญี่ปุ่น', lat: 35.68, lon: 139.77 },
+                    ].map((spot) => (
+                      <button
+                        key={spot.label}
+                        type="button"
+                        onClick={() => handleSelectEpicenterPlace(spot.lat, spot.lon, spot.label)}
+                        className="px-2.5 py-1 rounded-full bg-base-200/80 hover:bg-error/15 hover:text-error text-[11px] font-medium transition-colors cursor-pointer"
+                      >
+                        {spot.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Fallback: Tap directly on map */}
+              <div className="pt-2 border-t border-base-300/60">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowEpicenterSearch(false);
+                    onChangeClickMode(clickMode === 'pick-epicenter' ? 'browse' : 'pick-epicenter');
+                  }}
+                  className="ios-press w-full py-2 px-3 rounded-xl bg-error/10 hover:bg-error/20 text-error font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <Crosshair className="w-3.5 h-3.5" />
+                  {clickMode === 'pick-epicenter' ? 'ยกเลิกการแตะบนแผนที่' : 'หรือแตะปักจุดเองบนแผนที่'}
+                </button>
+              </div>
+            </div>
+          </>
+        )}
+
+        {/* Clean Layer Settings Popover with click-outside backdrop */}
         {showLayersMenu && (
-          <div className="absolute right-3 top-14 z-30 w-64 bg-base-100 border border-base-300 rounded-box shadow-lg p-3.5 space-y-3 text-xs">
+          <>
+            <div
+              aria-hidden="true"
+              className="fixed inset-0 z-20"
+              onMouseDown={() => setShowLayersMenu(false)}
+            />
+            <div className="absolute left-3 top-14 z-30 w-64 obs-float ios-sheet-enter p-3.5 space-y-3 text-xs">
             <div className="flex items-center justify-between">
               <span className="font-semibold text-base-content">ตั้งค่าแผนที่</span>
               <button
@@ -851,7 +1116,8 @@ export function SeismicMap({
               <LocateFixed className="w-3.5 h-3.5" />
               ซูมไปที่ตำแหน่งของฉัน
             </button>
-          </div>
+            </div>
+          </>
         )}
       </div>
 
@@ -864,10 +1130,35 @@ export function SeismicMap({
         >
           <span>
             {clickMode === 'pick-user'
-              ? 'เลื่อนเมาส์เพื่อดูวงสีเขียว แล้วคลิกจุดที่คุณอยู่บนแผนที่ (หรือลากหมุดเดิมตรง ๆ ได้เลย)'
+              ? 'คลิกจุดที่อยู่บนแผนที่ หรือกดใช้ตำแหน่งจริง (GPS) ด้านขวาได้เลย'
               : 'เลื่อนเมาส์เพื่อดูวงสีแดง แล้วคลิกวางจุดเกิดแผ่นดินไหวจำลอง'}
           </span>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {clickMode === 'pick-user' && onUseGps && (
+              <button
+                type="button"
+                onClick={() => {
+                  onUseGps();
+                  onChangeClickMode('browse');
+                }}
+                className="ios-press btn btn-xs rounded-full bg-[#007AFF] hover:bg-[#0066D6] text-white border-0 gap-1"
+              >
+                <LocateFixed className="w-3 h-3" />
+                ใช้ตำแหน่งจริง (GPS)
+              </button>
+            )}
+            {clickMode === 'pick-user' && onOpenLocationPicker && (
+              <button
+                type="button"
+                onClick={() => {
+                  onChangeClickMode('browse');
+                  onOpenLocationPicker();
+                }}
+                className="ios-press btn btn-xs rounded-full bg-base-100 border border-base-300 text-base-content"
+              >
+                ค้นหาสถานที่ / หมุดที่บันทึก
+              </button>
+            )}
             {hoverCoords && (
               <span className="badge badge-sm bg-base-100 font-data text-base-content">
                 {hoverCoords[0].toFixed(2)}, {hoverCoords[1].toFixed(2)}
@@ -884,150 +1175,341 @@ export function SeismicMap({
         </div>
       )}
 
-      {/* Compact Wave Playback Bar (Simulation Mode Only) */}
-      {isSimMode && prediction && (
-        <div className="px-4 py-2.5 bg-base-200/70 border-b border-base-300 space-y-2">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => {
-                  if (!wavePlaying && simElapsedSec >= sArrival * 1.1) setSimElapsedSec(0);
-                  setWavePlaying((p) => !p);
-                }}
-                className="btn btn-xs btn-primary min-h-[32px]"
-              >
-                {wavePlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
-                {wavePlaying ? 'หยุด' : 'เล่นคลื่น'}
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setSimElapsedSec(0);
-                  setWavePlaying(true);
-                }}
-                className="btn btn-xs btn-outline min-h-[32px]"
-              >
-                <RotateCcw className="w-3.5 h-3.5" />
-                เริ่มใหม่
-              </button>
-
-              <div className="join border border-base-300 rounded">
-                {([1, 5, 15] as const).map((spd) => (
-                  <button
-                    key={spd}
-                    type="button"
-                    onClick={() => setWaveSpeed(spd)}
-                    className={`btn btn-xs join-item min-h-[32px] font-data ${
-                      waveSpeed === spd ? 'btn-neutral' : 'btn-ghost'
-                    }`}
-                  >
-                    {spd}×
-                  </button>
-                ))}
-              </div>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setAsOriginOverride(null);
-                  setAsElapsedSec(0);
-                  setAsWaveActive(true);
-                }}
-                className="btn btn-xs btn-accent min-h-[32px]"
-              >
-                <Waves className="w-3.5 h-3.5" />
-                ปล่อยคลื่นอาฟเตอร์ช็อก
-              </button>
-            </div>
-
-            <div className="font-data text-xs text-base-content/80">
-              t = <strong>{formatClockMMSS(simElapsedSec)}</strong>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
-            <div className="bg-base-100 border border-base-300 rounded px-2.5 py-1.5 flex items-center justify-between">
-              <span className="text-base-content/75">คลื่นนำหน้า (P)</span>
-              <span className="font-data font-semibold text-info">
-                {pRem > 0 ? `อีก ${formatThaiDuration(pRem)}` : 'ถึงแล้ว'}
-              </span>
-            </div>
-            <div className="bg-base-100 border border-base-300 rounded px-2.5 py-1.5 flex items-center justify-between">
-              <span className="text-base-content/75">แรงสั่นหลัก (S)</span>
-              <span className="font-data font-semibold text-error">
-                {sRem > 0 ? `อีก ${formatThaiDuration(sRem)}` : 'ถึงแล้ว'}
-              </span>
-            </div>
-            <div className="bg-base-100 border border-base-300 rounded px-2.5 py-1.5 flex items-center justify-between">
-              <span className="text-base-content/75">คลื่นอาฟเตอร์ช็อก</span>
-              <span className="font-data font-semibold text-accent">
-                {asWaveActive
-                  ? asRem > 0
-                    ? `อีก ${formatThaiDuration(asRem)}`
-                    : 'ถึงแล้ว'
-                  : formatThaiDuration(asMinS)}
-              </span>
-            </div>
-          </div>
-
-          <progress
-            className="progress progress-error w-full h-1.5"
-            value={sProgress}
-            max={100}
-            aria-label="ความคืบหน้าคลื่นแรงสั่นหลัก"
-          />
-        </div>
-      )}
-
       {fallbackNotice && (
-        <div className="px-4 py-1.5 bg-warning/15 text-warning text-xs flex items-center gap-2 border-b border-base-300">
-          <ShieldAlert className="w-3.5 h-3.5 shrink-0" />
-          <span>{fallbackNotice}</span>
+        <div className="px-4 py-1.5 bg-warning/15 text-warning text-xs flex items-center justify-between gap-2 border-b border-base-300">
+          <span className="flex items-center gap-2 min-w-0">
+            <ShieldAlert className="w-3.5 h-3.5 shrink-0" />
+            <span className="truncate">{fallbackNotice}</span>
+          </span>
+          <button
+            type="button"
+            onClick={() => {
+              setFallbackNotice(null);
+              tileErrorCountRef.current = 0;
+              setBaseLayer((prev) => (prev === 'esri' ? 'osm' : 'esri'));
+            }}
+            className="btn btn-xs btn-ghost text-warning font-bold shrink-0"
+          >
+            {pick('ลองโหลดแผนที่', 'Retry Map', '重试地图')}
+          </button>
         </div>
       )}
 
-      {/* Outer wrapper owns dynamic cursor & clipping so React NEVER overwrites Leaflet's container classes */}
+      {/* Map Canvas — fills remaining viewport height cleanly in both Live and Sim modes */}
       <div
-        className={`relative overflow-hidden isolate w-full h-[380px] sm:h-[460px] ${
+        className={`relative overflow-hidden isolate w-full flex-1 min-h-[260px] ${
           clickMode !== 'browse' ? 'map-picking-mode' : ''
         }`}
       >
         <div ref={containerRef} className="w-full h-full" />
+
+        {/* Actionable "Where Are You & What To Do" Zone Status Card (hidden while epicenter search popover is open) */}
+        {prediction && !showEpicenterSearch && (() => {
+          const distKm = Math.round(prediction.siteImpact.epicentralDistKm);
+          const { highRiskMmi6Km, moderateRiskMmi45Km, feltMmi3Km, aftershockZoneKm } = prediction.radii;
+          const userZone: { key: string; pose: SafetyPose; badge: string; badgeCls: string; action: string } =
+            highRiskMmi6Km > 0 && distKm <= highRiskMmi6Km
+              ? {
+                  key: 'high',
+                  pose: 'drop',
+                  badge: pick('คุณอยู่ในโซนสั่นแรงมาก!', 'Severe Shaking Zone!', '处于强震区!'),
+                  badgeCls: 'bg-[#FF3B30] text-white',
+                  action: pick('หมอบใต้โต๊ะ บังศีรษะทันที และห้ามใช้ลิฟต์', 'Drop under table, cover head, no lifts.', '立即趴下护头，禁止乘电梯。'),
+                }
+              : moderateRiskMmi45Km > 0 && distKm <= moderateRiskMmi45Km
+                ? {
+                    key: 'mod',
+                    pose: 'stay-away',
+                    badge: pick('คุณอยู่ในโซนสั่นชัด', 'Noticeable Shaking Zone', '处于明显震感区'),
+                    badgeCls: 'bg-[#FF9500] text-white',
+                    action: pick('ออกห่างกระจก/ตู้สูง พักการใช้ลิฟต์ชั่วคราว', 'Stay away from glass & tall shelves.', '远离玻璃与高柜，暂停使用电梯。'),
+                  }
+                : feltMmi3Km > 0 && distKm <= feltMmi3Km
+                  ? {
+                      key: 'felt',
+                      pose: 'stay-away',
+                      badge: pick('คุณอยู่ในโซนสั่นเบา ๆ', 'Light Shaking Zone', '处于轻微震感区'),
+                      badgeCls: 'bg-[#EAB308] text-black',
+                      action: pick('ตั้งสติ ตึกสูงอาจรู้สึกโยกเบา ๆ ไม่ต้องตกใจ', 'Stay calm; high-rises may sway lightly.', '保持冷静，高层可能轻微晃动。'),
+                    }
+                  : {
+                      key: 'outside',
+                      pose: 'calm',
+                      badge: pick('คุณอยู่นอกวงสั่น (ปลอดภัย)', 'Outside Shaking Zone (Safe)', '位于震感圈外 (安全)'),
+                      badgeCls: 'bg-[#34C759] text-white',
+                      action: pick('ห่างจุดเกิดเหตุมาก ใช้ชีวิตได้ตามปกติ', 'Far from epicenter. Normal activities safe.', '距震中较远，可正常活动。'),
+                    };
+
+          return (
+            <div className="pointer-events-none absolute top-3 right-3 z-20 flex flex-col items-end gap-1.5 max-w-[250px]">
+              {showRingGuide ? (
+                <div className="pointer-events-auto liquid-glass ios-hud-pop p-3 w-full space-y-2 text-[11px]">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0 space-y-1">
+                      <span className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-bold ${userZone.badgeCls}`}>
+                        {userZone.badge}
+                      </span>
+                      <div className="text-[11px] font-bold text-base-content leading-snug">
+                        {locationLabel} · {pick(`ห่าง ${distKm.toLocaleString()} กม.`, `${distKm.toLocaleString()} km away`, `距 ${distKm.toLocaleString()} 公里`)}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setShowRingGuide(false)}
+                      aria-label="ซ่อนการ์ดสถานะโซน"
+                      className="w-5 h-5 rounded-full hover:bg-base-content/10 flex items-center justify-center text-secondary-ink cursor-pointer shrink-0"
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                  </div>
+
+                  {/* Immediate 1-line Action + Animated Universal Safety Pictogram */}
+                  <div className="rounded-xl bg-base-100/80 p-2 flex items-center gap-2.5">
+                    <SafetyPictogram pose={userZone.pose} className="w-11 h-11" />
+                    <div className="text-[11px] font-semibold text-base-content leading-snug">
+                      {userZone.action}
+                    </div>
+                  </div>
+
+                  {/* Distance Comparison per Ring (highlights user's ring) */}
+                  <div className="space-y-1 text-[10.5px] text-secondary-ink">
+                    {highRiskMmi6Km > 0 && (
+                      <div
+                        className={`flex items-center justify-between gap-2 px-1.5 py-0.5 rounded-lg ${
+                          userZone.key === 'high' ? 'bg-[#dc2626]/18 text-base-content font-bold' : ''
+                        }`}
+                      >
+                        <span className="inline-flex items-center gap-1.5">
+                          <span className="w-2.5 h-2.5 rounded-full bg-[#dc2626]/45 border border-[#b91c1c] shrink-0" />
+                          สั่นแรงมาก {userZone.key === 'high' ? '← คุณ' : ''}
+                        </span>
+                        <span className="font-data tabular-nums">≤ {Math.round(highRiskMmi6Km)} กม.</span>
+                      </div>
+                    )}
+                    {moderateRiskMmi45Km > 0 && (
+                      <div
+                        className={`flex items-center justify-between gap-2 px-1.5 py-0.5 rounded-lg ${
+                          userZone.key === 'mod' ? 'bg-[#f97316]/18 text-base-content font-bold' : ''
+                        }`}
+                      >
+                        <span className="inline-flex items-center gap-1.5">
+                          <span className="w-2.5 h-2.5 rounded-full bg-[#f97316]/40 border border-[#c2410c] shrink-0" />
+                          สั่นชัด {userZone.key === 'mod' ? '← คุณ' : ''}
+                        </span>
+                        <span className="font-data tabular-nums">≤ {Math.round(moderateRiskMmi45Km)} กม.</span>
+                      </div>
+                    )}
+                    {feltMmi3Km > 0 && (
+                      <div
+                        className={`flex items-center justify-between gap-2 px-1.5 py-0.5 rounded-lg ${
+                          userZone.key === 'felt' ? 'bg-[#eab308]/20 text-base-content font-bold' : ''
+                        }`}
+                      >
+                        <span className="inline-flex items-center gap-1.5">
+                          <span className="w-2.5 h-2.5 rounded-full bg-[#eab308]/35 border border-[#ca8a04] shrink-0" />
+                          สั่นเบา ๆ {userZone.key === 'felt' ? '← คุณ' : ''}
+                        </span>
+                        <span className="font-data tabular-nums">≤ {Math.round(feltMmi3Km)} กม.</span>
+                      </div>
+                    )}
+                    <div className="flex items-center justify-between gap-2 px-1.5 py-0.5">
+                      <span className="inline-flex items-center gap-1.5">
+                        <span className="w-3 border-t-2 border-dashed border-[#0f5c63] shrink-0" />
+                        พื้นที่อาจสั่นซ้ำ
+                      </span>
+                      <span className="font-data tabular-nums">≤ {Math.round(aftershockZoneKm)} กม.</span>
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setShowRingGuide(true)}
+                  className={`pointer-events-auto ios-press rounded-full px-3 py-1 text-[11px] font-bold shadow-md cursor-pointer ${userZone.badgeCls}`}
+                >
+                  {userZone.badge}
+                </button>
+              )}
+            </div>
+          );
+        })()}
+
+        {tilesLoading && (
+          <div
+            className="absolute inset-0 z-20 pointer-events-none flex flex-col items-center justify-center gap-2 bg-base-200/75 transition-opacity duration-300"
+            aria-label="กำลังโหลดแผนที่"
+          >
+            <div className="w-9 h-9 rounded-full border-2 border-primary/25 border-t-primary animate-spin" />
+            <span className="text-xs font-medium text-secondary-ink bg-base-100 px-3 py-1 rounded-full border border-base-300">
+              กำลังโหลดแผนที่...
+            </span>
+          </div>
+        )}
       </div>
 
-      {/* Simple 4-item Everyday Legend */}
-      <div className="px-4 py-2.5 border-t border-base-300 bg-base-200/40 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-base-content/75">
-        <span className="inline-flex items-center gap-1.5 font-medium text-primary">
-          <span className="w-3 h-3 rounded-full bg-[#0f5c63] border-2 border-white shadow-sm inline-block" />
-          คุณอยู่ที่นี่ (ลากหมุดได้)
-        </span>
-        <span className="inline-flex items-center gap-1.5">
-          <span className="w-3 h-3 rounded-full bg-[#b91c1c] inline-block" />
-          จุดเกิดเหตุ / สั่นแรง
-        </span>
-        <span className="inline-flex items-center gap-1.5">
-          <span className="w-3 h-3 rounded-full bg-[#ca8a04] inline-block" />
-          สั่นเบา ๆ
-        </span>
-        <span className="inline-flex items-center gap-1.5">
-          <span className="w-3.5 border-t-2 border-dashed border-[#0f5c63] inline-block" />
-          เขตอาฟเตอร์ช็อก
-        </span>
-        {isSimMode && simulatedAftershocks.length > 0 && (
-          <span className="inline-flex items-center gap-1.5 font-medium text-accent">
-            <span className="w-3 h-3 rounded-full bg-[#f59e0b] border border-white inline-block" />
-            อาฟเตอร์ช็อกจำลอง ({simulatedAftershocks.length})
-          </span>
+      {/* Integrated Legend matching Observatory mockups */}
+      <div className="px-3.5 py-2 border-t border-base-300 bg-base-200/35 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-secondary-ink">
+        {isSimMode ? (
+          <>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="w-2.5 h-2.5 rounded-full bg-[#ea580c] inline-block" />
+              {pick('จุดศูนย์กลาง (จำลอง)', 'Epicenter (Sim)', '模拟震中')}
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="w-2.5 h-2.5 rounded-full bg-[#f59e0b] inline-block" />
+              {pick('อาฟเตอร์ช็อก', 'Aftershocks', '余震')} ({simulatedAftershocks.length})
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="w-4 border-t-2 border-dashed border-[#0284c7] inline-block" />
+              {pick('คลื่น P (เร็วกว่า)', 'P-Wave (Faster)', 'P波 (较快)')}
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="w-4 border-t-2 border-dashed border-[#dc2626] inline-block" />
+              {pick('คลื่น S (แรงกว่า)', 'S-Wave (Stronger)', 'S波 (较强)')}
+            </span>
+          </>
+        ) : (
+          <>
+            <span className="font-semibold text-base-content">{pick('ขนาด (M)', 'Mag (M)', '震级 (M)')}</span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="w-2.5 h-2.5 rounded-full bg-[#ea580c] inline-block" />
+              ≥ 5.0
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="w-2.5 h-2.5 rounded-full bg-[#f59e0b] inline-block" />
+              4.0 – 4.9
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="w-2.5 h-2.5 rounded-full bg-[#eab308] inline-block" />
+              3.0 – 3.9
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="w-2.5 h-2.5 rounded-full bg-[#84a98c] inline-block" />
+              &lt; 3.0
+            </span>
+            <span className="inline-flex items-center gap-1.5 ml-auto text-primary font-medium">
+              <span className="w-2.5 h-2.5 rounded-full bg-primary inline-block" />
+              {pick('คุณอยู่ที่นี่ (ลากได้)', 'You (draggable)', '您的位置 (可拖动)')}
+            </span>
+          </>
         )}
         {showFaults && (
           <span className="inline-flex items-center gap-1.5">
             <span className="w-3.5 border-t-2 border-[#b91c1c] inline-block" />
-            16 รอยเลื่อนไทย
+            {pick('16 รอยเลื่อนไทย', '16 Thai Faults', '泰国 16 条断层带')}
           </span>
         )}
       </div>
+
+      {/* Wave Playback Bar cleanly docked at bottom in Simulation Mode */}
+      {isSimMode && prediction && (
+        <div className="px-3.5 py-2.5 border-t border-base-300 bg-base-100 space-y-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                const maxMain = Math.max(sArrival * 1.15, 25);
+                if (!wavePlaying && simElapsedSec >= maxMain - 0.5) {
+                  setSimElapsedSec(0);
+                }
+                setWavePlaying((p) => !p);
+              }}
+              aria-label={wavePlaying ? 'หยุดคลื่น' : 'เล่นคลื่น'}
+              title={wavePlaying ? 'หยุดคลื่นชั่วคราว' : 'เริ่มเล่นคลื่น'}
+              className="ios-press btn btn-sm btn-circle btn-primary min-h-[36px] w-9"
+            >
+              {wavePlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4 ml-0.5" />}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setSimElapsedSec(0);
+                setAsElapsedSec(0);
+                setAsWaveActive(false);
+                setWavePlaying(true);
+              }}
+              aria-label="เริ่มคลื่นใหม่"
+              title="เริ่มปล่อยคลื่นใหม่ตั้งแต่ 00:00"
+              className="ios-press btn btn-sm btn-ghost border border-base-300 min-h-[36px] px-2.5"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+            </button>
+
+            <div className="ios-segmented" role="group" aria-label="ความเร็วการเล่นคลื่น">
+              {([1, 5, 15] as const).map((spd) => (
+                <button
+                  key={spd}
+                  type="button"
+                  data-active={waveSpeed === spd}
+                  onClick={() => setWaveSpeed(spd)}
+                  className="ios-segmented-item font-data px-2.5 py-1"
+                >
+                  {spd}×
+                </button>
+              ))}
+            </div>
+
+            <div className="flex-1 min-w-[140px] flex items-center gap-2">
+              <span className="text-[10.5px] font-semibold text-secondary-ink hidden md:inline shrink-0">
+                {pick('เล่นคลื่น · นาที/วินาที', 'Wave · mm:ss', '波速 · 分:秒')}
+              </span>
+              <span className="font-data text-xs font-semibold text-base-content shrink-0 tabular-nums">
+                t = {formatClockMMSS(simElapsedSec)}
+              </span>
+              <input
+                type="range"
+                min={0}
+                max={Math.max(sArrival * 1.15, 25)}
+                step={0.5}
+                value={simElapsedSec}
+                onChange={(e) => {
+                  setWavePlaying(false);
+                  setSimElapsedSec(Number(e.target.value));
+                }}
+                aria-label="เลื่อนเวลาคลื่นแรงสั่นหลัก"
+                className="range range-xs range-primary flex-1 cursor-pointer"
+              />
+            </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                setAsOriginOverride(null);
+                setAsElapsedSec(0);
+                setAsWaveActive(true);
+                setWavePlaying(true);
+              }}
+              className="ios-press btn btn-xs btn-outline border-accent/50 text-base-content min-h-[34px]"
+            >
+              <Waves className="w-3.5 h-3.5 text-accent" />
+              {pick('คลื่นอาฟเตอร์ช็อก', 'Aftershock Wave', '余震波')}
+            </button>
+          </div>
+
+          {/* Large Bold Countdown Row Docked Cleanly Below Playback Bar (Zero Map Obstruction) */}
+          <div className="grid grid-cols-3 gap-2">
+            <div className="rounded-xl bg-[#0284c7]/10 px-3 py-1.5 flex items-center justify-between gap-2">
+              <span className="text-[11px] font-semibold text-[#0284c7]">{pick('คลื่นแรก (P)', 'P-Wave', 'P波到达')}</span>
+              <strong className="font-data text-base sm:text-lg font-extrabold text-[#0284c7] tabular-nums">
+                {pRem > 0 ? formatThaiDuration(pRem) : pick('มาถึงแล้ว', 'Arrived', '已到达')}
+              </strong>
+            </div>
+            <div className="rounded-xl bg-[#dc2626]/12 ring-1 ring-[#dc2626]/25 px-3 py-1.5 flex items-center justify-between gap-2">
+              <span className="text-[11px] font-semibold text-[#dc2626]">{pick('คลื่นแรง (S)', 'S-Wave', 'S波到达')}</span>
+              <strong className="font-data text-base sm:text-lg font-extrabold text-[#dc2626] tabular-nums">
+                {sRem > 0 ? formatThaiDuration(sRem) : pick('มาถึงแล้ว', 'Arrived', '已到达')}
+              </strong>
+            </div>
+            <div className="rounded-xl bg-[#ea580c]/10 px-3 py-1.5 flex items-center justify-between gap-2">
+              <span className="text-[11px] font-semibold text-[#c2410c]">{pick('อาฟเตอร์ช็อก', 'Aftershock', '余震')}</span>
+              <strong className="font-data text-base sm:text-lg font-extrabold text-[#c2410c] tabular-nums">
+                {asWaveActive ? (asRem > 0 ? formatThaiDuration(asRem) : pick('มาถึงแล้ว', 'Arrived', '已到达')) : formatThaiDuration(asMinS)}
+              </strong>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

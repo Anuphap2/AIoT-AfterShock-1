@@ -1,4 +1,5 @@
 import type { PredictionResult } from '../types';
+import type { UiLang } from './i18n';
 
 export interface ShakingAdvice {
   level: 0 | 1 | 2 | 3;
@@ -7,9 +8,25 @@ export interface ShakingAdvice {
   tone: 'safe' | 'watch' | 'alert' | 'critical';
 }
 
-/** Translate estimated MMI into calm, actionable Thai for everyday users. */
-export function describeShaking(mmi: number): ShakingAdvice {
+/** Translate estimated MMI into calm, actionable text in TH / EN / ZH. */
+export function describeShaking(mmi: number, lang: UiLang = 'th'): ShakingAdvice {
   if (mmi >= 5.0) {
+    if (lang === 'en') {
+      return {
+        level: 3,
+        headline: 'Strong shaking possible in your area',
+        action: 'Drop under a sturdy table, cover your head, and stay away from glass or tall shelves.',
+        tone: 'critical',
+      };
+    }
+    if (lang === 'zh') {
+      return {
+        level: 3,
+        headline: '您所在区域可能出现强烈震感',
+        action: '立即趴下并躲在坚固桌下护住头部，远离玻璃和高大柜体直至震动停止。',
+        tone: 'critical',
+      };
+    }
     return {
       level: 3,
       headline: 'พื้นที่ของคุณอาจสั่นแรง',
@@ -18,6 +35,22 @@ export function describeShaking(mmi: number): ShakingAdvice {
     };
   }
   if (mmi >= 4.0) {
+    if (lang === 'en') {
+      return {
+        level: 2,
+        headline: 'Noticeable shaking likely in your area',
+        action: 'Step away from windows and hanging objects; prepare to evacuate high-rise buildings once shaking stops.',
+        tone: 'alert',
+      };
+    }
+    if (lang === 'zh') {
+      return {
+        level: 2,
+        headline: '您所在区域可能有明显震感',
+        action: '远离窗户和悬挂物品；高层建筑住户待震动停止后准备有序撤离。',
+        tone: 'alert',
+      };
+    }
     return {
       level: 2,
       headline: 'พื้นที่ของคุณอาจรู้สึกสั่นชัดเจน',
@@ -26,11 +59,43 @@ export function describeShaking(mmi: number): ShakingAdvice {
     };
   }
   if (mmi >= 2.5) {
+    if (lang === 'en') {
+      return {
+        level: 1,
+        headline: 'Light sway possible, especially on upper floors',
+        action: 'Stay calm, observe surroundings, and monitor official updates.',
+        tone: 'watch',
+      };
+    }
+    if (lang === 'zh') {
+      return {
+        level: 1,
+        headline: '高层建筑可能感到轻微晃动',
+        action: '请保持冷静，注意周围情况并关注官方地震速报。',
+        tone: 'watch',
+      };
+    }
     return {
       level: 1,
       headline: 'อาจรู้สึกสั่นเบา ๆ โดยเฉพาะบนตึกสูง',
       action: 'ยังไม่ต้องตื่นตระหนก สังเกตอาการสั่นและติดตามข่าวจากกรมอุตุนิยมวิทยา',
       tone: 'watch',
+    };
+  }
+  if (lang === 'en') {
+    return {
+      level: 0,
+      headline: 'No felt shaking expected in your area',
+      action: 'Epicenter is far from your selected location. Normal activities can continue.',
+      tone: 'safe',
+    };
+  }
+  if (lang === 'zh') {
+    return {
+      level: 0,
+      headline: '您所在区域几乎无震感',
+      action: '震中距离您所选位置较远，可正常生活与工作。',
+      tone: 'safe',
     };
   }
   return {
@@ -41,7 +106,21 @@ export function describeShaking(mmi: number): ShakingAdvice {
   };
 }
 
-export function describeMagnitude(mag: number): string {
+export function describeMagnitude(mag: number, lang: UiLang = 'th'): string {
+  if (lang === 'en') {
+    if (mag >= 7.0) return 'Major';
+    if (mag >= 6.0) return 'Strong';
+    if (mag >= 5.0) return 'Moderate';
+    if (mag >= 4.0) return 'Light';
+    return 'Minor';
+  }
+  if (lang === 'zh') {
+    if (mag >= 7.0) return '强震';
+    if (mag >= 6.0) return '中强震';
+    if (mag >= 5.0) return '中等';
+    if (mag >= 4.0) return '有感';
+    return '微震';
+  }
   if (mag >= 7.0) return 'รุนแรงมาก';
   if (mag >= 6.0) return 'รุนแรง';
   if (mag >= 5.0) return 'ปานกลาง';
@@ -55,8 +134,26 @@ export interface AftershockSummary {
   tone: 'safe' | 'watch' | 'alert';
 }
 
-export function describeAftershockChance(prob: number, watchLevel: 'MONITOR' | 'WATCH' | 'ELEVATED' | null): AftershockSummary {
+export function describeAftershockChance(
+  prob: number,
+  watchLevel: 'MONITOR' | 'WATCH' | 'ELEVATED' | null,
+  lang: UiLang = 'th'
+): AftershockSummary {
   if (watchLevel === 'ELEVATED' || prob >= 0.45) {
+    if (lang === 'en') {
+      return {
+        label: 'High Risk',
+        detail: 'Elevated chance of M4+ aftershocks within 48h near the epicenter. Avoid damaged structures and follow official alerts.',
+        tone: 'alert',
+      };
+    }
+    if (lang === 'zh') {
+      return {
+        label: '高风险',
+        detail: '震后48小时内震中附近发生M4+余震的概率较高，请远离受损建筑并密切关注官方通告。',
+        tone: 'alert',
+      };
+    }
     return {
       label: 'เสี่ยงสูง',
       detail: 'มีโอกาสเกิดแรงสั่นตามมา (ขนาด 4.0+) ภายใน 2 วัน ควรเลี่ยงจุดที่มีรอยร้าวและติดตามข่าวใกล้ชิด',
@@ -64,10 +161,38 @@ export function describeAftershockChance(prob: number, watchLevel: 'MONITOR' | '
     };
   }
   if (watchLevel === 'WATCH' || prob >= 0.15) {
+    if (lang === 'en') {
+      return {
+        label: 'Watch',
+        detail: 'Moderate chance of follow-up aftershocks within 48h. Keep checking periodic updates.',
+        tone: 'watch',
+      };
+    }
+    if (lang === 'zh') {
+      return {
+        label: '需持续关注',
+        detail: '震后48小时内仍有发生余震的可能，建议定期查看最新动态。',
+        tone: 'watch',
+      };
+    }
     return {
       label: 'จับตาดู',
       detail: 'ยังมีโอกาสเกิดแรงสั่นตามมาได้ภายใน 2 วัน แนะนำเช็กอัปเดตเป็นระยะ',
       tone: 'watch',
+    };
+  }
+  if (lang === 'en') {
+    return {
+      label: 'Low Risk',
+      detail: 'Low probability of M4+ aftershocks during the 48h watch window.',
+      tone: 'safe',
+    };
+  }
+  if (lang === 'zh') {
+    return {
+      label: '低风险',
+      detail: '震后48小时内发生M4+余震的概率较低。',
+      tone: 'safe',
     };
   }
   return {
@@ -77,20 +202,22 @@ export function describeAftershockChance(prob: number, watchLevel: 'MONITOR' | '
   };
 }
 
-export function formatRelativeThaiTime(timeMs: number, nowMs = Date.now()): string {
+export function formatRelativeThaiTime(timeMs: number, nowMs = Date.now(), lang: UiLang = 'th'): string {
   const diffSec = Math.max(0, Math.round((nowMs - timeMs) / 1000));
-  if (diffSec < 60) return 'เมื่อสักครู่';
+  if (diffSec < 60) return lang === 'en' ? 'Just now' : lang === 'zh' ? '刚刚' : 'เมื่อสักครู่';
   const mins = Math.floor(diffSec / 60);
-  if (mins < 60) return `${mins} นาทีที่แล้ว`;
+  if (mins < 60) return lang === 'en' ? `${mins}m ago` : lang === 'zh' ? `${mins}分钟前` : `${mins} นาทีที่แล้ว`;
   const hrs = Math.floor(mins / 60);
-  if (hrs < 24) return `${hrs} ชม. ที่แล้ว`;
+  if (hrs < 24) return lang === 'en' ? `${hrs}h ago` : lang === 'zh' ? `${hrs}小时前` : `${hrs} ชม. ที่แล้ว`;
   const days = Math.floor(hrs / 24);
-  if (days < 7) return `${days} วันที่แล้ว`;
-  return new Intl.DateTimeFormat('th-TH', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(timeMs));
+  if (days < 7) return lang === 'en' ? `${days}d ago` : lang === 'zh' ? `${days}天前` : `${days} วันที่แล้ว`;
+  const locale = lang === 'en' ? 'en-US' : lang === 'zh' ? 'zh-CN' : 'th-TH';
+  return new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(timeMs));
 }
 
-export function formatShortThaiDateTime(timeMs: number): string {
-  return new Intl.DateTimeFormat('th-TH', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(timeMs));
+export function formatShortThaiDateTime(timeMs: number, lang: UiLang = 'th'): string {
+  const locale = lang === 'en' ? 'en-US' : lang === 'zh' ? 'zh-CN' : 'th-TH';
+  return new Intl.DateTimeFormat(locale, { dateStyle: 'short', timeStyle: 'short' }).format(new Date(timeMs));
 }
 
 export function primaryAftershockProb(prediction: PredictionResult): number {
