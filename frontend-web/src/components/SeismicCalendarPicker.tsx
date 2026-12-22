@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Clock } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useI18n } from '../lib/i18n';
 import { formatLocalDateInput, type QuakeFilterState } from '../lib/quakeFilter';
@@ -311,6 +311,71 @@ export function SeismicCalendarPicker({
             <span className="w-1.5 h-1.5 rounded-full bg-[#FF3B30]" />
             {pick('มีเหตุ', 'Quakes', '有震情')}
           </span>
+        </div>
+      </div>
+
+      {/* Time-of-Day Range Picker (Quick Slots + Exact HH:MM Start/End) */}
+      <div className="rounded-2xl bg-base-200/55 border border-base-300/60 p-2.5 space-y-2">
+        <div className="flex items-center justify-between text-[11px]">
+          <span className="font-semibold text-base-content inline-flex items-center gap-1.5">
+            <Clock className="w-3.5 h-3.5 text-primary" />
+            {pick('ช่วงเวลา (ชั่วโมง:นาที)', 'Time of Day', '时间段筛选')}
+          </span>
+          {(filter.timeStart !== '00:00' || filter.timeEnd !== '23:59') && (
+            <button
+              type="button"
+              onClick={() => onChangeFilter({ ...filter, timeStart: '00:00', timeEnd: '23:59' })}
+              className="text-[10.5px] font-semibold text-primary hover:underline cursor-pointer"
+            >
+              {pick('ทั้งวัน', 'All day', '全天')}
+            </button>
+          )}
+        </div>
+
+        {/* 1-Tap Time Slot Chips */}
+        <div className="grid grid-cols-5 gap-1">
+          {[
+            { label: pick('ทั้งวัน', 'All', '全天'), s: '00:00', e: '23:59' },
+            { label: pick('ดึก', '00–06', '凌晨'), s: '00:00', e: '06:00' },
+            { label: pick('เช้า', '06–12', '上午'), s: '06:00', e: '12:00' },
+            { label: pick('บ่าย', '12–18', '下午'), s: '12:00', e: '18:00' },
+            { label: pick('ค่ำ', '18–24', '晚上'), s: '18:00', e: '23:59' },
+          ].map((slot) => {
+            const active = filter.timeStart === slot.s && filter.timeEnd === slot.e;
+            return (
+              <button
+                key={slot.s + slot.e}
+                type="button"
+                onClick={() => onChangeFilter({ ...filter, timeStart: slot.s, timeEnd: slot.e })}
+                className={`ios-press py-1 rounded-xl text-[10px] font-semibold cursor-pointer ${
+                  active
+                    ? 'bg-primary text-white'
+                    : 'bg-base-100/80 text-secondary-ink hover:text-base-content'
+                }`}
+              >
+                {slot.label}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Custom Exact Start – End Time Inputs */}
+        <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-1.5">
+          <input
+            type="time"
+            aria-label="เวลาเริ่มต้น"
+            value={filter.timeStart}
+            onChange={(e) => onChangeFilter({ ...filter, timeStart: e.target.value || '00:00' })}
+            className="input input-xs input-bordered h-8 rounded-xl font-data text-center bg-base-100 w-full"
+          />
+          <span className="text-[11px] font-bold text-secondary-ink">–</span>
+          <input
+            type="time"
+            aria-label="เวลาสิ้นสุด"
+            value={filter.timeEnd}
+            onChange={(e) => onChangeFilter({ ...filter, timeEnd: e.target.value || '23:59' })}
+            className="input input-xs input-bordered h-8 rounded-xl font-data text-center bg-base-100 w-full"
+          />
         </div>
       </div>
     </div>
