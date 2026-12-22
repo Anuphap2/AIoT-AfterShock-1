@@ -42,6 +42,7 @@ import {
   SimulationTimelineBar,
 } from './components/SimulationBar';
 import { StepGuideBar, type StepGuideItem } from './components/StepGuideBar';
+import { MotionBanner, MotionProvider } from './components/MotionMonitor';
 import { VirtualIoTPanel } from './components/VirtualIoTPanel';
 import { WaveImpactPanel } from './components/WaveImpactPanel';
 import { generateSyntheticAftershocks, type SimulatedAftershock } from './lib/aftershockSim';
@@ -1006,7 +1007,9 @@ export default function App() {
       </header>
 
       {/* ======================== MAIN ZERO-SCROLL WORKSPACE ======================== */}
+      <MotionProvider live={mode === 'live'}>
       <main className="flex-1 min-w-0 min-h-0 flex flex-col overflow-hidden relative">
+        {activeTab !== 'iot' && <MotionBanner onInspect={() => setActiveTab('iot')} />}
         {errorBanner && (
           <div
             role="alert"
@@ -1767,6 +1770,7 @@ export default function App() {
           </div>
         )}
       </main>
+      </MotionProvider>
 
       {/* ======================== MOBILE FLOATING LIQUID GLASS TAB BAR (< lg) ======================== */}
       <nav

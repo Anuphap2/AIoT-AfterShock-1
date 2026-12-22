@@ -28,3 +28,6 @@ ml-pipeline/data/gem_active_faults_full.geojson
 Thumbs.db
 *.log
 *.tsbuildinfo
+
+# Local ESP32 Wi-Fi and device credentials
+firmware/esp32_alert_node/secrets.h

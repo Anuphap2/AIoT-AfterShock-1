@@ -1,3 +1,5 @@
+import { parseMotion, type MotionEnv } from './services/motion';
+export { MotionStream } from './services/motion';
 import {
   DEFAULT_SAFETY_MARGIN_SEC,
   ELEVATED_FRESH_MS,
@@ -1004,6 +1006,28 @@ app.get('/api/mt/observations', async (c) => {
       500
     );
   }
+});
+
+app.get('/api/iot/motion', (c) => {
+  if (c.req.header('Upgrade')?.toLowerCase() !== 'websocket') {
+    return c.json({ error: 'WebSocket required' }, 426);
+  }
+  return c.env.MOTION.getByName('station').fetch(c.req.raw);
+});
+
+app.post('/api/iot/motion', async (c) => {
+  const env = c.env as MotionEnv;
+  const token = env.MOTION_DEVICE_TOKEN || env.IOT_DEVICE_TOKEN;
+  if (!token) return c.json({ error: 'Device uploads disabled' }, 503);
+  if (!timingSafeEqualStr(c.req.header('Authorization') ?? '', 'Bearer ' + token)) {
+    return c.json({ error: 'Unauthorized device' }, 401);
+  }
+  const sample = parseMotion(await c.req.json().catch(() => null),
+    env.IOT_DEVICE_ID || 'esp32-node-01', Date.now());
+  if (!sample) return c.json({ error: 'Invalid or expired reading' }, 400);
+  return env.MOTION.getByName('station').fetch('https://motion.local/', {
+    method: 'POST', body: JSON.stringify(sample),
+  });
 });
 
 app.post('/api/iot/ack', async (c) => {

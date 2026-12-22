@@ -22,6 +22,10 @@
       "database_id": "d00ef26b-950c-4c83-b95d-d95a257626c4"
     }
   ],
+  "durable_objects": {
+    "bindings": [{ "name": "MOTION", "class_name": "MotionStream" }]
+  },
+  "migrations": [{ "tag": "motion-v1", "new_sqlite_classes": ["MotionStream"] }],
   "triggers": {
     "crons": ["* * * * *"]
   }

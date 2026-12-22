@@ -11,9 +11,10 @@
  *
  * Dependencies (Arduino Library Manager):
  *   - ArduinoJson (v7+)
- *   - Optional: Adafruit_SSD1306 + Adafruit_GFX for 128x64 I2C OLED
+ *   - Adafruit_SSD1306 + Adafruit_GFX for 128x64 I2C OLED
  */
 
+#include "Motion.h"
 #include <WiFi.h>
 #include <HTTPClient.h>
 #include <WiFiClientSecure.h>
@@ -45,32 +46,27 @@ static const char* ROOT_CA_PEM =
 "-----END CERTIFICATE-----\n";
 
 // --- User Configuration ---
+#if __has_include("secrets.h")
+#include "secrets.h"
+#else
 const char* WIFI_SSID     = "YOUR_WIFI_SSID";
 const char* WIFI_PASS     = "YOUR_WIFI_PASSWORD";
 const char* API_BASE_URL  = "https://asean-aftershock-api.syncspace-api.workers.dev";
 const char* DEVICE_ID     = "esp32-node-01";
-// Optional Bearer token matching Cloudflare Worker secret IOT_DEVICE_TOKEN (leave empty if unset).
+// Match the Worker secret IOT_DEVICE_TOKEN. Empty disables telemetry upload.
 const char* DEVICE_TOKEN  = "";
+#endif
+#ifndef MOTION_UPLOAD_TOKEN
+#define MOTION_UPLOAD_TOKEN DEVICE_TOKEN
+#endif
 const float DEVICE_LAT    = 13.7563;   // Default: Bangkok soft-soil basin
 const float DEVICE_LON    = 100.5018;
 const unsigned long POLL_INTERVAL_MS = 15000;
 const unsigned long WIFI_CONNECT_TIMEOUT_MS = 20000;
 const unsigned long WIFI_RETRY_INTERVAL_MS = 30000;
-const unsigned long FAILSAFE_BLINK_MS = 500;
-
-// --- GPIO Pinout (ESP32 DevKit v1) ---
-const int PIN_LED_GREEN   = 25;
-const int PIN_LED_YELLOW  = 26;
-const int PIN_LED_RED     = 27;
-const int PIN_BUZZER      = 14;
-const int PIN_BTN_MUTE    = 13;        // Active-low tactile button to silence alarm
-
 Preferences prefs;
 unsigned long lastPollMs = 0;
 unsigned long lastWifiRetryMs = 0;
-unsigned long lastBlinkMs = 0;
-bool failSafeActive = true;
-bool failSafeBlinkOn = false;
 bool timeSynced = false;
 String lastAlertId = "";
 bool muted = false;
@@ -187,7 +183,6 @@ void ensureTimeSynced() {
   unsigned long start = millis();
   while (time(nullptr) < 1700000000 && millis() - start < 8000) {
     esp_task_wdt_reset();
-    serviceFailSafeBlink(millis());
     delay(200);
   }
   timeSynced = (time(nullptr) >= 1700000000);
@@ -197,29 +192,16 @@ void ensureTimeSynced() {
 }
 
 void setStaleFailSafe() {
-  // Never display GREEN safe state or solid YELLOW (L1 WATCH) when stale/offline.
-  failSafeActive = true;
-  digitalWrite(PIN_LED_GREEN, LOW);
-  digitalWrite(PIN_LED_RED, LOW);
-  digitalWrite(PIN_LED_YELLOW, failSafeBlinkOn ? HIGH : LOW);
-  noTone(PIN_BUZZER);
-}
-
-void serviceFailSafeBlink(unsigned long now) {
-  if (!failSafeActive) return;
-  if (now - lastBlinkMs >= FAILSAFE_BLINK_MS) {
-    lastBlinkMs = now;
-    failSafeBlinkOn = !failSafeBlinkOn;
-    digitalWrite(PIN_LED_YELLOW, failSafeBlinkOn ? HIGH : LOW);
-  }
+  Alarm::apiLed = -1;
+  Alarm::apiTone = false;
 }
 
 bool waitResponsive(unsigned long durationMs) {
   unsigned long start = millis();
   while (millis() - start < durationMs) {
-    if (digitalRead(PIN_BTN_MUTE) == LOW) {
+    if (digitalRead(Alarm::button) == LOW) {
       muted = true;
-      noTone(PIN_BUZZER);
+      Alarm::apiTone = false;
       return false;
     }
     delay(10);
@@ -229,27 +211,27 @@ bool waitResponsive(unsigned long durationMs) {
 
 void playOneShotTone(int buzzerMode) {
   if (muted || buzzerMode <= 0) {
-    noTone(PIN_BUZZER);
+    Alarm::apiTone = false;
     return;
   }
   if (buzzerMode >= 3) {
     // Critical 3-pulse warning pattern
     for (int i = 0; i < 3 && !muted; i++) {
-      tone(PIN_BUZZER, 1100);
+      Alarm::apiTone = true;
       if (!waitResponsive(350)) break;
-      noTone(PIN_BUZZER);
+      Alarm::apiTone = false;
       if (!waitResponsive(100)) break;
     }
   } else {
     // Alert 2-pulse warning pattern
     for (int i = 0; i < 2 && !muted; i++) {
-      tone(PIN_BUZZER, 780);
+      Alarm::apiTone = true;
       if (!waitResponsive(220)) break;
-      noTone(PIN_BUZZER);
+      Alarm::apiTone = false;
       if (!waitResponsive(80)) break;
     }
   }
-  noTone(PIN_BUZZER);
+  Alarm::apiTone = false;
 }
 
 bool sendAlertAck(
@@ -328,16 +310,13 @@ void setAlertOutputs(
   long long deviceReceivedMs,
   long long serverSentMs
 ) {
-  failSafeActive = false;
   bool isElevatedTier = (strcmp(tier, "ELEVATED") == 0);
   bool isWatchTier    = (strcmp(tier, "WATCH") == 0);
-  bool ledRed         = (strcmp(led, "RED") == 0) || (strcmp(led, "ORANGE") == 0) || level >= 2 || isElevatedTier;
-  bool ledYellow      = !ledRed && ((strcmp(led, "YELLOW") == 0) || level == 1 || isWatchTier);
-  bool ledGreen       = !ledRed && !ledYellow;
-
-  digitalWrite(PIN_LED_GREEN,  ledGreen  ? HIGH : LOW);
-  digitalWrite(PIN_LED_YELLOW, ledYellow ? HIGH : LOW);
-  digitalWrite(PIN_LED_RED,    ledRed    ? HIGH : LOW);
+  bool ledRed         = (strcmp(led, "RED") == 0) || level >= 3 || isElevatedTier;
+  bool ledOrange      = !ledRed && (strcmp(led, "ORANGE") == 0 || level == 2);
+  bool ledYellow      = !ledRed && !ledOrange && ((strcmp(led, "YELLOW") == 0) || level == 1 || isWatchTier);
+  Alarm::apiLed = ledRed ? Alarm::red : ledOrange ? Alarm::orange :
+                  ledYellow ? Alarm::yellow : Alarm::green;
 
   // Strict 3-tier safety rule: WATCH tier is ALWAYS silent (yellow LED only, buzzer off).
   // Buzzer fires ONLY for ELEVATED tier or verified PRE_ARRIVAL shaking.
@@ -360,7 +339,7 @@ void setAlertOutputs(
     enqueueAck(alertId, eventId, "received", false, deviceReceivedMs, serverSentMs);
     enqueueAck(alertId, eventId, muted ? "muted" : "buzzer_fired", !muted, outcomeMs, serverSentMs);
   } else {
-    noTone(PIN_BUZZER);
+    Alarm::apiTone = false;
     if (strcmp(deliveryPhase, "POST_ARRIVAL") == 0 && alertId.length() > 0 && alertId != lastAlertId) {
       persistLastAlertId(alertId);
       setAlertLifecycleState("completed", alertId);
@@ -458,15 +437,66 @@ void pollAftershockStatus() {
   setAlertOutputs(level, tier, led, shouldAlert, alertId, eventId, phase, buzzer, deviceReceivedMs, sentMs);
 }
 
+// HTTPS runs separately from I2C and the existing earthquake polling loop.
+void uploadMotion(void *) {
+  WiFiClientSecure client;
+  client.setCACert(ROOT_CA_PEM);
+  HTTPClient http;
+  const String url = String(API_BASE_URL) + "/api/iot/motion";
+  http.setReuse(true);
+  http.setConnectTimeout(3000);
+  http.setTimeout(3000);
+  Motion::Reading reading;
+  while (true) {
+    if (xQueueReceive(Motion::latest, &reading, portMAX_DELAY) != pdTRUE) continue;
+    const long long age = currentUnixMs() - reading.measuredMs;
+    if (WiFi.status() != WL_CONNECTED || reading.measuredMs < 1700000000000LL || age > 1500) continue;
+    JsonDocument doc;
+    doc["deviceId"] = DEVICE_ID;
+    doc["measuredMs"] = reading.measuredMs;
+    doc["x"] = reading.x;
+    doc["y"] = reading.y;
+    doc["z"] = reading.z;
+    doc["peakMg"] = reading.peakMg;
+    doc["rmsMg"] = reading.rmsMg;
+    doc["thresholdMg"] = VibrationDetector::thresholdMg;
+    doc["alert"] = reading.alert;
+    doc["buzzerNoise"] = reading.buzzerNoise;
+    String data;
+    serializeJson(doc, data);
+    int code = -1;
+    if (http.begin(client, url)) {
+      http.addHeader("Authorization", String("Bearer ") + MOTION_UPLOAD_TOKEN);
+      http.addHeader("Content-Type", "application/json");
+      code = http.POST(data);
+      http.end();
+    }
+    if (code != 204) {
+      Serial.printf("[MOTION] HTTP %d\n", code);
+      client.stop();
+      vTaskDelay(pdMS_TO_TICKS(code == 401 || code == 503 ? 30000 : 2000));
+    }
+  }
+}
+
 void setup() {
   Serial.begin(115200);
-  pinMode(PIN_LED_GREEN, OUTPUT);
-  pinMode(PIN_LED_YELLOW, OUTPUT);
-  pinMode(PIN_LED_RED, OUTPUT);
-  pinMode(PIN_BUZZER, OUTPUT);
-  pinMode(PIN_BTN_MUTE, INPUT_PULLUP);
-
-  setStaleFailSafe();
+  for (int pin : {Alarm::green, Alarm::yellow, Alarm::orange, Alarm::red, Alarm::buzzer}) {
+    pinMode(pin, OUTPUT);
+    digitalWrite(pin, LOW);
+  }
+  pinMode(Alarm::button, INPUT_PULLUP);
+  if (xTaskCreate(Alarm::drive, "outputs", 3072, nullptr, 3, nullptr) != pdPASS) {
+    Serial.println("[ERR] Failed to start LED and buzzer task");
+  }
+  Motion::latest = xQueueCreate(1, sizeof(Motion::Reading));
+  if (xTaskCreate(Motion::sample, "motion", 6144, nullptr, 2, nullptr) != pdPASS) {
+    Serial.println("[ERR] Cannot start motion sensor task");
+  }
+  if (strcmp(WIFI_SSID, "YOUR_WIFI_SSID") == 0) {
+    Serial.println("[BENCH] Send t to test LEDs and active buzzer. No online alerts.");
+    return;
+  }
 
   prefs.begin("aiot-alert", false);
   lastAlertId = prefs.getString("lastAlertId", "");
@@ -501,7 +531,6 @@ void setup() {
   unsigned long connectStart = millis();
   while (WiFi.status() != WL_CONNECTED && millis() - connectStart < WIFI_CONNECT_TIMEOUT_MS) {
     esp_task_wdt_reset();
-    serviceFailSafeBlink(millis());
     delay(250);
     Serial.print(".");
   }
@@ -511,18 +540,37 @@ void setup() {
   } else {
     Serial.println("\n[WARN] WiFi connect timeout; continuing in fail-safe retry loop.");
   }
+  if (!Motion::latest || !strlen(MOTION_UPLOAD_TOKEN) ||
+      xTaskCreate(uploadMotion, "upload", 10240, nullptr, 1, nullptr) != pdPASS) {
+    Serial.println("[MOTION] Local only. Check MOTION_UPLOAD_TOKEN and available memory.");
+  }
   lastWifiRetryMs = millis();
   pollAftershockStatus();
 }
 
 void loop() {
+  if (strcmp(WIFI_SSID, "YOUR_WIFI_SSID") == 0) {
+    if (Serial.available() && Serial.read() == 't') {
+      Alarm::testing = true;
+      for (int pin : {Alarm::green, Alarm::yellow, Alarm::orange, Alarm::red}) {
+        Alarm::apiLed = pin;
+        delay(450);
+      }
+      Alarm::apiLed = 0;
+      muted = digitalRead(Alarm::button) == LOW;
+      playOneShotTone(2);
+      setStaleFailSafe();
+      Alarm::testing = false;
+    }
+    delay(10);
+    return;
+  }
   esp_task_wdt_reset();
-  if (digitalRead(PIN_BTN_MUTE) == LOW) {
+  if (digitalRead(Alarm::button) == LOW) {
     muted = true;
-    noTone(PIN_BUZZER);
+    Alarm::apiTone = false;
   }
   unsigned long now = millis();
-  serviceFailSafeBlink(now);
   if (now - lastPollMs >= POLL_INTERVAL_MS) {
     lastPollMs = now;
     pollAftershockStatus();

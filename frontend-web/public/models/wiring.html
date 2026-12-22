@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="th">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ผังต่อสาย ESP32 และ ADXL345</title>
+<style>
+  *{box-sizing:border-box}
+  body{font:16px/1.6 system-ui,"Noto Sans Thai",sans-serif;color:#202737;max-width:920px;margin:0 auto;padding:24px}
+  h1,h2{line-height:1.25;letter-spacing:-.02em}
+  h1{font-size:clamp(24px,4vw,34px);margin:8px 0}
+  h2{font-size:21px;margin:30px 0 8px}
+  p{margin:6px 0}
+  small{font-weight:700;letter-spacing:.09em;color:#087865}
+  table{border-collapse:collapse;width:100%;text-align:left;font-size:15px}
+  td,th{border-bottom:1px solid #dee3ed;padding:9px;vertical-align:top}
+  th{background:#f0f3f7}
+  td:first-child{font-weight:600;min-width:85px}
+  .board{display:grid;grid-template-columns:repeat(18,minmax(0,1fr));gap:2px;align-items:center;
+    border:1px solid #bbc6d3;background:#edf1f6;padding:10px;border-radius:14px;margin:12px 0}
+  .board>*{display:grid;place-items:center;aspect-ratio:1.15;font:bold clamp(9px,1.7vw,14px) monospace}
+  .board i:before{content:"";width:24%;aspect-ratio:1;background:#9ba9bb;border-radius:50%}
+  .board button{border:0;cursor:pointer;border-radius:5px;padding:0;color:white;background:#43526a}
+  .board button[data-net="3V3"]{background:#c52335}
+  .board button[data-net="SDA"]{background:#00799e}
+  .board button[data-net="SCL"]{background:#955c00}
+  .board button[data-net="OUT"]{background:#7031ac}
+  .board button:hover,.board button:focus-visible{outline:2px solid #007aff}
+  .board .gap{grid-column:1/-1;aspect-ratio:auto;height:14px;background:#dbe2ed;border-radius:7px}
+  output{display:block;color:#154470;font-weight:600}
+  aside{padding:12px 16px;background:#fff4d9;border-radius:10px;margin:18px 0}
+  li{margin:6px 0}
+  a{color:#0565a9}
+  @media(max-width:560px){body{padding:14px;font-size:14px}td,th{padding:6px;font-size:13px}.board{padding:5px;gap:1px}.board>*{aspect-ratio:.66;font-size:clamp(7px,2.2vw,11px)}}
+  @media print{body,td,th{font-size:11px}body{padding:0}h2{break-after:avoid;font-size:15px}tr,.board{break-inside:avoid}.board{print-color-adjust:exact}output{display:none}}
+</style>
+<main>
+  <small>ESP32 · ADXL345 · SSD1306</small>
+  <h1>ผังต่อสายกล่องเตือนแผ่นดินไหว</h1>
+  <p>สำหรับ DOIT ESP32 DEVKIT V1 รุ่น 30 ขาและมินิเบรดบอร์ด 170 รู ใช้ชื่อ GPIO บนบอร์ดจริงเป็นหลัก รุ่นอื่นอาจเรียงขาไม่เหมือนกัน</p>
+  <aside><b>ถอด USB ก่อนต่อสาย</b> ใช้ไฟจาก USB ของ ESP32 เพียงทางเดียว จ่ายไฟอุปกรณ์จากขา 3V3 เท่านั้น เลือกโมดูลที่ใช้ไฟและสัญญาณ 3.3 V ได้ ตรวจว่า 3V3 กับ GND ไม่ลัดวงจรก่อนเสียบ USB</aside>
+  <h2>1 · หันด้าน LED เข้าหาตัว</h2>
+  <p>นับคอลัมน์จากซ้ายไปขวา แถว A ใกล้ LED และ J ใกล้เซนเซอร์ รู A–E ในคอลัมน์เดียวกันเชื่อมถึงกัน ส่วน F–J เชื่อมอีกชุดแยกด้วยร่องกลาง ตรวจด้วยมัลติมิเตอร์หากเบรดบอร์ดต่างรุ่น</p>
+  <div class="board" id="board" role="group" aria-label="ตำแหน่งรูบนเบรดบอร์ด"></div>
+  <output id="detail" aria-live="polite">แตะรูสีเพื่อดูปลายสายที่ต้องต่อ</output>
+  <h2>2 · ไฟเลี้ยงและบัส I²C</h2>
+  <table>
+    <thead><tr><th>สาย</th><th>ตำแหน่งและปลายสาย</th></tr></thead>
+    <tbody id="power"></tbody>
+  </table>
+  <p>ใช้ ADXL345 ที่มีขา CS และ SDO ตั้ง CS สูงและ SDO ต่ำเพื่อใช้ที่อยู่ 0x53 ปล่อย INT1 และ INT2 ว่าง ใช้จอ SSD1306 I²C 128 × 64 ที่ 0x3C หรือ 0x3D ตรวจลำดับขาจากสกรีนบนโมดูล</p>
+  <p>เลือกโมดูลที่มีตัวต้านทานดึง SDA และ SCL ขึ้น 3.3 V ถ้าทั้งสองโมดูลไม่มี ให้เพิ่ม 4.7 kΩ จาก SDA ไป 3V3 และอีกตัวจาก SCL ไป 3V3 ที่จุดต่อสาย ใช้สายสั้น</p>
+  <h2>3 · ไฟ ปุ่ม MUTE และบัซเซอร์</h2>
+  <p>ต่อ GPIO แต่ละขาผ่านตัวต้านทาน 220 Ω แยกดวงละตัวไปขั้วบวก LED รวมขั้วลบทั้งสี่ดวงเป็นสายกราวด์เส้นเดียวเข้า A5 หุ้มจุดบัดกรีด้วยท่อหด</p>
+  <table>
+    <thead><tr><th>เขียว L0</th><th>เหลือง L1</th><th>ส้ม L2</th><th>แดง L3</th></tr></thead>
+    <tbody><tr><td>GPIO25</td><td>GPIO26</td><td>GPIO33</td><td>GPIO27</td></tr></tbody>
+  </table>
+  <p>ใช้บัซเซอร์ Active Piezo 3.3 V ไม่เกิน 20 mA และ NPN 2N3904 ตรวจขา E/B/C จากดาต้าชีตของชิ้นส่วนที่ใช้ ห้ามต่อบัซเซอร์เข้าขา GPIO โดยตรง</p>
+  <table>
+    <thead><tr><th>วงจร</th><th>วิธีต่อ</th></tr></thead>
+    <tbody id="control"></tbody>
+  </table>
+  <h2>4 · ทดสอบก่อนปิดฝา</h2>
+  <ol>
+    <li>ใช้ Arduino ESP32 3.3.12 เลือก DOIT ESP32 DEVKIT V1 ติดตั้ง ArduinoJson 7, Adafruit SSD1306, Adafruit GFX และ Adafruit BusIO เปิด esp32_alert_node.ino โดยเก็บไฟล์ .h ทั้งหมดของสเก็ตช์ไว้ในโฟลเดอร์เดียวกัน</li>
+    <li>คงค่า YOUR_WIFI_SSID ไว้เพื่อทดสอบออฟไลน์ อัปโหลดแล้วเปิด Serial Monitor ที่ 115200 baud ไฟเหลืองกะพริบระหว่างไม่มีข้อมูลออนไลน์ ส่ง <b>t</b> เพื่อไล่ไฟสี่ดวงและฟังสองจังหวะ ลองกด MUTE ค้างก่อนถึงจังหวะเสียงเพื่อทดสอบการปิดเสียง</li>
+    <li>ยึด ADXL345 ให้แน่นกับฐาน ห่างบัซเซอร์ วางนิ่งแล้วดู X/Y/Z บนจอและ Serial ผลรวมแบบเวกเตอร์ควรใกล้ 1,000 mg จากแรงโน้มถ่วง แตะฐานเบา ๆ แล้วตรวจว่า Peak เพิ่ม หากแสดง OFFLINE ให้ตรวจไฟ สาย SDA/SCL และขา CS/SDO</li>
+    <li>ใส่ Wi-Fi ใน secrets.h และตั้ง MOTION_UPLOAD_TOKEN ให้ตรงกับ MOTION_DEVICE_TOKEN บน Worker ตรวจพิกัดในสเก็ตช์แล้วอัปโหลดใหม่ เปิดกล่องเตือน IoT ในโหมดสดเพื่อตรวจกราฟ ค่าที่ส่งจะแสดงบนเว็บสาธารณะ</li>
+  </ol>
+  <aside>ค่า Peak เป็นแรงสั่นในพื้นที่ที่วัดได้โดยประมาณในช่วงหนึ่งวินาที การขยับกล่องหรือเสียงบัซเซอร์ก็ทำให้ค่านี้เพิ่มได้ ค่าเริ่มต้นสำหรับทดลองจะเตือนเฉพาะจุดเมื่อ RMS ถึง 60 mg สองวินาทีติดกัน โดยติดไฟส้มและส่งเสียงสั้น ไม่ถือเป็นการยืนยันเหตุแผ่นดินไหว ต้นแบบนี้ยังไม่ผ่านการทดสอบเพื่อใช้เตือนภัยจริง</aside>
+  <p>เอกสารอ้างอิง · <a href="https://www.analog.com/media/en/technical-documentation/data-sheets/adxl345.pdf">ADXL345</a> · <a href="https://docs.espressif.com/projects/arduino-esp32/en/latest/api/i2c.html">ESP32 I²C</a> · <a href="https://www.onsemi.com/pdf/datasheet/2n3903-d.pdf">2N3904</a></p>
+</main>
+<script>
+  const nets = [
+    ['3V3','แดง · 3V3', {F4:'ESP32 3V3', J4:'ADXL VCC', I4:'ADXL CS', G4:'OLED VCC', H4:'บัซเซอร์ (+)'}],
+    ['GND','ดำ · GND', {G5:'ESP32 GND', J5:'ADXL GND', I5:'ADXL SDO', H5:'OLED GND', F5:'จัมเปอร์ไป E5', E5:'จัมเปอร์จาก F5', A5:'ขั้วลบ LED ทั้งสี่'}],
+    ['SDA','ฟ้า · SDA', {H10:'GPIO21', J10:'ADXL SDA', I10:'OLED SDA'}],
+    ['SCL','เหลือง · SCL', {I11:'GPIO22', J11:'ADXL SCL', H11:'OLED SCL'}],
+    ['OUT','Q1', {E9:'Emitter', E10:'Base', E11:'Collector', D9:'ESP32 GND อีกขา', D11:'บัซเซอร์ (−)'}],
+    ['OUT','สายม่วง', {B15:'GPIO14', A15:'ปลายตัวต้านทาน 1 kΩ', A10:'อีกปลายของ 1 kΩ', C10:'ตัวต้านทาน 10 kΩ ไป C5', C5:'อีกปลายของ 10 kΩ ลงกราวด์'}],
+    ['OUT','ปุ่ม MUTE', {B9:'ปุ่มฝั่งหนึ่ง อีกฝั่งต่อ GPIO13 เลือกคู่ขาที่ถึงกันเฉพาะตอนกด'}]
+  ];
+  const holes = new Map();
+  for (const [id, label, pins] of nets) {
+    const tr = document.getElementById(id === 'OUT' ? 'control' : 'power').insertRow();
+    tr.insertCell().textContent = label;
+    tr.insertCell().textContent = Object.entries(pins).map(([hole, name]) => {
+      holes.set(hole, {id,name});
+      return hole+' → '+name;
+    }).join('  ·  ');
+  }
+  const board = document.getElementById('board');
+  for (const row of ' JIHGFEDCBA') {
+    if (row === 'E') board.appendChild(document.createElement('div')).className='gap';
+    for (let i=0;i<=17;i++) {
+      const code = row+i, pin = holes.get(code);
+      const el = document.createElement(!i || row===' ' ? 'b' : pin ? 'button' : 'i');
+      if (!i || row===' ') el.textContent = i || row;
+      else if (pin) {
+        el.dataset.net = pin.id;
+        el.textContent = code;
+        el.title = code+' → '+pin.name;
+        el.setAttribute('aria-label',el.title);
+        el.onclick = () => document.getElementById('detail').textContent = el.title;
+      }
+      board.append(el);
+    }
+  }
+</script>
+</html>
