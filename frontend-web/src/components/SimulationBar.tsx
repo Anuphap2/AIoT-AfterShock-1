@@ -199,32 +199,73 @@ export function SimulationParamsPanel({
         </div>
       )}
 
-      {/* PAGE 1: MAGNITUDE (Consistent Pattern · Zero Scroll) */}
+      {/* PAGE 1: MAGNITUDE (Direct Typeable + ±0.1 Steppers + Slider + Presets · Zero Scroll) */}
       {page === 'mag' && (
         <div className="space-y-2.5">
           <div className="flex items-center justify-between gap-2">
-            <label htmlFor="sim-mag-range" className="text-sm font-bold text-base-content">
+            <label htmlFor="sim-mag-input" className="text-sm font-bold text-base-content">
               {pick('1. ความแรงแผ่นดินไหว', '1. Earthquake Strength', '1. 地震强度')}
             </label>
             {statusBadge}
           </div>
 
-          <div className="text-center">
-            <span className={`font-data text-3xl font-extrabold tabular-nums ${magInvalid ? 'text-error' : 'text-primary'}`}>
-              M {values.mag.toFixed(1)}
-            </span>
+          {/* Direct ±0.1 Steppers + Typeable Magnitude Display (No fiddly dragging needed!) */}
+          <div className="flex items-center justify-center gap-3">
+            <button
+              type="button"
+              aria-label="ลดความแรง 0.1"
+              onClick={() => stepNum('mag', -0.1, 2.0, 9.5, 1)}
+              className="ios-press w-9 h-9 rounded-full bg-base-200/90 hover:bg-base-300/80 border border-base-300/70 flex items-center justify-center text-base-content cursor-pointer shrink-0"
+            >
+              <Minus className="w-4 h-4" />
+            </button>
+
+            <div className="inline-flex items-baseline gap-1 px-3 py-1 rounded-2xl bg-base-200/55 border border-base-300/60 focus-within:border-primary/60">
+              <span className="font-data text-2xl font-extrabold text-primary select-none">M</span>
+              <input
+                id="sim-mag-input"
+                type="number"
+                inputMode="decimal"
+                step="0.1"
+                min="2.0"
+                max="9.5"
+                value={values.mag}
+                aria-invalid={magInvalid}
+                onChange={(e) => updateNum('mag', e.target.value)}
+                className={`w-16 bg-transparent text-center font-data text-3xl font-extrabold tabular-nums focus:outline-none ${
+                  magInvalid ? 'text-error' : 'text-primary'
+                }`}
+              />
+            </div>
+
+            <button
+              type="button"
+              aria-label="เพิ่มความแรง 0.1"
+              onClick={() => stepNum('mag', 0.1, 2.0, 9.5, 1)}
+              className="ios-press w-9 h-9 rounded-full bg-base-200/90 hover:bg-base-300/80 border border-base-300/70 flex items-center justify-center text-base-content cursor-pointer shrink-0"
+            >
+              <Plus className="w-4 h-4" />
+            </button>
           </div>
 
-          <input
-            id="sim-mag-range"
-            type="range"
-            min={3.0}
-            max={9.0}
-            step={0.1}
-            value={Math.min(9.0, Math.max(3.0, values.mag))}
-            onChange={(e) => onChange({ ...values, mag: Number(e.target.value) })}
-            className="range range-xs range-primary w-full cursor-pointer"
-          />
+          <div className="space-y-0.5">
+            <input
+              id="sim-mag-range"
+              type="range"
+              min={3.0}
+              max={9.0}
+              step={0.1}
+              value={Math.min(9.0, Math.max(3.0, values.mag))}
+              onChange={(e) => onChange({ ...values, mag: Number(e.target.value) })}
+              className="range range-sm range-primary w-full cursor-pointer"
+            />
+            <div className="flex justify-between text-[10px] font-data text-secondary-ink px-1">
+              <span>3.0</span>
+              <span>5.0</span>
+              <span>7.0</span>
+              <span>9.0</span>
+            </div>
+          </div>
 
           <div className="grid grid-cols-3 gap-1.5">
             {[
