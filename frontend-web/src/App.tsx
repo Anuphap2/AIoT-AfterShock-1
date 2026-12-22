@@ -167,7 +167,9 @@ export default function App() {
 
   const [simValues, setSimValues] = useState<SimulationFormValues>(SIMULATION_PRESETS[0].values);
   const [simInspectorTab, setSimInspectorTab] = useState<'mag' | 'depth' | 'regime' | 'advanced' | 'timeline' | 'verdict'>('mag');
-  const [simPanelOpen, setSimPanelOpen] = useState(true);
+  const [simPanelOpen, setSimPanelOpen] = useState(
+    () => typeof window === 'undefined' || window.innerWidth >= 1024
+  );
   const [simulatedAftershocks, setSimulatedAftershocks] = useState<SimulatedAftershock[]>([]);
   const [activeSimAftershockId, setActiveSimAftershockId] = useState<string | null>(null);
   const [timelinePlaying, setTimelinePlaying] = useState(false);
@@ -1280,9 +1282,9 @@ export default function App() {
           </div>
         )}
 
-        {/* 3. SIMULATION SUB-PAGE — ZERO-SCROLL COCKPIT WITH PROMINENT TABS */}
+        {/* 3. SIMULATION SUB-PAGE — ZERO-SCROLL ON BOTH DESKTOP & MOBILE */}
         {activeTab === 'monitor' && mode === 'simulation' && (
-          <div className="ios-view-enter flex-1 min-h-0 flex flex-col gap-2 p-2.5 lg:p-3.5 pb-24 lg:pb-3.5 overflow-y-auto lg:overflow-hidden">
+          <div className="ios-view-enter flex-1 min-h-0 flex flex-col gap-2 p-2.5 lg:p-3.5 pb-20 lg:pb-3.5 overflow-hidden">
             {/* Persistent Simulation Mode Banner + Quick Top Buttons (ปรับค่า & ผลประเมิน) */}
             <div className="flex flex-wrap items-center gap-2 shrink-0">
               <div className="flex-1 min-w-[200px]">
@@ -1332,14 +1334,14 @@ export default function App() {
               </div>
             </div>
 
-            {/* Main Wide-Map + Collapsible Compact 336px Inspector Simulation Workspace */}
+            {/* Main Wide-Map + Right Panel on Desktop / Floating Zero-Scroll Sheet on Mobile */}
             <div
-              className={`flex-1 min-h-0 grid grid-cols-1 gap-3 lg:overflow-hidden ${
+              className={`flex-1 min-h-0 grid grid-cols-1 gap-3 overflow-hidden ${
                 simPanelOpen ? 'lg:grid-cols-[minmax(0,1fr)_336px]' : 'lg:grid-cols-1'
               }`}
             >
-              {/* Left: Wide Simulation Map + Wave Playback (expands 100% when panel is closed!) */}
-              <div className="min-w-0 min-h-[420px] lg:min-h-0 h-full relative">
+              {/* Left: Wide Simulation Map + Wave Playback (100% full-height on mobile, zero scroll!) */}
+              <div className="min-w-0 min-h-0 h-full relative">
                 <SeismicMap
                   quakes={quakesData?.events ?? []}
                   selectedQuakeId={selectedQuake?.id ?? null}
@@ -1399,9 +1401,16 @@ export default function App() {
                 const goNext = () => setSimInspectorTab(pages[(idx + 1) % pages.length].key);
 
                 return (
-              <div className="min-w-0 min-h-0 h-full flex flex-col gap-2 overflow-hidden">
+              <>
+                {/* Mobile click-outside backdrop so the zero-scroll sheet floats over map without scrolling! */}
                 <div
-                  className="obs-panel px-2.5 py-1.5 flex items-center justify-between gap-1.5 shrink-0"
+                  aria-hidden="true"
+                  onMouseDown={() => setSimPanelOpen(false)}
+                  className="lg:hidden fixed inset-0 z-30 bg-black/30 backdrop-blur-[2px]"
+                />
+                <div className="fixed inset-x-3 bottom-20 z-40 lg:static lg:inset-auto lg:z-auto min-w-0 lg:min-h-0 lg:h-full flex flex-col gap-2 overflow-hidden">
+                <div
+                  className="obs-panel px-2.5 py-1.5 flex items-center justify-between gap-1.5 shrink-0 shadow-lg lg:shadow-none"
                   role="navigation"
                   aria-label="เปลี่ยนหน้าเครื่องมือจำลอง"
                 >
@@ -1471,7 +1480,7 @@ export default function App() {
                 </div>
 
                 {/* Active Inspector Content (Zero-Scroll 1 Page = 1 Setting) */}
-                <div key={simInspectorTab} className="ios-view-enter flex-1 min-h-0 overflow-y-auto thin-scroll">
+                <div key={simInspectorTab} className="ios-view-enter lg:flex-1 min-h-0 overflow-y-auto max-h-[62dvh] lg:max-h-none thin-scroll">
                   {(simInspectorTab === 'mag' ||
                     simInspectorTab === 'depth' ||
                     simInspectorTab === 'regime' ||
@@ -1593,7 +1602,7 @@ export default function App() {
                     </section>
                   )}
                   {simInspectorTab === 'verdict' && (
-                    <section className="obs-panel p-4 space-y-3">
+                    <section className="obs-panel p-3.5 space-y-2.5">
                       {prediction ? (() => {
                         const mmi = prediction.siteImpact.estimatedMmi;
                         const shaking = describeShaking(mmi, lang);
@@ -1740,7 +1749,8 @@ export default function App() {
                     </section>
                   )}
                 </div>
-              </div>
+                </div>
+              </>
                 );
               })()}
             </div>
