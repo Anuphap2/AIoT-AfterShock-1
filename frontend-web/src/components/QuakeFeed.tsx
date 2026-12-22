@@ -75,7 +75,7 @@ export function QuakeFeed({
   onSelect,
   onRetry,
 }: QuakeFeedProps) {
-  const { t } = useI18n();
+  const { t, lang, pick } = useI18n();
   const [filterOpen, setFilterOpen] = useState(false);
   const [minMag, setMinMag] = useState<number>(0);
   const [maxDistKm, setMaxDistKm] = useState<number>(0);
@@ -366,7 +366,9 @@ export function QuakeFeed({
           <div className="px-4 py-10 text-center space-y-2.5">
             <Radio className="w-6 h-6 text-secondary-ink mx-auto" />
             <p className="text-xs font-semibold text-base-content">
-              {activeFilterCount > 0 ? 'ไม่พบเหตุที่ตรงตัวกรอง' : 'ไม่มีข้อมูล'}
+              {activeFilterCount > 0
+                ? pick('ไม่พบเหตุที่ตรงกับตัวกรอง', 'No events match your filters', '没有符合筛选条件的地震')
+                : pick('โหลดข้อมูลไม่ได้ · ลองใหม่', 'Unable to load events', '无法加载地震数据')}
             </p>
             {activeFilterCount > 0 ? (
               <button
@@ -374,7 +376,7 @@ export function QuakeFeed({
                 onClick={resetFilters}
                 className="btn btn-xs btn-primary rounded-full px-4"
               >
-                ล้างตัวกรอง
+                {t('clearFilter')}
               </button>
             ) : (
               onRetry && (
@@ -383,7 +385,7 @@ export function QuakeFeed({
                   onClick={onRetry}
                   className="btn btn-xs btn-primary rounded-full px-4"
                 >
-                  ลองใหม่
+                  {pick('ลองโหลดใหม่', 'Retry', '重新加载')}
                 </button>
               )
             )}
@@ -420,13 +422,18 @@ export function QuakeFeed({
                     <span className="text-[12.5px] font-semibold truncate text-base-content">
                       {ev.place}
                     </span>
+                    {isSel && (
+                      <span className="px-1.5 py-0.5 rounded-full bg-primary text-white text-[9.5px] font-bold shrink-0">
+                        {pick('เลือกอยู่', 'Selected', '已选')}
+                      </span>
+                    )}
                   </div>
                   <div className="text-[10.5px] text-secondary-ink tabular-nums flex items-center gap-1 truncate">
                     <span>{formatThaiClock(ev.timeMs)}</span>
                     <span aria-hidden="true">·</span>
-                    <span>{distKm.toLocaleString()} กม.</span>
+                    <span>{distKm.toLocaleString()} {pick('กม.', 'km', 'km')}</span>
                     <span className="hidden xl:inline text-secondary-ink/70">
-                      ({formatRelativeThaiTime(ev.timeMs)})
+                      ({formatRelativeThaiTime(ev.timeMs, Date.now(), lang)})
                     </span>
                   </div>
                 </div>

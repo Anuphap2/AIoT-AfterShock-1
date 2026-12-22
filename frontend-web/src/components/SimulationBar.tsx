@@ -310,33 +310,40 @@ export function SimulationParamsPanel({
       </div>
 
       {/* Wave Speeds Vp / Vs */}
-      <div className="grid grid-cols-2 gap-2.5">
-        <label className="space-y-1">
-          <span className="text-xs text-secondary-ink">{pick('Vp (กม./วิ)', 'Vp (km/s)', 'P波速 (km/s)')}</span>
-          <input
-            type="number"
-            step="0.1"
-            value={values.vpKmPerSec}
-            aria-invalid={vpInvalid}
-            onChange={(e) => updateNum('vpKmPerSec', e.target.value)}
-            className={`input input-sm input-bordered font-data w-full min-h-[38px] ${
-              vpInvalid ? 'input-error' : ''
-            }`}
-          />
-        </label>
-        <label className="space-y-1">
-          <span className="text-xs text-secondary-ink">{pick('Vs (กม./วิ)', 'Vs (km/s)', 'S波速 (km/s)')}</span>
-          <input
-            type="number"
-            step="0.1"
-            value={values.vsKmPerSec}
-            aria-invalid={vpInvalid}
-            onChange={(e) => updateNum('vsKmPerSec', e.target.value)}
-            className={`input input-sm input-bordered font-data w-full min-h-[38px] ${
-              vpInvalid ? 'input-error' : ''
-            }`}
-          />
-        </label>
+      <div className="space-y-1">
+        <div className="grid grid-cols-2 gap-2.5">
+          <label className="space-y-1">
+            <span className="text-xs text-secondary-ink">{pick('Vp (กม./วิ)', 'Vp (km/s)', 'P波速 (km/s)')}</span>
+            <input
+              type="number"
+              step="0.1"
+              value={values.vpKmPerSec}
+              aria-invalid={vpInvalid}
+              onChange={(e) => updateNum('vpKmPerSec', e.target.value)}
+              className={`input input-sm input-bordered font-data w-full min-h-[38px] ${
+                vpInvalid ? 'input-error' : ''
+              }`}
+            />
+          </label>
+          <label className="space-y-1">
+            <span className="text-xs text-secondary-ink">{pick('Vs (กม./วิ)', 'Vs (km/s)', 'S波速 (km/s)')}</span>
+            <input
+              type="number"
+              step="0.1"
+              value={values.vsKmPerSec}
+              aria-invalid={vpInvalid}
+              onChange={(e) => updateNum('vsKmPerSec', e.target.value)}
+              className={`input input-sm input-bordered font-data w-full min-h-[38px] ${
+                vpInvalid ? 'input-error' : ''
+              }`}
+            />
+          </label>
+        </div>
+        {vpInvalid && (
+          <p role="alert" className="text-[11px] font-semibold tone-critical-text">
+            {pick('Vp ต้องมากกว่า Vs (และ Vs > 0)', 'Vp must be greater than Vs (and Vs > 0)', 'P波速 (Vp) 必须大于 S波速 (Vs > 0)')}
+          </p>
+        )}
       </div>
 
       {/* Primary Action */}

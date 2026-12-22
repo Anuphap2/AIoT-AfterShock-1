@@ -20,7 +20,7 @@ ChartJS.register(CategoryScale, LinearScale, BarElement, PointElement, LineEleme
 const pct = (x: number) => `${(x * 100).toFixed(2)}%`;
 
 function safeRatioPct(num: number, den: number): string {
-  if (!Number.isFinite(den) || den <= 0) return 'คำนวณไม่ได้';
+  if (!Number.isFinite(den) || den <= 0) return 'ไม่มีตัวอย่าง';
   return pct(num / den);
 }
 
@@ -199,13 +199,13 @@ export function WatchResults({ report, legacyMetrics }: WatchResultsProps) {
             <Bell className="w-5 h-5" />
           </div>
           <div className="min-w-0">
-            <div className="text-xs text-secondary-ink">{pick('เฝ้าระวังทัน (โหมดเงียบ)', 'Catch Rate (Watch)', '及时预警率 (观察级)')}</div>
+            <div className="text-xs text-secondary-ink">{pick('จากเหตุที่เกิดจริง ระบบเฝ้าทันกี่ครั้ง', 'Of real aftershocks, how many caught?', '实际余震中及时监测比例')}</div>
             <div className="font-data text-3xl font-bold text-base-content tabular-nums leading-tight">
               {pct(1 - miss)}
             </div>
             <div className="text-[11px] text-secondary-ink">
               {pick(
-                `ทัน ${(r.events - r.missed).toLocaleString()} / ${r.events.toLocaleString()} ลูก`,
+                `เฝ้าทัน ${(r.events - r.missed).toLocaleString()} / ${r.events.toLocaleString()} เหตุ`,
                 `Caught ${(r.events - r.missed).toLocaleString()} / ${r.events.toLocaleString()}`,
                 `命中 ${(r.events - r.missed).toLocaleString()} / ${r.events.toLocaleString()} 次`
               )}
@@ -218,7 +218,7 @@ export function WatchResults({ report, legacyMetrics }: WatchResultsProps) {
             <Target className="w-5 h-5" />
           </div>
           <div className="min-w-0">
-            <div className="text-xs text-secondary-ink">{pick('Precision (ระดับสูง)', 'Precision (Elevated)', '精确率 (高风险级)')}</div>
+            <div className="text-xs text-secondary-ink">{pick('จากการเตือนระดับสูง เกิดจริงกี่ครั้ง', 'Of high alerts, how many occurred?', '高风险预警实际发生率')}</div>
             <div className="font-data text-3xl font-bold text-base-content tabular-nums leading-tight">
               {pct(avgElevPrec)}
             </div>
@@ -247,9 +247,18 @@ export function WatchResults({ report, legacyMetrics }: WatchResultsProps) {
       {/* Main 48h Comparison Table */}
       <section className="obs-panel overflow-hidden">
         <div className="px-5 py-3.5 border-b border-base-300 flex flex-wrap items-center justify-between gap-2">
-          <h3 className="font-bold text-base text-base-content">
-            {pick(`ผลทดสอบย้อนหลัง 48 ชม. (หน่วงเวลา ${delay} นาที)`, `48h Backtest Comparison (${delay}m delay)`, `48小时历史回测对比 (延迟 ${delay} 分钟)`)}
-          </h3>
+          <div>
+            <h3 className="font-bold text-base text-base-content">
+              {pick(`ผลทดสอบย้อนหลัง 48 ชม. (หน่วงเวลา ${delay} นาที)`, `48h Backtest Comparison (${delay}m delay)`, `48小时历史回测对比 (延迟 ${delay} 分钟)`)}
+            </h3>
+            <p className="text-[11px] text-secondary-ink mt-0.5">
+              {pick(
+                'TP = เตือนแล้วเกิดจริง · FP = เตือนแต่ไม่เกิด · FN = ไม่เตือนแต่เกิด · TN = ไม่เตือนและไม่เกิด',
+                'TP = Alerted & occurred · FP = False alarm · FN = Missed · TN = Correctly quiet',
+                'TP = 预警且发生 · FP = 误报 · FN = 漏报 · TN = 正确静默'
+              )}
+            </p>
+          </div>
           <span className="text-xs text-secondary-ink">
             {mode === 'walk' ? pick('ฝึกใหม่ทุก 3 เดือน', 'Walk-Forward (3m)', '每3个月重训') : pick('ฝึกครั้งเดียว', 'Fixed Split', '单次训练')} · {pick('เป้าพลาด ≤ 5%', 'Miss Target ≤ 5%', '漏报目标 ≤ 5%')}
           </span>

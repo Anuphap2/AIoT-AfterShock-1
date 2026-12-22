@@ -285,7 +285,7 @@ export function VirtualIoTPanel({
                   <span className="w-7 h-7 rounded-lg bg-[#007AFF]/14 text-[#007AFF] flex items-center justify-center">
                     <Activity className="w-4 h-4" />
                   </span>
-                  <span className="font-bold text-sm">{pick('ฮาร์ดแวร์จำลองแบบโต้ตอบได้', 'Interactive Virtual Hardware', '交互式虚拟硬件面板')}</span>
+                  <span className="font-bold text-sm">{pick('ตัวอย่างหน้าจอ ESP32 (จำลองบนเบราว์เซอร์)', 'ESP32 Screen Preview (Browser Simulation)', 'ESP32 屏幕预览（浏览器模拟）')}</span>
                 </div>
                 {previewLevel !== null && (
                   <button
@@ -527,7 +527,7 @@ export function VirtualIoTPanel({
                   ) : (
                     <>
                       <Volume2 className="w-4 h-4" />
-                      <span>ทดสอบเสียงจำลองระดับ {LED_META[displayLevel].code} (ไม่ส่งคำสั่งไปบอร์ดจริง)</span>
+                      <span>{pick(`ทดสอบเสียงบนเครื่องนี้ (ระดับ ${LED_META[displayLevel].code})`, `Test Sound on This Device (${LED_META[displayLevel].code})`, `在本机测试警报音 (${LED_META[displayLevel].code})`)}</span>
                     </>
                   )}
                 </button>

@@ -180,7 +180,7 @@ export function LocationManagerModal({
                 {pick('ค้นหาสถานที่ทั่วโลก & หมุดของฉัน', 'Worldwide Search & Saved Pins', '全球搜索与我的地点')}
               </h2>
               <p className="text-[11px] text-secondary-ink truncate">
-                {pick('ปักได้ทุกที่บนโลก พร้อมตั้งชื่อบันทึกไว้ใช้ครั้งถัดไป', 'Pin anywhere on Earth and save named bookmarks locally', '支持全球任意选点并本地保存常用位置')}
+                {pick(`พื้นที่ที่เลือก · ${locationLabel}`, `Selected · ${locationLabel}`, `当前选择 · ${locationLabel}`)}
               </p>
             </div>
           </div>
@@ -377,21 +377,26 @@ export function LocationManagerModal({
             </button>
           </div>
 
-          {/* Quick Cities */}
-          <div className="flex flex-wrap items-center gap-1.5">
-            {QUICK_CITIES.map((c) => (
-              <button
-                key={c.name}
-                type="button"
-                onClick={() => {
-                  onSelectLocation(c.lat, c.lon, c.name);
-                  onClose();
-                }}
-                className="ios-press px-2.5 py-1 rounded-full bg-base-200/80 hover:bg-base-200 text-[11px] font-semibold text-base-content cursor-pointer"
-              >
-                {c.name}
-              </button>
-            ))}
+          {/* Quick Cities ("พื้นที่ลัด") */}
+          <div className="space-y-1.5">
+            <div className="text-[11px] font-semibold text-secondary-ink px-1">
+              {pick('พื้นที่ลัด', 'Quick Locations', '快捷城市')}
+            </div>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {QUICK_CITIES.map((c) => (
+                <button
+                  key={c.name}
+                  type="button"
+                  onClick={() => {
+                    onSelectLocation(c.lat, c.lon, c.name);
+                    onClose();
+                  }}
+                  className="ios-press px-2.5 py-1 rounded-full bg-base-200/80 hover:bg-base-200 text-[11px] font-semibold text-base-content cursor-pointer"
+                >
+                  {c.name}
+                </button>
+              ))}
+            </div>
           </div>
 
           {/* Collapsible Manual Coordinate Entry */}

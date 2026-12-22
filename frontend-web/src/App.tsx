@@ -319,9 +319,9 @@ export default function App() {
     setIotStatus(null);
   }, [mode, selectedQuake, userLat, userLon, activeTab]);
 
-  // Live event prediction (ignore stale responses when switching A -> B quickly)
+  // Live event prediction (ignore stale responses when switching A -> B quickly; runs on both monitor & forecast tabs)
   useEffect(() => {
-    if (mode !== 'live' || !selectedQuake || activeTab !== 'monitor') return;
+    if (mode !== 'live' || !selectedQuake || (activeTab !== 'monitor' && activeTab !== 'forecast')) return;
     let cancelled = false;
     setBusyPred(true);
     fetchEventPrediction(selectedQuake.id, userLat, userLon)
@@ -595,9 +595,7 @@ export default function App() {
             done: simulatedAftershocks.length > 0,
             active: prediction?.mode === 'simulation' && simulatedAftershocks.length === 0,
             onClick: () => {
-              if (prediction?.mode === 'simulation' && simulatedAftershocks.length === 0) {
-                handleGenerateAftershocks();
-              }
+              setSimInspectorTab('timeline');
             },
           },
           {
@@ -1125,8 +1123,16 @@ export default function App() {
                 prediction={prediction}
                 mode="live"
                 locationLabel={locationLabel}
+                locationPicked={locationPicked}
+                selectedEventPlace={selectedQuake?.place ?? null}
+                apiOnline={apiOnline !== false}
+                lastUpdatedMs={quakesData?.lastSyncedMs ?? null}
                 busy={busyPred}
                 onChangeLocationClick={() => setLocationPickerOpen(true)}
+                onSelectEventClick={() => {
+                  setActiveTab('monitor');
+                  setMobileView('list');
+                }}
               />
             </div>
 
@@ -1254,6 +1260,9 @@ export default function App() {
         {/* 3. SIMULATION SUB-PAGE — ZERO-SCROLL COCKPIT WITH PROMINENT TABS */}
         {activeTab === 'monitor' && mode === 'simulation' && (
           <div className="ios-view-enter flex-1 min-h-0 flex flex-col gap-2.5 p-2.5 lg:p-3.5 pb-20 lg:pb-3.5 overflow-hidden">
+            {/* Persistent Simulation Mode Banner (P0·13: prevents mistaking simulation for live data) */}
+            <SimulationBanner onExitSimulation={() => toggleMode('live')} />
+
             {/* Main Wide-Map + Compact 336px Inspector Simulation Workspace */}
             <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_336px] gap-3 overflow-hidden">
               {/* Left: Wide Simulation Map + Wave Playback */}
@@ -1360,13 +1369,13 @@ export default function App() {
                     <section className="obs-panel p-4 space-y-3.5">
                       <div>
                         <h3 className="font-bold text-sm text-base-content">
-                          {pick('ไทม์ไลน์อาฟเตอร์ช็อก 9 จุด', '9-Step Aftershock Timeline', '9 步余震时间线')}
+                          {pick('เล่นลำดับเหตุ · เวลาหลังเหตุหลัก (0–24 ชม.)', 'Sequence Playback · Hours After Mainshock (0–24h)', '序列播放 · 主震后时间 (0–24h)')}
                         </h3>
                         <p className="text-[11px] text-secondary-ink">
                           {pick(
-                            'แตะเลือกช่วงเวลา หรือกดเล่นเพื่อดูลูกอาฟเตอร์ช็อกทยอยเกิดบนแผนที่',
-                            'Tap any checkpoint or press Play to watch simulated aftershocks unfold',
-                            '点击任意时间点或按播放观看模拟余震序列'
+                            'แตะเลือกช่วงเวลา หรือกดสุ่มชุดใหม่ก่อนเล่นลำดับลูกอาฟเตอร์ช็อก',
+                            'Tap a checkpoint or generate a sequence before playing',
+                            '点击时间点，或先生成余震序列再播放'
                           )}
                         </p>
                       </div>
@@ -1376,7 +1385,13 @@ export default function App() {
                         <button
                           type="button"
                           onClick={handleToggleTimeline}
-                          className="ios-press btn btn-sm btn-primary rounded-xl text-xs"
+                          disabled={simulatedAftershocks.length === 0}
+                          title={
+                            simulatedAftershocks.length === 0
+                              ? pick('กดสุ่มชุดใหม่ก่อนเล่นลำดับเหตุ', 'Generate a sequence first', '请先生成余震序列')
+                              : undefined
+                          }
+                          className="ios-press btn btn-sm btn-primary rounded-xl text-xs disabled:opacity-50"
                         >
                           {timelinePlaying ? pick('หยุด', 'Pause', '暂停') : pick('▶ เล่น', '▶ Play', '▶ 播放')}
                         </button>
@@ -1635,7 +1650,7 @@ export default function App() {
       {/* ======================== MOBILE FLOATING LIQUID GLASS TAB BAR (< lg) ======================== */}
       <nav
         aria-label="เมนูหลักมือถือ"
-        className="lg:hidden fixed bottom-2.5 inset-x-3 z-30 liquid-glass px-2 py-1.5"
+        className="lg:hidden fixed bottom-2.5 inset-x-3 z-30 liquid-glass px-2 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))]"
       >
         <div className="grid grid-cols-5 items-center gap-1">
           <button

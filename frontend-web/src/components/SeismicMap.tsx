@@ -156,7 +156,9 @@ export function SeismicMap({
   >([]);
   const [epiSearching, setEpiSearching] = useState(false);
   const [epiError, setEpiError] = useState<string | null>(null);
-  const [showRingGuide, setShowRingGuide] = useState(true);
+  const [showRingGuide, setShowRingGuide] = useState(
+    () => typeof window === 'undefined' || window.innerWidth >= 640
+  );
   const [hoverCoords, setHoverCoords] = useState<[number, number] | null>(null);
 
   const clickModeRef = useRef<MapClickMode>(clickMode);
@@ -197,6 +199,18 @@ export function SeismicMap({
     }
     window.setTimeout(() => mapRef.current?.invalidateSize(), 50);
   }, [clickMode, isSimMode, fallbackNotice]);
+
+  // Allow pressing Escape to cancel pin-drop mode immediately (P1·08)
+  useEffect(() => {
+    if (clickMode === 'browse') return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        onChangeClickMode('browse');
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [clickMode, onChangeClickMode]);
 
   // Worldwide Nominatim search for moving simulated epicenter
   useEffect(() => {
@@ -1162,9 +1176,22 @@ export function SeismicMap({
       )}
 
       {fallbackNotice && (
-        <div className="px-4 py-1.5 bg-warning/15 text-warning text-xs flex items-center gap-2 border-b border-base-300">
-          <ShieldAlert className="w-3.5 h-3.5 shrink-0" />
-          <span>{fallbackNotice}</span>
+        <div className="px-4 py-1.5 bg-warning/15 text-warning text-xs flex items-center justify-between gap-2 border-b border-base-300">
+          <span className="flex items-center gap-2 min-w-0">
+            <ShieldAlert className="w-3.5 h-3.5 shrink-0" />
+            <span className="truncate">{fallbackNotice}</span>
+          </span>
+          <button
+            type="button"
+            onClick={() => {
+              setFallbackNotice(null);
+              tileErrorCountRef.current = 0;
+              setBaseLayer((prev) => (prev === 'esri' ? 'osm' : 'esri'));
+            }}
+            className="btn btn-xs btn-ghost text-warning font-bold shrink-0"
+          >
+            {pick('ลองโหลดแผนที่', 'Retry Map', '重试地图')}
+          </button>
         </div>
       )}
 
@@ -1424,6 +1451,9 @@ export function SeismicMap({
             </div>
 
             <div className="flex-1 min-w-[140px] flex items-center gap-2">
+              <span className="text-[10.5px] font-semibold text-secondary-ink hidden md:inline shrink-0">
+                {pick('เล่นคลื่น · นาที/วินาที', 'Wave · mm:ss', '波速 · 分:秒')}
+              </span>
               <span className="font-data text-xs font-semibold text-base-content shrink-0 tabular-nums">
                 t = {formatClockMMSS(simElapsedSec)}
               </span>

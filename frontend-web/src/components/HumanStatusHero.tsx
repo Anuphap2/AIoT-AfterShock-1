@@ -19,8 +19,13 @@ interface HumanStatusHeroProps {
   prediction: PredictionResult | null;
   mode: 'live' | 'simulation';
   locationLabel: string;
+  locationPicked?: boolean;
+  selectedEventPlace?: string | null;
+  apiOnline?: boolean;
+  lastUpdatedMs?: number | null;
   busy: boolean;
   onChangeLocationClick: () => void;
+  onSelectEventClick?: () => void;
   onMobileViewChange?: (view: 'list' | 'map') => void;
   mobileView?: 'list' | 'map';
 }
@@ -50,8 +55,13 @@ export function HumanStatusHero({
   prediction,
   mode,
   locationLabel,
+  locationPicked = true,
+  selectedEventPlace = null,
+  apiOnline = true,
+  lastUpdatedMs = null,
   busy,
   onChangeLocationClick,
+  onSelectEventClick,
   onMobileViewChange,
   mobileView,
 }: HumanStatusHeroProps) {
@@ -60,10 +70,20 @@ export function HumanStatusHero({
     if (busy) {
       return (
         <section
-          className="obs-panel p-4 sm:p-5"
+          className="obs-panel p-4 sm:p-5 space-y-3"
           aria-busy="true"
           aria-label="กำลังประเมินผลกระทบ"
         >
+          <div className="flex items-center gap-2 text-xs font-semibold text-primary">
+            <span className="w-3.5 h-3.5 rounded-full border-2 border-primary/30 border-t-primary animate-spin" />
+            <span>
+              {pick(
+                `กำลังประเมินเหตุที่เลือกสำหรับ ${locationLabel}${selectedEventPlace ? ` (${selectedEventPlace})` : ''}`,
+                `Evaluating selected event for ${locationLabel}${selectedEventPlace ? ` (${selectedEventPlace})` : ''}`,
+                `正在为 ${locationLabel} 评估所选地震${selectedEventPlace ? ` (${selectedEventPlace})` : ''}`
+              )}
+            </span>
+          </div>
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
             <div className="lg:col-span-8 flex items-center gap-4">
               <div className="w-12 h-12 rounded-full skeleton-shimmer shrink-0" />
@@ -94,24 +114,50 @@ export function HumanStatusHero({
           <div className="min-w-0">
             <h2 className="text-base sm:text-lg font-bold text-base-content leading-snug">
               {isSim
-                ? `เลือกสถานการณ์จำลอง เพื่อดูผลประเมินที่ ${locationLabel}`
-                : `เลือกเหตุเพื่อดูแรงสั่นที่ ${locationLabel}`}
+                ? pick(`เลือกสถานการณ์จำลอง เพื่อดูผลประเมินที่ ${locationLabel}`, `Pick a scenario to evaluate ${locationLabel}`, `选择模拟场景以评估 ${locationLabel}`)
+                : !locationPicked
+                  ? pick('อยากเช็กพื้นที่ไหน?', 'Which area would you like to check?', '您想查看哪个地区？')
+                  : pick(`เลือกเหตุจากรายการเพื่อดูแรงสั่นที่ ${locationLabel}`, `Select an event to evaluate shaking at ${locationLabel}`, `从列表选择一次地震查看 ${locationLabel} 震感`)}
             </h2>
             <p className="text-xs sm:text-sm text-secondary-ink">
               {isSim
-                ? 'เลือกสถานการณ์ด้านบน หรือคลิก “ปักจุดเอง” เพื่อวางจุดเกิดเหตุบนแผนที่'
-                : 'เลือกเหตุแผ่นดินไหวจากรายการเพื่อดูระดับการสั่น (MMI) และโอกาสอาฟเตอร์ช็อก'}
+                ? pick('เลือกสถานการณ์ด้านบน หรือค้นหา/ปักจุดเกิดเหตุบนแผนที่', 'Choose a preset or search/pin an epicenter on the map', '选择预设或在地图上搜索/定位震中')
+                : !locationPicked
+                  ? pick(`กำลังใช้ค่าเริ่มต้น (${locationLabel}) · เลือกพื้นที่เองได้โดยไม่ต้องเปิด GPS`, `Using default (${locationLabel}) · Pick any location without GPS`, `当前默认 (${locationLabel}) · 无需开启 GPS 即可自选位置`)
+                  : pick('เลือกเหตุแผ่นดินไหวจากรายการเพื่อดูระดับการสั่น (MMI) และโอกาสอาฟเตอร์ช็อก', 'Choose an earthquake from the feed for MMI & aftershock outlook', '选择地震以查看预估烈度 (MMI) 与余震概率')}
             </p>
           </div>
         </div>
-        <button
-          type="button"
-          onClick={onChangeLocationClick}
-          className="btn btn-sm btn-outline border-base-300 min-h-[40px] gap-1.5"
-        >
-          <MapPin className="w-4 h-4 text-primary" />
-          เปลี่ยนพื้นที่
-        </button>
+        <div className="flex items-center gap-2">
+          {!isSim && !locationPicked ? (
+            <button
+              type="button"
+              onClick={onChangeLocationClick}
+              className="btn btn-sm btn-primary min-h-[40px] gap-1.5"
+            >
+              <MapPin className="w-4 h-4" />
+              {pick('เลือกพื้นที่', 'Choose Location', '选择位置')}
+            </button>
+          ) : !isSim && onSelectEventClick ? (
+            <button
+              type="button"
+              onClick={onSelectEventClick}
+              className="btn btn-sm btn-primary min-h-[40px] gap-1.5"
+            >
+              <List className="w-4 h-4" />
+              {pick('เลือกเหตุจากรายการ', 'Select from Feed', '从列表选择地震')}
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={onChangeLocationClick}
+              className="btn btn-sm btn-outline border-base-300 min-h-[40px] gap-1.5"
+            >
+              <MapPin className="w-4 h-4 text-primary" />
+              {pick('เปลี่ยนพื้นที่', 'Change Location', '切换位置')}
+            </button>
+          )}
+        </div>
       </section>
     );
   }
@@ -159,7 +205,16 @@ export function HumanStatusHero({
 
           <div className="min-w-0 flex-1 space-y-1">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm text-secondary-ink">
-              <span>{pick(`ผลประเมินที่ ${locationLabel}`, `Impact at ${locationLabel}`, `${locationLabel} 震感评估`)}</span>
+              <span>{pick(`พื้นที่ที่เลือก · ${locationLabel}`, `Selected Area · ${locationLabel}`, `已选区域 · ${locationLabel}`)}</span>
+              {!isSim && (!apiOnline || mlComparison.stale) && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-warning/15 text-[#B25000] dark:text-[#FF9F0A] px-2 py-0.5 text-[11px] font-bold">
+                  {pick(
+                    `ข้อมูลเก่า${lastUpdatedMs ? ` · อัปเดตล่าสุด ${new Date(lastUpdatedMs).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })} น.` : ''}`,
+                    `Stale data${lastUpdatedMs ? ` · Updated ${new Date(lastUpdatedMs).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}` : ''}`,
+                    `旧缓存数据${lastUpdatedMs ? ` · 更新于 ${new Date(lastUpdatedMs).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })}` : ''}`
+                  )}
+                </span>
+              )}
               {isSim && (
                 <span className="text-xs font-semibold tone-alert-text">· {pick('จำลอง', 'Simulated', '模拟')}</span>
               )}
