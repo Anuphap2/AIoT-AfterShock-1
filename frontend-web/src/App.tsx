@@ -56,6 +56,12 @@ import { hours, timeLabel } from './lib/checkpoints';
 import { CountryFlag } from './lib/flags';
 import { describeShaking, primaryAftershockProb } from './lib/humanize';
 import { LanguageSwitcher, useI18n } from './lib/i18n';
+import {
+  createDefaultQuakeFilter,
+  filterQuakeEvents,
+  isTodayLocal,
+  type QuakeFilterState,
+} from './lib/quakeFilter';
 import { SIMULATION_PRESETS, validateSimulationInputs } from './lib/validation';
 import type {
   BacktestMetrics,
@@ -139,6 +145,7 @@ export default function App() {
   const [mapClickMode, setMapClickMode] = useState<MapClickMode>('browse');
 
   const [quakesData, setQuakesData] = useState<QuakesResponse | null>(null);
+  const [quakeFilter, setQuakeFilter] = useState<QuakeFilterState>(() => createDefaultQuakeFilter());
   const [pendingQuakesData, setPendingQuakesData] = useState<QuakesResponse | null>(null);
   const [newEventsCount, setNewEventsCount] = useState(0);
   const [selectedQuake, setSelectedQuake] = useState<StoredQuake | null>(null);
@@ -256,7 +263,9 @@ export default function App() {
       setPendingQuakesData(null);
       setNewEventsCount(0);
       if (data.events.length > 0) {
-        const top = [...data.events].sort((a, b) => b.mag - a.mag)[0];
+        const todayEvents = data.events.filter((ev) => isTodayLocal(ev.timeMs));
+        const pool = todayEvents.length > 0 ? todayEvents : data.events;
+        const top = [...pool].sort((a, b) => b.timeMs - a.timeMs)[0];
         setSelectedQuake((prev) => prev ?? top);
       }
     } catch (err) {
@@ -556,6 +565,11 @@ export default function App() {
   const visibleSimulatedAftershocks = useMemo(
     () => simulatedAftershocks.filter((s) => s.hoursAfterMainshock <= simValues.observationHours),
     [simulatedAftershocks, simValues.observationHours]
+  );
+
+  const filteredLiveQuakes = useMemo(
+    () => filterQuakeEvents(quakesData?.events ?? [], quakeFilter, userLat, userLon),
+    [quakesData?.events, quakeFilter, userLat, userLon]
   );
 
   const selectCity = (city: (typeof QUICK_CITIES)[number]) => {
@@ -1020,7 +1034,7 @@ export default function App() {
               }`}
             >
               <SeismicMap
-                quakes={quakesData?.events ?? []}
+                quakes={filteredLiveQuakes}
                 selectedQuakeId={selectedQuake?.id ?? null}
                 prediction={prediction}
                 userLat={userLat}
@@ -1057,6 +1071,10 @@ export default function App() {
             >
               <QuakeFeed
                 data={quakesData}
+                filteredEvents={filteredLiveQuakes}
+                filter={quakeFilter}
+                onChangeFilter={setQuakeFilter}
+                onResetFilter={() => setQuakeFilter(createDefaultQuakeFilter())}
                 loading={loadingFeed}
                 selectedId={selectedQuake?.id ?? null}
                 userLat={userLat}

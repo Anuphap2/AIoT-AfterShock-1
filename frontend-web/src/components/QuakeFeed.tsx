@@ -1,4 +1,5 @@
 import {
+  Calendar,
   Check,
   ChevronDown,
   ChevronRight,
@@ -10,14 +11,25 @@ import {
   SlidersHorizontal,
   X,
 } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { CountryFlag, detectRegion } from '../lib/flags';
 import { formatRelativeThaiTime, haversineKmClient } from '../lib/humanize';
 import { useI18n } from '../lib/i18n';
+import {
+  countActiveSecondaryFilters,
+  countTodayEvents,
+  type DateFilterMode,
+  type DepthFilter,
+  type QuakeFilterState,
+} from '../lib/quakeFilter';
 import type { QuakesResponse, StoredQuake } from '../types';
 
 interface QuakeFeedProps {
   data: QuakesResponse | null;
+  filteredEvents: StoredQuake[];
+  filter: QuakeFilterState;
+  onChangeFilter: (next: QuakeFilterState) => void;
+  onResetFilter: () => void;
   loading: boolean;
   selectedId: string | null;
   userLat: number;
@@ -34,15 +46,6 @@ interface NominatimHit {
   lat: string;
   lon: string;
 }
-
-type TimeWindowHours = 0 | 1 | 6 | 24;
-
-const TIME_OPTIONS: Array<{ label: string; hours: TimeWindowHours }> = [
-  { label: '7 วัน', hours: 0 },
-  { label: '24 ชม.', hours: 24 },
-  { label: '6 ชม.', hours: 6 },
-  { label: '1 ชม.', hours: 1 },
-];
 
 function formatThaiClock(ms: number): string {
   const d = new Date(ms);
@@ -66,6 +69,10 @@ function magPillStyle(mag: number): string {
 
 export function QuakeFeed({
   data,
+  filteredEvents,
+  filter,
+  onChangeFilter,
+  onResetFilter,
   loading,
   selectedId,
   userLat,
@@ -77,20 +84,17 @@ export function QuakeFeed({
 }: QuakeFeedProps) {
   const { t, lang, pick } = useI18n();
   const [filterOpen, setFilterOpen] = useState(false);
-  const [minMag, setMinMag] = useState<number>(0);
-  const [maxDistKm, setMaxDistKm] = useState<number>(0);
-  const [timeHours, setTimeHours] = useState<TimeWindowHours>(0);
 
   // Spotlight place search (matches LocationManagerModal worldwide Nominatim search)
-  const [placeQuery, setPlaceQuery] = useState('');
   const [placeHits, setPlaceHits] = useState<NominatimHit[]>([]);
   const [searchingPlace, setSearchingPlace] = useState(false);
-  const [anchorPlace, setAnchorPlace] = useState<{ name: string; lat: number; lon: number } | null>(null);
 
   const counts = data?.cumulativeCounts24h;
+  const totalEvents = data?.events.length ?? 0;
+  const todayCount = countTodayEvents(data?.events ?? []);
 
   useEffect(() => {
-    const trimmed = placeQuery.trim();
+    const trimmed = filter.placeQuery.trim();
     if (!filterOpen || trimmed.length < 2) {
       setPlaceHits([]);
       return;
@@ -117,49 +121,21 @@ export function QuakeFeed({
       window.clearTimeout(timer);
       controller.abort();
     };
-  }, [placeQuery, filterOpen]);
+  }, [filter.placeQuery, filterOpen]);
 
-  const activeFilterCount =
-    (minMag > 0 ? 1 : 0) +
-    (maxDistKm > 0 ? 1 : 0) +
-    (timeHours > 0 ? 1 : 0) +
-    (anchorPlace || placeQuery.trim().length > 0 ? 1 : 0);
+  const activeFilterCount = countActiveSecondaryFilters(filter);
+  const refLat = filter.anchorPlace?.lat ?? userLat;
+  const refLon = filter.anchorPlace?.lon ?? userLon;
 
-  const resetFilters = () => {
-    setMinMag(0);
-    setMaxDistKm(0);
-    setTimeHours(0);
-    setPlaceQuery('');
-    setPlaceHits([]);
-    setAnchorPlace(null);
+  const setDateMode = (dateMode: DateFilterMode) => {
+    onChangeFilter({ ...filter, dateMode });
   };
 
-  const refLat = anchorPlace?.lat ?? userLat;
-  const refLon = anchorPlace?.lon ?? userLon;
-
-  const filteredEvents = useMemo(() => {
-    const list = data?.events ?? [];
-    const nowMs = Date.now();
-    const q = placeQuery.trim().toLowerCase();
-
-    return list.filter((ev) => {
-      if (minMag > 0 && ev.mag < minMag) return false;
-      if (timeHours > 0 && nowMs - ev.timeMs > timeHours * 3600_000) return false;
-      const dist = haversineKmClient(refLat, refLon, ev.lat, ev.lon);
-      if (maxDistKm > 0 && dist > maxDistKm) return false;
-      if (!anchorPlace && q) {
-        const reg = detectRegion(ev.place, ev.lat, ev.lon);
-        if (!ev.place.toLowerCase().includes(q) && !reg.countryTh.toLowerCase().includes(q)) {
-          return false;
-        }
-      }
-      return true;
-    });
-  }, [data?.events, minMag, maxDistKm, timeHours, placeQuery, anchorPlace, refLat, refLon]);
+  const isCalendarActive = filter.dateMode === 'single' || filter.dateMode === 'range';
 
   return (
     <aside className="obs-panel flex flex-col h-full min-h-0 overflow-hidden">
-      {/* Compact Header + Filter Trigger */}
+      {/* Compact Header + Quick Scope Bar (Today / All / Calendar) + Filter Trigger */}
       <div className="px-3.5 pt-3 pb-2.5 border-b border-base-300/70 space-y-2 shrink-0">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5 min-w-0">
@@ -168,7 +144,7 @@ export function QuakeFeed({
             </h2>
             {data && (
               <span className="font-data text-[11px] font-semibold px-2 py-0.5 rounded-full bg-base-200 text-secondary-ink shrink-0">
-                {filteredEvents.length}
+                {filteredEvents.length}/{totalEvents}
               </span>
             )}
           </div>
@@ -192,30 +168,145 @@ export function QuakeFeed({
           </button>
         </div>
 
-        {/* Comprehensive Spotlight + Slider Filter Panel */}
+        {/* Always-Visible 3-Way Scope Switcher (Syncs Map Pins + List!) */}
+        <div className="ios-segmented w-full" role="group" aria-label="เลือกช่วงเหตุบนแผนที่และรายการ">
+          <button
+            type="button"
+            data-active={filter.dateMode === 'today'}
+            onClick={() => setDateMode('today')}
+            className="ios-segmented-item flex-1 text-center text-[11px] py-1"
+          >
+            {pick(`วันนี้ (${todayCount})`, `Today (${todayCount})`, `今天 (${todayCount})`)}
+          </button>
+          <button
+            type="button"
+            data-active={filter.dateMode === 'all'}
+            onClick={() => setDateMode('all')}
+            className="ios-segmented-item flex-1 text-center text-[11px] py-1"
+          >
+            {pick(`ทุกจุด (${totalEvents})`, `All (${totalEvents})`, `全部 (${totalEvents})`)}
+          </button>
+          <button
+            type="button"
+            data-active={isCalendarActive}
+            onClick={() => {
+              if (!isCalendarActive) setDateMode('single');
+              setFilterOpen(true);
+            }}
+            className="ios-segmented-item flex-1 text-center text-[11px] py-1 inline-flex items-center justify-center gap-1"
+          >
+            <Calendar className="w-3 h-3" />
+            <span>{pick('ปฏิทิน', 'Calendar', '日历')}</span>
+          </button>
+        </div>
+
+        {/* Comprehensive Calendar + Spotlight + Slider Filter Panel */}
         {filterOpen && (
-          <div className="ios-view-enter rounded-2xl bg-base-200/65 border border-base-300/60 p-3 space-y-3 text-xs">
-            {/* Spotlight Search Bar (Same UX as Location Search) */}
-            <div className="space-y-1.5">
-              <div className="flex items-center gap-2 h-9 px-3 rounded-xl bg-base-100 border border-base-300/70 focus-within:border-primary/50 focus-within:shadow-[0_0_0_3px_rgba(255,59,48,0.10)] transition-all">
+          <div className="ios-view-enter border-t border-base-300/60 pt-2.5 space-y-3 text-xs">
+            {/* Calendar & Date Range Picker */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between text-[11px]">
+                <span className="font-semibold text-base-content inline-flex items-center gap-1">
+                  <Calendar className="w-3.5 h-3.5 text-primary" />
+                  {pick('วันที่เกิดแผ่นดินไหว (ซิงก์บนแผนที่)', 'Date Filter (Syncs Map)', '日期筛选（同步地图）')}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-4 gap-1">
+                {(
+                  [
+                    { key: 'today', label: pick('วันนี้', 'Today', '今天') },
+                    { key: '24h', label: pick('24 ชม.', '24h', '24h') },
+                    { key: 'single', label: pick('เจาะจงวัน', 'Date', '指定日') },
+                    { key: 'range', label: pick('ช่วงวันที่', 'Range', '日期段') },
+                  ] as Array<{ key: DateFilterMode; label: string }>
+                ).map((opt) => (
+                  <button
+                    key={opt.key}
+                    type="button"
+                    onClick={() => setDateMode(opt.key)}
+                    className={`ios-press py-1 rounded-xl text-[10.5px] font-semibold cursor-pointer ${
+                      filter.dateMode === opt.key
+                        ? 'bg-primary text-white'
+                        : 'bg-base-200/80 text-secondary-ink hover:text-base-content'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+
+              {filter.dateMode === 'single' && (
+                <label className="block space-y-1">
+                  <span className="text-[10.5px] text-secondary-ink">
+                    {pick('เลือกวันที่ต้องการดู', 'Select date', '选择日期')}
+                  </span>
+                  <input
+                    type="date"
+                    value={filter.singleDate}
+                    onChange={(e) =>
+                      onChangeFilter({ ...filter, dateMode: 'single', singleDate: e.target.value })
+                    }
+                    className="input input-xs input-bordered w-full h-9 rounded-xl font-data bg-base-100"
+                  />
+                </label>
+              )}
+
+              {filter.dateMode === 'range' && (
+                <div className="grid grid-cols-2 gap-2">
+                  <label className="space-y-1">
+                    <span className="text-[10.5px] text-secondary-ink">
+                      {pick('ตั้งแต่', 'From', '开始日期')}
+                    </span>
+                    <input
+                      type="date"
+                      value={filter.rangeStart}
+                      onChange={(e) =>
+                        onChangeFilter({ ...filter, dateMode: 'range', rangeStart: e.target.value })
+                      }
+                      className="input input-xs input-bordered w-full h-9 rounded-xl font-data bg-base-100"
+                    />
+                  </label>
+                  <label className="space-y-1">
+                    <span className="text-[10.5px] text-secondary-ink">
+                      {pick('ถึงวันที่', 'To', '结束日期')}
+                    </span>
+                    <input
+                      type="date"
+                      value={filter.rangeEnd}
+                      onChange={(e) =>
+                        onChangeFilter({ ...filter, dateMode: 'range', rangeEnd: e.target.value })
+                      }
+                      className="input input-xs input-bordered w-full h-9 rounded-xl font-data bg-base-100"
+                    />
+                  </label>
+                </div>
+              )}
+            </div>
+
+            {/* Spotlight Search Bar (Matches Location Search) */}
+            <div className="space-y-1.5 border-t border-base-300/60 pt-2.5">
+              <div className="flex items-center gap-2 h-9 px-3 rounded-xl bg-base-200/70 border border-base-300/70 focus-within:bg-base-100 focus-within:border-primary/50 transition-all">
                 <Search className="w-3.5 h-3.5 text-secondary-ink shrink-0" />
                 <input
                   type="text"
-                  value={placeQuery}
-                  onChange={(e) => {
-                    setPlaceQuery(e.target.value);
-                    if (anchorPlace) setAnchorPlace(null);
-                  }}
+                  value={filter.placeQuery}
+                  onChange={(e) =>
+                    onChangeFilter({
+                      ...filter,
+                      placeQuery: e.target.value,
+                      anchorPlace: null,
+                    })
+                  }
                   placeholder={t('searchPlacePlaceholder')}
                   className="flex-1 min-w-0 bg-transparent border-0 text-xs text-base-content placeholder:text-secondary-ink/70"
                 />
-                {(placeQuery || anchorPlace) && (
+                {(filter.placeQuery || filter.anchorPlace) && (
                   <button
                     type="button"
                     onClick={() => {
-                      setPlaceQuery('');
                       setPlaceHits([]);
-                      setAnchorPlace(null);
+                      onChangeFilter({ ...filter, placeQuery: '', anchorPlace: null });
                     }}
                     aria-label="ล้างการค้นหาพื้นที่"
                     className="w-4 h-4 rounded-full bg-base-content/12 flex items-center justify-center text-secondary-ink cursor-pointer shrink-0"
@@ -225,18 +316,20 @@ export function QuakeFeed({
                 )}
               </div>
 
-              {anchorPlace && (
+              {filter.anchorPlace && (
                 <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-primary/12 text-primary text-[11px] font-semibold">
                   <MapPin className="w-3 h-3" />
-                  <span>กรองรอบ: {anchorPlace.name}</span>
+                  <span>
+                    {pick('กรองรอบ:', 'Around:', '周边筛选:')} {filter.anchorPlace.name}
+                  </span>
                 </div>
               )}
 
               {searchingPlace && (
-                <div className="text-[11px] text-secondary-ink px-1">กำลังค้นหา...</div>
+                <div className="text-[11px] text-secondary-ink px-1">{t('loading')}</div>
               )}
 
-              {!searchingPlace && placeHits.length > 0 && !anchorPlace && (
+              {!searchingPlace && placeHits.length > 0 && !filter.anchorPlace && (
                 <div className="rounded-xl bg-base-100 border border-base-300/60 divide-y divide-base-300/50 overflow-hidden">
                   {placeHits.map((hit) => {
                     const name = hit.display_name.split(',')[0].trim();
@@ -245,10 +338,13 @@ export function QuakeFeed({
                         key={hit.place_id}
                         type="button"
                         onClick={() => {
-                          setAnchorPlace({ name, lat: Number(hit.lat), lon: Number(hit.lon) });
-                          setPlaceQuery(name);
                           setPlaceHits([]);
-                          if (maxDistKm === 0) setMaxDistKm(1000);
+                          onChangeFilter({
+                            ...filter,
+                            anchorPlace: { name, lat: Number(hit.lat), lon: Number(hit.lon) },
+                            placeQuery: name,
+                            maxDistKm: filter.maxDistKm === 0 ? 1000 : filter.maxDistKm,
+                          });
                         }}
                         className="w-full text-left px-2.5 py-1.5 hover:bg-base-200/70 flex items-center gap-2 cursor-pointer"
                       >
@@ -268,7 +364,7 @@ export function QuakeFeed({
               <div className="flex items-center justify-between text-[11px]">
                 <span className="font-semibold text-base-content">{t('minMag')}</span>
                 <span className="font-data font-bold text-primary">
-                  {minMag === 0 ? t('all') : `M ${minMag.toFixed(1)}+`}
+                  {filter.minMag === 0 ? t('all') : `M ${filter.minMag.toFixed(1)}+`}
                 </span>
               </div>
               <input
@@ -276,8 +372,8 @@ export function QuakeFeed({
                 min={0}
                 max={6.5}
                 step={0.5}
-                value={minMag}
-                onChange={(e) => setMinMag(Number(e.target.value))}
+                value={filter.minMag}
+                onChange={(e) => onChangeFilter({ ...filter, minMag: Number(e.target.value) })}
                 aria-label="กรองขนาดขั้นต่ำ"
                 className="range range-xs range-primary w-full cursor-pointer"
               />
@@ -287,10 +383,10 @@ export function QuakeFeed({
             <div className="space-y-1">
               <div className="flex items-center justify-between text-[11px]">
                 <span className="font-semibold text-base-content">
-                  {t('radiusAround')} {anchorPlace ? anchorPlace.name : t('you')}
+                  {t('radiusAround')} {filter.anchorPlace ? filter.anchorPlace.name : t('you')}
                 </span>
                 <span className="font-data font-bold text-secondary">
-                  {maxDistKm === 0 ? t('unlimited') : `≤ ${maxDistKm.toLocaleString()} km`}
+                  {filter.maxDistKm === 0 ? t('unlimited') : `≤ ${filter.maxDistKm.toLocaleString()} km`}
                 </span>
               </div>
               <input
@@ -298,39 +394,51 @@ export function QuakeFeed({
                 min={0}
                 max={5000}
                 step={250}
-                value={maxDistKm}
-                onChange={(e) => setMaxDistKm(Number(e.target.value))}
+                value={filter.maxDistKm}
+                onChange={(e) => onChangeFilter({ ...filter, maxDistKm: Number(e.target.value) })}
                 aria-label="กรองระยะห่างสูงสุด"
                 className="range range-xs range-secondary w-full cursor-pointer"
               />
             </div>
 
-            {/* Time Window Chips */}
-            <div className="grid grid-cols-4 gap-1">
-              {TIME_OPTIONS.map((opt) => (
-                <button
-                  key={opt.hours}
-                  type="button"
-                  onClick={() => setTimeHours(opt.hours)}
-                  className={`ios-press py-1 rounded-xl text-[11px] font-semibold cursor-pointer ${
-                    timeHours === opt.hours
-                      ? 'bg-primary text-white'
-                      : 'bg-base-100 text-secondary-ink hover:text-base-content'
-                  }`}
-                >
-                  {opt.label}
-                </button>
-              ))}
+            {/* Depth Filter Chips */}
+            <div className="space-y-1">
+              <div className="text-[11px] font-semibold text-base-content">
+                {pick('ความลึกศูนย์กลาง', 'Focal Depth', '震源深度')}
+              </div>
+              <div className="grid grid-cols-4 gap-1">
+                {(
+                  [
+                    { key: 'all', label: t('all') },
+                    { key: 'shallow', label: pick('ตื้น ≤70', '≤70 km', '浅源') },
+                    { key: 'medium', label: pick('กลาง', '70–300', '中源') },
+                    { key: 'deep', label: pick('ลึก >300', '>300 km', '深源') },
+                  ] as Array<{ key: DepthFilter; label: string }>
+                ).map((d) => (
+                  <button
+                    key={d.key}
+                    type="button"
+                    onClick={() => onChangeFilter({ ...filter, depthFilter: d.key })}
+                    className={`ios-press py-1 rounded-xl text-[10.5px] font-semibold cursor-pointer ${
+                      filter.depthFilter === d.key
+                        ? 'bg-primary text-white'
+                        : 'bg-base-200/80 text-secondary-ink hover:text-base-content'
+                    }`}
+                  >
+                    {d.label}
+                  </button>
+                ))}
+              </div>
             </div>
 
-            {activeFilterCount > 0 && (
+            {(activeFilterCount > 0 || filter.dateMode !== 'today') && (
               <button
                 type="button"
-                onClick={resetFilters}
-                className="ios-press w-full py-1.5 rounded-xl bg-base-100 border border-base-300/70 text-[11px] font-semibold text-secondary-ink hover:text-base-content flex items-center justify-center gap-1 cursor-pointer"
+                onClick={onResetFilter}
+                className="ios-press w-full py-1.5 rounded-xl bg-base-200/80 border border-base-300/70 text-[11px] font-semibold text-secondary-ink hover:text-base-content flex items-center justify-center gap-1 cursor-pointer"
               >
                 <RotateCcw className="w-3 h-3" />
-                {t('clearFilter')}
+                {pick('กลับค่าเริ่มต้น (วันนี้ล่าสุด)', 'Reset to Today Only', '重置为仅看今天')}
               </button>
             )}
           </div>
@@ -343,7 +451,7 @@ export function QuakeFeed({
             className="w-full py-1.5 px-3 rounded-xl bg-primary/12 text-primary text-xs font-semibold flex items-center justify-center gap-1.5 hover:bg-primary/18 transition-colors cursor-pointer"
           >
             <RefreshCw className="w-3.5 h-3.5" />
-            เหตุใหม่ {newEventsCount} รายการ
+            {pick(`เหตุใหม่ ${newEventsCount} รายการ`, `${newEventsCount} new events`, `${newEventsCount} 条新地震`)}
           </button>
         )}
       </div>
@@ -366,18 +474,31 @@ export function QuakeFeed({
           <div className="px-4 py-10 text-center space-y-2.5">
             <Radio className="w-6 h-6 text-secondary-ink mx-auto" />
             <p className="text-xs font-semibold text-base-content">
-              {activeFilterCount > 0
-                ? pick('ไม่พบเหตุที่ตรงกับตัวกรอง', 'No events match your filters', '没有符合筛选条件的地震')
-                : pick('โหลดข้อมูลไม่ได้ · ลองใหม่', 'Unable to load events', '无法加载地震数据')}
+              {totalEvents === 0
+                ? pick('โหลดข้อมูลไม่ได้ · ลองใหม่', 'Unable to load events', '无法加载地震数据')
+                : filter.dateMode === 'today' && activeFilterCount === 0
+                  ? pick('วันนี้ยังไม่มีเหตุแผ่นดินไหวใหม่', 'No earthquakes recorded today yet', '今天暂无新发地震')
+                  : pick('ไม่พบเหตุที่ตรงกับตัวกรอง', 'No events match your filters', '没有符合筛选条件的地震')}
             </p>
-            {activeFilterCount > 0 ? (
-              <button
-                type="button"
-                onClick={resetFilters}
-                className="btn btn-xs btn-primary rounded-full px-4"
-              >
-                {t('clearFilter')}
-              </button>
+            {totalEvents > 0 ? (
+              <div className="flex flex-wrap items-center justify-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => onChangeFilter({ ...filter, dateMode: 'all', minMag: 0, maxDistKm: 0, depthFilter: 'all', placeQuery: '', anchorPlace: null })}
+                  className="btn btn-xs btn-primary rounded-full px-3.5"
+                >
+                  {pick(`ดูทุกจุด (${totalEvents} เหตุ)`, `View All (${totalEvents})`, `查看全部 (${totalEvents})`)}
+                </button>
+                {filter.dateMode === 'today' && (
+                  <button
+                    type="button"
+                    onClick={() => setDateMode('24h')}
+                    className="btn btn-xs btn-ghost border border-base-300 rounded-full px-3"
+                  >
+                    {pick('ดู 24 ชม. ล่าสุด', 'Last 24h', '最近 24 小时')}
+                  </button>
+                )}
+              </div>
             ) : (
               onRetry && (
                 <button
@@ -439,11 +560,9 @@ export function QuakeFeed({
                 </div>
 
                 {isSel ? (
-                  <span className="w-4 h-4 rounded-full bg-primary text-white flex items-center justify-center shrink-0">
-                    <Check className="w-2.5 h-2.5 stroke-[3]" />
-                  </span>
+                  <Check className="w-4 h-4 text-primary shrink-0" />
                 ) : (
-                  <ChevronRight className="w-3.5 h-3.5 text-secondary-ink/40 shrink-0" />
+                  <ChevronRight className="w-4 h-4 text-secondary-ink/50 shrink-0" />
                 )}
               </button>
             );
@@ -451,27 +570,36 @@ export function QuakeFeed({
         )}
       </div>
 
-      {/* Compact 24h Count */}
+      {/* Collapsible 24h Stats Footer */}
       {counts && (
         <details className="group border-t border-base-300/70 bg-base-200/40 shrink-0">
-          <summary className="cursor-pointer select-none px-3.5 py-2 text-[10.5px] font-medium text-secondary-ink flex items-center justify-between gap-2 list-none hover:text-base-content">
-            <span className="truncate">
-              24 ชม.: {counts.m2Plus} ครั้ง (M4+: {counts.m4Plus})
+          <summary className="cursor-pointer select-none px-3.5 py-2 text-[11px] font-medium text-secondary-ink hover:text-base-content flex items-center justify-between list-none">
+            <span>
+              {pick(
+                `24 ชม. ล่าสุด ${counts.m2Plus} ครั้ง (ขนาด 4+ มี ${counts.m4Plus} ครั้ง)`,
+                `Last 24h: ${counts.m2Plus} quakes (${counts.m4Plus} M4+)`,
+                `近 24 小时共 ${counts.m2Plus} 次 (M4+ 共 ${counts.m4Plus} 次)`
+              )}
             </span>
-            <ChevronDown className="w-3.5 h-3.5 shrink-0 transition-transform group-open:rotate-180" />
+            <ChevronDown className="w-3.5 h-3.5 transition-transform group-open:rotate-180" />
           </summary>
-          <div className="px-3.5 pb-2.5 pt-1 grid grid-cols-4 gap-1 text-center">
-            {[
-              { label: 'M2+', value: counts.m2Plus, cls: '' },
-              { label: 'M3+', value: counts.m3Plus, cls: '' },
-              { label: 'M4+', value: counts.m4Plus, cls: '' },
-              { label: 'M5+', value: counts.m5Plus, cls: 'tone-critical-text' },
-            ].map((cell) => (
-              <div key={cell.label} className="bg-base-100 rounded-xl px-1 py-1 border border-base-300/60">
-                <div className="text-[9.5px] text-secondary-ink">{cell.label}</div>
-                <div className={`font-data font-bold text-xs tabular-nums ${cell.cls}`}>{cell.value}</div>
-              </div>
-            ))}
+          <div className="px-3.5 pb-2.5 grid grid-cols-4 gap-1.5 text-center font-data text-[11px]">
+            <div className="rounded-xl bg-base-100/80 py-1.5">
+              <div className="text-[10px] text-secondary-ink">M2+</div>
+              <div className="font-bold">{counts.m2Plus}</div>
+            </div>
+            <div className="rounded-xl bg-base-100/80 py-1.5">
+              <div className="text-[10px] text-secondary-ink">M3+</div>
+              <div className="font-bold">{counts.m3Plus}</div>
+            </div>
+            <div className="rounded-xl bg-base-100/80 py-1.5">
+              <div className="text-[10px] text-secondary-ink">M4+</div>
+              <div className="font-bold text-primary">{counts.m4Plus}</div>
+            </div>
+            <div className="rounded-xl bg-base-100/80 py-1.5">
+              <div className="text-[10px] text-secondary-ink">M5+</div>
+              <div className="font-bold text-warning">{counts.m5Plus}</div>
+            </div>
           </div>
         </details>
       )}
