@@ -54,20 +54,24 @@ export function WaveImpactPanel({ prediction }: WaveImpactPanelProps) {
         </div>
 
         <div className="py-2 sm:py-0 sm:px-4">
-          <div className="text-xs text-base-content/70">{pick('ระดับแรงสั่นโดยประมาณ', 'Estimated Intensity', '预估烈度')}</div>
-          <div className="font-data text-2xl font-bold mt-0.5">{siteImpact.mmiRangeLabel}</div>
+          <div className="text-xs text-base-content/70">{pick('ระดับแรงสั่นที่จุดคุณ', 'Estimated Shaking', '预估震感')}</div>
+          <div className="font-data text-2xl font-bold mt-0.5">{shaking.shortLabel}</div>
           <div className="text-[11px] text-base-content/70 mt-1">
-            {pick(`ค่ากลาง ${siteImpact.estimatedMmi.toFixed(1)} ตามมาตรวัด MMI`, `Median MMI ${siteImpact.estimatedMmi.toFixed(1)}`, `MMI 中位值 ${siteImpact.estimatedMmi.toFixed(1)}`)}
+            {pick(
+              `ระดับ ${siteImpact.estimatedMmi.toFixed(1)} จาก 12 (${siteImpact.mmiRangeLabel})`,
+              `Level ${siteImpact.estimatedMmi.toFixed(1)} / 12 (${siteImpact.mmiRangeLabel})`,
+              `${siteImpact.estimatedMmi.toFixed(1)} / 12 级 (${siteImpact.mmiRangeLabel})`
+            )}
           </div>
         </div>
 
         <div className="py-2 sm:py-0 sm:pl-4">
-          <div className="text-xs text-base-content/70">{pick('เวลาคลื่นสั่นหลัก (คลื่น S)', 'S-Wave Travel Time', 'S波传播时间')}</div>
+          <div className="text-xs text-base-content/70">{pick('คลื่นแรงมาถึงใน (คลื่น S)', 'Strong Wave Arrival (S)', '强震波到达 (S波)')}</div>
           <div className="font-data text-2xl font-bold text-error mt-0.5">
             {formatThaiDuration(siteImpact.sWaveSec)}
           </div>
           <div className="text-[11px] text-base-content/70 mt-1">
-            {pick(`คลื่นนำหน้า (P) ใช้เวลา ${formatThaiDuration(siteImpact.pWaveSec)}`, `P-Wave travel: ${formatThaiDuration(siteImpact.pWaveSec)}`, `P波传播: ${formatThaiDuration(siteImpact.pWaveSec)}`)}
+            {pick(`คลื่นแรกนำหน้า (P) ใช้เวลา ${formatThaiDuration(siteImpact.pWaveSec)}`, `First wave (P): ${formatThaiDuration(siteImpact.pWaveSec)}`, `初至波 (P波): ${formatThaiDuration(siteImpact.pWaveSec)}`)}
           </div>
         </div>
       </div>
@@ -110,7 +114,13 @@ export function WaveImpactPanel({ prediction }: WaveImpactPanelProps) {
       {/* Progressive Disclosure: Engineering & Geophysical Parameters (Flat divider) */}
       <details className="group border-t border-base-300/70 pt-2">
         <summary className="cursor-pointer select-none py-1.5 text-xs font-medium flex items-center justify-between gap-2 list-none">
-          <span>ดูค่าทางธรณีวิทยา (Allen IPE, Vs30, รัศมีรอยแตก, ช่วงคลื่นอาฟเตอร์ช็อก)</span>
+          <span>
+            {pick(
+              'รายละเอียดเชิงลึกสำหรับผู้เชี่ยวชาญ (ชั้นดิน · รัศมี · พลังงาน)',
+              'Technical Geophysics Details (Soil Vs30 · Radii · Energy)',
+              '专业地球物理参数（土层 Vs30 · 半径 · 能量）'
+            )}
+          </span>
           <ChevronDown className="w-4 h-4 text-base-content/70 transition-transform group-open:rotate-180 shrink-0" />
         </summary>
 

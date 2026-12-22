@@ -564,19 +564,19 @@ export function QuakeFeed({
           </summary>
           <div className="px-3.5 pb-2.5 grid grid-cols-4 gap-1.5 text-center font-data text-[11px]">
             <div className="rounded-xl bg-base-100/80 py-1.5">
-              <div className="text-[10px] text-secondary-ink">M2+</div>
+              <div className="text-[10px] font-sans text-secondary-ink">{pick('ขนาด 2+', 'M2+', '2级+')}</div>
               <div className="font-bold">{counts.m2Plus}</div>
             </div>
             <div className="rounded-xl bg-base-100/80 py-1.5">
-              <div className="text-[10px] text-secondary-ink">M3+</div>
+              <div className="text-[10px] font-sans text-secondary-ink">{pick('ขนาด 3+', 'M3+', '3级+')}</div>
               <div className="font-bold">{counts.m3Plus}</div>
             </div>
             <div className="rounded-xl bg-base-100/80 py-1.5">
-              <div className="text-[10px] text-secondary-ink">M4+</div>
+              <div className="text-[10px] font-sans text-secondary-ink">{pick('ขนาด 4+', 'M4+', '4级+')}</div>
               <div className="font-bold text-primary">{counts.m4Plus}</div>
             </div>
             <div className="rounded-xl bg-base-100/80 py-1.5">
-              <div className="text-[10px] text-secondary-ink">M5+</div>
+              <div className="text-[10px] font-sans text-secondary-ink">{pick('ขนาด 5+', 'M5+', '5级+')}</div>
               <div className="font-bold text-warning">{counts.m5Plus}</div>
             </div>
           </div>

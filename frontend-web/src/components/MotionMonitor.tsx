@@ -124,13 +124,13 @@ export function MotionPanel() {
       </div>
       <div className="flex items-end justify-between gap-2">
         <div>
-          <div className="text-xs text-secondary-ink">ADXL345 · RMS</div>
+          <div className="text-xs text-secondary-ink">{pick('ระดับสั่นสะเทือนตอนนี้ (RMS)', 'Current Vibration (RMS)', '当前振动强度 (RMS)')}</div>
           <div className="text-3xl font-bold tabular-nums" style={{ color }}>
             {latest?.rmsMg.toFixed(1) ?? '—'} <span className="text-sm font-medium">mg</span>
           </div>
         </div>
         <div className="text-right text-xs text-secondary-ink">
-          <div className="font-data">Peak {latest?.peakMg.toFixed(1) ?? '—'} mg</div>
+          <div className="font-data">{pick('สูงสุด', 'Peak', '峰值')} {latest?.peakMg.toFixed(1) ?? '—'} mg</div>
           {latest && <div>{latest.deviceId} · {new Date(latest.measuredMs).toLocaleTimeString()}</div>}
         </div>
       </div>
@@ -150,9 +150,9 @@ export function MotionPanel() {
           </div>}
         </div>
         <div className="flex justify-between text-[11px] text-secondary-ink mt-1">
-          <span>−30 s</span>
-          {latest && <span className="text-orange-600 dark:text-orange-400">{pick('เกณฑ์ทดลอง', 'Trial threshold', '实验阈值')} {threshold} mg</span>}
-          <span>{pick('ตอนนี้', 'Now', '当前')}</span>
+          <span>{pick('30 วิที่แล้ว', '−30 s', '30秒前')}</span>
+          {latest && <span className="text-orange-600 dark:text-orange-400">{pick('เส้นเตือนสั่น', 'Alert line', '预警线')} {threshold} mg</span>}
+          <span>{pick('ตอนนี้', 'Now', '现在')}</span>
         </div>
       </div>
       <div className="grid grid-cols-3 gap-2">
@@ -165,10 +165,10 @@ export function MotionPanel() {
         {pick('ตรวจพบแรงสั่นต่อเนื่องที่เครื่อง ยังไม่ยืนยันว่าเป็นแผ่นดินไหว', 'Sustained vibration at device. Earthquake not confirmed.', '检测到持续振动，尚未确认地震。')}
       </div>}
       <p className="text-[11px] text-secondary-ink leading-relaxed">
-        {latest?.buzzerNoise ? pick('บัซเซอร์ทำงาน ข้ามรอบนี้ในการประเมิน', 'Buzzer active. Sample excluded from detection.', '蜂鸣器工作中，跳过本次检测。') :
-          pick('วัดความเร่ง 3 แกน · 1,000 mg = 1 g · เตือนเมื่อ RMS ถึงเกณฑ์ 2 วินาทีติดกัน การขยับกล่องอาจทำให้เกิดการเตือน',
-            '3-axis acceleration · 1,000 mg = 1 g. Two seconds above threshold trigger an alert. Moving the box can also trigger it.',
-            '三轴加速度 · 1,000 mg = 1 g。连续两秒达到阈值触发提醒，移动设备也可能触发。')}
+        {latest?.buzzerNoise ? pick('เสียงเตือนกำลังดัง จึงข้ามการวัดรอบนี้ชั่วคราว', 'Buzzer active; pausing vibration check briefly.', '蜂鸣器响铃中，暂时跳过本次检测。') :
+          pick('วัดแรงสั่น 3 ทิศทาง · แจ้งเตือนเมื่อกราฟเกินเส้นส้มติดต่อกัน 2 วินาที (การขยับเครื่องอาจทำให้เตือนได้)',
+            '3-axis sensor · Alerts if shaking stays above the orange line for 2s (moving the box can also trigger it).',
+            '三轴振动检测 · 曲线连续 2 秒超过橙色线即触发提醒（移动设备也可能触发）。')}
       </p>
     </section>
   );

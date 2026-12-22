@@ -135,11 +135,11 @@ export function WatchResults({ report, legacyMetrics }: WatchResultsProps) {
 
   const heading = (last: string) => (
     <>
-      <th className="text-right">TN</th>
-      <th className="text-right">TP</th>
-      <th className="text-right">FP</th>
-      <th className="text-right">FN</th>
-      <th className="text-right">{pick('พลาด', 'Miss', '漏报')}</th>
+      <th className="text-right" title="TN: ไม่เตือนและไม่เกิด">{pick('เงียบถูก', 'Quiet OK', '正确静默')}</th>
+      <th className="text-right" title="TP: เตือนแล้วเกิดจริง">{pick('เตือนถูก', 'Caught', '命中')}</th>
+      <th className="text-right" title="FP: เตือนแต่ไม่เกิด">{pick('เตือนเก้อ', 'False', '误报')}</th>
+      <th className="text-right" title="FN: ไม่เตือนแต่เกิด">{pick('พลาด', 'Missed', '漏报')}</th>
+      <th className="text-right">{pick('อัตราพลาด', 'Miss %', '漏报率')}</th>
       <th className="text-right">{last}</th>
     </>
   );
@@ -223,7 +223,7 @@ export function WatchResults({ report, legacyMetrics }: WatchResultsProps) {
               {pct(avgElevPrec)}
             </div>
             <div className="text-[11px] text-secondary-ink">
-              {pick(`Accuracy รวมเฉลี่ย ${pct(avgElevAcc)}`, `Avg Accuracy ${pct(avgElevAcc)}`, `平均总准确率 ${pct(avgElevAcc)}`)}
+              {pick(`ความแม่นยำรวม ${pct(avgElevAcc)}`, `Overall Accuracy ${pct(avgElevAcc)}`, `平均总准确率 ${pct(avgElevAcc)}`)}
             </div>
           </div>
         </div>
@@ -233,12 +233,12 @@ export function WatchResults({ report, legacyMetrics }: WatchResultsProps) {
             <Layers className="w-5 h-5" />
           </div>
           <div className="min-w-0">
-            <div className="text-xs text-secondary-ink">{pick('ความคลาดเคลื่อน ECE', 'Calibration Error (ECE)', '概率校准误差 (ECE)')}</div>
+            <div className="text-xs text-secondary-ink">{pick('ความคลาดเคลื่อนของเปอร์เซ็นต์', 'Probability Error (ECE)', '概率误差 (ECE)')}</div>
             <div className="font-data text-3xl font-bold text-base-content tabular-nums leading-tight">
               {pct(meanEce)}
             </div>
             <div className="text-[11px] text-secondary-ink">
-              {pick('ค่าคลาดเคลื่อนเฉลี่ย (ไม่ใช่ช่วง ±)', 'Expected Calibration Error', '期望校准误差均值')}
+              {pick('ยิ่งใกล้ 0% ยิ่งทำนายเปอร์เซ็นต์แม่น (ECE)', 'Closer to 0% = more accurate probabilities', '越接近 0% 说明概率越准确')}
             </div>
           </div>
         </div>
@@ -297,8 +297,8 @@ export function WatchResults({ report, legacyMetrics }: WatchResultsProps) {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <section className="obs-panel p-4 sm:p-5 space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-1">
-            <h3 className="font-bold text-sm text-base-content">Brier / F1 ของแต่ละโมเดล</h3>
-            <span className="text-[11px] text-secondary-ink">Brier ต่ำดีกว่า · F1 สูงดีกว่า</span>
+            <h3 className="font-bold text-sm text-base-content">{pick('เปรียบเทียบคะแนนแต่ละระบบ AI', 'AI Model Score Comparison', '各 AI 模型评分对比')}</h3>
+            <span className="text-[11px] text-secondary-ink">{pick('แท่งซ้ายต่ำดี · แท่งขวาสูงดี', 'Lower Brier · Higher F1', 'Brier 越低越好 · F1 越高越好')}</span>
           </div>
           <div className="h-56">
             <Bar
@@ -314,8 +314,8 @@ export function WatchResults({ report, legacyMetrics }: WatchResultsProps) {
 
         <section className="obs-panel p-4 sm:p-5 space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-1">
-            <h3 className="font-bold text-sm text-base-content">Calibration (ความสอดคล้องความน่าจะเป็น)</h3>
-            <span className="text-[11px] text-secondary-ink">ใกล้เส้นประ = แม่นยำ</span>
+            <h3 className="font-bold text-sm text-base-content">{pick('ความตรงของเปอร์เซ็นต์ทำนาย', 'Probability Calibration', '预测概率准确度曲线')}</h3>
+            <span className="text-[11px] text-secondary-ink">{pick('เส้นทึบใกล้เส้นประ = แม่นยำ', 'Closer to dashed line = accurate', '越贴近虚线越准确')}</span>
           </div>
           <div className="h-56">
             {binLabels.length > 0 ? (

@@ -3,6 +3,7 @@ import type { UiLang } from './i18n';
 
 export interface ShakingAdvice {
   level: 0 | 1 | 2 | 3;
+  shortLabel: string;
   headline: string;
   action: string;
   tone: 'safe' | 'watch' | 'alert' | 'critical';
@@ -14,6 +15,7 @@ export function describeShaking(mmi: number, lang: UiLang = 'th'): ShakingAdvice
     if (lang === 'en') {
       return {
         level: 3,
+        shortLabel: 'Strong shaking',
         headline: 'Strong shaking possible in your area',
         action: 'Drop under a sturdy table, cover your head, and stay away from glass or tall shelves.',
         tone: 'critical',
@@ -22,6 +24,7 @@ export function describeShaking(mmi: number, lang: UiLang = 'th'): ShakingAdvice
     if (lang === 'zh') {
       return {
         level: 3,
+        shortLabel: '强震感',
         headline: '您所在区域可能出现强烈震感',
         action: '立即趴下并躲在坚固桌下护住头部，远离玻璃和高大柜体直至震动停止。',
         tone: 'critical',
@@ -29,6 +32,7 @@ export function describeShaking(mmi: number, lang: UiLang = 'th'): ShakingAdvice
     }
     return {
       level: 3,
+      shortLabel: 'สั่นแรง',
       headline: 'พื้นที่ของคุณอาจสั่นแรง',
       action: 'หมอบลง หาที่กำบังใต้โต๊ะแข็งแรง และอยู่ห่างกระจกหรือตู้สูงจนกว่าแรงสั่นจะหยุด',
       tone: 'critical',
@@ -38,6 +42,7 @@ export function describeShaking(mmi: number, lang: UiLang = 'th'): ShakingAdvice
     if (lang === 'en') {
       return {
         level: 2,
+        shortLabel: 'Noticeable',
         headline: 'Noticeable shaking likely in your area',
         action: 'Step away from windows and hanging objects; prepare to evacuate high-rise buildings once shaking stops.',
         tone: 'alert',
@@ -46,6 +51,7 @@ export function describeShaking(mmi: number, lang: UiLang = 'th'): ShakingAdvice
     if (lang === 'zh') {
       return {
         level: 2,
+        shortLabel: '明显震感',
         headline: '您所在区域可能有明显震感',
         action: '远离窗户和悬挂物品；高层建筑住户待震动停止后准备有序撤离。',
         tone: 'alert',
@@ -53,6 +59,7 @@ export function describeShaking(mmi: number, lang: UiLang = 'th'): ShakingAdvice
     }
     return {
       level: 2,
+      shortLabel: 'สั่นชัดเจน',
       headline: 'พื้นที่ของคุณอาจรู้สึกสั่นชัดเจน',
       action: 'อยู่ห่างกระจกและของที่อาจตกหล่น หากอยู่บนอาคารสูงให้เตรียมพร้อมอพยพหลังแรงสั่นสงบ',
       tone: 'alert',
@@ -62,6 +69,7 @@ export function describeShaking(mmi: number, lang: UiLang = 'th'): ShakingAdvice
     if (lang === 'en') {
       return {
         level: 1,
+        shortLabel: 'Light sway',
         headline: 'Light sway possible, especially on upper floors',
         action: 'Stay calm, observe surroundings, and monitor official updates.',
         tone: 'watch',
@@ -70,6 +78,7 @@ export function describeShaking(mmi: number, lang: UiLang = 'th'): ShakingAdvice
     if (lang === 'zh') {
       return {
         level: 1,
+        shortLabel: '轻微震感',
         headline: '高层建筑可能感到轻微晃动',
         action: '请保持冷静，注意周围情况并关注官方地震速报。',
         tone: 'watch',
@@ -77,6 +86,7 @@ export function describeShaking(mmi: number, lang: UiLang = 'th'): ShakingAdvice
     }
     return {
       level: 1,
+      shortLabel: 'สั่นเบา ๆ',
       headline: 'อาจรู้สึกสั่นเบา ๆ โดยเฉพาะบนตึกสูง',
       action: 'ยังไม่ต้องตื่นตระหนก สังเกตอาการสั่นและติดตามข่าวจากกรมอุตุนิยมวิทยา',
       tone: 'watch',
@@ -85,6 +95,7 @@ export function describeShaking(mmi: number, lang: UiLang = 'th'): ShakingAdvice
   if (lang === 'en') {
     return {
       level: 0,
+      shortLabel: 'Not felt',
       headline: 'No felt shaking expected in your area',
       action: 'Epicenter is far from your selected location. Normal activities can continue.',
       tone: 'safe',
@@ -93,6 +104,7 @@ export function describeShaking(mmi: number, lang: UiLang = 'th'): ShakingAdvice
   if (lang === 'zh') {
     return {
       level: 0,
+      shortLabel: '无震感',
       headline: '您所在区域几乎无震感',
       action: '震中距离您所选位置较远，可正常生活与工作。',
       tone: 'safe',
@@ -100,6 +112,7 @@ export function describeShaking(mmi: number, lang: UiLang = 'th'): ShakingAdvice
   }
   return {
     level: 0,
+    shortLabel: 'ไม่รู้สึกสั่น',
     headline: 'พื้นที่ของคุณแทบไม่รู้สึกถึงแรงสั่น',
     action: 'เหตุการณ์อยู่ไกลจากตำแหน่งที่คุณเลือก สามารถดำเนินชีวิตได้ตามปกติ',
     tone: 'safe',

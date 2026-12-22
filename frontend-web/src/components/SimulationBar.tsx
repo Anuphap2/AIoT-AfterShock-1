@@ -443,7 +443,7 @@ export function SimulationParamsPanel({
               />
             </label>
             <label className="space-y-0.5">
-              <span className="text-[10.5px] text-secondary-ink">{pick('Vp (กม./วิ)', 'Vp (km/s)', 'P波速 (km/s)')}</span>
+              <span className="text-[10.5px] text-secondary-ink">{pick('คลื่นแรก Vp (กม./วิ)', 'P-Wave Vp (km/s)', 'P波速 Vp (km/s)')}</span>
               <input
                 type="number"
                 step="0.1"
@@ -456,7 +456,7 @@ export function SimulationParamsPanel({
               />
             </label>
             <label className="space-y-0.5">
-              <span className="text-[10.5px] text-secondary-ink">{pick('Vs (กม./วิ)', 'Vs (km/s)', 'S波速 (km/s)')}</span>
+              <span className="text-[10.5px] text-secondary-ink">{pick('คลื่นแรง Vs (กม./วิ)', 'S-Wave Vs (km/s)', 'S波速 Vs (km/s)')}</span>
               <input
                 type="number"
                 step="0.1"
@@ -491,17 +491,19 @@ export function SimulationParamsPanel({
             <button
               type="button"
               onClick={() => handleInject(Number(injectMag))}
+              title={pick('เพิ่มลูกอาฟเตอร์ช็อกลงในไทม์ไลน์', 'Add a simulated aftershock to the timeline', '向时间轴添加一次模拟余震')}
               className="btn btn-xs btn-secondary h-7 rounded-xl flex-1"
             >
               <PlusCircle className="w-3 h-3" />
-              {pick('เพิ่มลูก (+1)', 'Add (+1)', '添加 (+1)')}
+              {pick('เพิ่มอาฟเตอร์ช็อก', 'Add Aftershock', '添加余震')}
             </button>
             <button
               type="button"
               onClick={() => handleInject(Number((values.mag + 0.6).toFixed(1)))}
+              title={pick('ทดสอบกรณีลูกตามแรงกว่าเหตุหลัก +0.6M', 'Test a shock +0.6M larger than mainshock', '测试比主震大 0.6 级的后续地震')}
               className="btn btn-xs btn-warning btn-outline h-7 rounded-xl"
             >
-              +0.6M
+              {pick('ลูกใหญ่ +0.6', 'Larger +0.6', '更大 +0.6')}
             </button>
           </div>
         </div>
@@ -550,6 +552,7 @@ export function SimulationTimelineBar({
   onSelectSimAftershock,
   onClearAftershocks,
 }: SimulationTimelineBarProps) {
+  const { pick } = useI18n();
   const visibleSimEvents = simulatedAftershocks.filter(
     (item) => item.hoursAfterMainshock <= values.observationHours
   );
@@ -559,10 +562,10 @@ export function SimulationTimelineBar({
       <div className="flex flex-col xl:flex-row xl:items-center gap-4">
         <div className="shrink-0 space-y-0.5">
           <h3 className="font-bold text-base text-base-content leading-tight">
-            จำลองอาฟเตอร์ช็อก
+            {pick('ไทม์ไลน์อาฟเตอร์ช็อก', 'Aftershock Timeline', '余震时间轴')}
           </h3>
           <p className="text-[11px] text-secondary-ink">
-            ชุดที่สร้างครอบคลุม 48 ชม. · เล่นลำดับ 9 จุด
+            {pick('แตะแต่ละชั่วโมงเพื่อดูโอกาสสั่นซ้ำที่เปลี่ยนไป', 'Tap any hour to see how risk changes', '点击各时间点查看余震风险变化')}
           </p>
         </div>
 

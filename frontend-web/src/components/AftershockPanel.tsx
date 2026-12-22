@@ -110,9 +110,9 @@ export function AftershockPanel({ prediction }: AftershockPanelProps) {
           </div>
           <p className="text-xs text-base-content/70 mt-0.5">
             {pick(
-              `ประเมินโอกาสเกิดอาฟเตอร์ช็อกตามช่วงเวลาหลังเหตุ ${event.magType} ${event.mag.toFixed(1)}`,
-              `Aftershock probability windows following ${event.magType} ${event.mag.toFixed(1)}`,
-              `${event.magType} ${event.mag.toFixed(1)} 主震后的分时段余震概率评估`
+              `ประเมินโอกาสเกิดอาฟเตอร์ช็อกตามช่วงเวลาหลังเหตุขนาด M ${event.mag.toFixed(1)}`,
+              `Aftershock probability windows following M ${event.mag.toFixed(1)}`,
+              `M ${event.mag.toFixed(1)} 主震后的分时段余震概率评估`
             )}
           </p>
         </div>
@@ -135,7 +135,7 @@ export function AftershockPanel({ prediction }: AftershockPanelProps) {
             {mlComparison.stale ? '—' : pct(watch?.probability ?? mlComparison.bayesianProb24hM4)}
           </div>
           <div className="text-[11px] text-base-content/70 mt-1">
-            {watch ? pick('จากโมเดล Random Forest', 'Random Forest model', '随机森林模型预测') : pick('จากสถิติพื้นฐาน', 'Baseline statistics', '基础统计估算')}
+            {watch ? pick('ประเมินจาก AI + สถิติย้อนหลัง', 'AI + historical statistics', 'AI 与历史统计综合预测') : pick('ประเมินจากสถิติพื้นฐาน', 'Baseline statistics', '基础统计估算')}
           </div>
         </div>
 
@@ -200,17 +200,17 @@ export function AftershockPanel({ prediction }: AftershockPanelProps) {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="font-medium inline-flex items-center gap-1.5">
               <Clock className="w-3.5 h-3.5 text-primary" />
-              ช่วงเวลาที่มีโอกาสเกิดอาฟเตอร์ช็อกบ่อยที่สุด
+              {pick('ช่วงที่มีโอกาสเกิดอาฟเตอร์ช็อกบ่อยที่สุด', 'Peak Aftershock Activity Window', '余震最频繁时段')}
             </span>
             <span className="badge badge-sm badge-outline">{aftershockTiming.peakRiskWindowLabel}</span>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-base-300/60 font-data">
             <div className="py-1.5 sm:pr-4 flex items-center justify-between">
-              <span className="font-sans text-base-content/75">เวลารอคอยมัธยฐาน (M4+):</span>
+              <span className="font-sans text-base-content/75">{pick('เวลารอโดยเฉลี่ย (ลูกแรง M4+):', 'Typical wait (Strong M4+):', '平均等待时间 (强余震 M4+):')}</span>
               <strong className="text-primary">{formatWaitHoursThai(aftershockTiming.medianWaitHoursM4)}</strong>
             </div>
             <div className="py-1.5 sm:pl-4 flex items-center justify-between">
-              <span className="font-sans text-base-content/75">เวลารอคอยมัธยฐาน (M3+):</span>
+              <span className="font-sans text-base-content/75">{pick('เวลารอโดยเฉลี่ย (ลูกเบา M3+):', 'Typical wait (Light M3+):', '平均等待时间 (轻余震 M3+):')}</span>
               <strong>{formatWaitHoursThai(aftershockTiming.medianWaitHoursM3)}</strong>
             </div>
           </div>
@@ -220,7 +220,13 @@ export function AftershockPanel({ prediction }: AftershockPanelProps) {
       {/* Progressive Disclosure: Scientific & Model Details (Flat divider) */}
       <details className="group border-t border-base-300/70 pt-2">
         <summary className="cursor-pointer select-none py-1.5 text-xs font-medium flex items-center justify-between gap-2 list-none">
-          <span>ดูข้อมูลเชิงวิชาการและกราฟการลดทอน (Random Forest, Bayesian, Omori-Utsu)</span>
+          <span>
+            {pick(
+              'ดูกราฟและรายละเอียดเชิงวิชาการ (AI & สถิติ)',
+              'View Decay Graph & Technical Model Details',
+              '查看衰减曲线与专业模型参数'
+            )}
+          </span>
           <ChevronDown className="w-4 h-4 text-base-content/70 transition-transform group-open:rotate-180 shrink-0" />
         </summary>
 
@@ -316,7 +322,11 @@ export function AftershockPanel({ prediction }: AftershockPanelProps) {
       <p className="text-[11px] text-base-content/65 flex items-start gap-1.5 leading-relaxed">
         <Info className="w-3.5 h-3.5 shrink-0 mt-0.5" />
         <span>
-          ข้อมูลนี้เป็นการประเมินความน่าจะเป็นหลังเกิดแผ่นดินไหวหลัก ไม่สามารถระบุวันเวลาเกิดอาฟเตอร์ช็อกล่วงหน้าได้
+          {pick(
+            'เป็นการประเมินโอกาสความน่าจะเป็นหลังเกิดเหตุหลัก ไม่สามารถระบุเวลาเกิดอาฟเตอร์ช็อกล่วงหน้าได้แน่นอน',
+            'Statistical probability after a mainshock; exact aftershock timing cannot be predicted.',
+            '此为主震后的概率统计评估，无法提前精确预测余震发生时间。'
+          )}
         </span>
       </p>
     </section>

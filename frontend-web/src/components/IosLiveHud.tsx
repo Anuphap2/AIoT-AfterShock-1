@@ -19,8 +19,8 @@ export function IosLiveHud({
   onChangeLocation,
   onOpenForecast,
 }: IosLiveHudProps) {
-  const { t } = useI18n();
-  const shaking = prediction ? describeShaking(prediction.siteImpact.estimatedMmi) : null;
+  const { t, lang, pick } = useI18n();
+  const shaking = prediction ? describeShaking(prediction.siteImpact.estimatedMmi, lang) : null;
   const probPct = prediction ? Math.round(primaryAftershockProb(prediction) * 100) : null;
   const isNormal = !shaking || shaking.tone === 'safe';
   const region = selectedQuake
@@ -73,9 +73,9 @@ export function IosLiveHud({
                 </p>
               </div>
               <p className="text-[11.5px] text-secondary-ink truncate tabular-nums">
-                {region.countryTh} · ลึก {Math.round(selectedQuake.depth)} กม.
+                {region.countryTh} · {pick('ลึก', 'Depth', '深')} {Math.round(selectedQuake.depth)} {pick('กม.', 'km', 'km')}
                 {prediction
-                  ? ` · ห่างคุณ ${Math.round(prediction.siteImpact.epicentralDistKm).toLocaleString()} กม. · สั่นระดับ ${prediction.siteImpact.mmiRoman}`
+                  ? ` · ${pick('ห่างคุณ', 'Dist', '距您')} ${Math.round(prediction.siteImpact.epicentralDistKm).toLocaleString()} ${pick('กม.', 'km', 'km')}${shaking ? ` · ${shaking.shortLabel}` : ''}`
                   : ''}
               </p>
             </div>
@@ -85,7 +85,7 @@ export function IosLiveHud({
                 <div className="font-data text-base font-bold leading-none text-base-content tabular-nums">
                   {selectedQuake.mag.toFixed(1)}
                 </div>
-                <div className="text-[9.5px] text-secondary-ink mt-0.5">Mag</div>
+                <div className="text-[9.5px] text-secondary-ink mt-0.5">{pick('ขนาด', 'Mag', '震级')}</div>
               </div>
 
               {probPct !== null && (
@@ -109,7 +109,11 @@ export function IosLiveHud({
           </div>
         ) : (
           <p className="text-xs text-secondary-ink">
-            แตะจุดบนแผนที่หรือเลือกจากรายการเพื่อดูแรงสั่นสะเทือนและโอกาสอาฟเตอร์ช็อก
+            {pick(
+              'แตะจุดบนแผนที่ หรือเลือกเหตุจากรายการเพื่อดูแรงสั่นและโอกาสอาฟเตอร์ช็อก',
+              'Tap a map pin or pick an event from the list to view shaking and aftershock risk',
+              '点击地图标记或从列表选择地震以查看震感与余震风险'
+            )}
           </p>
         )}
       </div>

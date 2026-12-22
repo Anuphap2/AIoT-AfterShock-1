@@ -30,13 +30,20 @@ interface VirtualIoTPanelProps {
 }
 
 const ALERT_REASON_THAI: Record<string, string> = {
-  SHAKE_CRITICAL: 'เหตุสดแรงสั่นวิกฤต (MMI ≥ 5 หรือ M ≥ 6.5 ใกล้ตัว) — สั่งเสียงเตือนครั้งเดียว',
-  SHAKE_ALERT: 'เหตุสดแรงสั่นระดับเตือนภัย (MMI ≥ 4 หรือ M ≥ 5.5 ใกล้ตัว) — สั่งเสียงเตือนครั้งเดียว',
-  AFTERSHOCK_ELEVATED: 'อาฟเตอร์ช็อกความเสี่ยงระดับสูงใกล้พิกัด — สั่งเสียงเตือนครั้งเดียว',
-  WATCH_SILENT: 'ตรวจพบแรงสั่น/ความเสี่ยงระดับเฝ้าระวัง แต่ยังไม่ถึงเกณฑ์แจ้งเตือนด้วยเสียง',
-  HISTORICAL_SILENT: 'เหตุการณ์เกิน 30 นาทีแล้ว — ปิดเสียงอัตโนมัติป้องกันเตือนซ้ำเหตุเก่า',
-  STALE_OR_NO_DATA: 'ข้อมูลล่าช้าหรือไม่มีข้อมูล — เข้าโหมด fail-safe (ปิดไฟและเสียง)',
-  NORMAL: 'ระดับปกติ — ไม่มีคำสั่งเสียงเตือน',
+  SHAKE_CRITICAL: 'แรงสั่นระดับวิกฤตใกล้คุณ — เปิดไฟแดงและส่งเสียงเตือน',
+  SHAKE_ALERT: 'แรงสั่นระดับเตือนภัยใกล้คุณ — เปิดไฟส้มและส่งเสียงเตือน',
+  AFTERSHOCK_ELEVATED: 'โอกาสอาฟเตอร์ช็อกสูงใกล้พิกัด — เปิดไฟเตือนและส่งเสียง',
+  WATCH_SILENT: 'ระดับเฝ้าระวัง — เปิดไฟแสดงสถานะ แต่ยังไม่ส่งเสียงดัง',
+  HISTORICAL_SILENT: 'เหตุผ่านมานานกว่า 30 นาทีแล้ว — ปิดเสียงอัตโนมัติเพื่อไม่ให้เตือนซ้ำ',
+  STALE_OR_NO_DATA: 'ยังไม่ได้รับข้อมูลใหม่ — เข้าโหมดปลอดภัยอัตโนมัติ (พักเสียงเตือน)',
+  NORMAL: 'สถานการณ์ปกติ — ไฟเขียว ไม่มีเสียงเตือน',
+};
+
+const LED_BADGE_MAP: Record<string, { label: [string, string, string]; cls: string }> = {
+  GREEN: { label: ['ไฟเขียว · ปกติ', 'Green · Normal', '绿灯 · 正常'], cls: 'bg-[#34C759]/15 text-[#1E7E34] dark:text-[#30D158]' },
+  YELLOW: { label: ['ไฟเหลือง · เฝ้าระวัง', 'Yellow · Watch', '黄灯 · 关注'], cls: 'bg-[#FFCC00]/22 text-[#8A5A00] dark:text-[#FFD60A]' },
+  ORANGE: { label: ['ไฟส้ม · เตือนภัย', 'Orange · Alert', '橙灯 · 预警'], cls: 'bg-[#FF9500]/18 text-[#B25000] dark:text-[#FF9F0A]' },
+  RED: { label: ['ไฟแดง · วิกฤต', 'Red · Critical', '红灯 · 危急'], cls: 'bg-[#FF3B30]/16 text-[#D70015] dark:text-[#FF6961]' },
 };
 
 export function VirtualIoTPanel({
@@ -219,13 +226,29 @@ export function VirtualIoTPanel({
             <>
               <section className="obs-panel p-4">
                 <div className="flex items-center justify-between gap-2 mb-3 text-sm font-bold">
-                  <span>{mode === 'simulation' ? pick('ผลจำลองที่จุดติดตั้ง', 'Simulated impact', '模拟影响') : pick('ข้อมูลเหตุจาก API', 'Event from API', 'API 事件')}</span>
-                  <span className="font-data text-xs">LED · {effectivePayload.led}</span>
+                  <span>{mode === 'simulation' ? pick('ผลที่จุดติดตั้งอุปกรณ์', 'Impact at Device Site', '设备位置影响') : pick('ข้อมูลเหตุล่าสุดที่อุปกรณ์รับได้', 'Latest Event at Device', '设备收到的最新地震')}</span>
+                  {(() => {
+                    const ledInfo = LED_BADGE_MAP[effectivePayload.led ?? 'GREEN'] ?? LED_BADGE_MAP.GREEN;
+                    return (
+                      <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${ledInfo.cls}`}>
+                        {pick(ledInfo.label[0], ledInfo.label[1], ledInfo.label[2])}
+                      </span>
+                    );
+                  })()}
                 </div>
-                <div className="grid grid-cols-3 gap-2 font-data text-sm">
-                  <span>M{effectivePayload.mag.toFixed(1)}</span>
-                  <span>MMI {effectivePayload.mmi.toFixed(1)}</span>
-                  <span className="text-right">{Math.round(effectivePayload.distKm).toLocaleString()} km</span>
+                <div className="grid grid-cols-3 gap-2 text-center divide-x divide-base-300/60">
+                  <div>
+                    <div className="text-[10.5px] text-secondary-ink">{pick('ขนาด', 'Magnitude', '震级')}</div>
+                    <div className="font-data text-base font-bold text-base-content">M {effectivePayload.mag.toFixed(1)}</div>
+                  </div>
+                  <div>
+                    <div className="text-[10.5px] text-secondary-ink">{pick('ระดับสั่น (MMI)', 'Shaking (MMI)', '震感 (MMI)')}</div>
+                    <div className="font-data text-base font-bold text-primary">{effectivePayload.mmi.toFixed(1)}</div>
+                  </div>
+                  <div>
+                    <div className="text-[10.5px] text-secondary-ink">{pick('ระยะห่าง', 'Distance', '距离')}</div>
+                    <div className="font-data text-base font-bold text-base-content">{Math.round(effectivePayload.distKm).toLocaleString()} {pick('กม.', 'km', 'km')}</div>
+                  </div>
                 </div>
               </section>
               <section className="obs-panel overflow-hidden">
@@ -246,7 +269,7 @@ export function VirtualIoTPanel({
                     </span>
                     <div className="min-w-0">
                       <div className="text-xs font-semibold text-secondary-ink">
-                        {mode === 'simulation' ? 'สถานะจำลอง' : 'คำสั่งล่าสุดจาก API'}
+                        {pick('สถานะการเตือนของอุปกรณ์', 'Device Alert Status', '设备预警状态')}
                       </div>
                       <p className="text-sm font-bold text-base-content">
                         {ALERT_REASON_THAI[effectivePayload.alertReason ?? 'NORMAL'] ??
@@ -261,7 +284,7 @@ export function VirtualIoTPanel({
                     className="ios-press inline-flex items-center gap-1.5 rounded-full bg-base-200 hover:bg-base-300/70 px-3.5 py-1.5 text-xs font-semibold text-base-content cursor-pointer shrink-0"
                   >
                     {copied ? <Check className="w-3.5 h-3.5 text-success" /> : <Copy className="w-3.5 h-3.5" />}
-                    <span>{copied ? 'คัดลอก JSON แล้ว' : 'คัดลอก Payload'}</span>
+                    <span>{copied ? pick('คัดลอกแล้ว', 'Copied', '已复制') : pick('คัดลอกข้อมูล JSON', 'Copy JSON', '复制 JSON')}</span>
                   </button>
                 </div>
 

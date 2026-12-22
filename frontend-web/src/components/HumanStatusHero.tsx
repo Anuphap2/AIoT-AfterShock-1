@@ -233,11 +233,11 @@ export function HumanStatusHero({
 
             <p className="text-sm text-secondary-ink tabular-nums">
               <strong className={`font-semibold ${TONE_TEXT[shaking.tone]}`}>
-                {siteImpact.mmiRangeLabel}
+                {shaking.shortLabel} ({siteImpact.mmiRangeLabel})
               </strong>
               <span aria-hidden="true"> · </span>
               <span>
-                {event.magType} {event.mag.toFixed(1)} ({describeMagnitude(event.mag, lang)})
+                {pick('ขนาด', 'Mag', '震级')} M {event.mag.toFixed(1)} ({describeMagnitude(event.mag, lang)})
               </span>
               <span aria-hidden="true"> · </span>
               <span>{pick(`ห่าง ${Math.round(siteImpact.epicentralDistKm).toLocaleString()} กม.`, `${Math.round(siteImpact.epicentralDistKm).toLocaleString()} km away`, `距离 ${Math.round(siteImpact.epicentralDistKm).toLocaleString()} 公里`)}</span>
@@ -273,7 +273,7 @@ export function HumanStatusHero({
                   }`}
                 >
                   <List className="w-4 h-4" />
-                  เปลี่ยนเหตุ
+                  {pick('เปลี่ยนเหตุ', 'Switch Event', '切换地震')}
                 </button>
                 <button
                   type="button"
@@ -283,7 +283,7 @@ export function HumanStatusHero({
                   }`}
                 >
                   <MapIcon className="w-4 h-4" />
-                  ดูบนแผนที่
+                  {pick('ดูบนแผนที่', 'View Map', '查看地图')}
                 </button>
               </div>
             )}
@@ -323,14 +323,22 @@ export function HumanStatusHero({
 
           <p className="text-xs text-secondary-ink leading-relaxed">
             {mlComparison.stale
-              ? 'ค่าประมาณระหว่างรอข้อมูลล่าสุด (ไม่ใช่การรับรองว่าปลอดภัย)'
+              ? pick(
+                  'ค่าประมาณระหว่างรอข้อมูลล่าสุด (ไม่ใช่การรับรองว่าปลอดภัย)',
+                  'Cached estimate while waiting for fresh data (not a safety guarantee)',
+                  '等待最新数据时的缓存估值（不代表安全保证）'
+                )
               : (
                 <>
-                  โอกาสเกิด M4+ อย่างน้อยหนึ่งครั้ง ภายใน {windowLabel} · ติดตามต่อ ~{watchWindowDays} วัน
+                  {pick(
+                    `โอกาสเกิดแผ่นดินไหวตาม (M4+) ภายใน ${windowLabel} · ควรติดตามต่อ ~${watchWindowDays} วัน`,
+                    `Chance of an M4+ aftershock within ${windowLabel} · Monitor ~${watchWindowDays} days`,
+                    `${windowLabel}内发生 M4+ 余震的概率 · 建议持续关注 ~${watchWindowDays} 天`
+                  )}
                   {startLabel && (
                     <>
                       {' '}
-                      <span className="whitespace-nowrap">(เริ่ม {startLabel})</span>
+                      <span className="whitespace-nowrap">({pick('เริ่ม', 'from', '起始')} {startLabel})</span>
                     </>
                   )}
                 </>
