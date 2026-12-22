@@ -359,24 +359,80 @@ export function SeismicCalendarPicker({
           })}
         </div>
 
-        {/* Custom Exact Start – End Time Inputs */}
-        <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-1.5">
-          <input
-            type="time"
-            aria-label="เวลาเริ่มต้น"
-            value={filter.timeStart}
-            onChange={(e) => onChangeFilter({ ...filter, timeStart: e.target.value || '00:00' })}
-            className="input input-xs input-bordered h-8 rounded-xl font-data text-center bg-base-100 w-full"
-          />
-          <span className="text-[11px] font-bold text-secondary-ink">–</span>
-          <input
-            type="time"
-            aria-label="เวลาสิ้นสุด"
-            value={filter.timeEnd}
-            onChange={(e) => onChangeFilter({ ...filter, timeEnd: e.target.value || '23:59' })}
-            className="input input-xs input-bordered h-8 rounded-xl font-data text-center bg-base-100 w-full"
-          />
-        </div>
+        {/* Custom 24-Hour Inline Sliders (Zero clunky AM/PM browser popup!) */}
+        {(() => {
+          const startHr = Math.min(23, Math.max(0, Number(filter.timeStart.split(':')[0]) || 0));
+          const endHrRaw = filter.timeEnd === '23:59' ? 24 : Number(filter.timeEnd.split(':')[0]) || 24;
+          const endHr = Math.min(24, Math.max(1, endHrRaw));
+          const fmtHr = (h: number) =>
+            h >= 24 ? '23:59' : `${String(h).padStart(2, '0')}:00`;
+          const displayHr = (h: number) => `${String(h).padStart(2, '0')}:00`;
+
+          return (
+            <div className="space-y-2 pt-1">
+              <div className="flex items-center justify-between text-[11px] font-data font-bold text-base-content bg-base-100/80 rounded-xl px-2.5 py-1.5">
+                <span className="font-sans text-[10.5px] font-semibold text-secondary-ink">
+                  {pick('เวลาที่เลือก', 'Selected', '已选时间')}
+                </span>
+                <span className="text-primary tabular-nums">
+                  {displayHr(startHr)} – {displayHr(endHr)} {pick('น.', '', '')}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2.5">
+                <label className="space-y-1">
+                  <div className="flex items-center justify-between text-[10px] text-secondary-ink">
+                    <span>{pick('เริ่ม', 'From', '开始')}</span>
+                    <span className="font-data font-bold text-base-content">{displayHr(startHr)}</span>
+                  </div>
+                  <input
+                    type="range"
+                    min={0}
+                    max={23}
+                    step={1}
+                    value={startHr}
+                    aria-label="เวลาเริ่มต้น (24 ชม.)"
+                    onChange={(e) => {
+                      const nextStart = Number(e.target.value);
+                      const nextEnd = nextStart >= endHr ? Math.min(24, nextStart + 1) : endHr;
+                      onChangeFilter({
+                        ...filter,
+                        timeStart: fmtHr(nextStart),
+                        timeEnd: fmtHr(nextEnd),
+                      });
+                    }}
+                    className="range range-xs range-primary w-full cursor-pointer"
+                  />
+                </label>
+
+                <label className="space-y-1">
+                  <div className="flex items-center justify-between text-[10px] text-secondary-ink">
+                    <span>{pick('ถึง', 'To', '结束')}</span>
+                    <span className="font-data font-bold text-base-content">{displayHr(endHr)}</span>
+                  </div>
+                  <input
+                    type="range"
+                    min={1}
+                    max={24}
+                    step={1}
+                    value={endHr}
+                    aria-label="เวลาสิ้นสุด (24 ชม.)"
+                    onChange={(e) => {
+                      const nextEnd = Number(e.target.value);
+                      const nextStart = nextEnd <= startHr ? Math.max(0, nextEnd - 1) : startHr;
+                      onChangeFilter({
+                        ...filter,
+                        timeStart: fmtHr(nextStart),
+                        timeEnd: fmtHr(nextEnd),
+                      });
+                    }}
+                    className="range range-xs range-primary w-full cursor-pointer"
+                  />
+                </label>
+              </div>
+            </div>
+          );
+        })()}
       </div>
     </div>
   );
