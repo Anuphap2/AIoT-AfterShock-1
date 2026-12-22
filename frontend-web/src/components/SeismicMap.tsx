@@ -1348,7 +1348,7 @@ export function SeismicMap({
       </div>
 
       {/* Integrated Legend matching Observatory mockups */}
-      <div className="px-3.5 py-2 border-t border-base-300 bg-base-200/35 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-secondary-ink">
+      <div className="px-3 py-1.5 border-t border-base-300 bg-base-200/35 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[10.5px] sm:text-xs text-secondary-ink">
         {isSimMode ? (
           <>
             <span className="inline-flex items-center gap-1.5">
@@ -1405,73 +1405,54 @@ export function SeismicMap({
 
       {/* Wave Playback Bar cleanly docked at bottom in Simulation Mode */}
       {isSimMode && prediction && (
-        <div className="px-3.5 py-2.5 border-t border-base-300 bg-base-100 space-y-2">
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                const maxMain = Math.max(sArrival * 1.15, 25);
-                if (!wavePlaying && simElapsedSec >= maxMain - 0.5) {
-                  setSimElapsedSec(0);
-                }
-                setWavePlaying((p) => !p);
-              }}
-              aria-label={wavePlaying ? 'หยุดคลื่น' : 'เล่นคลื่น'}
-              title={wavePlaying ? 'หยุดคลื่นชั่วคราว' : 'เริ่มเล่นคลื่น'}
-              className="ios-press btn btn-sm btn-circle btn-primary min-h-[36px] w-9"
-            >
-              {wavePlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4 ml-0.5" />}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                setSimElapsedSec(0);
-                setAsElapsedSec(0);
-                setAsWaveActive(false);
-                setWavePlaying(true);
-              }}
-              aria-label="เริ่มคลื่นใหม่"
-              title="เริ่มปล่อยคลื่นใหม่ตั้งแต่ 00:00"
-              className="ios-press btn btn-sm btn-ghost border border-base-300 min-h-[36px] px-2.5"
-            >
-              <RotateCcw className="w-3.5 h-3.5" />
-            </button>
-
-            <div className="ios-segmented" role="group" aria-label="ความเร็วการเล่นคลื่น">
-              {([1, 5, 15] as const).map((spd) => (
-                <button
-                  key={spd}
-                  type="button"
-                  data-active={waveSpeed === spd}
-                  onClick={() => setWaveSpeed(spd)}
-                  className="ios-segmented-item font-data px-2.5 py-1"
-                >
-                  {spd}×
-                </button>
-              ))}
-            </div>
-
-            <div className="flex-1 min-w-[140px] flex items-center gap-2">
-              <span className="text-[10.5px] font-semibold text-secondary-ink hidden md:inline shrink-0">
-                {pick('เล่นคลื่น · นาที/วินาที', 'Wave · mm:ss', '波速 · 分:秒')}
-              </span>
-              <span className="font-data text-xs font-semibold text-base-content shrink-0 tabular-nums">
-                t = {formatClockMMSS(simElapsedSec)}
-              </span>
-              <input
-                type="range"
-                min={0}
-                max={Math.max(sArrival * 1.15, 25)}
-                step={0.5}
-                value={simElapsedSec}
-                onChange={(e) => {
-                  setWavePlaying(false);
-                  setSimElapsedSec(Number(e.target.value));
+        <div className="px-3 py-2 border-t border-base-300 bg-base-100 space-y-2 shrink-0">
+          {/* Row 1: Play / Reset / Speed + Aftershock Wave (clean single row on mobile) */}
+          <div className="flex items-center justify-between gap-1.5 flex-wrap">
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => {
+                  const maxMain = Math.max(sArrival * 1.15, 25);
+                  if (!wavePlaying && simElapsedSec >= maxMain - 0.5) {
+                    setSimElapsedSec(0);
+                  }
+                  setWavePlaying((p) => !p);
                 }}
-                aria-label="เลื่อนเวลาคลื่นแรงสั่นหลัก"
-                className="range range-xs range-primary flex-1 cursor-pointer"
-              />
+                aria-label={wavePlaying ? 'หยุดคลื่น' : 'เล่นคลื่น'}
+                title={wavePlaying ? 'หยุดคลื่นชั่วคราว' : 'เริ่มเล่นคลื่น'}
+                className="ios-press btn btn-sm btn-circle btn-primary min-h-[34px] w-8.5 h-8.5"
+              >
+                {wavePlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5 ml-0.5" />}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setSimElapsedSec(0);
+                  setAsElapsedSec(0);
+                  setAsWaveActive(false);
+                  setWavePlaying(true);
+                }}
+                aria-label="เริ่มคลื่นใหม่"
+                title="เริ่มปล่อยคลื่นใหม่ตั้งแต่ 00:00"
+                className="ios-press btn btn-sm btn-ghost border border-base-300 min-h-[34px] h-8.5 px-2"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+              </button>
+
+              <div className="ios-segmented" role="group" aria-label="ความเร็วการเล่นคลื่น">
+                {([1, 5, 15] as const).map((spd) => (
+                  <button
+                    key={spd}
+                    type="button"
+                    data-active={waveSpeed === spd}
+                    onClick={() => setWaveSpeed(spd)}
+                    className="ios-segmented-item font-data px-2 py-0.5 text-[11px]"
+                  >
+                    {spd}×
+                  </button>
+                ))}
+              </div>
             </div>
 
             <button
@@ -1482,31 +1463,60 @@ export function SeismicMap({
                 setAsWaveActive(true);
                 setWavePlaying(true);
               }}
-              className="ios-press btn btn-xs btn-outline border-accent/50 text-base-content min-h-[34px]"
+              className="ios-press btn btn-xs btn-outline border-accent/50 text-base-content min-h-[32px] px-2.5 rounded-full"
             >
               <Waves className="w-3.5 h-3.5 text-accent" />
-              {pick('คลื่นอาฟเตอร์ช็อก', 'Aftershock Wave', '余震波')}
+              <span>{pick('อาฟเตอร์ช็อก', 'Aftershock', '余震波')}</span>
             </button>
           </div>
 
-          {/* Large Bold Countdown Row Docked Cleanly Below Playback Bar (Zero Map Obstruction) */}
-          <div className="grid grid-cols-3 gap-2">
-            <div className="rounded-xl bg-[#0284c7]/10 px-3 py-1.5 flex items-center justify-between gap-2">
-              <span className="text-[11px] font-semibold text-[#0284c7]">{pick('คลื่นแรก (P)', 'P-Wave', 'P波到达')}</span>
-              <strong className="font-data text-base sm:text-lg font-extrabold text-[#0284c7] tabular-nums">
-                {pRem > 0 ? formatThaiDuration(pRem) : pick('มาถึงแล้ว', 'Arrived', '已到达')}
+          {/* Row 2: Full-width Time Scrubber */}
+          <div className="flex items-center gap-2">
+            <span className="text-[10.5px] font-semibold text-secondary-ink hidden md:inline shrink-0">
+              {pick('เล่นคลื่น · นาที/วินาที', 'Wave · mm:ss', '波速 · 分:秒')}
+            </span>
+            <span className="font-data text-[11.5px] font-bold text-base-content shrink-0 tabular-nums">
+              t = {formatClockMMSS(simElapsedSec)}
+            </span>
+            <input
+              type="range"
+              min={0}
+              max={Math.max(sArrival * 1.15, 25)}
+              step={0.5}
+              value={simElapsedSec}
+              onChange={(e) => {
+                setWavePlaying(false);
+                setSimElapsedSec(Number(e.target.value));
+              }}
+              aria-label="เลื่อนเวลาคลื่นแรงสั่นหลัก"
+              className="range range-xs range-primary flex-1 cursor-pointer"
+            />
+          </div>
+
+          {/* Row 3: Crisp 3-Column Countdown (Stacked vertically on mobile, inline on desktop — zero wrapping/clipping!) */}
+          <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
+            <div className="rounded-xl bg-[#0284c7]/10 px-2 py-1.5 flex flex-col sm:flex-row items-center sm:justify-between text-center sm:text-left gap-0.5 sm:gap-2">
+              <span className="text-[10px] sm:text-[11px] font-semibold text-[#0284c7] leading-tight whitespace-nowrap">
+                {pick('คลื่น P', 'P-Wave', 'P波')}
+              </span>
+              <strong className="font-data text-xs sm:text-base font-extrabold text-[#0284c7] tabular-nums leading-tight whitespace-nowrap">
+                {pRem > 0 ? formatClockMMSS(pRem) : pick('ถึงแล้ว', 'Here', '已到')}
               </strong>
             </div>
-            <div className="rounded-xl bg-[#dc2626]/12 ring-1 ring-[#dc2626]/25 px-3 py-1.5 flex items-center justify-between gap-2">
-              <span className="text-[11px] font-semibold text-[#dc2626]">{pick('คลื่นแรง (S)', 'S-Wave', 'S波到达')}</span>
-              <strong className="font-data text-base sm:text-lg font-extrabold text-[#dc2626] tabular-nums">
-                {sRem > 0 ? formatThaiDuration(sRem) : pick('มาถึงแล้ว', 'Arrived', '已到达')}
+            <div className="rounded-xl bg-[#dc2626]/12 ring-1 ring-[#dc2626]/25 px-2 py-1.5 flex flex-col sm:flex-row items-center sm:justify-between text-center sm:text-left gap-0.5 sm:gap-2">
+              <span className="text-[10px] sm:text-[11px] font-semibold text-[#dc2626] leading-tight whitespace-nowrap">
+                {pick('คลื่น S', 'S-Wave', 'S波')}
+              </span>
+              <strong className="font-data text-xs sm:text-base font-extrabold text-[#dc2626] tabular-nums leading-tight whitespace-nowrap">
+                {sRem > 0 ? formatClockMMSS(sRem) : pick('ถึงแล้ว', 'Here', '已到')}
               </strong>
             </div>
-            <div className="rounded-xl bg-[#ea580c]/10 px-3 py-1.5 flex items-center justify-between gap-2">
-              <span className="text-[11px] font-semibold text-[#c2410c]">{pick('อาฟเตอร์ช็อก', 'Aftershock', '余震')}</span>
-              <strong className="font-data text-base sm:text-lg font-extrabold text-[#c2410c] tabular-nums">
-                {asWaveActive ? (asRem > 0 ? formatThaiDuration(asRem) : pick('มาถึงแล้ว', 'Arrived', '已到达')) : formatThaiDuration(asMinS)}
+            <div className="rounded-xl bg-[#ea580c]/10 px-2 py-1.5 flex flex-col sm:flex-row items-center sm:justify-between text-center sm:text-left gap-0.5 sm:gap-2">
+              <span className="text-[10px] sm:text-[11px] font-semibold text-[#c2410c] leading-tight whitespace-nowrap">
+                {pick('อาฟเตอร์ช็อก', 'Aftershock', '余震')}
+              </span>
+              <strong className="font-data text-xs sm:text-base font-extrabold text-[#c2410c] tabular-nums leading-tight whitespace-nowrap">
+                {asWaveActive ? (asRem > 0 ? formatClockMMSS(asRem) : pick('ถึงแล้ว', 'Here', '已到')) : formatClockMMSS(asMinS)}
               </strong>
             </div>
           </div>
