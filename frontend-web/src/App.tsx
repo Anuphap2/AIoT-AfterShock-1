@@ -1868,7 +1868,7 @@ export default function App() {
         </div>
       </nav>
 
-      {/* ======================== MOBILE "MORE" iOS SHEET ======================== */}
+      {/* ======================== MOBILE "MORE" iOS BENTO SHEET ======================== */}
       {moreMenuOpen && (
         <div
           className="ios-backdrop-enter lg:hidden fixed inset-0 z-40 bg-black/35 backdrop-blur-[4px] flex items-end p-3"
@@ -1876,38 +1876,106 @@ export default function App() {
             if (e.target === e.currentTarget) setMoreMenuOpen(false);
           }}
         >
-          <div className="ios-sheet-enter obs-float w-full p-4 space-y-2">
-            <div className="flex items-center justify-between px-1 pb-1">
-              <span className="font-bold text-base">{pick('หน้าย่อยทั้งหมด', 'More Features', '更多功能')}</span>
+          <div className="ios-sheet-enter obs-float w-full p-4 space-y-3">
+            {/* iOS Sheet Grabber + Header */}
+            <div className="w-10 h-1 rounded-full bg-base-content/20 mx-auto -mt-1" aria-hidden="true" />
+            <div className="flex items-center justify-between px-0.5">
+              <span className="font-bold text-base tracking-[-0.02em] text-base-content">
+                {pick('หน้าย่อยทั้งหมด', 'More Features', '更多功能')}
+              </span>
               <button
                 type="button"
+                aria-label={pick('ปิด', 'Close', '关闭')}
                 onClick={() => setMoreMenuOpen(false)}
-                className="btn btn-xs btn-circle btn-ghost"
+                className="ios-press w-7 h-7 rounded-full bg-base-200/80 hover:bg-base-200 flex items-center justify-center text-secondary-ink cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
-            {[
-              { label: t('navSim'), Icon: FlaskConical, onClick: () => toggleMode('simulation') },
-              { label: t('navIot'), Icon: Cpu, onClick: () => setActiveTab('iot') },
-              { label: t('navBacktest'), Icon: BarChart3, onClick: () => setActiveTab('backtest') },
-            ].map(({ label, Icon, onClick }) => (
+
+            {/* 2-Column Apple Bento Grid: 1 Hero Wide Tile + 2 Square Tiles */}
+            <div className="grid grid-cols-2 gap-2.5">
+              {/* Hero Tile (Full Width): Simulation Mode */}
               <button
-                key={label}
                 type="button"
                 onClick={() => {
-                  onClick();
+                  toggleMode('simulation');
                   setMoreMenuOpen(false);
                 }}
-                className="w-full flex items-center justify-between px-3.5 py-3 rounded-2xl bg-base-200/70 hover:bg-base-200 text-sm font-semibold cursor-pointer"
+                className={`ios-press col-span-2 text-left p-3.5 rounded-[22px] border flex items-center justify-between gap-3 cursor-pointer transition-colors ${
+                  mode === 'simulation'
+                    ? 'bg-primary/12 border-primary/40 ring-1 ring-primary/25'
+                    : 'bg-base-200/65 hover:bg-base-200 border-base-300/60'
+                }`}
               >
-                <span className="flex items-center gap-2.5">
-                  <Icon className="w-4 h-4 text-primary" />
-                  {label}
-                </span>
-                <ChevronRight className="w-4 h-4 text-secondary-ink" />
+                <div className="flex items-center gap-3 min-w-0">
+                  <span className="w-11 h-11 rounded-[14px] bg-gradient-to-br from-[#FF453A] to-[#D70015] text-white flex items-center justify-center shadow-[0_6px_14px_-4px_rgba(255,59,48,0.5)] shrink-0">
+                    <FlaskConical className="w-5 h-5" />
+                  </span>
+                  <div className="min-w-0">
+                    <div className="font-bold text-sm text-base-content truncate">{t('navSim')}</div>
+                    <div className="text-[11px] text-secondary-ink truncate">
+                      {pick('ทดลองปรับขนาด ลึก และดูคลื่น P/S', 'Test magnitude, depth & P/S waves', '模拟震级、深度与 P/S 波')}
+                    </div>
+                  </div>
+                </div>
+                <ChevronRight className="w-4 h-4 text-secondary-ink shrink-0" />
               </button>
-            ))}
+
+              {/* Square Tile Left: IoT ESP32 */}
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveTab('iot');
+                  setMoreMenuOpen(false);
+                }}
+                className={`ios-press text-left p-3.5 rounded-[22px] border flex flex-col justify-between gap-3 min-h-[112px] cursor-pointer transition-colors ${
+                  activeTab === 'iot'
+                    ? 'bg-[#007AFF]/12 border-[#007AFF]/40 ring-1 ring-[#007AFF]/25'
+                    : 'bg-base-200/65 hover:bg-base-200 border-base-300/60'
+                }`}
+              >
+                <div className="flex items-center justify-between w-full">
+                  <span className="w-10 h-10 rounded-[13px] bg-[#007AFF]/15 text-[#007AFF] flex items-center justify-center">
+                    <Cpu className="w-5 h-5" />
+                  </span>
+                  <ChevronRight className="w-4 h-4 text-secondary-ink/70" />
+                </div>
+                <div>
+                  <div className="font-bold text-[13.5px] text-base-content leading-tight">{t('navIot')}</div>
+                  <div className="text-[11px] text-secondary-ink mt-0.5 truncate">
+                    {pick('ESP32 3D · เซนเซอร์', 'ESP32 3D · Sensor', 'ESP32 3D · 传感器')}
+                  </div>
+                </div>
+              </button>
+
+              {/* Square Tile Right: Model Accuracy */}
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveTab('backtest');
+                  setMoreMenuOpen(false);
+                }}
+                className={`ios-press text-left p-3.5 rounded-[22px] border flex flex-col justify-between gap-3 min-h-[112px] cursor-pointer transition-colors ${
+                  activeTab === 'backtest'
+                    ? 'bg-[#34C759]/12 border-[#34C759]/40 ring-1 ring-[#34C759]/25'
+                    : 'bg-base-200/65 hover:bg-base-200 border-base-300/60'
+                }`}
+              >
+                <div className="flex items-center justify-between w-full">
+                  <span className="w-10 h-10 rounded-[13px] bg-[#34C759]/15 text-[#248A3D] dark:text-[#30D158] flex items-center justify-center">
+                    <BarChart3 className="w-5 h-5" />
+                  </span>
+                  <ChevronRight className="w-4 h-4 text-secondary-ink/70" />
+                </div>
+                <div>
+                  <div className="font-bold text-[13.5px] text-base-content leading-tight">{t('navBacktest')}</div>
+                  <div className="text-[11px] text-secondary-ink mt-0.5 truncate">
+                    {pick('สถิติย้อนหลัง AI', 'AI Backtest Stats', 'AI 历史回测')}
+                  </div>
+                </div>
+              </button>
+            </div>
           </div>
         </div>
       )}
