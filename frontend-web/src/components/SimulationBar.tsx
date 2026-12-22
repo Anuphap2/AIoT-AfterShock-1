@@ -29,22 +29,23 @@ const SHORT_PRESET_LABELS: Record<string, string> = {
 };
 
 export function SimulationBanner({ onExitSimulation }: { onExitSimulation: () => void }) {
+  const { pick } = useI18n();
   return (
     <div
       role="status"
-      className="sim-stripe-banner rounded-full px-3 py-1 inline-flex items-center gap-2.5 text-xs"
+      className="sim-stripe-banner rounded-full px-2.5 py-1 inline-flex items-center gap-2 text-xs"
     >
-      <span className="inline-flex items-center gap-1.5 font-semibold">
+      <span className="inline-flex items-center gap-1 font-bold whitespace-nowrap">
         <AlertTriangle className="w-3.5 h-3.5 text-warning shrink-0" />
-        <span>โหมดจำลอง · ไม่ใช่เหตุจริง</span>
+        <span>{pick('จำลอง', 'Sim', '模拟')}</span>
       </span>
       <button
         type="button"
         onClick={onExitSimulation}
-        className="ios-press inline-flex items-center gap-1 rounded-full bg-base-100/90 hover:bg-base-100 text-base-content px-2.5 py-0.5 text-[11px] font-semibold border border-base-300/70 cursor-pointer"
+        className="ios-press inline-flex items-center gap-1 rounded-full bg-base-100/90 hover:bg-base-100 text-base-content px-2 py-0.5 text-[11px] font-semibold border border-base-300/70 cursor-pointer whitespace-nowrap"
       >
         <ArrowLeft className="w-3 h-3" />
-        เหตุจริง
+        {pick('จริง', 'Live', '实时')}
       </button>
     </div>
   );
