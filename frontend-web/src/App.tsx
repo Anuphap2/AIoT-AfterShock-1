@@ -166,6 +166,7 @@ export default function App() {
 
   const [simValues, setSimValues] = useState<SimulationFormValues>(SIMULATION_PRESETS[0].values);
   const [simInspectorTab, setSimInspectorTab] = useState<'params' | 'timeline' | 'verdict'>('params');
+  const [simPanelOpen, setSimPanelOpen] = useState(true);
   const [simulatedAftershocks, setSimulatedAftershocks] = useState<SimulatedAftershock[]>([]);
   const [activeSimAftershockId, setActiveSimAftershockId] = useState<string | null>(null);
   const [timelinePlaying, setTimelinePlaying] = useState(false);
@@ -1281,10 +1282,27 @@ export default function App() {
             {/* Persistent Simulation Mode Banner (P0·13: prevents mistaking simulation for live data) */}
             <SimulationBanner onExitSimulation={() => toggleMode('live')} />
 
-            {/* Main Wide-Map + Compact 336px Inspector Simulation Workspace */}
-            <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_336px] gap-3 overflow-hidden">
-              {/* Left: Wide Simulation Map + Wave Playback */}
-              <div className="min-w-0 min-h-0 h-full">
+            {/* Main Wide-Map + Collapsible Compact 336px Inspector Simulation Workspace */}
+            <div
+              className={`flex-1 min-h-0 grid grid-cols-1 gap-3 overflow-hidden ${
+                simPanelOpen ? 'lg:grid-cols-[minmax(0,1fr)_336px]' : 'lg:grid-cols-1'
+              }`}
+            >
+              {/* Left: Wide Simulation Map + Wave Playback (expands 100% when panel is closed!) */}
+              <div className="min-w-0 min-h-0 h-full relative">
+                {!simPanelOpen && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSimPanelOpen(true);
+                      window.setTimeout(() => window.dispatchEvent(new Event('resize')), 60);
+                    }}
+                    className="ios-press absolute bottom-28 right-3 z-30 rounded-full bg-[#FF2D20] hover:bg-[#d92318] text-white px-3.5 py-2 text-xs font-bold shadow-[0_8px_22px_-4px_rgba(255,45,32,0.55)] inline-flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <FlaskConical className="w-3.5 h-3.5" />
+                    <span>{pick('เปิดแถบปรับค่า', 'Edit Simulation', '打开模拟设置')}</span>
+                  </button>
+                )}
                 <SeismicMap
                   quakes={quakesData?.events ?? []}
                   selectedQuakeId={selectedQuake?.id ?? null}
@@ -1309,7 +1327,8 @@ export default function App() {
                 />
               </div>
 
-              {/* Right (Compact 336px): iOS Page Navigation (< · ● ○ ○ · >) */}
+              {/* Right (Collapsible Compact 336px): iOS Page Navigation (< · ● ○ ○ · >) + Close Button */}
+              {simPanelOpen && (
               <div className="min-w-0 min-h-0 h-full flex flex-col gap-2 overflow-hidden">
                 {(() => {
                   const pages: Array<{ key: 'params' | 'timeline' | 'verdict'; label: string }> = [
@@ -1324,7 +1343,7 @@ export default function App() {
 
                   return (
                     <div
-                      className="obs-panel px-2.5 py-1.5 flex items-center justify-between gap-2 shrink-0"
+                      className="obs-panel px-2.5 py-1.5 flex items-center justify-between gap-1.5 shrink-0"
                       role="navigation"
                       aria-label="เปลี่ยนหน้าเครื่องมือจำลอง"
                     >
@@ -1337,7 +1356,7 @@ export default function App() {
                         <ChevronLeft className="w-4 h-4" />
                       </button>
 
-                      <div className="flex flex-col items-center min-w-0">
+                      <div className="flex flex-col items-center min-w-0 flex-1">
                         <span className="text-xs font-bold text-base-content truncate">
                           {idx + 1}/{pages.length} · {currentPage.label}
                         </span>
@@ -1367,6 +1386,19 @@ export default function App() {
                         className="ios-press w-7 h-7 rounded-full bg-base-200/80 hover:bg-base-200 flex items-center justify-center text-base-content cursor-pointer shrink-0"
                       >
                         <ChevronRight className="w-4 h-4" />
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSimPanelOpen(false);
+                          window.setTimeout(() => window.dispatchEvent(new Event('resize')), 60);
+                        }}
+                        title={pick('ซ่อนแถบเพื่อดูแผนที่เต็มจอ', 'Hide panel for full map', '隐藏面板查看全屏地图')}
+                        aria-label={pick('ซ่อนแถบปรับค่า', 'Hide panel', '隐藏面板')}
+                        className="ios-press w-7 h-7 rounded-full bg-base-200/80 hover:bg-error/15 hover:text-error flex items-center justify-center text-secondary-ink cursor-pointer shrink-0"
+                      >
+                        <X className="w-3.5 h-3.5" />
                       </button>
                     </div>
                   );
@@ -1638,6 +1670,7 @@ export default function App() {
                   )}
                 </div>
               </div>
+              )}
             </div>
           </div>
         )}
