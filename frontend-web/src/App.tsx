@@ -759,7 +759,7 @@ export default function App() {
           onClick={toggleSidebarCollapsed}
           aria-label={sidebarCollapsed ? 'ขยายแถบเมนูด้านข้าง' : 'พับแถบเมนูด้านข้าง'}
           title={sidebarCollapsed ? 'ขยายเมนู' : 'พับเมนู'}
-          className={`ios-press absolute -right-3.5 top-6 z-40 w-7 h-7 rounded-full border flex items-center justify-center cursor-pointer transition-all duration-200 ${
+          className={`ios-press absolute -right-3.5 top-1/2 -translate-y-1/2 z-40 w-7 h-7 rounded-full border flex items-center justify-center cursor-pointer transition-all duration-200 ${
             sidebarCollapsed
               ? 'bg-[#FF2D20] border-[#FF2D20] text-white shadow-[0_4px_14px_rgba(255,45,32,0.42)] hover:bg-white hover:border-[#FF2D20] hover:text-[#FF2D20] active:bg-white active:border-[#D92318] active:text-[#D92318]'
               : 'bg-base-100 border-base-300/80 text-base-content shadow-[0_4px_12px_rgba(0,0,0,0.14)] hover:bg-[#FF2D20] hover:border-[#FF2D20] hover:text-white hover:shadow-[0_4px_14px_rgba(255,45,32,0.38)] active:bg-[#D92318] active:border-[#D92318] active:text-white'
