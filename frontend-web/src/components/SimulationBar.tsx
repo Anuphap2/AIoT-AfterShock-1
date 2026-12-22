@@ -200,7 +200,7 @@ export function SimulationParamsPanel({
         </div>
       )}
 
-      {/* PAGE 1: MAGNITUDE (Direct Typeable + ±0.1 Steppers + Slider + Presets · Zero Scroll) */}
+      {/* PAGE 1: MAGNITUDE (Matches Depth Pattern · No Slider · Typeable +/- Stepper) */}
       {page === 'mag' && (
         <div className="space-y-2.5">
           <div className="flex items-center justify-between gap-2">
@@ -210,62 +210,11 @@ export function SimulationParamsPanel({
             {statusBadge}
           </div>
 
-          {/* Direct ±0.1 Steppers + Typeable Magnitude Display (No fiddly dragging needed!) */}
-          <div className="flex items-center justify-center gap-3">
-            <button
-              type="button"
-              aria-label="ลดความแรง 0.1"
-              onClick={() => stepNum('mag', -0.1, 2.0, 9.5, 1)}
-              className="ios-press w-9 h-9 rounded-full bg-base-200/90 hover:bg-base-300/80 border border-base-300/70 flex items-center justify-center text-base-content cursor-pointer shrink-0"
-            >
-              <Minus className="w-4 h-4" />
-            </button>
-
-            <div className="inline-flex items-baseline gap-1 px-3 py-1 rounded-2xl bg-base-200/55 border border-base-300/60 focus-within:border-primary/60">
-              <span className="font-data text-2xl font-extrabold text-primary select-none">M</span>
-              <input
-                id="sim-mag-input"
-                type="number"
-                inputMode="decimal"
-                step="0.1"
-                min="2.0"
-                max="9.5"
-                value={values.mag}
-                aria-invalid={magInvalid}
-                onChange={(e) => updateNum('mag', e.target.value)}
-                className={`w-16 bg-transparent text-center font-data text-3xl font-extrabold tabular-nums focus:outline-none ${
-                  magInvalid ? 'text-error' : 'text-primary'
-                }`}
-              />
-            </div>
-
-            <button
-              type="button"
-              aria-label="เพิ่มความแรง 0.1"
-              onClick={() => stepNum('mag', 0.1, 2.0, 9.5, 1)}
-              className="ios-press w-9 h-9 rounded-full bg-base-200/90 hover:bg-base-300/80 border border-base-300/70 flex items-center justify-center text-base-content cursor-pointer shrink-0"
-            >
-              <Plus className="w-4 h-4" />
-            </button>
-          </div>
-
-          <div className="space-y-0.5">
-            <input
-              id="sim-mag-range"
-              type="range"
-              min={3.0}
-              max={9.0}
-              step={0.1}
-              value={Math.min(9.0, Math.max(3.0, values.mag))}
-              onChange={(e) => onChange({ ...values, mag: Number(e.target.value) })}
-              className="range range-sm range-primary w-full cursor-pointer"
-            />
-            <div className="flex justify-between text-[10px] font-data text-secondary-ink px-1">
-              <span>3.0</span>
-              <span>5.0</span>
-              <span>7.0</span>
-              <span>9.0</span>
-            </div>
+          <div className="text-center">
+            <span className={`font-data text-3xl font-extrabold tabular-nums ${magInvalid ? 'text-error' : 'text-primary'}`}>
+              <span className="text-xl font-bold mr-1">M</span>
+              {values.mag.toFixed(1)}
+            </span>
           </div>
 
           <div className="grid grid-cols-3 gap-1.5">
@@ -290,6 +239,42 @@ export function SimulationParamsPanel({
                 </button>
               );
             })}
+          </div>
+
+          <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-base-300/60 text-xs">
+            <span className="text-secondary-ink">{pick('ปรับละเอียด (M)', 'Exact (M)', '精确震级')}</span>
+            <div className="flex items-center border border-base-300 rounded-xl overflow-hidden bg-base-100">
+              <button
+                type="button"
+                aria-label="ลดความแรง 0.1"
+                onClick={() => stepNum('mag', -0.1, 2.0, 9.5, 1)}
+                className="w-7 h-7 flex items-center justify-center hover:bg-base-200 border-r border-base-300 cursor-pointer"
+              >
+                <Minus className="w-3 h-3" />
+              </button>
+              <input
+                id="sim-mag-input"
+                type="number"
+                inputMode="decimal"
+                step="0.1"
+                min="2.0"
+                max="9.5"
+                value={values.mag}
+                aria-invalid={magInvalid}
+                onChange={(e) => updateNum('mag', e.target.value)}
+                className={`w-12 h-7 text-center font-data font-bold text-xs bg-transparent focus:outline-none ${
+                  magInvalid ? 'text-error' : 'text-base-content'
+                }`}
+              />
+              <button
+                type="button"
+                aria-label="เพิ่มความแรง 0.1"
+                onClick={() => stepNum('mag', 0.1, 2.0, 9.5, 1)}
+                className="w-7 h-7 flex items-center justify-center hover:bg-base-200 border-l border-base-300 cursor-pointer"
+              >
+                <Plus className="w-3 h-3" />
+              </button>
+            </div>
           </div>
         </div>
       )}
