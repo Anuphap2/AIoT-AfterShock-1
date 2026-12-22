@@ -26,9 +26,16 @@ export function formatLocalDateInput(d: Date = new Date()): string {
   return `${y}-${m}-${day}`;
 }
 
+export function formatLocalTimeInput(d: Date = new Date()): string {
+  const h = String(d.getHours()).padStart(2, '0');
+  const m = String(d.getMinutes()).padStart(2, '0');
+  return `${h}:${m}`;
+}
+
 export function createDefaultQuakeFilter(): QuakeFilterState {
-  const todayStr = formatLocalDateInput(new Date());
-  const weekAgo = new Date();
+  const now = new Date();
+  const todayStr = formatLocalDateInput(now);
+  const weekAgo = new Date(now);
   weekAgo.setDate(weekAgo.getDate() - 7);
   return {
     dateMode: 'today',
@@ -36,7 +43,7 @@ export function createDefaultQuakeFilter(): QuakeFilterState {
     rangeStart: formatLocalDateInput(weekAgo),
     rangeEnd: todayStr,
     timeStart: '00:00',
-    timeEnd: '23:59',
+    timeEnd: formatLocalTimeInput(now),
     minMag: 0,
     maxDistKm: 0,
     depthFilter: 'all',
@@ -96,7 +103,10 @@ export function filterQuakeEvents(
   const refLon = filter.anchorPlace?.lon ?? userLon;
   const q = filter.placeQuery.trim().toLowerCase();
 
-  const isCustomTimeOfDay = filter.timeStart !== '00:00' || filter.timeEnd !== '23:59';
+  const isCustomTimeOfDay =
+    filter.timeStart !== '00:00' ||
+    (filter.timeEnd !== '23:59' &&
+      !(filter.dateMode === 'today' && filter.timeEnd === formatLocalTimeInput(now)));
   const startMin = parseTimeMinutes(filter.timeStart) ?? 0;
   const endMin = parseTimeMinutes(filter.timeEnd) ?? 1439;
 
@@ -165,11 +175,15 @@ export function filterQuakeEvents(
 }
 
 export function countActiveSecondaryFilters(filter: QuakeFilterState): number {
+  const nowStr = formatLocalTimeInput(new Date());
+  const hasCustomTime =
+    filter.timeStart !== '00:00' ||
+    (filter.timeEnd !== '23:59' && !(filter.dateMode === 'today' && filter.timeEnd === nowStr));
   return (
     (filter.minMag > 0 ? 1 : 0) +
     (filter.maxDistKm > 0 ? 1 : 0) +
     (filter.depthFilter !== 'all' ? 1 : 0) +
-    (filter.timeStart !== '00:00' || filter.timeEnd !== '23:59' ? 1 : 0) +
+    (hasCustomTime ? 1 : 0) +
     (filter.dateMode === 'single' || filter.dateMode === 'range' || filter.dateMode === '24h' ? 1 : 0) +
     (filter.anchorPlace || filter.placeQuery.trim().length > 0 ? 1 : 0)
   );
