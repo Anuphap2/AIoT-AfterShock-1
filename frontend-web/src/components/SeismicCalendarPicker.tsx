@@ -1,7 +1,7 @@
-import { ChevronLeft, ChevronRight, Clock } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { ChevronLeft, ChevronRight, Clock, Minus, Plus } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
 import { useI18n } from '../lib/i18n';
-import { formatLocalDateInput, type QuakeFilterState } from '../lib/quakeFilter';
+import { formatLocalDateInput, formatLocalTimeInput, type QuakeFilterState } from '../lib/quakeFilter';
 import type { StoredQuake } from '../types';
 
 interface SeismicCalendarPickerProps {
@@ -16,6 +16,35 @@ function addDays(base: Date, delta: number): Date {
   return d;
 }
 
+function normalizeTimeInput(raw: string, fallback: string): string {
+  const digits = raw.replace(/\D/g, '');
+  if (digits.length === 0) return fallback;
+  let hh = 0;
+  let mm = 0;
+  if (digits.length <= 2) {
+    hh = Number(digits);
+    mm = 0;
+  } else if (digits.length === 3) {
+    hh = Number(digits.slice(0, 1));
+    mm = Number(digits.slice(1, 3));
+  } else {
+    hh = Number(digits.slice(0, 2));
+    mm = Number(digits.slice(2, 4));
+  }
+  hh = Math.min(23, Math.max(0, Number.isFinite(hh) ? hh : 0));
+  mm = Math.min(59, Math.max(0, Number.isFinite(mm) ? mm : 0));
+  return `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+}
+
+function stepTimeMinutes(hhmm: string, deltaMin: number): string {
+  const parts = hhmm.split(':').map(Number);
+  const base = (parts[0] || 0) * 60 + (parts[1] || 0);
+  const next = Math.min(1439, Math.max(0, base + deltaMin));
+  const h = Math.floor(next / 60);
+  const m = next % 60;
+  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+}
+
 export function SeismicCalendarPicker({
   events,
   filter,
@@ -24,6 +53,13 @@ export function SeismicCalendarPicker({
   const { lang, pick } = useI18n();
   const today = useMemo(() => new Date(), []);
   const todayStr = useMemo(() => formatLocalDateInput(today), [today]);
+  const [startDraft, setStartDraft] = useState(filter.timeStart);
+  const [endDraft, setEndDraft] = useState(filter.timeEnd);
+
+  useEffect(() => {
+    setStartDraft(filter.timeStart);
+    setEndDraft(filter.timeEnd);
+  }, [filter.timeStart, filter.timeEnd]);
 
   const initialAnchor = useMemo(() => {
     const src = filter.dateMode === 'range' ? filter.rangeEnd : filter.singleDate;
@@ -314,22 +350,23 @@ export function SeismicCalendarPicker({
         </div>
       </div>
 
-      {/* Time-of-Day Range Picker (Quick Slots + Exact HH:MM Start/End) */}
+      {/* Time-of-Day Range Picker (Easy 24h Typeable Inputs + ±30m Steppers + Current Time Default) */}
       <div className="rounded-2xl bg-base-200/55 border border-base-300/60 p-2.5 space-y-2">
         <div className="flex items-center justify-between text-[11px]">
           <span className="font-semibold text-base-content inline-flex items-center gap-1.5">
             <Clock className="w-3.5 h-3.5 text-primary" />
-            {pick('ช่วงเวลา (ชั่วโมง:นาที)', 'Time of Day', '时间段筛选')}
+            {pick('ช่วงเวลา (24 ชม.)', 'Time Range (24h)', '时间段 (24小时制)')}
           </span>
-          {(filter.timeStart !== '00:00' || filter.timeEnd !== '23:59') && (
-            <button
-              type="button"
-              onClick={() => onChangeFilter({ ...filter, timeStart: '00:00', timeEnd: '23:59' })}
-              className="text-[10.5px] font-semibold text-primary hover:underline cursor-pointer"
-            >
-              {pick('ทั้งวัน', 'All day', '全天')}
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={() => {
+              const nowStr = formatLocalTimeInput(new Date());
+              onChangeFilter({ ...filter, timeStart: '00:00', timeEnd: nowStr });
+            }}
+            className="text-[10.5px] font-semibold text-primary hover:underline cursor-pointer"
+          >
+            {pick('ถึงตอนนี้', 'Up to Now', '截至现在')}
+          </button>
         </div>
 
         {/* 1-Tap Time Slot Chips */}
@@ -359,80 +396,102 @@ export function SeismicCalendarPicker({
           })}
         </div>
 
-        {/* Custom 24-Hour Inline Sliders (Zero clunky AM/PM browser popup!) */}
-        {(() => {
-          const startHr = Math.min(23, Math.max(0, Number(filter.timeStart.split(':')[0]) || 0));
-          const endHrRaw = filter.timeEnd === '23:59' ? 24 : Number(filter.timeEnd.split(':')[0]) || 24;
-          const endHr = Math.min(24, Math.max(1, endHrRaw));
-          const fmtHr = (h: number) =>
-            h >= 24 ? '23:59' : `${String(h).padStart(2, '0')}:00`;
-          const displayHr = (h: number) => `${String(h).padStart(2, '0')}:00`;
+        {/* Clean 24-Hour Typeable Inputs + Quick ±30m Buttons (Zero clunky AM/PM popup!) */}
+        <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-1.5">
+          {/* Start Time */}
+          <div className="flex items-center h-8 rounded-xl bg-base-100 border border-base-300/80 overflow-hidden focus-within:border-primary/60">
+            <button
+              type="button"
+              aria-label="ลดเวลาเริ่ม 30 นาที"
+              onClick={() =>
+                onChangeFilter({ ...filter, timeStart: stepTimeMinutes(filter.timeStart, -30) })
+              }
+              className="w-6 h-full flex items-center justify-center text-secondary-ink hover:bg-base-200 cursor-pointer shrink-0"
+            >
+              <Minus className="w-3 h-3" />
+            </button>
+            <input
+              type="text"
+              inputMode="numeric"
+              maxLength={5}
+              aria-label="เวลาเริ่มต้น (24 ชม.)"
+              placeholder="00:00"
+              value={startDraft}
+              onChange={(e) => setStartDraft(e.target.value)}
+              onBlur={() => {
+                const norm = normalizeTimeInput(startDraft, '00:00');
+                setStartDraft(norm);
+                onChangeFilter({ ...filter, timeStart: norm });
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  const norm = normalizeTimeInput(startDraft, '00:00');
+                  setStartDraft(norm);
+                  onChangeFilter({ ...filter, timeStart: norm });
+                }
+              }}
+              className="flex-1 min-w-0 h-full bg-transparent text-center font-data text-xs font-bold text-base-content focus:outline-none tabular-nums"
+            />
+            <button
+              type="button"
+              aria-label="เพิ่มเวลาเริ่ม 30 นาที"
+              onClick={() =>
+                onChangeFilter({ ...filter, timeStart: stepTimeMinutes(filter.timeStart, 30) })
+              }
+              className="w-6 h-full flex items-center justify-center text-secondary-ink hover:bg-base-200 cursor-pointer shrink-0"
+            >
+              <Plus className="w-3 h-3" />
+            </button>
+          </div>
 
-          return (
-            <div className="space-y-2 pt-1">
-              <div className="flex items-center justify-between text-[11px] font-data font-bold text-base-content bg-base-100/80 rounded-xl px-2.5 py-1.5">
-                <span className="font-sans text-[10.5px] font-semibold text-secondary-ink">
-                  {pick('เวลาที่เลือก', 'Selected', '已选时间')}
-                </span>
-                <span className="text-primary tabular-nums">
-                  {displayHr(startHr)} – {displayHr(endHr)} {pick('น.', '', '')}
-                </span>
-              </div>
+          <span className="text-[11px] font-bold text-secondary-ink">–</span>
 
-              <div className="grid grid-cols-2 gap-2.5">
-                <label className="space-y-1">
-                  <div className="flex items-center justify-between text-[10px] text-secondary-ink">
-                    <span>{pick('เริ่ม', 'From', '开始')}</span>
-                    <span className="font-data font-bold text-base-content">{displayHr(startHr)}</span>
-                  </div>
-                  <input
-                    type="range"
-                    min={0}
-                    max={23}
-                    step={1}
-                    value={startHr}
-                    aria-label="เวลาเริ่มต้น (24 ชม.)"
-                    onChange={(e) => {
-                      const nextStart = Number(e.target.value);
-                      const nextEnd = nextStart >= endHr ? Math.min(24, nextStart + 1) : endHr;
-                      onChangeFilter({
-                        ...filter,
-                        timeStart: fmtHr(nextStart),
-                        timeEnd: fmtHr(nextEnd),
-                      });
-                    }}
-                    className="range range-xs range-primary w-full cursor-pointer"
-                  />
-                </label>
-
-                <label className="space-y-1">
-                  <div className="flex items-center justify-between text-[10px] text-secondary-ink">
-                    <span>{pick('ถึง', 'To', '结束')}</span>
-                    <span className="font-data font-bold text-base-content">{displayHr(endHr)}</span>
-                  </div>
-                  <input
-                    type="range"
-                    min={1}
-                    max={24}
-                    step={1}
-                    value={endHr}
-                    aria-label="เวลาสิ้นสุด (24 ชม.)"
-                    onChange={(e) => {
-                      const nextEnd = Number(e.target.value);
-                      const nextStart = nextEnd <= startHr ? Math.max(0, nextEnd - 1) : startHr;
-                      onChangeFilter({
-                        ...filter,
-                        timeStart: fmtHr(nextStart),
-                        timeEnd: fmtHr(nextEnd),
-                      });
-                    }}
-                    className="range range-xs range-primary w-full cursor-pointer"
-                  />
-                </label>
-              </div>
-            </div>
-          );
-        })()}
+          {/* End Time */}
+          <div className="flex items-center h-8 rounded-xl bg-base-100 border border-base-300/80 overflow-hidden focus-within:border-primary/60">
+            <button
+              type="button"
+              aria-label="ลดเวลาสิ้นสุด 30 นาที"
+              onClick={() =>
+                onChangeFilter({ ...filter, timeEnd: stepTimeMinutes(filter.timeEnd, -30) })
+              }
+              className="w-6 h-full flex items-center justify-center text-secondary-ink hover:bg-base-200 cursor-pointer shrink-0"
+            >
+              <Minus className="w-3 h-3" />
+            </button>
+            <input
+              type="text"
+              inputMode="numeric"
+              maxLength={5}
+              aria-label="เวลาสิ้นสุด (24 ชม.)"
+              placeholder="23:59"
+              value={endDraft}
+              onChange={(e) => setEndDraft(e.target.value)}
+              onBlur={() => {
+                const norm = normalizeTimeInput(endDraft, formatLocalTimeInput(new Date()));
+                setEndDraft(norm);
+                onChangeFilter({ ...filter, timeEnd: norm });
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  const norm = normalizeTimeInput(endDraft, formatLocalTimeInput(new Date()));
+                  setEndDraft(norm);
+                  onChangeFilter({ ...filter, timeEnd: norm });
+                }
+              }}
+              className="flex-1 min-w-0 h-full bg-transparent text-center font-data text-xs font-bold text-base-content focus:outline-none tabular-nums"
+            />
+            <button
+              type="button"
+              aria-label="เพิ่มเวลาสิ้นสุด 30 นาที"
+              onClick={() =>
+                onChangeFilter({ ...filter, timeEnd: stepTimeMinutes(filter.timeEnd, 30) })
+              }
+              className="w-6 h-full flex items-center justify-center text-secondary-ink hover:bg-base-200 cursor-pointer shrink-0"
+            >
+              <Plus className="w-3 h-3" />
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   );

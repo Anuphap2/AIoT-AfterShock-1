@@ -18,6 +18,7 @@ import { useI18n } from '../lib/i18n';
 import {
   countActiveSecondaryFilters,
   countTodayEvents,
+  formatLocalTimeInput,
   type DateFilterMode,
   type DepthFilter,
   type QuakeFilterState,
@@ -230,7 +231,7 @@ export function QuakeFeed({
                       ...filter,
                       dateMode: 'today',
                       timeStart: '00:00',
-                      timeEnd: '23:59',
+                      timeEnd: formatLocalTimeInput(new Date()),
                     })
                   }
                   className="text-[11px] font-semibold text-secondary-ink hover:text-base-content inline-flex items-center gap-1 cursor-pointer"
