@@ -1347,58 +1347,54 @@ export function SeismicMap({
         )}
       </div>
 
-      {/* Integrated Legend matching Observatory mockups */}
-      <div className="px-3 py-1.5 border-t border-base-300 bg-base-200/35 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[10.5px] sm:text-xs text-secondary-ink">
+      {/* Integrated Clean Single-Line Legend (Matches Exact Map Pin Colors!) */}
+      <div className="px-3 py-1.5 border-t border-base-300 bg-base-200/35 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-secondary-ink">
         {isSimMode ? (
           <>
-            <span className="inline-flex items-center gap-1.5">
-              <span className="w-2.5 h-2.5 rounded-full bg-[#ea580c] inline-block" />
-              {pick('จุดศูนย์กลาง', 'Epicenter', '震中')}
+            <span className="inline-flex items-center gap-1 whitespace-nowrap">
+              <span className="w-2.5 h-2.5 rounded-full bg-[#dc2626] ring-2 ring-[#dc2626]/30 inline-block shrink-0" />
+              {pick('จุดเกิดเหตุ', 'Epicenter', '震中')}
             </span>
-            <span className="inline-flex items-center gap-1.5">
-              <span className="w-2.5 h-2.5 rounded-full bg-[#f59e0b] inline-block" />
-              {pick('อาฟเตอร์ช็อก', 'Aftershocks', '余震')} ({simulatedAftershocks.length})
+            <span className="inline-flex items-center gap-1 whitespace-nowrap">
+              <span className="w-2.5 h-2.5 rounded-full bg-[#f59e0b] inline-block shrink-0" />
+              {pick('สั่นซ้ำ', 'Aftershock', '余震')} ({simulatedAftershocks.length})
             </span>
-            <span className="inline-flex items-center gap-1.5">
-              <span className="w-4 border-t-2 border-dashed border-[#0284c7] inline-block" />
-              {pick('คลื่น P (เร็วกว่า)', 'P-Wave (Faster)', 'P波 (较快)')}
+            <span className="inline-flex items-center gap-1 whitespace-nowrap">
+              <span className="w-3.5 border-t-2 border-dashed border-[#0284c7] inline-block shrink-0" />
+              {pick('คลื่นแรก P', 'P-Wave', 'P波')}
             </span>
-            <span className="inline-flex items-center gap-1.5">
-              <span className="w-4 border-t-2 border-dashed border-[#dc2626] inline-block" />
-              {pick('คลื่น S (แรงกว่า)', 'S-Wave (Stronger)', 'S波 (较强)')}
+            <span className="inline-flex items-center gap-1 whitespace-nowrap">
+              <span className="w-3.5 border-t-2 border-dashed border-[#dc2626] inline-block shrink-0" />
+              {pick('คลื่นแรง S', 'S-Wave', 'S波')}
             </span>
           </>
         ) : (
           <>
-            <span className="font-semibold text-base-content">
-              {pick(`บนแผนที่ ${quakes.length} จุด`, `${quakes.length} on map`, `地图显示 ${quakes.length} 处`)} · {pick('ขนาด (M)', 'Mag (M)', '震级 (M)')}
+            <span className="font-bold text-base-content whitespace-nowrap">
+              {pick(`${quakes.length} เหตุ:`, `${quakes.length} quakes:`, `${quakes.length} 次:`)}
             </span>
-            <span className="inline-flex items-center gap-1.5">
-              <span className="w-2.5 h-2.5 rounded-full bg-[#ea580c] inline-block" />
-              ≥ 5.0
+            <span className="inline-flex items-center gap-1 whitespace-nowrap">
+              <span className="w-2.5 h-2.5 rounded-full bg-[#ea580c] inline-block shrink-0" />
+              {pick('แรง 5+', 'M5+', '5级+')}
             </span>
-            <span className="inline-flex items-center gap-1.5">
-              <span className="w-2.5 h-2.5 rounded-full bg-[#f59e0b] inline-block" />
-              4.0 – 4.9
+            <span className="inline-flex items-center gap-1 whitespace-nowrap">
+              <span className="w-2.5 h-2.5 rounded-full bg-[#f59e0b] inline-block shrink-0" />
+              {pick('กลาง 4+', 'M4+', '4级+')}
             </span>
-            <span className="inline-flex items-center gap-1.5">
-              <span className="w-2.5 h-2.5 rounded-full bg-[#eab308] inline-block" />
-              3.0 – 3.9
+            <span className="inline-flex items-center gap-1 whitespace-nowrap">
+              <span className="w-2.5 h-2.5 rounded-full bg-[#84a98c] inline-block shrink-0" />
+              {pick('เบา <4', '<M4', '<4级')}
             </span>
-            <span className="inline-flex items-center gap-1.5">
-              <span className="w-2.5 h-2.5 rounded-full bg-[#84a98c] inline-block" />
-              &lt; 3.0
-            </span>
-            <span className="inline-flex items-center gap-1.5 ml-auto text-primary font-medium">
-              <span className="w-2.5 h-2.5 rounded-full bg-primary inline-block" />
-              {pick('คุณอยู่ที่นี่ (ลากได้)', 'You (draggable)', '您的位置 (可拖动)')}
+            <span className="inline-flex items-center gap-1.5 ml-auto text-[#0f5c63] dark:text-[#29bfc7] font-bold whitespace-nowrap">
+              <span className="w-2.5 h-2.5 rounded-full bg-[#0f5c63] dark:bg-[#29bfc7] ring-2 ring-[#0f5c63]/30 dark:ring-[#29bfc7]/30 inline-block shrink-0" />
+              {pick('ตำแหน่งคุณ', 'You', '您的位置')}
             </span>
           </>
         )}
         {showFaults && (
-          <span className="inline-flex items-center gap-1.5">
-            <span className="w-3.5 border-t-2 border-[#b91c1c] inline-block" />
-            {pick('16 รอยเลื่อนไทย', '16 Thai Faults', '泰国 16 条断层带')}
+          <span className="inline-flex items-center gap-1 whitespace-nowrap">
+            <span className="w-3 border-t-2 border-[#b91c1c] inline-block shrink-0" />
+            {pick('รอยเลื่อน', 'Faults', '断层')}
           </span>
         )}
       </div>
