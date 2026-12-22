@@ -189,33 +189,28 @@ export function SimulationParamsPanel({
   );
 
   return (
-    <aside className="obs-panel p-4 flex flex-col justify-between gap-3.5 h-full">
+    <aside className="obs-panel p-3.5 flex flex-col justify-between gap-2.5">
       {validationErrors.length > 0 && (
-        <div role="alert" className="rounded-lg bg-error/10 border border-error/35 px-3 py-2 text-xs tone-critical-text space-y-1">
+        <div role="alert" className="rounded-lg bg-error/10 border border-error/35 px-2.5 py-1.5 text-[11px] tone-critical-text">
           <div className="font-semibold flex items-center gap-1.5">
             <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-            {pick('พบค่าที่ไม่ถูกต้อง (ยังไม่ส่งคำนวณ)', 'Invalid values (not calculated)', '参数无效（未计算）')}
+            {validationErrors[0]}
           </div>
-          <ul className="list-disc list-inside space-y-0.5 text-base-content">
-            {validationErrors.map((err) => (
-              <li key={err}>{err}</li>
-            ))}
-          </ul>
         </div>
       )}
 
-      {/* PAGE 1: MAGNITUDE ONLY (Zero scroll!) */}
+      {/* PAGE 1: MAGNITUDE (Consistent Pattern · Zero Scroll) */}
       {page === 'mag' && (
-        <div className="space-y-3">
+        <div className="space-y-2.5">
           <div className="flex items-center justify-between gap-2">
             <label htmlFor="sim-mag-range" className="text-sm font-bold text-base-content">
-              {pick('ความแรงแผ่นดินไหว', 'Earthquake Strength', '地震强度')}
+              {pick('1. ความแรงแผ่นดินไหว', '1. Earthquake Strength', '1. 地震强度')}
             </label>
             {statusBadge}
           </div>
 
-          <div className="text-center py-1">
-            <span className={`font-data text-4xl font-extrabold tabular-nums ${magInvalid ? 'text-error' : 'text-primary'}`}>
+          <div className="text-center">
+            <span className={`font-data text-3xl font-extrabold tabular-nums ${magInvalid ? 'text-error' : 'text-primary'}`}>
               M {values.mag.toFixed(1)}
             </span>
           </div>
@@ -228,7 +223,7 @@ export function SimulationParamsPanel({
             step={0.1}
             value={Math.min(9.0, Math.max(3.0, values.mag))}
             onChange={(e) => onChange({ ...values, mag: Number(e.target.value) })}
-            className="range range-sm range-primary w-full cursor-pointer"
+            className="range range-xs range-primary w-full cursor-pointer"
           />
 
           <div className="grid grid-cols-3 gap-1.5">
@@ -243,7 +238,7 @@ export function SimulationParamsPanel({
                   key={preset.mag}
                   type="button"
                   onClick={() => onChange({ ...values, mag: preset.mag })}
-                  className={`ios-press py-2 rounded-xl text-xs font-semibold cursor-pointer ${
+                  className={`ios-press py-1.5 rounded-xl text-[11.5px] font-semibold cursor-pointer ${
                     active
                       ? 'bg-primary text-white shadow-sm'
                       : 'bg-base-200/80 text-secondary-ink hover:text-base-content'
@@ -257,17 +252,17 @@ export function SimulationParamsPanel({
         </div>
       )}
 
-      {/* PAGE 2: DEPTH ONLY (Zero scroll!) */}
+      {/* PAGE 2: DEPTH (Consistent Pattern · Zero Scroll) */}
       {page === 'depth' && (
-        <div className="space-y-3">
+        <div className="space-y-2.5">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-sm font-bold text-base-content">{pick('ความลึกใต้ดิน', 'Focal Depth', '震源深度')}</span>
+            <span className="text-sm font-bold text-base-content">{pick('2. ความลึกใต้ดิน', '2. Focal Depth', '2. 震源深度')}</span>
             {statusBadge}
           </div>
 
-          <div className="text-center py-1">
-            <span className={`font-data text-4xl font-extrabold tabular-nums ${depthInvalid ? 'text-error' : 'text-base-content'}`}>
-              {values.depth.toFixed(0)} <span className="text-base font-semibold text-secondary-ink">{pick('กม.', 'km', 'km')}</span>
+          <div className="text-center">
+            <span className={`font-data text-3xl font-extrabold tabular-nums ${depthInvalid ? 'text-error' : 'text-base-content'}`}>
+              {values.depth.toFixed(0)} <span className="text-sm font-semibold text-secondary-ink">{pick('กม.', 'km', 'km')}</span>
             </span>
           </div>
 
@@ -286,7 +281,7 @@ export function SimulationParamsPanel({
                   key={opt.depth}
                   type="button"
                   onClick={() => onChange({ ...values, depth: opt.depth })}
-                  className={`ios-press py-2 rounded-xl text-xs font-semibold cursor-pointer ${
+                  className={`ios-press py-1.5 rounded-xl text-[11.5px] font-semibold cursor-pointer ${
                     active
                       ? 'bg-primary text-white shadow-sm'
                       : 'bg-base-200/80 text-secondary-ink hover:text-base-content'
@@ -298,14 +293,14 @@ export function SimulationParamsPanel({
             })}
           </div>
 
-          <div className="flex items-center justify-between gap-2 pt-2 border-t border-base-300/60 text-xs">
+          <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-base-300/60 text-xs">
             <span className="text-secondary-ink">{pick('ปรับละเอียด (กม.)', 'Exact (km)', '精确深度')}</span>
             <div className="flex items-center border border-base-300 rounded-xl overflow-hidden bg-base-100">
               <button
                 type="button"
                 aria-label="ลดความลึก"
                 onClick={() => stepNum('depth', -2, 0, 700, 1)}
-                className="w-8 h-8 flex items-center justify-center hover:bg-base-200 border-r border-base-300 cursor-pointer"
+                className="w-7 h-7 flex items-center justify-center hover:bg-base-200 border-r border-base-300 cursor-pointer"
               >
                 <Minus className="w-3 h-3" />
               </button>
@@ -318,7 +313,7 @@ export function SimulationParamsPanel({
                 value={values.depth}
                 aria-invalid={depthInvalid}
                 onChange={(e) => updateNum('depth', e.target.value)}
-                className={`w-14 h-8 text-center font-data font-bold text-xs bg-transparent focus:outline-none ${
+                className={`w-12 h-7 text-center font-data font-bold text-xs bg-transparent focus:outline-none ${
                   depthInvalid ? 'text-error' : 'text-base-content'
                 }`}
               />
@@ -326,7 +321,7 @@ export function SimulationParamsPanel({
                 type="button"
                 aria-label="เพิ่มความลึก"
                 onClick={() => stepNum('depth', 2, 0, 700, 1)}
-                className="w-8 h-8 flex items-center justify-center hover:bg-base-200 border-l border-base-300 cursor-pointer"
+                className="w-7 h-7 flex items-center justify-center hover:bg-base-200 border-l border-base-300 cursor-pointer"
               >
                 <Plus className="w-3 h-3" />
               </button>
@@ -335,40 +330,40 @@ export function SimulationParamsPanel({
         </div>
       )}
 
-      {/* PAGE 3: FAULT LOCATION ONLY (Zero scroll!) */}
+      {/* PAGE 3: FAULT LOCATION (Consistent Pattern · Zero Scroll) */}
       {page === 'regime' && (
-        <div className="space-y-3">
+        <div className="space-y-2.5">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-sm font-bold text-base-content">{pick('ตำแหน่งรอยเลื่อน', 'Fault Location', '断层位置')}</span>
+            <span className="text-sm font-bold text-base-content">{pick('3. ตำแหน่งรอยเลื่อน', '3. Fault Location', '3. 断层位置')}</span>
             {statusBadge}
           </div>
 
-          <div className="grid grid-cols-2 gap-2 pt-1">
+          <div className="grid grid-cols-2 gap-2">
             <button
               type="button"
               onClick={() => onChange({ ...values, regime: 'crustal' })}
-              className={`ios-press p-3.5 rounded-2xl border text-center space-y-1 cursor-pointer ${
+              className={`ios-press p-3 rounded-2xl border text-center space-y-0.5 cursor-pointer ${
                 values.regime === 'crustal'
                   ? 'bg-primary text-white border-primary shadow-sm'
                   : 'bg-base-200/75 text-base-content border-transparent hover:bg-base-200'
               }`}
             >
               <div className="text-sm font-bold">{pick('บนบก', 'On Land', '陆地')}</div>
-              <div className={`text-[11px] ${values.regime === 'crustal' ? 'text-white/85' : 'text-secondary-ink'}`}>
+              <div className={`text-[10.5px] ${values.regime === 'crustal' ? 'text-white/85' : 'text-secondary-ink'}`}>
                 {pick('รอยเลื่อนเปลือกโลก', 'Crustal fault', '陆地断层')}
               </div>
             </button>
             <button
               type="button"
               onClick={() => onChange({ ...values, regime: 'subduction' })}
-              className={`ios-press p-3.5 rounded-2xl border text-center space-y-1 cursor-pointer ${
+              className={`ios-press p-3 rounded-2xl border text-center space-y-0.5 cursor-pointer ${
                 values.regime === 'subduction'
                   ? 'bg-primary text-white border-primary shadow-sm'
                   : 'bg-base-200/75 text-base-content border-transparent hover:bg-base-200'
               }`}
             >
               <div className="text-sm font-bold">{pick('ในทะเล', 'Offshore', '海域')}</div>
-              <div className={`text-[11px] ${values.regime === 'subduction' ? 'text-white/85' : 'text-secondary-ink'}`}>
+              <div className={`text-[10.5px] ${values.regime === 'subduction' ? 'text-white/85' : 'text-secondary-ink'}`}>
                 {pick('เขตมุดตัวในทะเล', 'Subduction zone', '海沟俯冲带')}
               </div>
             </button>
@@ -376,17 +371,17 @@ export function SimulationParamsPanel({
         </div>
       )}
 
-      {/* PAGE 4: ADVANCED (COORDS / WAVES / INJECT) ONLY */}
+      {/* PAGE 4: COORDINATES & WAVE SPEEDS (Consistent Compact 2x2 · Zero Scroll) */}
       {page === 'advanced' && (
-        <div className="space-y-2.5 text-xs">
+        <div className="space-y-2 text-xs">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-sm font-bold text-base-content">{pick('พิกัด & คลื่นขั้นสูง', 'Coordinates & Waves', '高级坐标与波速')}</span>
+            <span className="text-sm font-bold text-base-content">{pick('4. พิกัด & ความเร็วคลื่น', '4. Coords & Waves', '4. 坐标与波速')}</span>
             {statusBadge}
           </div>
 
           <div className="grid grid-cols-2 gap-2">
-            <label className="space-y-1">
-              <span className="text-[11px] text-secondary-ink">{pick('ละติจูด (°N)', 'Latitude (°N)', '纬度 (°N)')}</span>
+            <label className="space-y-0.5">
+              <span className="text-[10.5px] text-secondary-ink">{pick('ละติจูด (°N)', 'Latitude (°N)', '纬度 (°N)')}</span>
               <input
                 type="number"
                 step="0.01"
@@ -395,8 +390,8 @@ export function SimulationParamsPanel({
                 className="input input-xs input-bordered font-data w-full h-8 rounded-xl"
               />
             </label>
-            <label className="space-y-1">
-              <span className="text-[11px] text-secondary-ink">{pick('ลองจิจูด (°E)', 'Longitude (°E)', '经度 (°E)')}</span>
+            <label className="space-y-0.5">
+              <span className="text-[10.5px] text-secondary-ink">{pick('ลองจิจูด (°E)', 'Longitude (°E)', '经度 (°E)')}</span>
               <input
                 type="number"
                 step="0.01"
@@ -405,75 +400,67 @@ export function SimulationParamsPanel({
                 className="input input-xs input-bordered font-data w-full h-8 rounded-xl"
               />
             </label>
-          </div>
-
-          <div className="space-y-1">
-            <div className="grid grid-cols-2 gap-2">
-              <label className="space-y-1">
-                <span className="text-[11px] text-secondary-ink">{pick('Vp (กม./วิ)', 'Vp (km/s)', 'P波速 (km/s)')}</span>
-                <input
-                  type="number"
-                  step="0.1"
-                  value={values.vpKmPerSec}
-                  aria-invalid={vpInvalid}
-                  onChange={(e) => updateNum('vpKmPerSec', e.target.value)}
-                  className={`input input-xs input-bordered font-data w-full h-8 rounded-xl ${
-                    vpInvalid ? 'input-error' : ''
-                  }`}
-                />
-              </label>
-              <label className="space-y-1">
-                <span className="text-[11px] text-secondary-ink">{pick('Vs (กม./วิ)', 'Vs (km/s)', 'S波速 (km/s)')}</span>
-                <input
-                  type="number"
-                  step="0.1"
-                  value={values.vsKmPerSec}
-                  aria-invalid={vpInvalid}
-                  onChange={(e) => updateNum('vsKmPerSec', e.target.value)}
-                  className={`input input-xs input-bordered font-data w-full h-8 rounded-xl ${
-                    vpInvalid ? 'input-error' : ''
-                  }`}
-                />
-              </label>
-            </div>
-            {vpInvalid && (
-              <p role="alert" className="text-[11px] font-semibold tone-critical-text">
-                {pick('Vp ต้องมากกว่า Vs (และ Vs > 0)', 'Vp must be greater than Vs (and Vs > 0)', 'P波速 (Vp) 必须大于 S波速 (Vs > 0)')}
-              </p>
-            )}
-          </div>
-
-          <div className="pt-2 border-t border-base-300/60 space-y-1.5">
-            <span className="text-[11px] font-semibold text-secondary-ink">
-              {pick('เพิ่มอาฟเตอร์ช็อกจำลองเอง', 'Inject Aftershock', '手动添加余震')}
-            </span>
-            <div className="flex flex-wrap items-center gap-1.5">
+            <label className="space-y-0.5">
+              <span className="text-[10.5px] text-secondary-ink">{pick('Vp (กม./วิ)', 'Vp (km/s)', 'P波速 (km/s)')}</span>
               <input
                 type="number"
                 step="0.1"
-                min="2.0"
-                max="9.0"
-                aria-label="ขนาดอาฟเตอร์ช็อกจำลอง"
-                value={injectMag}
-                onChange={(e) => setInjectMag(e.target.value)}
-                className="input input-xs input-bordered font-data w-16 h-8 rounded-xl bg-base-100"
+                value={values.vpKmPerSec}
+                aria-invalid={vpInvalid}
+                onChange={(e) => updateNum('vpKmPerSec', e.target.value)}
+                className={`input input-xs input-bordered font-data w-full h-8 rounded-xl ${
+                  vpInvalid ? 'input-error' : ''
+                }`}
               />
-              <button
-                type="button"
-                onClick={() => handleInject(Number(injectMag))}
-                className="btn btn-xs btn-secondary h-8 rounded-xl"
-              >
-                <PlusCircle className="w-3.5 h-3.5" />
-                {pick('เพิ่ม (+1)', 'Add (+1)', '添加 (+1)')}
-              </button>
-              <button
-                type="button"
-                onClick={() => handleInject(Number((values.mag + 0.6).toFixed(1)))}
-                className="btn btn-xs btn-warning btn-outline h-8 rounded-xl"
-              >
-                +0.6 M
-              </button>
-            </div>
+            </label>
+            <label className="space-y-0.5">
+              <span className="text-[10.5px] text-secondary-ink">{pick('Vs (กม./วิ)', 'Vs (km/s)', 'S波速 (km/s)')}</span>
+              <input
+                type="number"
+                step="0.1"
+                value={values.vsKmPerSec}
+                aria-invalid={vpInvalid}
+                onChange={(e) => updateNum('vsKmPerSec', e.target.value)}
+                className={`input input-xs input-bordered font-data w-full h-8 rounded-xl ${
+                  vpInvalid ? 'input-error' : ''
+                }`}
+              />
+            </label>
+          </div>
+
+          {vpInvalid && (
+            <p role="alert" className="text-[11px] font-semibold tone-critical-text">
+              {pick('Vp ต้องมากกว่า Vs (และ Vs > 0)', 'Vp must be greater than Vs (and Vs > 0)', 'P波速 (Vp) 必须大于 S波速 (Vs > 0)')}
+            </p>
+          )}
+
+          {/* Compact 1-line Inject Aftershock */}
+          <div className="pt-1.5 border-t border-base-300/60 flex items-center gap-1.5">
+            <input
+              type="number"
+              step="0.1"
+              min="2.0"
+              max="9.0"
+              aria-label="ขนาดอาฟเตอร์ช็อกจำลอง"
+              value={injectMag}
+              onChange={(e) => setInjectMag(e.target.value)}
+              className="input input-xs input-bordered font-data w-14 h-7 rounded-xl bg-base-100"
+            />
+            <button
+              type="button"
+              onClick={() => handleInject(Number(injectMag))}
+              className="btn btn-xs btn-secondary h-7 rounded-xl flex-1"
+            >
+              <PlusCircle className="w-3 h-3" />
+              {pick('เพิ่มลูก (+1)', 'Add (+1)', '添加 (+1)')}
+            </button>
+            <button
+              type="button"
+              onClick={() => handleInject(Number((values.mag + 0.6).toFixed(1)))}
+              className="btn btn-xs btn-warning btn-outline h-7 rounded-xl"
+            >
+              +0.6M
+            </button>
           </div>
         </div>
       )}
@@ -483,7 +470,7 @@ export function SimulationParamsPanel({
         type="button"
         disabled={busy || validationErrors.length > 0}
         onClick={() => onRun()}
-        className="ios-press btn btn-primary w-full min-h-[42px] rounded-2xl text-sm font-bold"
+        className="ios-press btn btn-primary w-full min-h-[38px] h-10 rounded-2xl text-sm font-bold"
       >
         <Calculator className="w-4 h-4" />
         {busy ? pick('กำลังคำนวณ...', 'Calculating...', '计算中...') : pick('คำนวณใหม่', 'Recalculate', '重新计算')}
