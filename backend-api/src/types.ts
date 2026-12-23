@@ -107,6 +107,14 @@ export interface SiteImpact {
   travelTimeModel?: 'ak135-1d' | 'homogeneous';
   elapsedSec: number;
   remainingSSec: number;
+  /** S arrival after origin, allowing for preliminary location, depth and velocity errors. */
+  sWaveRangeSec: [number, number];
+  /** INCOMING = still time to warn, TOO_LATE = lands before a message can, PASSED = already arrived. */
+  arrivalStatus: 'INCOMING' | 'TOO_LATE' | 'PASSED';
+  /** True when even an instant feed could not have warned this site. */
+  physicallyBlind: boolean;
+  /** Median MMI if a large rupture extended towards the site; equals estimatedMmi below M6.5. */
+  estimatedMmiUpper: number;
   blindZone: boolean;
   alertLevel: 0 | 1 | 2 | 3;
   alertLabel: 'NORMAL' | 'WATCH' | 'ALERT' | 'CRITICAL';
@@ -145,6 +153,14 @@ export interface AlertTierDecision {
   latchHours: number;
   quietAdvisory: boolean;
   subEventsCount: number;
+}
+
+export interface SiteHazard {
+  /** P(MMI >= 3) and P(MMI >= 4) at the site from aftershocks in the next 24 h. */
+  p3: number;
+  p4: number;
+  expectedM4: number;
+  tier: 'SOUND' | 'WATCH' | 'NONE';
 }
 
 export interface PredictionResult {
@@ -219,4 +235,6 @@ export interface PredictionResult {
   };
   radii: RiskRadii;
   siteImpact: SiteImpact;
+  /** Chance that an aftershock shakes the user's own location; null outside the forecast window. */
+  siteHazard: SiteHazard | null;
 }

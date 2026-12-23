@@ -1,3 +1,4 @@
+import { simulationPayload } from './validation';
 import type {
   BacktestMetrics,
   IoTStatusPayload,
@@ -54,7 +55,7 @@ export function runSimulation(
   return apiJson<PredictionResult>('/api/simulate', {
     method: 'POST',
     body: JSON.stringify({
-      ...sim,
+      ...simulationPayload(sim),
       userLat,
       userLon,
     }),

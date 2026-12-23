@@ -26,6 +26,8 @@
     "bindings": [{ "name": "MOTION", "class_name": "MotionStream" }]
   },
   "migrations": [{ "tag": "motion-v1", "new_sqlite_classes": ["MotionStream"] }],
+  // "shadow": V8 decides, the site policy is only recorded. "active": the site policy decides.
+  "vars": { "SITE_ALERT_MODE": "shadow" },
   "triggers": {
     "crons": ["* * * * *"]
   }

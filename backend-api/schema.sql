@@ -154,3 +154,16 @@ CREATE TABLE IF NOT EXISTS mt_observations (
 CREATE INDEX IF NOT EXISTS idx_mt_obs_event_time ON mt_observations (event_id, checked_at_ms DESC);
 CREATE INDEX IF NOT EXISTS idx_mt_obs_event_first_mt ON mt_observations (event_id, first_mt_seen_at_ms) WHERE first_mt_seen_at_ms IS NOT NULL;
 CREATE UNIQUE INDEX IF NOT EXISTS idx_mt_obs_dedup ON mt_observations (event_id, checked_at_ms, observation_hash);
+
+-- Site-based aftershock decisions next to V8, one row per sequence and checkpoint.
+CREATE TABLE IF NOT EXISTS site_alert_shadow (
+  sequence_id TEXT NOT NULL,
+  checkpoint_min INTEGER NOT NULL,
+  origin_ms INTEGER NOT NULL,
+  computed_ms INTEGER NOT NULL,
+  mag REAL NOT NULL,
+  expected_m4 REAL NOT NULL,
+  sites_json TEXT NOT NULL,
+  PRIMARY KEY (sequence_id, checkpoint_min)
+);
+CREATE INDEX IF NOT EXISTS idx_site_alert_shadow_origin ON site_alert_shadow (origin_ms DESC);

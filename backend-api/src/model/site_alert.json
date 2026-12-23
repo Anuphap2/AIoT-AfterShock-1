@@ -1,0 +1,446 @@
+{
+  "soundP4": 0.04,
+  "watchP3": 0.0166,
+  "delayMinutes": 8,
+  "sites": [
+    {
+      "name": "Bangkok",
+      "lat": 13.7563,
+      "lon": 100.5018,
+      "region": "th"
+    },
+    {
+      "name": "Chiang Mai",
+      "lat": 18.7883,
+      "lon": 98.9853,
+      "region": "th"
+    },
+    {
+      "name": "Chiang Rai",
+      "lat": 19.9105,
+      "lon": 99.8406,
+      "region": "th"
+    },
+    {
+      "name": "Mae Hong Son",
+      "lat": 19.302,
+      "lon": 97.9654,
+      "region": "th"
+    },
+    {
+      "name": "Lampang",
+      "lat": 18.2888,
+      "lon": 99.4908,
+      "region": "th"
+    },
+    {
+      "name": "Phayao",
+      "lat": 19.1665,
+      "lon": 99.9019,
+      "region": "th"
+    },
+    {
+      "name": "Nan",
+      "lat": 18.7756,
+      "lon": 100.773,
+      "region": "th"
+    },
+    {
+      "name": "Phrae",
+      "lat": 18.1446,
+      "lon": 100.1403,
+      "region": "th"
+    },
+    {
+      "name": "Uttaradit",
+      "lat": 17.62,
+      "lon": 100.0993,
+      "region": "th"
+    },
+    {
+      "name": "Tak",
+      "lat": 16.884,
+      "lon": 99.1259,
+      "region": "th"
+    },
+    {
+      "name": "Mae Sot",
+      "lat": 16.7131,
+      "lon": 98.5747,
+      "region": "th"
+    },
+    {
+      "name": "Phitsanulok",
+      "lat": 16.8211,
+      "lon": 100.2659,
+      "region": "th"
+    },
+    {
+      "name": "Kanchanaburi",
+      "lat": 14.0228,
+      "lon": 99.5328,
+      "region": "th"
+    },
+    {
+      "name": "Nakhon Sawan",
+      "lat": 15.7047,
+      "lon": 100.1372,
+      "region": "th"
+    },
+    {
+      "name": "Loei",
+      "lat": 17.486,
+      "lon": 101.7223,
+      "region": "th"
+    },
+    {
+      "name": "Udon Thani",
+      "lat": 17.4138,
+      "lon": 102.7872,
+      "region": "th"
+    },
+    {
+      "name": "Khon Kaen",
+      "lat": 16.4322,
+      "lon": 102.8236,
+      "region": "th"
+    },
+    {
+      "name": "Nakhon Ratchasima",
+      "lat": 14.9799,
+      "lon": 102.0977,
+      "region": "th"
+    },
+    {
+      "name": "Ubon Ratchathani",
+      "lat": 15.2448,
+      "lon": 104.8473,
+      "region": "th"
+    },
+    {
+      "name": "Rayong",
+      "lat": 12.6814,
+      "lon": 101.2816,
+      "region": "th"
+    },
+    {
+      "name": "Prachuap",
+      "lat": 11.8126,
+      "lon": 99.7957,
+      "region": "th"
+    },
+    {
+      "name": "Ranong",
+      "lat": 9.9529,
+      "lon": 98.6085,
+      "region": "th"
+    },
+    {
+      "name": "Phuket",
+      "lat": 7.8804,
+      "lon": 98.3923,
+      "region": "th"
+    },
+    {
+      "name": "Krabi",
+      "lat": 8.0863,
+      "lon": 98.9063,
+      "region": "th"
+    },
+    {
+      "name": "Hat Yai",
+      "lat": 7.0086,
+      "lon": 100.4747,
+      "region": "th"
+    },
+    {
+      "name": "Mandalay",
+      "lat": 21.9588,
+      "lon": 96.0891,
+      "region": "asean"
+    },
+    {
+      "name": "Naypyidaw",
+      "lat": 19.7633,
+      "lon": 96.0785,
+      "region": "asean"
+    },
+    {
+      "name": "Yangon",
+      "lat": 16.8409,
+      "lon": 96.1735,
+      "region": "asean"
+    },
+    {
+      "name": "Sittwe",
+      "lat": 20.1528,
+      "lon": 92.8677,
+      "region": "asean"
+    },
+    {
+      "name": "Myitkyina",
+      "lat": 25.3833,
+      "lon": 97.4,
+      "region": "asean"
+    },
+    {
+      "name": "Vientiane",
+      "lat": 17.9757,
+      "lon": 102.6331,
+      "region": "asean"
+    },
+    {
+      "name": "Luang Prabang",
+      "lat": 19.8833,
+      "lon": 102.1347,
+      "region": "asean"
+    },
+    {
+      "name": "Hanoi",
+      "lat": 21.0278,
+      "lon": 105.8342,
+      "region": "asean"
+    },
+    {
+      "name": "Dien Bien",
+      "lat": 21.386,
+      "lon": 103.023,
+      "region": "asean"
+    },
+    {
+      "name": "Ho Chi Minh",
+      "lat": 10.8231,
+      "lon": 106.6297,
+      "region": "asean"
+    },
+    {
+      "name": "Phnom Penh",
+      "lat": 11.5564,
+      "lon": 104.9282,
+      "region": "asean"
+    },
+    {
+      "name": "Kuala Lumpur",
+      "lat": 3.139,
+      "lon": 101.6869,
+      "region": "asean"
+    },
+    {
+      "name": "Penang",
+      "lat": 5.4141,
+      "lon": 100.3288,
+      "region": "asean"
+    },
+    {
+      "name": "Singapore",
+      "lat": 1.3521,
+      "lon": 103.8198,
+      "region": "asean"
+    },
+    {
+      "name": "Kota Kinabalu",
+      "lat": 5.9804,
+      "lon": 116.0735,
+      "region": "asean"
+    },
+    {
+      "name": "Manila",
+      "lat": 14.5995,
+      "lon": 120.9842,
+      "region": "asean"
+    },
+    {
+      "name": "Baguio",
+      "lat": 16.4023,
+      "lon": 120.596,
+      "region": "asean"
+    },
+    {
+      "name": "Laoag",
+      "lat": 18.1978,
+      "lon": 120.5936,
+      "region": "asean"
+    },
+    {
+      "name": "Legazpi",
+      "lat": 13.1391,
+      "lon": 123.7438,
+      "region": "asean"
+    },
+    {
+      "name": "Cebu",
+      "lat": 10.3157,
+      "lon": 123.8854,
+      "region": "asean"
+    },
+    {
+      "name": "Tacloban",
+      "lat": 11.2433,
+      "lon": 125.0039,
+      "region": "asean"
+    },
+    {
+      "name": "Surigao",
+      "lat": 9.7571,
+      "lon": 125.5138,
+      "region": "asean"
+    },
+    {
+      "name": "Davao",
+      "lat": 7.1907,
+      "lon": 125.4553,
+      "region": "asean"
+    },
+    {
+      "name": "General Santos",
+      "lat": 6.1164,
+      "lon": 125.1716,
+      "region": "asean"
+    },
+    {
+      "name": "Banda Aceh",
+      "lat": 5.5483,
+      "lon": 95.3238,
+      "region": "asean"
+    },
+    {
+      "name": "Medan",
+      "lat": 3.5952,
+      "lon": 98.6722,
+      "region": "asean"
+    },
+    {
+      "name": "Padang",
+      "lat": -0.9471,
+      "lon": 100.4172,
+      "region": "asean"
+    },
+    {
+      "name": "Bengkulu",
+      "lat": -3.8004,
+      "lon": 102.2655,
+      "region": "asean"
+    },
+    {
+      "name": "Jakarta",
+      "lat": -6.2088,
+      "lon": 106.8456,
+      "region": "asean"
+    },
+    {
+      "name": "Yogyakarta",
+      "lat": -7.7956,
+      "lon": 110.3695,
+      "region": "asean"
+    },
+    {
+      "name": "Mataram",
+      "lat": -8.5833,
+      "lon": 116.1167,
+      "region": "asean"
+    },
+    {
+      "name": "Kupang",
+      "lat": -10.1772,
+      "lon": 123.607,
+      "region": "asean"
+    },
+    {
+      "name": "Palu",
+      "lat": -0.9003,
+      "lon": 119.878,
+      "region": "asean"
+    },
+    {
+      "name": "Manado",
+      "lat": 1.4748,
+      "lon": 124.8421,
+      "region": "asean"
+    },
+    {
+      "name": "Ternate",
+      "lat": 0.7906,
+      "lon": 127.3842,
+      "region": "asean"
+    },
+    {
+      "name": "Ambon",
+      "lat": -3.6954,
+      "lon": 128.1814,
+      "region": "asean"
+    },
+    {
+      "name": "Sorong",
+      "lat": -0.8762,
+      "lon": 131.2558,
+      "region": "asean"
+    }
+  ],
+  "v8Timely": {
+    "alarms": 173,
+    "followed": 125,
+    "precision": 0.7225
+  },
+  "testPeriod": {
+    "n": 1120,
+    "years": 1.99
+  },
+  "test": {
+    "asean": {
+      "alarmRatio95": [
+        0.328,
+        0.482
+      ],
+      "v8": {
+        "alarms": 311,
+        "alarmsPerSiteYear": 2.517,
+        "feltSequences": 37,
+        "alarmsFollowedByMmi3": 54,
+        "eventsMmi3": 122,
+        "missedMmi3": 17,
+        "alarmsFollowedByMmi4": 11,
+        "eventsMmi4": 20,
+        "missedMmi4": 3
+      },
+      "site": {
+        "alarms": 123,
+        "alarmsPerSiteYear": 0.995,
+        "feltSequences": 37,
+        "alarmsFollowedByMmi3": 48,
+        "eventsMmi3": 122,
+        "missedMmi3": 21,
+        "alarmsFollowedByMmi4": 12,
+        "eventsMmi4": 20,
+        "missedMmi4": 2
+      }
+    },
+    "thailand": {
+      "alarmRatio95": [
+        0.0,
+        0.4
+      ],
+      "v8": {
+        "alarms": 29,
+        "alarmsPerSiteYear": 0.582,
+        "feltSequences": 1,
+        "alarmsFollowedByMmi3": 10,
+        "eventsMmi3": 10,
+        "missedMmi3": 0,
+        "alarmsFollowedByMmi4": 0,
+        "eventsMmi4": 0,
+        "missedMmi4": 0
+      },
+      "site": {
+        "alarms": 10,
+        "alarmsPerSiteYear": 0.201,
+        "feltSequences": 1,
+        "alarmsFollowedByMmi3": 10,
+        "eventsMmi3": 10,
+        "missedMmi3": 0,
+        "alarmsFollowedByMmi4": 0,
+        "eventsMmi4": 0,
+        "missedMmi4": 0
+      }
+    }
+  }
+}

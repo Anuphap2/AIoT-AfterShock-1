@@ -3,7 +3,7 @@ import { hours, timeLabel } from '../lib/checkpoints';
 import { describeAftershockChance, describeMagnitude, describeShaking, formatRelativeThaiTime } from '../lib/humanize';
 import { describe, expect, it } from 'vitest';
 import { formatClockMMSS, formatThaiDuration, formatWaitHoursThai } from '../lib/timeFormat';
-import { SIMULATION_PRESETS, validateSimulationInputs } from '../lib/validation';
+import { SIMULATION_PRESETS, simulationPayload, validateSimulationInputs } from '../lib/validation';
 
 describe('Simulation Form Input Validation', () => {
   it('accepts all built-in ASEAN presets with Bangkok coordinates', () => {
@@ -23,6 +23,11 @@ describe('Simulation Form Input Validation', () => {
     );
     expect(bad.valid).toBe(false);
     expect(bad.errors.length).toBeGreaterThanOrEqual(4);
+  });
+
+  it('sends wave speeds only when the user changed them', () => {
+    for (const { values } of SIMULATION_PRESETS) expect(simulationPayload(values)).not.toHaveProperty('vsKmPerSec');
+    expect(simulationPayload({ ...SIMULATION_PRESETS[0].values, vsKmPerSec: 3.2 })).toMatchObject({ vpKmPerSec: 6, vsKmPerSec: 3.2 });
   });
 
   it('accepts nine rounds with exact minute labels', () => {

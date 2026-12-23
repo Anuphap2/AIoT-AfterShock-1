@@ -161,8 +161,12 @@ describe('Seismological Formulas (USGS Standards)', () => {
       userLat: 13.7563,
       userLon: 100.5018,
     });
-    expect(pred.aftershockTiming.conditionalWaveArrival.maxPSec).toBe(pred.siteImpact.pWaveSec);
-    expect(pred.aftershockTiming.conditionalWaveArrival.maxSSec).toBe(pred.siteImpact.sWaveSec);
+    // The upper bound belongs to the far edge of the aftershock zone, not its centre.
+    const arrival = pred.aftershockTiming.conditionalWaveArrival;
+    const far = lookupAk135TravelTime(arrival.maxEpiDistKm, pred.event.depth);
+    expect(arrival.maxPSec).toBeCloseTo(far.pWaveSec, 0);
+    expect(arrival.maxSSec).toBeCloseTo(far.sWaveSec, 0);
+    expect(arrival.maxSSec).toBeGreaterThan(pred.siteImpact.sWaveSec);
     const nearCheck = lookupAk135TravelTime(pred.aftershockTiming.conditionalWaveArrival.minEpiDistKm, 10);
     expect(pred.aftershockTiming.conditionalWaveArrival.minSSec).toBeCloseTo(nearCheck.sWaveSec, 1);
     expect(pred.bayesian.mcUsed).toBe(3.5);

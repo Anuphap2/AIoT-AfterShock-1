@@ -26,6 +26,9 @@ export type AlertType = 'MAINSHOCK_MAJOR' | 'ESCALATION' | 'AFTERSHOCK_ELEVATED'
 
 export type IoTDeliveryPhase = 'PRE_ARRIVAL' | 'POST_ARRIVAL' | 'SEQUENCE_FORECAST' | 'NONE';
 
+/** NONE = this event is not expected to shake the site noticeably, or is no longer fresh. */
+export type MainshockPhase = 'INCOMING' | 'TOO_LATE' | 'PASSED' | 'NONE';
+
 export type IoTAlertReason =
   | 'STALE_OR_NO_DATA'
   | 'SHAKE_CRITICAL'
@@ -42,6 +45,8 @@ export interface IoTAlertDecision {
   buzzer: 0 | 2 | 3;
   alertReason: IoTAlertReason;
   deliveryPhase: IoTDeliveryPhase;
+  /** State of the detected event itself, kept separate from any aftershock alert. */
+  mainshockPhase: MainshockPhase;
   preArrivalWarning: boolean;
   remainingSSec: number | null;
   blindZone: boolean | null;
@@ -190,6 +195,8 @@ export function evaluateAlertTier(ctx: AlertTierContext): AlertTierDecision {
  * - Never triggers buzzer when feed is stale or missing.
  * - Never triggers mainshock pre-arrival buzzer after S-wave arrival or inside the blind zone.
  * - Distinguishes PRE_ARRIVAL warning from POST_ARRIVAL detected impact honestly.
+ * - After the S-wave has passed, falls through to the aftershock decision: the first minutes
+ *   carry the highest aftershock rate and must not be masked by the finished mainshock.
  * - Applies persisted 48h ELEVATED latch so a brief dip back to WATCH doesn't drop protection.
  * - Encodes severity into shaking alertId (`shake:{id}:s{severity}`) so Warning -> Critical escalations re-alert once.
  */
@@ -208,6 +215,8 @@ export function evaluateIoTAlert(params: {
   systemLatencySec?: number;
   safetyMarginSec?: number;
   elevatedLatched?: boolean;
+  /** Site policy only: judge the event by shaking at the site, without V8's distance rules. */
+  siteMmiOnly?: number;
 }): IoTAlertDecision {
   const {
     event,
@@ -222,6 +231,7 @@ export function evaluateIoTAlert(params: {
     systemLatencySec,
     safetyMarginSec = DEFAULT_SAFETY_MARGIN_SEC,
     elevatedLatched = false,
+    siteMmiOnly,
   } = params;
   const effectiveDownstreamSec = downstreamLatencySec ?? systemLatencySec ?? FALLBACK_DOWNSTREAM_LATENCY_SEC;
 
@@ -232,6 +242,7 @@ export function evaluateIoTAlert(params: {
       buzzer: 0,
       alertReason: 'STALE_OR_NO_DATA',
       deliveryPhase: 'NONE',
+      mainshockPhase: 'NONE',
       preArrivalWarning: false,
       remainingSSec: null,
       blindZone: null,
@@ -252,12 +263,26 @@ export function evaluateIoTAlert(params: {
     normBlind !== true &&
     normRemainingS > effectiveDownstreamSec + safetyMarginSec;
 
+  const v8 = siteMmiOnly === undefined;
+  const shakeMmi = siteMmiOnly ?? estimatedMmi;
   const isCriticalShake =
-    freshMainshock && (estimatedMmi >= 5.0 || (event.mag >= CRITICAL_MAINSHOCK_MAG && epicentralDistKm <= 500));
+    freshMainshock && (shakeMmi >= 5.0 || (v8 && event.mag >= CRITICAL_MAINSHOCK_MAG && epicentralDistKm <= 500));
   const isAlertShake =
-    freshMainshock && (estimatedMmi >= 4.0 || (event.mag >= MAJOR_MAINSHOCK_MAG && epicentralDistKm <= 300));
+    freshMainshock && (shakeMmi >= 4.0 || (v8 && event.mag >= MAJOR_MAINSHOCK_MAG && epicentralDistKm <= 300));
 
-  if (isCriticalShake || isAlertShake) {
+  const effectiveElevated = watchLevel === 'ELEVATED' || elevatedLatched;
+  const aftershockAlert =
+    freshSequence && effectiveElevated && (!v8 || epicentralDistKm <= 300 || estimatedMmi >= 3.0);
+
+  const mainshockPhase: MainshockPhase = !(isCriticalShake || isAlertShake)
+    ? 'NONE'
+    : canPreWarn
+      ? 'INCOMING'
+      : normRemainingS !== null && normRemainingS > 0
+        ? 'TOO_LATE'
+        : 'PASSED';
+
+  if ((isCriticalShake || isAlertShake) && (canPreWarn || !aftershockAlert)) {
     const severity: 2 | 3 = isCriticalShake ? 3 : 2;
     if (canPreWarn) {
       return {
@@ -266,6 +291,7 @@ export function evaluateIoTAlert(params: {
         buzzer: severity,
         alertReason: isCriticalShake ? 'SHAKE_CRITICAL' : 'SHAKE_ALERT',
         deliveryPhase: 'PRE_ARRIVAL',
+        mainshockPhase,
         preArrivalWarning: true,
         remainingSSec: normRemainingS,
         blindZone: normBlind,
@@ -280,6 +306,7 @@ export function evaluateIoTAlert(params: {
       buzzer: 0,
       alertReason: 'SHAKE_POST_ARRIVAL',
       deliveryPhase: 'POST_ARRIVAL',
+      mainshockPhase,
       preArrivalWarning: false,
       remainingSSec: normRemainingS,
       blindZone: normBlind,
@@ -289,14 +316,14 @@ export function evaluateIoTAlert(params: {
     };
   }
 
-  const effectiveElevated = watchLevel === 'ELEVATED' || elevatedLatched;
-  if (freshSequence && effectiveElevated && (epicentralDistKm <= 300 || estimatedMmi >= 3.0)) {
+  if (aftershockAlert) {
     return {
       alertId: `elevated:${event.id}`,
       shouldAlert: true,
       buzzer: 2,
       alertReason: 'AFTERSHOCK_ELEVATED',
       deliveryPhase: 'SEQUENCE_FORECAST',
+      mainshockPhase,
       preArrivalWarning: false,
       remainingSSec: normRemainingS,
       blindZone: normBlind,
@@ -313,6 +340,7 @@ export function evaluateIoTAlert(params: {
       buzzer: 0,
       alertReason: 'WATCH_SILENT',
       deliveryPhase: 'NONE',
+      mainshockPhase,
       preArrivalWarning: false,
       remainingSSec: normRemainingS,
       blindZone: normBlind,
@@ -329,6 +357,7 @@ export function evaluateIoTAlert(params: {
       buzzer: 0,
       alertReason: 'HISTORICAL_SILENT',
       deliveryPhase: 'NONE',
+      mainshockPhase,
       preArrivalWarning: false,
       remainingSSec: normRemainingS,
       blindZone: normBlind,
@@ -344,6 +373,7 @@ export function evaluateIoTAlert(params: {
     buzzer: 0,
     alertReason: 'NORMAL',
     deliveryPhase: 'NONE',
+    mainshockPhase,
     preArrivalWarning: false,
     remainingSSec: normRemainingS,
     blindZone: normBlind,

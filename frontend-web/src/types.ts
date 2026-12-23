@@ -180,6 +180,12 @@ export interface PredictionResult {
     vsKmPerSec?: number;
     elapsedSec: number;
     remainingSSec: number;
+    /** Earliest and latest S arrival given typical location, depth and velocity errors. */
+    sWaveRangeSec?: [number, number];
+    arrivalStatus?: 'INCOMING' | 'TOO_LATE' | 'PASSED';
+    /** Even an instant feed could not have warned this site. */
+    physicallyBlind?: boolean;
+    estimatedMmiUpper?: number;
     blindZone: boolean;
     alertLevel: 0 | 1 | 2 | 3;
     alertLabel: 'NORMAL' | 'WATCH' | 'ALERT' | 'CRITICAL';
@@ -267,6 +273,7 @@ export interface PrimaryReport {
 
 export interface BacktestMetrics {
   primaryReport: PrimaryReport;
+  siteAlertReport?: SiteAlertReport;
   watchReport: WatchReport;
   selectedModel: string;
   splitMethod: string;
@@ -322,4 +329,25 @@ export interface SimulationFormValues {
   observationHours: number;
   injectedAftershocks: number[];
   injectedHours: number[];
+}
+
+interface SiteAlertScore {
+  alarms: number;
+  alarmsPerSiteYear: number;
+  /** Distinct earthquake sequences behind the felt-shaking counts. */
+  feltSequences: number;
+  alarmsFollowedByMmi3: number;
+  alarmsFollowedByMmi4: number;
+  eventsMmi3: number;
+  missedMmi3: number;
+  eventsMmi4: number;
+  missedMmi4: number;
+}
+
+/** Back-test of "will an aftershock be felt at this site?" against the current V8 policy. */
+export interface SiteAlertReport {
+  delayMinutes: number;
+  v8Timely: { alarms: number; followed: number; precision: number };
+  testPeriod: { n: number; years: number };
+  test: Record<'asean' | 'thailand', { v8: SiteAlertScore; site: SiteAlertScore }>;
 }
