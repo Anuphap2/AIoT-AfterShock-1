@@ -101,14 +101,12 @@ code, .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums;
 .slide {
   position: absolute; inset: 0;
   display: flex; flex-direction: column;
-  padding: 64px 84px 112px 84px;
-  background: #ffffff;
-  background-image: radial-gradient(rgba(17, 19, 23, 0.045) 1.2px, transparent 1.2px);
-  background-size: 40px 40px;
-  color: #0b0d12;
+  padding: 58px 80px 104px 80px;
+  background: #f2f2f7;
+  color: #1c1c1e;
   opacity: 0; pointer-events: none;
-  transform: translateY(18px);
-  transition: opacity 0.42s cubic-bezier(.22, 1, .36, 1), transform 0.42s cubic-bezier(.22, 1, .36, 1);
+  transform: translateY(16px);
+  transition: opacity 0.38s cubic-bezier(.22, 1, .36, 1), transform 0.38s cubic-bezier(.22, 1, .36, 1);
   overflow: hidden;
 }
 .slide.is-active {
@@ -117,10 +115,8 @@ code, .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums;
 .slide.is-dark {
   background: #f2f2f7;
   color: #1c1c1e;
-  background-image:
-    linear-gradient(to right, rgba(28, 28, 30, 0.03) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(28, 28, 30, 0.03) 1px, transparent 1px);
-  background-size: 64px 64px;
+  background-image: radial-gradient(rgba(28, 28, 30, 0.045) 1px, transparent 1px);
+  background-size: 36px 36px;
 }
 .slide.is-dark .eyebrow { color: var(--vermilion); }
 .slide.is-dark .meta-foot { border-top-color: var(--rule); color: var(--ink-2); }
@@ -169,38 +165,46 @@ code, .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums;
 /* ================= EDITORIAL CHROME ================= */
 .top-strip {
   display: flex; align-items: center; justify-content: space-between;
-  border-bottom: 2px solid var(--rule-strong);
-  padding-bottom: 12px;
-  margin-bottom: 24px;
+  border-bottom: 1.5px solid rgba(28, 28, 30, 0.12);
+  padding-bottom: 14px;
+  margin-bottom: 26px;
   font-family: var(--font-mono);
-  font-size: 20px;
+  font-size: 19px;
   letter-spacing: 0.05em;
   text-transform: uppercase;
   font-weight: 700;
-  color: var(--ink-2);
+  color: #48484a;
 }
 .eyebrow {
   display: inline-flex; align-items: center; gap: 10px;
   font-family: var(--font-mono);
-  font-size: 21px; font-weight: 700;
+  font-size: 18px; font-weight: 700;
   letter-spacing: 0.06em; text-transform: uppercase;
   color: var(--vermilion);
+  background: rgba(255, 59, 48, 0.10);
+  padding: 5px 14px;
+  border-radius: 999px;
 }
 .eyebrow::before {
-  content: ""; width: 12px; height: 12px; border-radius: 50%;
+  content: ""; width: 10px; height: 10px; border-radius: 50%;
   background: currentColor; display: inline-block;
+  animation: pulseDot 1.8s ease-in-out infinite;
 }
 .meta-foot {
-  position: absolute; left: 84px; right: 84px; bottom: 26px;
+  position: absolute; left: 80px; right: 80px; bottom: 26px;
   display: flex; align-items: center; justify-content: space-between;
-  border-top: 1.5px solid var(--rule);
+  border-top: 1.5px solid rgba(28, 28, 30, 0.10);
   padding-top: 12px;
-  font-size: 21px; font-weight: 600; color: var(--ink-2);
+  font-size: 21px; font-weight: 600; color: #48484a;
   pointer-events: none;
 }
 .meta-foot .snum {
-  font-family: var(--font-mono); font-size: 22px; font-weight: 700; color: var(--ink);
+  font-family: var(--font-mono); font-size: 20px; font-weight: 700; color: #1c1c1e;
   letter-spacing: 0.06em;
+  background: #ffffff;
+  padding: 3px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(28, 28, 30, 0.10);
 }
 .live-dot {
   width: 9px; height: 9px; border-radius: 50%; background: var(--vermilion);
@@ -237,6 +241,36 @@ code, .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums;
 .c-emerald { color: var(--emerald); }
 .c-ochre { color: var(--ochre); }
 .c-muted { color: var(--ink-3); }
+
+/* Elevated iOS/Observatory White Panel Language */
+.slide .swiss-table {
+  background: #ffffff;
+  border-radius: 20px;
+  overflow: hidden;
+  box-shadow: 0 8px 26px -12px rgba(28, 28, 30, 0.08);
+}
+.slide .swiss-table th { background: #fafafa; }
+.slide .ledger-row {
+  background: #ffffff;
+  border-radius: 20px;
+  border: 1px solid rgba(28, 28, 30, 0.08);
+  padding: 28px 36px;
+  margin-bottom: 18px;
+  box-shadow: 0 8px 24px -14px rgba(28, 28, 30, 0.08);
+}
+.slide .ledger-row:first-child { border-top: 1px solid rgba(28, 28, 30, 0.08); }
+.slide .hairline-top {
+  background: #ffffff;
+  border-radius: 20px;
+  padding: 22px 26px;
+  border: 1px solid rgba(28, 28, 30, 0.08);
+  border-top: 4px solid var(--rule-strong);
+  box-shadow: 0 8px 24px -14px rgba(28, 28, 30, 0.08);
+}
+.slide .hairline-top.v { border-top-color: var(--vermilion); }
+.slide .hairline-top.c { border-top-color: var(--cobalt); }
+.slide .hairline-top.e { border-top-color: var(--emerald); }
+.slide .hairline-top.o { border-top-color: var(--ochre); }
 
 /* ================= REUSABLE SWISS PRIMITIVES ================= */
 .hairline-top { border-top: 2px solid var(--rule-strong); padding-top: 18px; }
@@ -524,8 +558,8 @@ aside.notes, .notes, .speaker-notes { display: none !important; }
             ความเสี่ยงอาฟเตอร์ช็อก<br>
             <span style="color:#9ca3af;font-weight:500;font-size:56px">ด้วย Open Data</span>
           </h1>
-          <p style="font-size:31px;color:#2f3540;margin:28px 0 0;font-weight:600;max-width:920px;line-height:1.45">
-            ติดตามเหตุอัตโนมัติ · ประเมินลูกหลง 48 ชม. · รัศมีพื้นที่เสี่ยง · โหมดจำลองทดสอบ
+          <p style="font-size:30px;color:#2f3540;margin:26px 0 0;font-weight:600;max-width:960px;line-height:1.45">
+            ติดตามเหตุอัตโนมัติ · ประเมินลูกหลง 48 ชม. · LINE OA &amp; Discord · โมเดล 3 มิติ · โหมดจำลอง
           </p>
         </div>
 
@@ -709,7 +743,8 @@ aside.notes, .notes, .speaker-notes { display: none !important; }
 
         <!-- Felt threshold -->
         <line x1="116" y1="270" x2="1688" y2="270" stroke="var(--cobalt)" stroke-width="2" stroke-dasharray="10 7"/>
-        <text x="1674" y="256" text-anchor="end" fill="var(--cobalt)" font-size="18" font-weight="700">เส้นประ M 4.0+ = คนรู้สึกสั่น</text>
+        <rect x="1426" y="198" width="254" height="30" rx="6" fill="#ffffff" opacity="0.92"/>
+        <text x="1674" y="219" text-anchor="end" fill="var(--cobalt)" font-size="18" font-weight="700">เส้นประ M 4.0+ = คนรู้สึกสั่น</text>
 
         <!-- Omori decay -->
         <path class="draw-line" d="M 656 144 Q 880 182 1170 226 T 1650 282" fill="none" stroke="var(--ochre)" stroke-width="4" stroke-dasharray="12 7"/>
@@ -774,6 +809,7 @@ aside.notes, .notes, .speaker-notes { display: none !important; }
     </div>
     <h2 class="t-h2" style="margin-bottom:28px">ทำไม “อาฟเตอร์ช็อก” ถึงน่ากลัว และต้องจับมัน?</h2>
 
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:24px;flex:1;align-items:stretch;margin-bottom:24px">
       <!-- Panel 01: Realistic Architectural Damage (Upgraded) -->
       <div style="border-top:4px solid var(--ochre);background:var(--surface);padding:24px 26px;border-radius:18px;border:1px solid var(--rule);border-top-width:4px;border-top-color:var(--ochre);display:flex;flex-direction:column;justify-content:space-between">
         <div>
@@ -929,27 +965,27 @@ aside.notes, .notes, .speaker-notes { display: none !important; }
     <div class="split-full">
       <div class="split-half is-obsidian">
         <div>
-          <div class="mono" style="font-size:14px;color:var(--cobalt);letter-spacing:0.12em;font-weight:700">FOUNDATION 03A · WAVE PHYSICS</div>
-          <h2 class="t-h2" style="color:#f4f1ea;margin-top:14px">คลื่น 2 ลูก<br>มาไม่พร้อมกัน</h2>
+          <div class="mono" style="font-size:16px;color:var(--cobalt);letter-spacing:0.1em;font-weight:700">FOUNDATION 03A · WAVE PHYSICS</div>
+          <h2 class="t-h2" style="color:#1c1c1e;margin-top:14px">คลื่น 2 ลูก<br>มาไม่พร้อมกัน</h2>
         </div>
 
         <svg viewBox="0 0 800 320" style="width:100%;height:auto">
-          <line x1="0" y1="165" x2="800" y2="165" stroke="rgba(244,241,234,0.2)" stroke-width="1.5"/>
-          <rect x="70" y="34" width="210" height="250" fill="rgba(92,145,245,0.12)"/>
-          <rect x="370" y="34" width="390" height="250" fill="rgba(217,56,30,0.14)"/>
-          <text x="175" y="72" text-anchor="middle" fill="#5c91f5" font-size="24" font-weight="700">คลื่น P (มาก่อน)</text>
-          <text x="175" y="100" text-anchor="middle" fill="#c4c9d1" font-size="18">เร็ว แต่สั่นเบา</text>
-          <text x="565" y="72" text-anchor="middle" fill="#f2583d" font-size="24" font-weight="700">คลื่น S (มาทีหลัง)</text>
-          <text x="565" y="268" text-anchor="middle" fill="#f2583d" font-size="19" font-weight="700">โยกแรง ทำตึกเสียหาย</text>
-          <text x="325" y="220" text-anchor="middle" fill="#9ca3af" font-size="17">ห่างไม่กี่วิ</text>
-          <polyline class="draw-line" fill="none" stroke="#5c91f5" stroke-width="4" stroke-linejoin="round"
-            points="0,165 70,165 88,140 106,190 124,132 142,198 160,138 178,192 196,144 214,186 232,148 250,180 268,156 280,165 370,165"/>
-          <polyline class="draw-line" fill="none" stroke="#f2583d" stroke-width="5" stroke-linejoin="round" style="animation-delay:.45s"
-            points="370,165 398,74 428,256 460,56 494,264 528,68 562,250 598,92 634,232 670,112 706,208 740,138 770,165 800,165"/>
+          <line x1="0" y1="165" x2="800" y2="165" stroke="rgba(28,28,30,0.22)" stroke-width="1.5"/>
+          <rect x="70" y="34" width="210" height="252" rx="10" fill="rgba(0,122,255,0.10)"/>
+          <rect x="370" y="34" width="390" height="252" rx="10" fill="rgba(255,59,48,0.10)"/>
+          <text x="175" y="68" text-anchor="middle" fill="#007aff" font-size="24" font-weight="800">คลื่น P (มาก่อน)</text>
+          <text x="175" y="96" text-anchor="middle" fill="#3a3a3c" font-size="18" font-weight="600">เร็ว แต่สั่นเบา</text>
+          <text x="565" y="68" text-anchor="middle" fill="#ff3b30" font-size="24" font-weight="800">คลื่น S (มาทีหลัง)</text>
+          <text x="565" y="272" text-anchor="middle" fill="#d70015" font-size="19" font-weight="800">โยกแรง ทำตึกเสียหาย</text>
+          <text x="325" y="218" text-anchor="middle" fill="#3a3a3c" font-size="17" font-weight="700">ห่างไม่กี่วิ</text>
+          <polyline class="draw-line" fill="none" stroke="#007aff" stroke-width="4" stroke-linejoin="round"
+            points="0,165 70,165 88,142 106,188 124,136 142,194 160,140 178,190 196,146 214,184 232,148 250,180 268,156 280,165 370,165"/>
+          <polyline class="draw-line" fill="none" stroke="#ff3b30" stroke-width="4.5" stroke-linejoin="round" style="animation-delay:.45s"
+            points="370,165 398,100 428,230 460,90 494,238 528,96 562,228 598,112 634,216 670,124 706,202 740,142 770,165 800,165"/>
         </svg>
 
-        <div style="border-top:1px solid var(--dark-rule);padding-top:18px;font-size:21px;color:#c4c9d1">
-          <strong style="color:#f4f1ea">เวลาคลื่น:</strong> ใช้ตารางฟิสิกส์ <code style="color:#5c91f5">AK135</code> (คลาดเคลื่อนเฉลี่ย ~0.1 วิ)
+        <div style="border-top:2px solid var(--cobalt);padding-top:18px;font-size:22px;color:#3a3a3c;font-weight:600">
+          <strong style="color:#1c1c1e">เวลาคลื่น:</strong> ใช้ตารางฟิสิกส์ <code style="color:#007aff">AK135</code> (คลาดเคลื่อนเฉลี่ย ~0.1 วิ)
         </div>
       </div>
 
@@ -1083,10 +1119,10 @@ aside.notes, .notes, .speaker-notes { display: none !important; }
       </div>
 
       <div style="border:2px solid #2ec28b;background:rgba(46,194,139,0.08);padding:38px 34px">
-        <div class="mono" style="font-size:15px;color:#2ec28b;font-weight:700">STEP 03 · DISPATCH</div>
+        <div class="mono" style="font-size:15px;color:#0a7a56;font-weight:700">STEP 03 · DISPATCH</div>
         <div style="font-size:30px;font-weight:700;color:#fff;margin-top:14px">แจ้งเตือน &amp; ทดสอบ</div>
-        <div style="font-size:21px;color:#2ec28b;font-weight:600;margin-top:10px">เว็บไทย · Discord · LINE</div>
-        <div style="font-size:18px;color:#9ca3af;margin-top:12px">โหมดจำลอง · ESP32 จำลอง</div>
+        <div style="font-size:21px;color:#0a7a56;font-weight:600;margin-top:10px">เว็บไทย · LINE OA · Discord</div>
+        <div style="font-size:18px;color:#48484a;margin-top:12px">Rich Menu · โหมดจำลอง · ESP32 3D</div>
       </div>
     </div>
 
@@ -1177,7 +1213,7 @@ aside.notes, .notes, .speaker-notes { display: none !important; }
           <ul class="editorial-list" style="gap:14px">
             <li style="font-size:25px"><span class="idx" style="font-size:17px">01</span><span><strong>แผนที่ + รัศมีเสี่ยง</strong> และ 16 รอยเลื่อนไทย</span></li>
             <li style="font-size:25px"><span class="idx" style="font-size:17px">02</span><span><strong>โหมดจำลอง 48 ชม.</strong> ทดสอบได้ทันที</span></li>
-            <li style="font-size:25px"><span class="idx" style="font-size:17px">03</span><span><strong>แจ้งเตือน Discord &amp; LINE</strong> อัตโนมัติ</span></li>
+            <li style="font-size:25px"><span class="idx" style="font-size:17px">03</span><span><strong>LINE OA (Rich Menu) &amp; Discord</strong> อัตโนมัติ</span></li>
             <li style="font-size:25px"><span class="idx" style="font-size:17px">04</span><span><strong>โค้ด .ino พร้อมใช้</strong> (TLS + Watchdog)</span></li>
           </ul>
         </div>
@@ -1527,7 +1563,7 @@ aside.notes, .notes, .speaker-notes { display: none !important; }
           <li><span class="idx">02</span><span>ยังไม่เทียบ<strong>สถานีจริงในไทย</strong></span></li>
           <li><span class="idx">03</span><span>ESP32 ยังเป็น<strong>ตัวจำลองบนเว็บ</strong></span></li>
         </ul>
-        <div class="mono c-muted" style="font-size:18px">บอกตรงไปตรงมาตามผลจริง</div>
+        <div class="mono c-muted" style="font-size:18px">บอกตรงไปตรงมาตามผลจริง · ระบบปัจจุบันพร้อม LINE OA &amp; /privacy.html</div>
       </div>
 
       <div class="split-half is-obsidian">
@@ -1580,12 +1616,15 @@ aside.notes, .notes, .speaker-notes { display: none !important; }
         </div>
       </div>
 
-      <div style="border-top:1px solid var(--dark-rule);padding-top:26px;display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:26px">
+        <div style="border-top:2px solid rgba(28,28,30,0.12);padding-top:24px;display:flex;justify-content:space-between;align-items:flex-end;gap:28px;margin-bottom:20px">
         <div>
-          <div class="mono" style="font-size:13px;color:#9ca3af;letter-spacing:0.12em">OPEN LIVE WEB</div>
-          <div class="mono" style="font-size:30px;font-weight:700;color:#5c91f5;margin-top:6px">asean-aftershock-web.syncspace-api.workers.dev</div>
+          <div class="mono" style="font-size:14px;color:#48484a;letter-spacing:0.1em;font-weight:700">OPEN LIVE WEB · ROUTES</div>
+          <div class="mono" style="font-size:28px;font-weight:700;color:#007aff;margin-top:6px">asean-aftershock-web.syncspace-api.workers.dev</div>
+          <div class="mono" style="font-size:16px;color:#48484a;margin-top:8px;font-weight:600">
+            / &nbsp;·&nbsp; /simulation &nbsp;·&nbsp; /forecast &nbsp;·&nbsp; /iot &nbsp;·&nbsp; /accuracy &nbsp;·&nbsp; /presentation.html &nbsp;·&nbsp; /privacy.html
+          </div>
         </div>
-        <div style="font-size:48px;font-weight:700;color:#f4f1ea;letter-spacing:-0.02em">ขอบคุณครับ · <span class="t-serif c-vermilion" style="font-size:58px">Q&amp;A</span></div>
+        <div style="font-size:48px;font-weight:800;color:#1c1c1e;letter-spacing:-0.02em;white-space:nowrap">ขอบคุณครับ · <span class="t-serif c-vermilion" style="font-size:58px">Q&amp;A</span></div>
       </div>
     </div>
 
@@ -1781,6 +1820,7 @@ aside.notes, .notes, .speaker-notes { display: none !important; }
         const isAsm = mode === 'assembled';
         mv.setAttribute('src', isAsm ? '/models/esp32-assembled.glb' : '/models/esp32.glb');
         mv.setAttribute('poster', isAsm ? '/models/esp32-assembled.webp' : '/models/esp32.webp');
+        mv.setAttribute('camera-orbit', isAsm ? '24deg 70deg 82%' : '26deg 68deg 98%');
         mvCaption.textContent = (isAsm ? 'ประกอบแล้ว' : 'แยกชิ้นส่วน') + ' · ลากเพื่อหมุน 3 มิติ';
       }
       partBtns.forEach((p) => { p.style.background = '#fff'; p.style.color = '#111317'; p.style.borderColor = 'var(--rule)'; });
