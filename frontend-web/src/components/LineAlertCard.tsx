@@ -1,63 +1,47 @@
-import { Bell, CheckCircle2, Sparkles } from 'lucide-react';
-import { useState } from 'react';
+import { MapPin, UserPlus } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { fetchLineConfig } from '../lib/api';
 import { describeShaking } from '../lib/humanize';
 import { useI18n } from '../lib/i18n';
 import type { PredictionResult } from '../types';
 
 interface LineAlertCardProps {
   locationLabel: string;
+  lat: number;
+  lon: number;
   prediction?: PredictionResult | null;
 }
 
-type LineMmiThreshold = 3 | 4 | 5;
+// LINE only opens a chat with prepared text on phones.
+const ON_PHONE = /Android|iPhone|iPad/i.test(navigator.userAgent);
 
-interface LinePref {
-  enabled: boolean;
-  minMmi: LineMmiThreshold;
-}
-
-const STORAGE_KEY = 'asean_line_alert_pref_v1';
-
-function loadPref(): LinePref {
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw) as Partial<LinePref>;
-      return {
-        enabled: Boolean(parsed.enabled),
-        minMmi: parsed.minMmi === 3 || parsed.minMmi === 4 || parsed.minMmi === 5 ? parsed.minMmi : 4,
-      };
-    }
-  } catch {
-    // ignore
-  }
-  return { enabled: false, minMmi: 4 };
-}
-
-function savePref(pref: LinePref) {
-  try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(pref));
-  } catch {
-    // ignore
-  }
-}
-
-export function LineAlertCard({ locationLabel, prediction }: LineAlertCardProps) {
+export function LineAlertCard({ locationLabel, lat, lon, prediction }: LineAlertCardProps) {
   const { lang, pick } = useI18n();
-  const [pref, setPref] = useState<LinePref>(() => loadPref());
-  const [previewSent, setPreviewSent] = useState(false);
+  // undefined = still checking or unreachable, null = the LINE account is not set up yet
+  const [accountId, setAccountId] = useState<string | null | undefined>(undefined);
 
-  const updatePref = (next: LinePref) => {
-    setPref(next);
-    savePref(next);
-  };
+  useEffect(() => {
+    let alive = true;
+    fetchLineConfig()
+      .then((res) => alive && setAccountId(res.accountId))
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
 
-  const sampleMag = prediction ? prediction.event.mag.toFixed(1) : '5.8';
-  const samplePlace = prediction ? prediction.event.place : pick('แม่ลาว เชียงราย', 'Mae Lao, Chiang Rai', '清莱美老');
-  const sampleMmi = prediction ? prediction.siteImpact.mmiRoman : 'IV';
-  const sampleHeadline = prediction
-    ? describeShaking(prediction.siteImpact.estimatedMmi, lang).headline
-    : pick('พื้นที่ของคุณอาจรู้สึกสั่นชัดเจน', 'Noticeable shaking likely in your area', '您所在区域可能有明显震感');
+  // The bot reads this exact text (backend-api/src/services/lineBot.ts).
+  const setupText = `ตั้งค่า ${lat.toFixed(2)},${lon.toFixed(2)}`;
+  const encodedId = accountId ? encodeURIComponent(accountId) : '';
+
+  // Show a real event only if it would actually be sent; otherwise a made-up one.
+  const shown = prediction && prediction.siteImpact.estimatedMmi >= 5 ? prediction : null;
+  const sampleMag = shown ? shown.event.mag.toFixed(1) : '6.3';
+  const samplePlace = shown ? shown.event.place : pick('แม่ลาว เชียงราย', 'Mae Lao, Chiang Rai', '清莱美老');
+  const sampleMmi = shown ? shown.siteImpact.mmiRoman : 'VI';
+  const sampleHeadline = shown
+    ? describeShaking(shown.siteImpact.estimatedMmi, lang).headline
+    : describeShaking(6, lang).headline;
 
   return (
     <section className="obs-panel p-4 sm:p-5 space-y-4">
@@ -79,98 +63,75 @@ export function LineAlertCard({ locationLabel, prediction }: LineAlertCardProps)
               <h2 className="font-bold text-base text-base-content leading-tight">
                 {pick('แจ้งเตือนแผ่นดินไหวผ่าน LINE', 'LINE Earthquake Alerts', 'LINE 地震预警通知')}
               </h2>
-              <span className="inline-flex items-center gap-1 text-[10.5px] font-bold px-2 py-0.5 rounded-full bg-[#06C755]/15 text-[#04963F] dark:text-[#22E06F]">
-                <Sparkles className="w-3 h-3" />
-                {pick('ตัวอย่าง · ยังไม่เปิดส่งจริง', 'Preview · Not live yet', '界面预览 · 暂未接入')}
-              </span>
+              {accountId === null && (
+                <span className="text-[10.5px] font-bold px-2 py-0.5 rounded-full bg-base-200 text-secondary-ink">
+                  {pick('ยังไม่เปิดให้บริการ', 'Not available yet', '尚未开放')}
+                </span>
+              )}
             </div>
-            {pref.enabled && (
-              <p className="text-[11px] font-semibold text-warning mt-1">
-                {pick(
-                  'ยังไม่ได้เชื่อมต่อ LINE จริง (การเปิดสวิตช์นี้เป็นเพียงการทดลองหน้าตา)',
-                  'LINE is not connected yet — this toggle only previews the UI.',
-                  '尚未接入真实 LINE 发送，此开关仅用于界面预览。'
-                )}
+            {accountId && (
+              <p className="text-[11px] text-secondary-ink mt-1">
+                {pick('บัญชี', 'Account', '账号')} <span className="font-data font-semibold">{accountId}</span>
               </p>
             )}
           </div>
         </div>
 
-        {/* Enable Toggle */}
-        <label className="inline-flex items-center gap-2 cursor-pointer shrink-0">
-          <span className="text-xs font-semibold text-secondary-ink">
-            {pref.enabled
-              ? pick('เปิดไว้', 'On', '已开启')
-              : pick('ปิดอยู่', 'Off', '已关闭')}
-          </span>
-          <input
-            type="checkbox"
-            checked={pref.enabled}
-            onChange={(e) => updatePref({ ...pref, enabled: e.target.checked })}
-            className="toggle toggle-sm checked:bg-[#06C755] checked:border-[#06C755] checked:text-white"
-            aria-label="เปิดรับแจ้งเตือนผ่าน LINE"
-          />
-        </label>
       </div>
 
       {/* Settings + Live LINE Message Preview (Flat hairline split — zero nested cards) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-base-300/60 border-t border-base-300/60 pt-3.5 gap-4">
-        {/* Left: Threshold & Trigger Rules */}
+        {/* Left: what is sent, and how to start */}
         <div className="lg:col-span-6 space-y-3 lg:pr-4">
-          <div className="space-y-1.5">
-            <div className="text-xs font-bold text-base-content">
-              {pick('ส่งแจ้งเตือนเมื่อแรงสั่นถึงระดับ', 'Notify when shaking reaches', '触发预警烈度阈值')}
-            </div>
-            <div className="grid grid-cols-3 gap-1.5">
-              {(
-                [
-                  { mmi: 3 as const, title: pick('ระดับ 3+', 'Level 3+', '3级+'), sub: pick('เริ่มรู้สึก', 'Light', '轻微') },
-                  { mmi: 4 as const, title: pick('ระดับ 4+', 'Level 4+', '4级+'), sub: pick('สั่นชัด', 'Noticeable', '明显') },
-                  { mmi: 5 as const, title: pick('ระดับ 5+', 'Level 5+', '5级+'), sub: pick('สั่นแรง', 'Strong', '强烈') },
-                ] as const
-              ).map((opt) => {
-                const active = pref.minMmi === opt.mmi;
-                return (
-                  <button
-                    key={opt.mmi}
-                    type="button"
-                    onClick={() => updatePref({ ...pref, minMmi: opt.mmi })}
-                    className={`ios-press py-2 px-2 rounded-xl text-center border transition-colors cursor-pointer ${
-                      active
-                        ? 'bg-[#06C755] text-white border-[#06C755] shadow-sm'
-                        : 'bg-base-200/75 text-base-content border-transparent hover:bg-base-200'
-                    }`}
+          <div className="space-y-1">
+            <p className="text-xs font-bold text-base-content">
+              {pick('ทักเตือนเมื่อจุดของคุณอาจสั่นแรง (ระดับ 5 ขึ้นไป)', 'Messages you when your location may shake strongly (level 5+)', '当您的位置可能有强烈震感时（5级以上）主动通知')}
+            </p>
+            <p className="text-[11.5px] text-secondary-ink leading-snug">
+              {pick('เหตุที่เบากว่านั้น กด "เช็กตอนนี้" ในแชตได้ตลอด', 'For lighter shaking, tap "เช็กตอนนี้" (check now) in the chat any time.', '较轻的震动可随时在聊天中点击“เช็กตอนนี้”（立即查看）。')}
+            </p>
+          </div>
+
+          {accountId && (
+            <div className="space-y-2 pt-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <a
+                  href={`https://line.me/R/ti/p/${encodedId}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="ios-press inline-flex items-center gap-1.5 rounded-full bg-[#06C755] hover:bg-[#05b34c] text-white px-4 py-2 text-xs font-bold"
+                >
+                  <UserPlus className="w-3.5 h-3.5" />
+                  {pick('1. เพิ่มเพื่อน', '1. Add friend', '1. 添加好友')}
+                </a>
+                {ON_PHONE && (
+                  <a
+                    href={`https://line.me/R/oaMessage/${encodedId}/?${encodeURIComponent(setupText)}`}
+                    className="ios-press inline-flex items-center gap-1.5 rounded-full border border-[#06C755] text-[#04963F] dark:text-[#22E06F] px-4 py-2 text-xs font-bold"
                   >
-                    <div className="font-data text-xs font-bold">{opt.title}</div>
-                    <div className={`text-[10px] ${active ? 'text-white/90' : 'text-secondary-ink'}`}>
-                      {opt.sub}
-                    </div>
-                  </button>
-                );
-              })}
+                    <MapPin className="w-3.5 h-3.5" />
+                    {pick('2. ส่งจุดนี้เข้า LINE', '2. Send this location', '2. 发送此位置')}
+                  </a>
+                )}
+              </div>
+              <p className="text-[11.5px] text-secondary-ink leading-snug">
+                {ON_PHONE
+                  ? pick(
+                      `LINE จะเปิดแชตพร้อมข้อความตั้งค่าสำหรับ ${locationLabel} กดส่งเพื่อเริ่มรับแจ้งเตือน`,
+                      `LINE opens with a setup message for ${locationLabel}. Send it to start alerts.`,
+                      `LINE 将打开并填好 ${locationLabel} 的设置消息，发送后即可接收提醒。`
+                    )
+                  : pick('2. ส่งข้อความนี้ในแชตเพื่อใช้จุดปัจจุบัน:', '2. Send this in the chat to use the current location:', '2. 在聊天中发送以下内容以使用当前位置：')}
+                {!ON_PHONE && <code className="font-data font-semibold text-base-content select-all ml-1">{setupText}</code>}
+              </p>
+              <p className="text-[11px] text-secondary-ink leading-snug">
+                {pick('บอตจะขอความยินยอมก่อนเก็บตำแหน่ง', 'The bot asks for consent before storing your location.', '机器人会在保存位置前征求您的同意。')}{' '}
+                <a href="/privacy.html" target="_blank" rel="noreferrer" className="underline underline-offset-2 text-base-content">
+                  {pick('นโยบายความเป็นส่วนตัว', 'Privacy policy', '隐私政策')}
+                </a>
+              </p>
             </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2 pt-1">
-            <button
-              type="button"
-              onClick={() => {
-                setPreviewSent(true);
-                window.setTimeout(() => setPreviewSent(false), 3200);
-              }}
-              className="ios-press inline-flex items-center gap-1.5 rounded-full bg-[#06C755] hover:bg-[#05b34c] text-white px-4 py-2 text-xs font-bold cursor-pointer"
-            >
-              <Bell className="w-3.5 h-3.5" />
-              {pick('ดูตัวอย่างข้อความเข้า LINE', 'Preview LINE Alert', '预览 LINE 警报消息')}
-            </button>
-
-            {previewSent && (
-              <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#04963F] dark:text-[#22E06F]">
-                <CheckCircle2 className="w-3.5 h-3.5" />
-                {pick('แสดงตัวอย่างแล้ว', 'Preview shown', '已展示预览')}
-              </span>
-            )}
-          </div>
+          )}
         </div>
 
         {/* Right: Clean LINE Flex Message Preview */}
@@ -182,11 +143,7 @@ export function LineAlertCard({ locationLabel, prediction }: LineAlertCardProps)
           </div>
 
           <div
-            className={`rounded-2xl overflow-hidden border transition-all ${
-              previewSent
-                ? 'border-[#06C755] ring-2 ring-[#06C755]/30'
-                : 'border-base-300/80'
-            } bg-base-200/50`}
+            className="rounded-2xl overflow-hidden border border-base-300/80 bg-base-200/50"
           >
             <div className="bg-[#06C755] text-white px-3 py-1.5 flex items-center justify-between text-[11px] font-bold">
               <span>LINE · {pick('เช็กแผ่นดินไหว', 'Seismo Monitor', '地震监测')}</span>

@@ -1328,8 +1328,8 @@ export default function App() {
                   </div>
                 </section>
 
-                {/* 4. LINE Alert Notification Card (Placeholder ready for LINE OA API) */}
-                <LineAlertCard locationLabel={locationLabel} prediction={prediction} />
+                {/* 4. LINE Alert Notification Card */}
+                <LineAlertCard locationLabel={locationLabel} lat={userLat} lon={userLon} prediction={prediction} />
 
                 {/* 5. Deep Analytics: Wave Impact (Left/Top priority) + Aftershock Trends */}
                 <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 items-stretch">
@@ -1896,7 +1896,7 @@ export default function App() {
               onExitSimulation={() => toggleMode('live')}
             />
             <div className="max-w-[1280px] mx-auto">
-              <LineAlertCard locationLabel={locationLabel} prediction={prediction} />
+              <LineAlertCard locationLabel={locationLabel} lat={userLat} lon={userLon} prediction={prediction} />
             </div>
           </div>
         )}

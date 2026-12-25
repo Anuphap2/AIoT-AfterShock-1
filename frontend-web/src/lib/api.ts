@@ -24,6 +24,9 @@ async function apiJson<T>(path: string, init?: RequestInit): Promise<T> {
   return resp.json() as Promise<T>;
 }
 
+/** Requests carry the location rounded to about 1 km; the exact position stays in the browser. */
+const coarse = (v: number) => Math.round(v * 100) / 100;
+
 export function fetchQuakes(hours = 168, minMag = 2.0): Promise<QuakesResponse> {
   return apiJson<QuakesResponse>(`/api/quakes?hours=${hours}&minMag=${minMag}`);
 }
@@ -43,7 +46,7 @@ export function fetchEventPrediction(
   userLon: number
 ): Promise<PredictionResult> {
   return apiJson<PredictionResult>(
-    `/api/aftershock/${encodeURIComponent(eventId)}?userLat=${userLat}&userLon=${userLon}`
+    `/api/aftershock/${encodeURIComponent(eventId)}?userLat=${coarse(userLat)}&userLon=${coarse(userLon)}`
   );
 }
 
@@ -56,16 +59,21 @@ export function runSimulation(
     method: 'POST',
     body: JSON.stringify({
       ...simulationPayload(sim),
-      userLat,
-      userLon,
+      userLat: coarse(userLat),
+      userLon: coarse(userLon),
     }),
   });
 }
 
 export function fetchIoTStatus(lat: number, lon: number, id: string, signal?: AbortSignal): Promise<IoTStatusPayload> {
-  return apiJson<IoTStatusPayload>(`/api/iot/status?lat=${lat}&lon=${lon}&eventId=${encodeURIComponent(id)}`, { signal });
+  return apiJson<IoTStatusPayload>(`/api/iot/status?lat=${coarse(lat)}&lon=${coarse(lon)}&eventId=${encodeURIComponent(id)}`, { signal });
 }
 
 export function fetchBacktestMetrics(): Promise<BacktestMetrics> {
   return apiJson<BacktestMetrics>('/api/metrics/backtest');
+}
+
+/** accountId is null until the LINE Official Account is set up on the Worker. */
+export function fetchLineConfig(): Promise<{ accountId: string | null }> {
+  return apiJson('/api/line/config');
 }
