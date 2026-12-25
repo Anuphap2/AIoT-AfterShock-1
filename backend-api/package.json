@@ -12,7 +12,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "line:check": "node scripts/line-setup.mjs --check",
-    "line:setup": "node scripts/line-setup.mjs"
+    "line:setup": "node scripts/line-setup.mjs",
+    "line:menu": "node scripts/line-richmenu.mjs"
   },
   "dependencies": {
     "hono": "^4.7.0"

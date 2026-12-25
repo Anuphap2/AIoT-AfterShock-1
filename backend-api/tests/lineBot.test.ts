@@ -61,7 +61,7 @@ describe('LINE per-user alerts', () => {
     expect(line.calls).toHaveLength(1);
     expect(line.calls[0].url).toBe('https://api.line.me/v2/bot/message/multicast');
     expect(line.calls[0].body.to).toEqual(['near']);
-    expect(line.calls[0].body.messages[0].text).toContain('ขนาด 6.0');
+    expect(line.calls[0].body.messages[0].altText).toContain('ขนาด 6.0');
     expect(line.calls[0].headers['X-Line-Retry-Key']).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-8[0-9a-f]{3}-[0-9a-f]{12}$/);
   });
 
@@ -135,7 +135,7 @@ describe('LINE webhook', () => {
   };
   const chat = async (text: string) => {
     expect((await hook([{ type: 'message', replyToken: 'r', source: user, message: { type: 'text', text } }])).status).toBe(200);
-    return line.calls.at(-1)!.body.messages[0].text as string;
+    return JSON.stringify(line.calls.at(-1)!.body.messages);
   };
   const row = () => sqlite.prepare('SELECT * FROM line_subscribers').get() as any;
 
@@ -163,6 +163,7 @@ describe('LINE webhook', () => {
     expect(await chat('เช็กตอนนี้')).toContain('ยังไม่ได้ตั้งจุด');
     await chat('ตั้งค่า 18.7883,98.9853');
     expect(row()).toMatchObject({ lat: 18.79, lon: 98.99 });
+    expect(await chat('การแจ้งเตือน')).toContain('เปิดการแจ้งเตือนอยู่');
     await chat('หยุดแจ้งเตือน');
     expect(row().active).toBe(0);
     await chat('เปิดแจ้งเตือน');

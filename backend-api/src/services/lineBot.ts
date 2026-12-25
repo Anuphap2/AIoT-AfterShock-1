@@ -89,39 +89,90 @@ function mmiAt(q: LineQuake, lat: number, lon: number, grid: Vs30GridData, nowMs
   }).estimatedMmi;
 }
 
-export function quakeAlertText(q: LineQuake, url: string): string {
-  return [
-    `แผ่นดินไหวขนาด ${q.mag.toFixed(1)}`,
-    `จุดที่คุณตั้งไว้${LEVEL_TEXT[5]}`,
-    '',
-    `ศูนย์กลาง: ${q.place}`,
-    `ลึก ${Math.round(q.depth)} กม. · ${formatThaiBangkokTime(q.timeMs)}`,
-    '',
-    STRONG_ACTION,
-    '',
-    'ข้อมูลเบื้องต้นหลังเกิดเหตุ แรงสั่นเป็นค่าประมาณจากโมเดล',
-    url,
-  ].join('\n');
+const TONE = { strong: '#D92316', felt: '#B45309', calm: '#15803D', muted: '#4B5563' };
+
+interface Card {
+  tone: keyof typeof TONE;
+  title: string;
+  /** Large line under the title. */
+  lead?: string;
+  facts?: Array<[label: string, value: string]>;
+  body?: string[];
+  note?: string;
+  url: string;
+  /** Notification text, and what clients that cannot draw the card show. */
+  alt: string;
 }
 
-export function aftershockAlertText(alert: AlertEventRecord, url: string): string {
-  return [
-    'เฝ้าระวังอาฟเตอร์ช็อกใกล้จุดที่คุณตั้งไว้',
-    alert.summary,
-    '',
-    'อยู่ห่างอาคารที่มีรอยร้าว และเตรียมทางออกให้โล่ง',
-    'เป็นการประเมินโอกาส ไม่ใช่การยืนยันว่าจะเกิด',
+function card({ tone, title, lead, facts = [], body = [], note, url, alt }: Card): LineMessage {
+  const text = (value: string, style: object = {}) => ({ type: 'text', text: value, wrap: true, size: 'sm', color: '#1C1C1E', ...style });
+  const contents = [
+    ...(lead ? [text(lead, { size: 'lg', weight: 'bold' })] : []),
+    ...facts.map(([label, value]) => ({
+      type: 'box', layout: 'baseline', spacing: 'md',
+      contents: [text(label, { flex: 2, color: '#5B5F69' }), text(value, { flex: 5 })],
+    })),
+    ...body.map((line) => text(line)),
+    ...(note ? [{ type: 'separator', margin: 'lg' }, text(note, { size: 'xs', color: '#5B5F69', margin: 'lg' })] : []),
+  ];
+  return {
+    type: 'flex',
+    altText: Array.from(alt).slice(0, 390).join(''),
+    contents: {
+      type: 'bubble',
+      header: {
+        type: 'box', layout: 'vertical', backgroundColor: TONE[tone], paddingAll: '16px',
+        contents: [text(title, { color: '#FFFFFF', weight: 'bold', size: 'md' })],
+      },
+      body: { type: 'box', layout: 'vertical', spacing: 'md', contents },
+      footer: {
+        type: 'box', layout: 'vertical',
+        contents: [{ type: 'button', style: 'secondary', height: 'sm', action: { type: 'uri', label: 'ดูแผนที่สด', uri: url } }],
+      },
+    },
+  };
+}
+
+export function quakeAlertCard(q: LineQuake, url: string, sample = false): LineMessage {
+  return card({
+    tone: 'strong',
+    title: sample ? 'ตัวอย่าง ไม่ใช่เหตุจริง' : 'เตือนแผ่นดินไหว',
+    lead: `จุดของคุณ${LEVEL_TEXT[5]}`,
+    facts: [
+      ['ขนาด', q.mag.toFixed(1)],
+      ['ศูนย์กลาง', q.place],
+      ['ความลึก', `${Math.round(q.depth)} กม.`],
+      ['เวลาเกิด', formatThaiBangkokTime(q.timeMs)],
+    ],
+    body: [STRONG_ACTION],
+    note: 'ข้อมูลเบื้องต้นหลังเกิดเหตุ แรงสั่นเป็นค่าประมาณจากโมเดล',
     url,
-  ].join('\n');
+    alt: `${sample ? '[ตัวอย่าง ไม่ใช่เหตุจริง] ' : ''}แผ่นดินไหวขนาด ${q.mag.toFixed(1)} จุดของคุณ${LEVEL_TEXT[5]} ${STRONG_ACTION}`,
+  });
+}
+
+export function aftershockAlertCard(alert: AlertEventRecord, url: string): LineMessage {
+  return card({
+    tone: 'felt',
+    title: 'เฝ้าระวังอาฟเตอร์ช็อก',
+    lead: 'อาจมีแรงสั่นตามมาใกล้จุดของคุณ',
+    body: [alert.summary, 'อยู่ห่างอาคารที่มีรอยร้าว และเตรียมทางออกให้โล่ง'],
+    note: 'เป็นการประเมินโอกาส ไม่ใช่การยืนยันว่าจะเกิด',
+    url,
+    alt: `เฝ้าระวังอาฟเตอร์ช็อกใกล้จุดของคุณ ${alert.summary}`,
+  });
 }
 
 // ---------- Chat ----------
 
 const say = (label: string, text = label) => ({ type: 'action', action: { type: 'message', label, text } });
 const shareLocation = { type: 'action', action: { type: 'location', label: 'ส่งตำแหน่ง' } };
+const MAIN_BUTTONS = [say('เช็กตอนนี้'), shareLocation, say('ตัวอย่างแจ้งเตือน'), say('วิธีใช้')];
 
-function reply(text: string, items: unknown[] = [say('เช็กตอนนี้'), shareLocation, say('ตัวอย่างแจ้งเตือน'), say('วิธีใช้')]): LineMessage[] {
-  return [{ type: 'text', text, quickReply: { items } }];
+const withButtons = (message: LineMessage, items: unknown[] = MAIN_BUTTONS): LineMessage[] => [{ ...message, quickReply: { items } }];
+
+function reply(text: string, items: unknown[] = MAIN_BUTTONS): LineMessage[] {
+  return withButtons({ type: 'text', text }, items);
 }
 
 const WELCOME = [
@@ -134,7 +185,7 @@ const WELCOME = [
 ].join('\n');
 
 const HELP = [
-  'พิมพ์หรือกดปุ่มด้านล่าง',
+  'กดเมนูใต้แชต หรือพิมพ์คำเหล่านี้',
   '• เช็กตอนนี้: เหตุที่อาจกระทบจุดของคุณใน 24 ชม.',
   '• ส่งตำแหน่ง: ตั้งหรือเปลี่ยนจุดรับแจ้งเตือน',
   '• หยุดแจ้งเตือน / เปิดแจ้งเตือน',
@@ -172,20 +223,25 @@ async function statusReply(db: D1Database, sub: Subscriber, env: LineEnv, grid: 
   const run = await db.prepare(
     "SELECT MAX(ran_at_ms) AS ms FROM ingestion_runs WHERE status IN ('ok', 'partial')"
   ).first<{ ms: number | null }>();
+  const url = webUrl(env);
   // Never call an outage "no earthquakes".
   if (!run?.ms || nowMs - run.ms > 15 * 60_000) {
-    return reply(`ข้อมูลยังไม่อัปเดต ตอนนี้จึงยืนยันสถานการณ์ไม่ได้ กรุณาติดตามกรมอุตุนิยมวิทยา\n${webUrl(env)}`);
+    const text = 'ข้อมูลยังไม่อัปเดต ตอนนี้จึงยืนยันสถานการณ์ไม่ได้';
+    return withButtons(card({ tone: 'muted', title: 'เช็กตอนนี้', lead: text, body: ['กรุณาติดตามกรมอุตุนิยมวิทยา'], url, alt: text }));
   }
   const felt = rows.results
     .map((q) => ({ q, mmi: mmiAt(q, sub.lat!, sub.lon!, grid, nowMs) }))
     .filter((x) => x.mmi >= 3)
     .sort((a, b) => b.mmi - a.mmi);
-  const footer = `อัปเดต ${formatThaiBangkokTime(run.ms)}\n${webUrl(env)}`;
-  const paused = sub.active ? '' : 'ตอนนี้คุณปิดการแจ้งเตือนอยู่\n\n';
-  if (!felt.length) return reply(`${paused}24 ชม. ที่ผ่านมา ไม่พบเหตุที่น่าจะรู้สึกได้ที่จุดของคุณ\n\n${footer}`);
-  const lines = felt.slice(0, 3).map(({ q, mmi }) =>
-    `• ขนาด ${q.mag.toFixed(1)} ${q.place}\n  ห่าง ${Math.round(haversineKm(q.lat, q.lon, sub.lat!, sub.lon!))} กม. ${LEVEL_TEXT[levelOf(mmi)!]}\n  ${formatThaiBangkokTime(q.timeMs)}`);
-  return reply(`${paused}24 ชม. ที่ผ่านมา มี ${felt.length} เหตุที่อาจรู้สึกได้ที่จุดของคุณ\n\n${lines.join('\n')}\n\n${footer}`);
+  const note = `${sub.active ? '' : 'ตอนนี้คุณปิดการแจ้งเตือนอยู่\n'}อัปเดต ${formatThaiBangkokTime(run.ms)}`;
+  if (!felt.length) {
+    const text = 'ไม่พบเหตุที่น่าจะรู้สึกได้ที่จุดของคุณ';
+    return withButtons(card({ tone: 'calm', title: '24 ชม. ที่ผ่านมา', lead: text, note, url, alt: text }));
+  }
+  const lead = `มี ${felt.length} เหตุที่อาจรู้สึกได้ที่จุดของคุณ`;
+  const body = felt.slice(0, 3).map(({ q, mmi }) =>
+    `ขนาด ${q.mag.toFixed(1)} ${q.place}\nห่าง ${Math.round(haversineKm(q.lat, q.lon, sub.lat!, sub.lon!))} กม. ${LEVEL_TEXT[levelOf(mmi)!]}\n${formatThaiBangkokTime(q.timeMs)}`);
+  return withButtons(card({ tone: felt[0].mmi >= PUSH_MMI ? 'strong' : 'felt', title: '24 ชม. ที่ผ่านมา', lead, body, note, url, alt: lead }));
 }
 
 /** Changes settings and returns the reply. Replies are free; only pushes use the monthly quota. */
@@ -218,13 +274,18 @@ export async function answerLineEvent(
   }
   if (text === 'ตัวอย่างแจ้งเตือน') {
     const sample = { id: 'sample', mag: 6.3, lat: 0, lon: 0, depth: 10, place: 'แม่ลาว เชียงราย (สมมติ)', timeMs: nowMs };
-    return reply(`[ตัวอย่าง ไม่ใช่เหตุจริง]\n\n${quakeAlertText(sample,  webUrl(env))}`);
+    return withButtons(quakeAlertCard(sample, webUrl(env), true));
   }
 
-  if (!['เช็กตอนนี้', 'หยุดแจ้งเตือน', 'เปิดแจ้งเตือน'].includes(text)) return reply(HELP);
+  if (!['เช็กตอนนี้', 'การแจ้งเตือน', 'หยุดแจ้งเตือน', 'เปิดแจ้งเตือน'].includes(text)) return reply(HELP);
   const sub = await getSubscriber(db, id);
   if (!sub || sub.lat === null || sub.lon === null) return reply('ยังไม่ได้ตั้งจุดรับแจ้งเตือน กด "ส่งตำแหน่ง" ก่อนครับ', [shareLocation]);
 
+  if (text === 'การแจ้งเตือน') {
+    return sub.active
+      ? reply('ตอนนี้เปิดการแจ้งเตือนอยู่', [say('หยุดแจ้งเตือน')])
+      : reply('ตอนนี้ปิดการแจ้งเตือนอยู่', [say('เปิดแจ้งเตือน')]);
+  }
   if (text === 'หยุดแจ้งเตือน' || text === 'เปิดแจ้งเตือน') {
     const on = text === 'เปิดแจ้งเตือน';
     await db.prepare('UPDATE line_subscribers SET active = ?, updated_ms = ? WHERE user_id = ?').bind(on ? 1 : 0, nowMs, id).run();
@@ -312,11 +373,11 @@ export async function pushLineAlerts(
   if (!subs.length) return out;
   const url = webUrl(env);
 
-  const send = async (key: string, users: string[], text: string) => {
+  const send = async (key: string, users: string[], message: LineMessage) => {
     for (let i = 0; i < users.length; i += MULTICAST_MAX) {
       const to = await claim(db, key, users.slice(i, i + MULTICAST_MAX), nowMs);
       if (!to.length) continue;
-      const body = { to, messages: [{ type: 'text', text }] };
+      const body = { to, messages: [message] };
       const res = await post('multicast', body, env, fetchFn, await retryKeyFor(body));
       if (res.ok) {
         out.sent += to.length;
@@ -332,10 +393,10 @@ export async function pushLineAlerts(
 
   const strongAt = (q: LineQuake) =>
     subs.filter((s) => mmiAt(q, s.lat!, s.lon!, grid, nowMs) >= PUSH_MMI).map((s) => s.user_id);
-  for (const q of fresh) await send(`quake:${q.id}`, strongAt(q), quakeAlertText(q, url));
+  for (const q of fresh) await send(`quake:${q.id}`, strongAt(q), quakeAlertCard(q, url));
   for (const a of aftershocks) {
     const main = { id: a.eventId, mag: a.mag, lat: a.lat, lon: a.lon, depth: a.depth, place: a.place, timeMs: a.originMs };
-    await send(a.alertKey, strongAt(main), aftershockAlertText(a, url));
+    await send(a.alertKey, strongAt(main), aftershockAlertCard(a, url));
   }
 
   if (out.sent) await db.prepare('DELETE FROM line_deliveries WHERE sent_ms < ?').bind(nowMs - DELIVERY_KEEP_MS).run();

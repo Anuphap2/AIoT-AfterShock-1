@@ -191,6 +191,7 @@ AIoT-AfterShock-1/
 3. คัดลอก `backend-api/.env.example` เป็น `backend-api/.env` แล้วใส่ 2 ค่านั้น ไฟล์นี้ไม่ขึ้น Git
 4. ใน `backend-api` รัน `npm run line:check` เพื่อตรวจ token แล้วรัน `npm run line:setup` คำสั่งหลังจะสร้างตาราง deploy Worker ขึ้นระบบจริง เก็บค่าลับ และตั้งกับทดสอบ Webhook URL ให้ จากนั้นเปิด Use webhook ใน Console ถ้ายังปิดอยู่
 5. ใน Official Account Manager ปิดข้อความตอบกลับอัตโนมัติและข้อความทักทาย เพราะบอตตอบเอง
+6. รัน `npm run line:menu` เพื่อติดตั้งเมนูใต้แชต ภาพเมนูสร้างจาก `backend-api/assets/line/richmenu.html` โลโก้อยู่ที่ `docs/line/line-oa-logo.png`
 
 ข้อความตอบกลับในแชตไม่นับโควตา ส่วนการแจ้งเตือนนับตามจำนวนผู้รับ เมื่อโควตาหมด LINE จะไม่ส่งและ log จะมี `line_push` พร้อม `http_429` เมื่อตั้ง `LINE_CHANNEL_SECRET` แล้ว ระบบจะเลิก broadcast แบบเดิม ห้ามตั้ง `LINE_TARGET_ID` เว้นแต่ต้องการส่งทุกเหตุใหญ่เข้าผู้รับนั้นด้วย
 
