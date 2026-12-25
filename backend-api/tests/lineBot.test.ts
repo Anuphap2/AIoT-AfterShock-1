@@ -67,6 +67,17 @@ describe('LINE per-user alerts', () => {
     expect(line.calls[0].headers['X-Line-Retry-Key']).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-8[0-9a-f]{3}-[0-9a-f]{12}$/);
   });
 
+  it('tells each person their own level and distance', async () => {
+    addUser('near', CHIANG_RAI);
+    addUser('beside', [QUAKE.lat, QUAKE.lon]);
+    const line = fakeLine();
+    expect(await push([QUAKE], line)).toMatchObject({ sent: 2, failed: 0 });
+    const alt = Object.fromEntries(line.calls.map((c) => [c.body.to[0], c.body.messages[0].altText]));
+    expect(alt.beside).toContain('ไม่ถึง 10 กม.');
+    expect(alt.near).toMatch(/ห่างราว \d+ กม\./);
+    expect(line.calls[0].body.to).toEqual(['beside']);
+  });
+
   it('stays quiet below level 5, then sends once if a revision raises it', async () => {
     addUser('u', CHIANG_RAI);
     const line = fakeLine();
@@ -211,6 +222,8 @@ describe('LINE webhook', () => {
 
   it('labels the sample as not real and publishes the account only when ready', async () => {
     expect(await chat('ตัวอย่างแจ้งเตือน')).toContain('ไม่ใช่เหตุจริง');
+    expect(await chat('เข้าใจแผ่นดินไหว')).toContain('อาฟเตอร์ช็อกคืออะไร');
+    expect(await chat('หลังหยุดสั่น')).toContain('ที่โล่ง');
     expect(await (await app.request('/api/line/config', {}, LINE as any)).json()).toEqual({ accountId: '@test123' });
     expect(await (await app.request('/api/line/config', {}, {} as any)).json()).toEqual({ accountId: null });
   });
