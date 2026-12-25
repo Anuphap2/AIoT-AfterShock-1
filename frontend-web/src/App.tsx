@@ -113,6 +113,22 @@ function formatThaiDateTime(ms: number | null): string {
   })} ${d.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })} น.`;
 }
 
+function routeFromPath(pathname: string): { tab: ActiveTab; mode: 'live' | 'simulation' } {
+  const p = pathname.replace(/\/+$/, '') || '/';
+  if (p === '/simulation' || p === '/sim') return { tab: 'monitor', mode: 'simulation' };
+  if (p === '/forecast') return { tab: 'forecast', mode: 'live' };
+  if (p === '/iot') return { tab: 'iot', mode: 'live' };
+  if (p === '/accuracy' || p === '/backtest') return { tab: 'backtest', mode: 'live' };
+  return { tab: 'monitor', mode: 'live' };
+}
+
+function pathFromRoute(tab: ActiveTab, mode: 'live' | 'simulation'): string {
+  if (tab === 'monitor') return mode === 'simulation' ? '/simulation' : '/';
+  if (tab === 'forecast') return '/forecast';
+  if (tab === 'iot') return '/iot';
+  return '/accuracy';
+}
+
 export default function App() {
   const { t, lang, pick } = useI18n();
   const [theme, setTheme] = useState<AppThemeMode>('observatory-light');
@@ -123,8 +139,12 @@ export default function App() {
       return false;
     }
   });
-  const [activeTab, setActiveTab] = useState<ActiveTab>('monitor');
-  const [mode, setMode] = useState<'live' | 'simulation'>('live');
+  const [activeTab, setActiveTab] = useState<ActiveTab>(() =>
+    typeof window === 'undefined' ? 'monitor' : routeFromPath(window.location.pathname).tab
+  );
+  const [mode, setMode] = useState<'live' | 'simulation'>(() =>
+    typeof window === 'undefined' ? 'live' : routeFromPath(window.location.pathname).mode
+  );
   const [mobileView, setMobileView] = useState<'list' | 'map'>('map');
 
   const [userLat, setUserLat] = useState(13.7563);
@@ -192,6 +212,26 @@ export default function App() {
       return false;
     }
   });
+
+  // Sync activeTab / mode cleanly with browser URL path (supports direct links & Back/Forward)
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const target = pathFromRoute(activeTab, mode);
+    if (window.location.pathname !== target) {
+      window.history.pushState(null, '', target);
+    }
+  }, [activeTab, mode]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const onPopState = () => {
+      const next = routeFromPath(window.location.pathname);
+      setActiveTab(next.tab);
+      setMode(next.mode);
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
 
   const simValidation = useMemo(
     () => validateSimulationInputs(simValues, userLat, userLon),

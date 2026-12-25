@@ -517,7 +517,7 @@ aside.notes, .notes, .speaker-notes { display: none !important; }
     <div class="cover-grid">
       <div class="cover-left">
         <div>
-          <div class="eyebrow"><span class="live-dot" style="display:none"></span>SWISS SEISMIC BULLETIN · 2026</div>
+          <div class="eyebrow">ASEAN SEISMIC &amp; AFTERSHOCK MONITOR · 2026</div>
           <h1 class="t-hero" style="margin-top:34px;font-size:78px;color:#f4f1ea">
             ระบบ <span class="c-vermilion">AIoT</span> แจ้งเตือน<br>
             แผ่นดินไหวและประเมิน<br>
@@ -774,133 +774,137 @@ aside.notes, .notes, .speaker-notes { display: none !important; }
     </div>
     <h2 class="t-h2" style="margin-bottom:28px">ทำไม “อาฟเตอร์ช็อก” ถึงน่ากลัว และต้องจับมัน?</h2>
 
-    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:24px;flex:1;align-items:stretch;margin-bottom:28px">
-      <!-- Panel 01: Realistic Architectural Damage -->
-      <div style="border-top:4px solid var(--ochre);background:var(--surface);padding:26px 28px;border-radius:10px;box-shadow:0 6px 22px rgba(17,19,23,0.05);display:flex;flex-direction:column;justify-content:space-between">
+      <!-- Panel 01: Realistic Architectural Damage (Upgraded) -->
+      <div style="border-top:4px solid var(--ochre);background:var(--surface);padding:24px 26px;border-radius:18px;border:1px solid var(--rule);border-top-width:4px;border-top-color:var(--ochre);display:flex;flex-direction:column;justify-content:space-between">
         <div>
-          <div class="mono c-ochre" style="font-size:17px;font-weight:700">01 / DAMAGE</div>
+          <div class="mono c-ochre" style="font-size:16px;font-weight:700">01 / MAINSHOCK DAMAGE</div>
           <div class="t-h3" style="margin-top:6px">ตึกร้าวแล้ว แต่ยังยืนอยู่</div>
         </div>
         <svg viewBox="0 0 460 280" style="width:100%;height:auto">
           <defs>
+            <linearGradient id="skyWarm1" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#f8fafc"/><stop offset="100%" stop-color="#eef2f6"/>
+            </linearGradient>
             <linearGradient id="bldgGrad1" x1="0" y1="0" x2="1" y2="0">
-              <stop offset="0%" stop-color="#e5e7eb"/><stop offset="72%" stop-color="#cbd5e1"/><stop offset="100%" stop-color="#94a3b8"/>
+              <stop offset="0%" stop-color="#f1f5f9"/><stop offset="70%" stop-color="#cbd5e1"/><stop offset="100%" stop-color="#94a3b8"/>
             </linearGradient>
             <linearGradient id="soilGrad1" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stop-color="#475569"/><stop offset="100%" stop-color="#1e293b"/>
             </linearGradient>
           </defs>
+          <rect x="0" y="0" width="460" height="242" rx="10" fill="url(#skyWarm1)"/>
+          <!-- Subtle Distant Skyline -->
+          <rect x="28" y="168" width="38" height="74" fill="#cbd5e1" opacity="0.45"/>
+          <rect x="380" y="152" width="46" height="90" fill="#cbd5e1" opacity="0.45"/>
           <!-- Ground Strata -->
-          <rect x="20" y="242" width="420" height="24" rx="4" fill="url(#soilGrad1)"/>
+          <rect x="0" y="242" width="460" height="28" rx="6" fill="url(#soilGrad1)"/>
+          <line x1="0" y1="254" x2="460" y2="254" stroke="#64748b" stroke-width="1.5" stroke-dasharray="10 8"/>
           <!-- Incoming Seismic Waves -->
           <g class="anim-wave">
-            <path d="M 52 132 Q 72 162 52 192" fill="none" stroke="var(--vermilion)" stroke-width="3.5" stroke-linecap="round"/>
-            <path d="M 74 114 Q 102 162 74 210" fill="none" stroke="var(--vermilion)" stroke-width="3.5" stroke-linecap="round" opacity="0.7"/>
-            <path d="M 96 96 Q 134 162 96 228" fill="none" stroke="var(--vermilion)" stroke-width="3" stroke-linecap="round" opacity="0.45"/>
+            <path d="M 48 132 Q 70 162 48 192" fill="none" stroke="var(--vermilion)" stroke-width="4" stroke-linecap="round"/>
+            <path d="M 74 112 Q 104 162 74 212" fill="none" stroke="var(--vermilion)" stroke-width="3.5" stroke-linecap="round" opacity="0.72"/>
+            <path d="M 100 94 Q 138 162 100 230" fill="none" stroke="var(--vermilion)" stroke-width="3" stroke-linecap="round" opacity="0.45"/>
           </g>
           <!-- Realistic Shaking Building -->
           <g class="anim-shake">
-            <rect x="190" y="34" width="174" height="208" fill="url(#bldgGrad1)" stroke="#334155" stroke-width="2.5"/>
-            <rect x="206" y="20" width="54" height="14" fill="#64748b"/>
-            <rect x="294" y="24" width="38" height="10" fill="#94a3b8"/>
-            <!-- Floor slabs & structural columns -->
+            <!-- Ground contact shadow -->
+            <ellipse cx="277" cy="242" rx="102" ry="7" fill="rgba(15,23,42,0.18)"/>
+            <rect x="190" y="34" width="174" height="208" fill="url(#bldgGrad1)" stroke="#1e293b" stroke-width="2.5"/>
+            <!-- Side 3D shaded wall -->
+            <polygon points="364,34 380,44 380,242 364,242" fill="#64748b" stroke="#1e293b" stroke-width="1.5"/>
+            <rect x="206" y="20" width="54" height="14" fill="#475569"/>
+            <rect x="294" y="24" width="38" height="10" fill="#64748b"/>
             <line x1="190" y1="74" x2="364" y2="74" stroke="#64748b" stroke-width="2"/>
             <line x1="190" y1="114" x2="364" y2="114" stroke="#64748b" stroke-width="2"/>
             <line x1="190" y1="154" x2="364" y2="154" stroke="#64748b" stroke-width="2"/>
             <line x1="190" y1="194" x2="364" y2="194" stroke="#64748b" stroke-width="2"/>
-            <!-- Realistic tinted windows -->
-            <rect x="206" y="44" width="36" height="22" rx="2" fill="#475569" opacity="0.85"/><rect x="259" y="44" width="36" height="22" rx="2" fill="#334155" opacity="0.85"/><rect x="312" y="44" width="36" height="22" rx="2" fill="#475569" opacity="0.85"/>
-            <rect x="206" y="84" width="36" height="22" rx="2" fill="#334155" opacity="0.85"/><rect x="259" y="84" width="36" height="22" rx="2" fill="#475569" opacity="0.85"/><rect x="312" y="84" width="36" height="22" rx="2" fill="#334155" opacity="0.85"/>
-            <rect x="206" y="124" width="36" height="22" rx="2" fill="#475569" opacity="0.85"/><rect x="259" y="124" width="36" height="22" rx="2" fill="#334155" opacity="0.85"/><rect x="312" y="124" width="36" height="22" rx="2" fill="#475569" opacity="0.85"/>
-            <rect x="206" y="164" width="36" height="22" rx="2" fill="#334155" opacity="0.85"/><rect x="259" y="164" width="36" height="22" rx="2" fill="#475569" opacity="0.85"/><rect x="312" y="164" width="36" height="22" rx="2" fill="#334155" opacity="0.85"/>
-            <!-- Lobby Entrance -->
+            <!-- Glass Windows with subtle sky sheen -->
+            <rect x="206" y="44" width="36" height="22" rx="2" fill="#334155"/><rect x="259" y="44" width="36" height="22" rx="2" fill="#1e293b"/><rect x="312" y="44" width="36" height="22" rx="2" fill="#334155"/>
+            <rect x="206" y="84" width="36" height="22" rx="2" fill="#1e293b"/><rect x="259" y="84" width="36" height="22" rx="2" fill="#334155"/><rect x="312" y="84" width="36" height="22" rx="2" fill="#1e293b"/>
+            <rect x="206" y="124" width="36" height="22" rx="2" fill="#334155"/><rect x="259" y="124" width="36" height="22" rx="2" fill="#1e293b"/><rect x="312" y="124" width="36" height="22" rx="2" fill="#334155"/>
+            <rect x="206" y="164" width="36" height="22" rx="2" fill="#1e293b"/><rect x="259" y="164" width="36" height="22" rx="2" fill="#334155"/><rect x="312" y="164" width="36" height="22" rx="2" fill="#1e293b"/>
             <rect x="252" y="202" width="50" height="40" fill="#0f172a"/>
-            <!-- Jagged Shear Cracks (animated draw) -->
-            <polyline class="draw-line" fill="none" stroke="#dc2626" stroke-width="4" stroke-linejoin="round" points="190,104 232,126 218,148 266,174 248,198"/>
-            <polyline class="draw-line" fill="none" stroke="#dc2626" stroke-width="4" stroke-linejoin="round" style="animation-delay:.3s" points="364,136 324,158 340,184 298,208"/>
-            <polyline class="draw-line" fill="none" stroke="#b91c1c" stroke-width="2.5" stroke-linejoin="round" style="animation-delay:.5s" points="232,126 254,116"/>
+            <!-- Jagged Shear Cracks -->
+            <polyline class="draw-line" fill="none" stroke="#ff3b30" stroke-width="4.5" stroke-linejoin="round" points="190,104 232,126 218,148 266,174 248,198"/>
+            <polyline class="draw-line" fill="none" stroke="#ff3b30" stroke-width="4.5" stroke-linejoin="round" style="animation-delay:.3s" points="364,136 324,158 340,184 298,208"/>
+            <polyline class="draw-line" fill="none" stroke="#991b1b" stroke-width="2.5" stroke-linejoin="round" style="animation-delay:.5s" points="232,126 254,116"/>
           </g>
         </svg>
         <p class="t-small">โครงสร้างอ่อนแอ แต่ภายนอกดูเหมือนยังไหว</p>
       </div>
 
       <!-- Panel 02: False Calm & Moving Silhouettes -->
-      <div style="border-top:4px solid var(--cobalt);background:var(--surface);padding:26px 28px;border-radius:10px;box-shadow:0 6px 22px rgba(17,19,23,0.05);display:flex;flex-direction:column;justify-content:space-between">
+      <div style="background:var(--surface);padding:24px 26px;border-radius:18px;border:1px solid var(--rule);border-top:4px solid var(--cobalt);display:flex;flex-direction:column;justify-content:space-between">
         <div>
-          <div class="mono c-cobalt" style="font-size:17px;font-weight:700">02 / FALSE CALM</div>
+          <div class="mono c-cobalt" style="font-size:16px;font-weight:700">02 / FALSE CALM</div>
           <div class="t-h3" style="margin-top:6px">คิดว่าจบ → กลับเข้าตึก</div>
         </div>
         <svg viewBox="0 0 460 280" style="width:100%;height:auto">
-          <rect x="20" y="242" width="420" height="24" rx="4" fill="url(#soilGrad1)"/>
+          <rect x="0" y="0" width="460" height="242" rx="10" fill="url(#skyWarm1)"/>
+          <rect x="0" y="242" width="460" height="28" rx="6" fill="url(#soilGrad1)"/>
           <!-- Speech callout -->
-          <rect x="26" y="42" width="164" height="44" rx="22" fill="#eff6ff" stroke="var(--cobalt)" stroke-width="2.2"/>
-          <text x="108" y="71" text-anchor="middle" fill="var(--cobalt)" font-size="19" font-weight="700">“หยุดสั่นแล้ว!”</text>
+          <rect x="24" y="38" width="170" height="44" rx="22" fill="#eff6ff" stroke="var(--cobalt)" stroke-width="2.2"/>
+          <text x="109" y="67" text-anchor="middle" fill="var(--cobalt)" font-size="19" font-weight="700">“หยุดสั่นแล้ว!”</text>
+          <!-- Yellow Caution Tape across bottom -->
+          <line x1="242" y1="206" x2="416" y2="220" stroke="#f59e0b" stroke-width="5" stroke-dasharray="10 6" opacity="0.85"/>
           <!-- Animated walking silhouettes -->
           <g class="anim-walk">
-            <!-- Civilian silhouette -->
-            <circle cx="70" cy="176" r="10" fill="#1d4ed8"/>
-            <path d="M58 212 L62 190 Q70 184 78 190 L82 212 L76 212 L76 242 L64 242 L64 212 Z" fill="#1d4ed8"/>
-            <!-- Rescuer silhouette (helmet + cross vest) -->
-            <circle cx="128" cy="176" r="10" fill="#047857"/>
+            <circle cx="70" cy="176" r="10.5" fill="#007aff"/>
+            <path d="M58 212 L62 190 Q70 184 78 190 L82 212 L76 212 L76 242 L64 242 L64 212 Z" fill="#007aff"/>
+            <circle cx="128" cy="176" r="10.5" fill="#1e8e3e"/>
             <path d="M117 171 Q128 160 139 171 Z" fill="#f59e0b"/>
-            <path d="M116 212 L120 190 Q128 184 136 190 L140 212 L134 212 L134 242 L122 242 L122 212 Z" fill="#047857"/>
+            <path d="M116 212 L120 190 Q128 184 136 190 L140 212 L134 212 L134 242 L122 242 L122 212 Z" fill="#1e8e3e"/>
             <rect x="125" y="196" width="6" height="2" fill="#fff"/><rect x="127" y="194" width="2" height="6" fill="#fff"/>
           </g>
-          <!-- Direction arrow -->
-          <line x1="168" y1="208" x2="212" y2="208" stroke="#1e293b" stroke-width="3.5" stroke-linecap="round"/>
-          <polygon points="222,208 208,200 208,216" fill="#1e293b"/>
-          <!-- Damaged Building -->
-          <rect x="242" y="34" width="174" height="208" fill="url(#bldgGrad1)" stroke="#334155" stroke-width="2.5"/>
+          <line x1="168" y1="208" x2="212" y2="208" stroke="#1c1c1e" stroke-width="3.5" stroke-linecap="round"/>
+          <polygon points="222,208 208,200 208,216" fill="#1c1c1e"/>
+          <rect x="242" y="34" width="174" height="208" fill="url(#bldgGrad1)" stroke="#1e293b" stroke-width="2.5"/>
+          <polygon points="416,34 432,44 432,242 416,242" fill="#64748b" stroke="#1e293b" stroke-width="1.5"/>
           <line x1="242" y1="74" x2="416" y2="74" stroke="#64748b" stroke-width="2"/>
           <line x1="242" y1="114" x2="416" y2="114" stroke="#64748b" stroke-width="2"/>
           <line x1="242" y1="154" x2="416" y2="154" stroke="#64748b" stroke-width="2"/>
           <line x1="242" y1="194" x2="416" y2="194" stroke="#64748b" stroke-width="2"/>
-          <rect x="258" y="44" width="36" height="22" rx="2" fill="#475569" opacity="0.85"/><rect x="311" y="44" width="36" height="22" rx="2" fill="#334155" opacity="0.85"/><rect x="364" y="44" width="36" height="22" rx="2" fill="#475569" opacity="0.85"/>
-          <rect x="258" y="84" width="36" height="22" rx="2" fill="#334155" opacity="0.85"/><rect x="311" y="84" width="36" height="22" rx="2" fill="#475569" opacity="0.85"/><rect x="364" y="84" width="36" height="22" rx="2" fill="#334155" opacity="0.85"/>
-          <rect x="258" y="124" width="36" height="22" rx="2" fill="#475569" opacity="0.85"/><rect x="311" y="124" width="36" height="22" rx="2" fill="#334155" opacity="0.85"/><rect x="364" y="124" width="36" height="22" rx="2" fill="#475569" opacity="0.85"/>
+          <rect x="258" y="44" width="36" height="22" rx="2" fill="#334155"/><rect x="311" y="44" width="36" height="22" rx="2" fill="#1e293b"/><rect x="364" y="44" width="36" height="22" rx="2" fill="#334155"/>
+          <rect x="258" y="84" width="36" height="22" rx="2" fill="#1e293b"/><rect x="311" y="84" width="36" height="22" rx="2" fill="#334155"/><rect x="364" y="84" width="36" height="22" rx="2" fill="#1e293b"/>
+          <rect x="258" y="124" width="36" height="22" rx="2" fill="#334155"/><rect x="311" y="124" width="36" height="22" rx="2" fill="#1e293b"/><rect x="364" y="124" width="36" height="22" rx="2" fill="#334155"/>
           <rect x="304" y="202" width="50" height="40" fill="#0f172a"/>
-          <polyline fill="none" stroke="#dc2626" stroke-width="4" stroke-linejoin="round" points="242,104 284,126 270,148 318,174"/>
-          <polyline fill="none" stroke="#dc2626" stroke-width="3.5" stroke-linejoin="round" points="416,136 376,158 392,184"/>
+          <polyline fill="none" stroke="#ff3b30" stroke-width="4" stroke-linejoin="round" points="242,104 284,126 270,148 318,174"/>
+          <polyline fill="none" stroke="#ff3b30" stroke-width="3.5" stroke-linejoin="round" points="416,136 376,158 392,184"/>
         </svg>
         <p class="t-small">คนกลับเข้าบ้าน · ทีมกู้ภัยกำลังช่วยข้างใน</p>
       </div>
 
-      <!-- Panel 03: Animated Aftershock Collapse with Dust & Debris -->
-      <div class="triptych-collapse" style="border-top:4px solid var(--vermilion);background:#fff5f3;color:#0b0d12;padding:26px 28px;border-radius:10px;box-shadow:0 6px 22px rgba(217,56,30,0.10);display:flex;flex-direction:column;justify-content:space-between">
+      <!-- Panel 03: Animated Aftershock Collapse -->
+      <div class="triptych-collapse" style="background:#fff5f3;color:#1c1c1e;padding:24px 26px;border-radius:18px;border:1px solid rgba(255,59,48,0.28);border-top:4px solid var(--vermilion);display:flex;flex-direction:column;justify-content:space-between">
         <div>
-          <div class="mono c-vermilion" style="font-size:17px;font-weight:800">03 / COLLAPSE</div>
-          <div class="t-h3" style="margin-top:6px;color:#0b0d12">ลูกหลงซ้ำ → พังถล่ม!</div>
+          <div class="mono c-vermilion" style="font-size:16px;font-weight:800">03 / AFTERSHOCK COLLAPSE</div>
+          <div class="t-h3" style="margin-top:6px;color:#1c1c1e">ลูกหลงซ้ำ → พังถล่ม!</div>
         </div>
         <svg viewBox="0 0 460 280" style="width:100%;height:auto">
-          <!-- Warning Beacon Pulse -->
+          <rect x="0" y="0" width="460" height="242" rx="10" fill="#fff1ef"/>
           <circle class="pulse-ring" cx="394" cy="68" r="24" fill="none" stroke="var(--vermilion)" stroke-width="3"/>
           <polygon points="394,34 428,94 360,94" fill="var(--vermilion)"/>
           <rect x="390" y="54" width="8" height="19" rx="2" fill="#fff"/><circle cx="394" cy="83" r="4.5" fill="#fff"/>
-          <!-- Dust Plume Clouds -->
           <g class="anim-dust" fill="#cbd5e1">
-            <circle cx="154" cy="212" r="26"/><circle cx="192" cy="198" r="32"/><circle cx="298" cy="206" r="30"/><circle cx="332" cy="220" r="22"/>
+            <circle cx="154" cy="212" r="28"/><circle cx="192" cy="198" r="34"/><circle cx="298" cy="206" r="32"/><circle cx="332" cy="220" r="24"/>
           </g>
-          <!-- Broken Lower Stub -->
           <polygon points="148,242 148,166 196,184 242,162 292,182 322,172 322,242" fill="#64748b" stroke="#1e293b" stroke-width="2.5"/>
-          <!-- Shearing & Falling Upper Building Half -->
           <g class="anim-collapse">
             <polygon points="148,40 322,40 322,150 264,132 214,158 148,136" fill="url(#bldgGrad1)" stroke="#1e293b" stroke-width="2.5"/>
-            <rect x="166" y="56" width="36" height="22" rx="2" fill="#334155"/><rect x="218" y="56" width="36" height="22" rx="2" fill="#475569"/><rect x="270" y="56" width="36" height="22" rx="2" fill="#334155"/>
-            <rect x="166" y="94" width="36" height="22" rx="2" fill="#475569"/><rect x="218" y="94" width="36" height="22" rx="2" fill="#334155"/><rect x="270" y="94" width="36" height="22" rx="2" fill="#475569"/>
-            <polyline fill="none" stroke="#dc2626" stroke-width="4.5" points="212,40 238,94 218,128 248,148"/>
+            <rect x="166" y="56" width="36" height="22" rx="2" fill="#1e293b"/><rect x="218" y="56" width="36" height="22" rx="2" fill="#334155"/><rect x="270" y="56" width="36" height="22" rx="2" fill="#1e293b"/>
+            <rect x="166" y="94" width="36" height="22" rx="2" fill="#334155"/><rect x="218" y="94" width="36" height="22" rx="2" fill="#1e293b"/><rect x="270" y="94" width="36" height="22" rx="2" fill="#334155"/>
+            <polyline fill="none" stroke="#ff3b30" stroke-width="4.5" points="212,40 238,94 218,128 248,148"/>
           </g>
-          <!-- Falling Concrete Debris -->
           <g class="anim-debris" fill="#475569">
             <rect x="122" y="148" width="18" height="14" rx="2"/>
             <rect x="336" y="156" width="22" height="16" rx="2"/>
             <rect x="352" y="182" width="14" height="12" rx="2" fill="#94a3b8"/>
           </g>
-          <!-- Ground Seismic Shockwave -->
-          <rect x="20" y="242" width="420" height="24" rx="4" fill="#1e293b"/>
-          <polyline class="draw-line" fill="none" stroke="var(--vermilion)" stroke-width="4.5" stroke-linejoin="round" points="24,254 62,254 80,230 100,270 118,230 136,254 328,254 346,230 364,270 382,230 400,254 436,254"/>
-          <text x="86" y="218" text-anchor="middle" fill="var(--vermilion)" font-family="var(--font-mono)" font-size="16" font-weight="800">M4–M5</text>
+          <rect x="0" y="242" width="460" height="28" rx="6" fill="#1e293b"/>
+          <polyline class="draw-line" fill="none" stroke="var(--vermilion)" stroke-width="4.5" stroke-linejoin="round" points="24,256 62,256 80,232 100,272 118,232 136,256 328,256 346,232 364,272 382,232 400,256 436,256"/>
+          <text x="86" y="220" text-anchor="middle" fill="var(--vermilion)" font-family="var(--font-mono)" font-size="16" font-weight="800">M4–M5</text>
         </svg>
-        <p class="t-small" style="color:#b91c1c"><strong>เบากว่ารอบแรก ก็ทำตึกพังได้!</strong></p>
+        <p class="t-small" style="color:#d70015"><strong>เบากว่ารอบแรก ก็ทำตึกพังได้!</strong></p>
       </div>
     </div>
 
@@ -1053,7 +1057,7 @@ aside.notes, .notes, .speaker-notes { display: none !important; }
     <h2 class="t-h2" style="color:#f4f1ea;margin-bottom:44px">ทำงานอัตโนมัติ 24 ชม. ใน 3 ขั้นตอน</h2>
 
     <!-- Clean Minimal Pipeline -->
-    <div style="display:grid;grid-template-columns:1fr 80px 1fr 80px 1fr;align-items:center;margin-bottom:58px">
+    <div style="display:grid;grid-template-columns:1fr 124px 1fr 124px 1fr;align-items:center;margin-bottom:58px">
       <div style="border:1px solid var(--dark-rule);background:var(--dark-surface);padding:38px 34px">
         <div class="mono" style="font-size:15px;color:#5c91f5;font-weight:700">STEP 01 · INGEST</div>
         <div style="font-size:30px;font-weight:700;color:#fff;margin-top:14px">ดึง Open Data</div>
@@ -1449,18 +1453,18 @@ aside.notes, .notes, .speaker-notes { display: none !important; }
       </div>
 
       <div style="border-left:2px solid var(--rule-strong);padding-left:38px;display:flex;flex-direction:column;gap:28px">
-        <div class="mono c-vermilion" style="font-size:15px;font-weight:700">CASE DOSSIER · เตือนตั้งแต่นาทีแรก</div>
+        <div class="mono c-vermilion" style="font-size:16px;font-weight:700">CASE DOSSIER · เตือนตั้งแต่นาทีแรก</div>
         <div>
-          <div class="mono c-vermilion" style="font-size:28px;font-weight:700">เมียนมา M7.7</div>
-          <div class="t-small">มี.ค. 2025 · สั่นถึง กทม. · ลูกหลงจริง 21 ครั้ง</div>
+          <div class="mono c-vermilion" style="font-size:30px;font-weight:800">เมียนมา M7.7</div>
+          <div class="t-small">มี.ค. 2025 · สั่นถึง กทม. · ลูกหลงจริง <span style="white-space:nowrap">21 ครั้ง</span></div>
         </div>
         <div style="border-top:1px solid var(--rule);padding-top:20px">
-          <div class="mono" style="font-size:28px;font-weight:700">ไต้หวัน M7.4</div>
-          <div class="t-small">เม.ย. 2024 · โอกาส 100% · ลูกหลงจริง 115 ครั้ง</div>
+          <div class="mono" style="font-size:30px;font-weight:800">ไต้หวัน M7.4</div>
+          <div class="t-small">เม.ย. 2024 · โอกาส 100% · ลูกหลงจริง <span style="white-space:nowrap">115 ครั้ง</span></div>
         </div>
         <div style="border-top:1px solid var(--rule);padding-top:20px">
-          <div class="mono" style="font-size:28px;font-weight:700">ฟิลิปปินส์ M7.6</div>
-          <div class="t-small">ธ.ค. 2023 · โอกาส 100% · ลูกหลงจริง 393 ครั้ง</div>
+          <div class="mono" style="font-size:30px;font-weight:800">ฟิลิปปินส์ M7.6</div>
+          <div class="t-small">ธ.ค. 2023 · โอกาส 100% · ลูกหลงจริง <span style="white-space:nowrap">393 ครั้ง</span></div>
         </div>
       </div>
     </div>
