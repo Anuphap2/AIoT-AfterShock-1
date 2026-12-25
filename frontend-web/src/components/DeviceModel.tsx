@@ -1,4 +1,4 @@
-import { Box, ChevronDown, Cable, Maximize, Minimize, Minus, Plus, RotateCcw, Rotate3D, Waves } from 'lucide-react';
+import { Box, Check, ChevronDown, Cable, Maximize, Minimize, Minus, Plus, RotateCcw, Rotate3D, Waves } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useI18n } from '../lib/i18n';
 import type { createDeviceViewer } from '../lib/deviceViewer';
@@ -17,11 +17,10 @@ export function DeviceModel({ activeLed }: { activeLed: number }) {
   const assembled = part === 'assembled' || wiring;
   const view = wiring ? 'Wiring' : assembled ? 'assembled' : '';
   const [fullscreen, setFullscreen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
   const ready = status === 'ready';
-  const parts = [
-    ['assembled', pick('ประกอบแล้ว', 'Assembled', '组装图')],
-    ['Wiring', pick('วงจรภายใน', 'Wiring', '内部接线')],
-    ['', pick('แยกชิ้นส่วน', 'Exploded', '爆炸图')],
+  const inspectParts = [
     ['Layer1_Cover', pick('1 · ฝาใสและสกรู', '1 · Cover & screws', '1 · 透明盖和螺丝')],
     ['Layer2_TopShell', pick('2 · กรอบบน', '2 · Upper frame', '2 · 上壳')],
     ['Layer3_Components', pick('3 · ไฟและเสียง', '3 · LEDs & buzzer', '3 · 指示灯和蜂鸣器')],
@@ -29,6 +28,13 @@ export function DeviceModel({ activeLed }: { activeLed: number }) {
     ['Layer5_BottomBase', pick('5 · ฐานกล่อง', '5 · Base', '5 · 底座')],
     [sensor, 'ADXL345'],
   ];
+  const parts = [
+    ['assembled', pick('ประกอบแล้ว', 'Assembled', '组装图')],
+    ['Wiring', pick('วงจรภายใน', 'Wiring', '内部接线')],
+    ['', pick('แยกชิ้นส่วน', 'Exploded', '爆炸图')],
+    ...inspectParts,
+  ];
+  const activePartLabel = inspectParts.find(([value]) => value === part)?.[1];
 
   const bundles = [
     ['Wiring', pick('ทั้งหมด', 'All', '全部')],
@@ -78,9 +84,26 @@ export function DeviceModel({ activeLed }: { activeLed: number }) {
     if (ready) viewer.current?.setLed(activeLed);
   }, [activeLed, ready]);
 
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onPointerDown = (event: PointerEvent) => {
+      if (!menuRef.current?.contains(event.target as Node)) setMenuOpen(false);
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMenuOpen(false);
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [menuOpen]);
+
   function select(value: string) {
     if (value === part) viewer.current?.show(value === 'assembled' ? '' : value);
     setPart(value);
+    setMenuOpen(false);
   }
 
   return (
@@ -93,18 +116,59 @@ export function DeviceModel({ activeLed }: { activeLed: number }) {
           {pick('โมเดล 3 มิติ', '3D prototype', '3D 原型')}
         </h2>
         {status !== 'fallback' && (
-          <label className="relative text-xs font-semibold">
-            <select
+          <div ref={menuRef} className="relative text-xs font-semibold">
+            <button
+              type="button"
               aria-label={pick('เลือกชั้นโมเดล', 'Select layer', '选择层')}
-              className="appearance-none rounded-full bg-base-200 cursor-pointer pl-3 pr-7 py-2 max-w-[145px]"
-              value={assembled || !part ? 'layers' : part}
-              onChange={event => select(event.target.value)}
+              aria-haspopup="listbox"
+              aria-expanded={menuOpen}
+              onClick={() => setMenuOpen(open => !open)}
+              className={`ios-press flex items-center gap-1.5 rounded-full cursor-pointer pl-3 pr-2.5 py-2 max-w-[160px] transition-colors border ${
+                activePartLabel
+                  ? 'bg-secondary/10 border-secondary/30 text-secondary'
+                  : 'bg-base-200/80 border-base-300/60 text-base-content hover:bg-base-200'
+              }`}
             >
-              <option value="layers" disabled>{pick('เลือกชิ้นส่วน', 'Inspect part', '选择部件')}</option>
-              {parts.slice(3).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-            </select>
-            <ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" size={15} />
-          </label>
+              <span className="truncate">{activePartLabel ?? pick('เลือกชิ้นส่วน', 'Inspect part', '选择部件')}</span>
+              <ChevronDown
+                size={15}
+                className={`shrink-0 transition-transform duration-200 ${menuOpen ? 'rotate-180' : ''}`}
+              />
+            </button>
+            {menuOpen && (
+              <div
+                role="listbox"
+                aria-label={pick('เลือกชิ้นส่วน', 'Inspect part', '选择部件')}
+                className="absolute right-0 top-full z-30 mt-2 w-48 origin-top-right rounded-2xl border border-base-300/60 bg-base-100/95 p-1.5 shadow-xl backdrop-blur-md"
+              >
+                <div className="px-2.5 pb-1.5 pt-1 text-[10px] font-semibold tracking-wide text-base-content/50">
+                  {pick('เลือกชิ้นส่วน', 'Inspect part', '选择部件')}
+                </div>
+                <div className="flex flex-col gap-0.5">
+                  {inspectParts.map(([value, label]) => {
+                    const selected = part === value;
+                    return (
+                      <button
+                        key={value}
+                        type="button"
+                        role="option"
+                        aria-selected={selected}
+                        onClick={() => select(value)}
+                        className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left text-xs transition-colors ${
+                          selected
+                            ? 'bg-secondary/12 font-semibold text-secondary'
+                            : 'font-medium text-base-content hover:bg-base-200/80'
+                        }`}
+                      >
+                        <span className="truncate">{label}</span>
+                        {selected && <Check size={14} className="shrink-0" />}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
         )}
       </div>
       {status !== 'fallback' && (

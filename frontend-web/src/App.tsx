@@ -1419,7 +1419,7 @@ export default function App() {
                 </div>
 
                 {/* Active Inspector Content */}
-                <div key={simInspectorTab} className="ios-view-enter lg:flex-1 min-h-0 overflow-y-auto max-h-[60dvh] lg:max-h-none thin-scroll">
+                <div key={simInspectorTab} className="ios-view-enter h-[65dvh] lg:h-auto lg:flex-1 min-h-0 overflow-y-auto lg:max-h-none thin-scroll">
                   {simInspectorTab === 'params' && (
                     <SimulationParamsPanel
                       values={simValues}
@@ -1446,12 +1446,12 @@ export default function App() {
                     />
                   )}
                   {simInspectorTab === 'timeline' && (
-                    <section className="obs-panel p-4 space-y-3.5">
+                    <section className="obs-panel p-4 min-h-full flex flex-col gap-3.5">
                       <div>
-                        <h3 className="font-bold text-sm text-base-content">
+                        <h3 className="font-extrabold text-[15px] text-base-content leading-snug">
                           {pick('เล่นลำดับเหตุ · เวลาหลังเหตุหลัก (0–24 ชม.)', 'Sequence Playback · Hours After Mainshock (0–24h)', '序列播放 · 主震后时间 (0–24h)')}
                         </h3>
-                        <p className="text-[11px] text-secondary-ink">
+                        <p className="text-xs text-secondary-ink mt-0.5">
                           {pick(
                             'ชุดสุ่มครอบคลุม 48 ชม. แต่ดูจุดประเมินทีละช่วงถึง 24 ชม.',
                             'Generated shocks span 48h; checkpoints cover 0–24h.',
@@ -1461,7 +1461,7 @@ export default function App() {
                       </div>
 
                       {/* 3 Action Buttons Fit Cleanly */}
-                      <div className="grid grid-cols-3 gap-1.5">
+                      <div className="grid grid-cols-3 gap-2">
                         <button
                           type="button"
                           onClick={handleToggleTimeline}
@@ -1471,16 +1471,16 @@ export default function App() {
                               ? pick('กดสุ่มชุดใหม่ก่อนเล่นลำดับเหตุ', 'Generate a sequence first', '请先生成余震序列')
                               : undefined
                           }
-                          className="ios-press btn btn-sm btn-primary rounded-xl text-xs disabled:opacity-50"
+                          className="ios-press btn btn-sm btn-primary rounded-xl text-[13px] font-bold h-10 disabled:opacity-50"
                         >
                           {timelinePlaying ? (
                             <>
-                              <Pause className="w-3.5 h-3.5" />
+                              <Pause className="w-4 h-4" />
                               {pick('หยุด', 'Pause', '暂停')}
                             </>
                           ) : (
                             <>
-                              <Play className="w-3.5 h-3.5" />
+                              <Play className="w-4 h-4" />
                               {pick('เล่น', 'Play', '播放')}
                             </>
                           )}
@@ -1488,7 +1488,7 @@ export default function App() {
                         <button
                           type="button"
                           onClick={handleGenerateAftershocks}
-                          className="ios-press btn btn-sm btn-outline border-base-300 rounded-xl text-xs"
+                          className="ios-press btn btn-sm btn-outline border-base-300 rounded-xl text-[13px] font-bold h-10"
                         >
                           {pick('สุ่มชุดใหม่', 'Generate', '重新生成')}
                         </button>
@@ -1496,14 +1496,14 @@ export default function App() {
                           type="button"
                           onClick={handleClearAftershocks}
                           disabled={simulatedAftershocks.length === 0}
-                          className="ios-press btn btn-sm btn-ghost border border-base-300 rounded-xl text-xs"
+                          className="ios-press btn btn-sm btn-ghost border border-base-300 rounded-xl text-[13px] font-bold h-10"
                         >
                           {pick('ล้าง', 'Clear', '清除')}
                         </button>
                       </div>
 
                       {/* 3x3 Checkpoint Grid — Zero Horizontal Overflow */}
-                      <div className="grid grid-cols-3 gap-1.5">
+                      <div className="grid grid-cols-3 gap-2 flex-1 min-h-0">
                         {hours.map((h) => {
                           const active = Math.abs(simValues.observationHours - h) < 0.005;
                           return (
@@ -1515,7 +1515,7 @@ export default function App() {
                                 setSimValues(next);
                                 void executeSimulation(next);
                               }}
-                              className={`ios-press py-2 px-2 rounded-xl text-xs font-semibold text-center border cursor-pointer ${
+                              className={`ios-press py-2.5 px-2 rounded-xl text-[13.5px] font-bold text-center border cursor-pointer flex items-center justify-center ${
                                 active
                                   ? 'bg-primary text-white border-primary shadow-sm'
                                   : 'bg-base-200/70 text-base-content border-transparent hover:bg-base-200'
@@ -1528,13 +1528,13 @@ export default function App() {
                       </div>
 
                       {/* Simulated Aftershocks List (Wrapped Cleanly) */}
-                      <div className="pt-2 border-t border-base-300/70 space-y-2">
-                        <div className="flex items-center justify-between text-[11px] text-secondary-ink">
+                      <div className="mt-auto pt-2.5 border-t border-base-300/70 space-y-2">
+                        <div className="flex items-center justify-between text-xs font-semibold text-secondary-ink">
                           <span>ลูกอาฟเตอร์ช็อกจำลอง ({simulatedAftershocks.length})</span>
                           <span>แตะเพื่อปล่อยคลื่น</span>
                         </div>
                         {simulatedAftershocks.length === 0 ? (
-                          <p className="text-xs text-secondary-ink bg-base-200/60 rounded-xl p-2.5 text-center">
+                          <p className="text-[12.5px] font-medium text-secondary-ink bg-base-200/60 rounded-xl p-3 text-center">
                             ยังไม่มีลูกจำลอง กดปุ่ม "สุ่มชุดใหม่" ด้านบนได้เลย
                           </p>
                         ) : (
@@ -1546,7 +1546,7 @@ export default function App() {
                                   key={item.id}
                                   type="button"
                                   onClick={() => setActiveSimAftershockId(item.id)}
-                                  className={`ios-press px-2.5 py-1 rounded-full font-data text-[11px] font-bold border cursor-pointer ${
+                                  className={`ios-press px-3 py-1.5 rounded-full font-data text-xs font-bold border cursor-pointer ${
                                     active
                                       ? 'bg-[#FF9500] text-white border-[#FF9500]'
                                       : 'bg-base-200/80 text-base-content border-base-300/70 hover:bg-base-200'
@@ -1562,11 +1562,40 @@ export default function App() {
                     </section>
                   )}
                   {simInspectorTab === 'verdict' && (
-                    <section className="obs-panel p-3.5 space-y-2.5">
+                    <section className="obs-panel p-4 min-h-full flex flex-col gap-3">
                       {prediction ? (() => {
                         const mmi = prediction.siteImpact.estimatedMmi;
                         const shaking = describeShaking(mmi, lang);
                         const probPct = Math.round(primaryAftershockProb(prediction) * 1000) / 10;
+                        const isEmergency = mmi >= 5.0;
+                        const isWatch = mmi >= 3.0 && mmi < 5.0;
+                        const probLevel =
+                          probPct >= 50
+                            ? {
+                                bar: 'bg-[#DC2626]',
+                                text: 'text-[#DC2626] dark:text-[#FF5A52]',
+                                bg: 'bg-[#DC2626]/8 border-[#DC2626]/25',
+                                label: pick('ความน่าจะเป็นสูง', 'High probability', '高概率'),
+                              }
+                            : probPct >= 15
+                              ? {
+                                  bar: 'bg-[#D97706]',
+                                  text: 'text-[#D97706] dark:text-[#FBBF24]',
+                                  bg: 'bg-[#D97706]/8 border-[#D97706]/25',
+                                  label: pick('เฝ้าระวังปานกลาง', 'Moderate watch', '中等关注'),
+                                }
+                              : {
+                                  bar: 'bg-[#059669]',
+                                  text: 'text-[#059669] dark:text-[#34D399]',
+                                  bg: 'bg-[#059669]/8 border-[#059669]/25',
+                                  label: pick('ความน่าจะเป็นต่ำ', 'Low probability', '低概率'),
+                                };
+                        const statusTone = isEmergency
+                          ? { dot: 'bg-[#DC2626]', badge: 'bg-[#DC2626]/12 text-[#DC2626] dark:text-[#FF5A52]', label: pick('ฉุกเฉิน', 'Alert', '警报') }
+                          : isWatch
+                            ? { dot: 'bg-[#D97706]', badge: 'bg-[#D97706]/12 text-[#D97706] dark:text-[#FBBF24]', label: pick('เฝ้าระวัง', 'Watch', '警戒') }
+                            : { dot: 'bg-[#059669]', badge: 'bg-[#059669]/12 text-[#059669] dark:text-[#34D399]', label: pick('ปลอดภัย', 'Normal', '正常') };
+
                         const humanImpact =
                           mmi >= 7.0
                             ? { short: pick('ยืนไม่อยู่ · เสี่ยงอาคารพัง', 'Cannot stand · Structural risk', '无法站立 · 建筑受损风险'), body: pick('ยืนไม่ได้ กระจกแตก ของหล่นหนัก รีบหมอบทันที', 'Impossible to stand, broken glass, heavy falling items. Drop now.', '无法站立、玻璃碎裂、重物坠落，请立即趴下避险。'), pose: 'drop' as SafetyPose }
@@ -1582,59 +1611,108 @@ export default function App() {
 
                         return (
                           <>
-                            <div className="flex items-center justify-between gap-2 text-xs">
-                              <span className="font-semibold text-secondary-ink truncate">
-                                {pick(`ที่ ${locationLabel}`, `At ${locationLabel}`, `位置: ${locationLabel}`)} · <span className="text-warning">{pick('โหมดจำลอง', 'Simulation', '模拟模式')}</span>
-                              </span>
+                            {/* 1. Compact Header: Location + Status + Change */}
+                            <div className="flex items-center justify-between gap-2">
+                              <div className="flex items-center gap-1.5 min-w-0">
+                                <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold shrink-0 ${statusTone.badge}`}>
+                                  <span className={`w-1.5 h-1.5 rounded-full animate-pulse ${statusTone.dot}`} />
+                                  {statusTone.label}
+                                </span>
+                                <span className="text-xs font-semibold text-secondary-ink truncate">
+                                  {locationLabel} · {pick('จำลอง', 'Sim', '模拟')}
+                                </span>
+                              </div>
                               <button
                                 type="button"
                                 onClick={() => setLocationPickerOpen(true)}
-                                className="text-primary font-semibold hover:underline cursor-pointer shrink-0"
+                                className="text-xs font-bold text-primary hover:underline cursor-pointer shrink-0"
                               >
                                 {pick('เปลี่ยนพื้นที่', 'Change', '切换位置')}
                               </button>
                             </div>
 
-                            <h3 className="text-base font-bold text-base-content leading-snug">
+                            {/* 2. Primary Headline */}
+                            <h3 className="text-lg font-extrabold text-base-content leading-snug tracking-tight">
                               {shaking.headline}
                             </h3>
 
-                            <div className="grid grid-cols-2 divide-x divide-base-300/60 border-t border-base-300/60 pt-3">
-                              <div className="pr-3">
-                                <div className="text-[10.5px] text-secondary-ink">{pick('ระดับแรงสั่น', 'Shaking (MMI)', '预估烈度')}</div>
-                                <div className="font-data text-base font-bold text-base-content mt-0.5">
-                                  {prediction.siteImpact.mmiRoman}
+                            {/* 3. Primary Metrics Grid (Flat, high-contrast scientific layout) */}
+                            <div className="grid grid-cols-2 gap-2">
+                              <div className="rounded-2xl bg-base-200/70 p-3 flex flex-col justify-between">
+                                <span className="text-[11px] font-semibold text-secondary-ink">
+                                  {pick('ระดับแรงสั่น (MMI)', 'Shaking (MMI)', '预估烈度')}
+                                </span>
+                                <div className="flex items-baseline gap-2 mt-1">
+                                  <span className="font-data text-2xl font-extrabold text-base-content tabular-nums leading-none">
+                                    {prediction.siteImpact.mmiRoman}
+                                  </span>
+                                  <span className="font-data text-xs font-bold text-secondary-ink tabular-nums">
+                                    M{prediction.event.mag.toFixed(1)}
+                                  </span>
                                 </div>
-                                <div className="text-[10px] text-secondary-ink mt-0.5 leading-tight">
+                                <span className="text-[11px] font-medium text-secondary-ink mt-1 leading-tight">
                                   {humanImpact.short}
-                                </div>
+                                </span>
                               </div>
-                              <div className="pl-3">
-                                <div className="text-[10.5px] text-secondary-ink">{pick('ระยะห่าง / ลึก', 'Dist / Depth', '震中距 / 深度')}</div>
-                                <div className="font-data text-sm font-bold text-base-content mt-0.5 tabular-nums">
-                                  {Math.round(prediction.siteImpact.epicentralDistKm)} / {Math.round(prediction.event.depth)} {pick('กม.', 'km', 'km')}
+                              <div className="rounded-2xl bg-base-200/70 p-3 flex flex-col justify-between">
+                                <span className="text-[11px] font-semibold text-secondary-ink">
+                                  {pick('ระยะห่าง / ความลึก', 'Dist / Depth', '震中距 / 深度')}
+                                </span>
+                                <div className="font-data text-xl font-extrabold text-base-content mt-1 tabular-nums leading-none">
+                                  {Math.round(prediction.siteImpact.epicentralDistKm)}
+                                  <span className="text-xs font-semibold text-secondary-ink ml-1">{pick('กม.', 'km', 'km')}</span>
                                 </div>
-                                <div className="text-[10px] text-secondary-ink mt-0.5 leading-tight">
-                                  {pick('จากจุดเกิดเหตุถึงคุณ', 'Epicenter to you', '震中距您的位置')}
-                                </div>
+                                <span className="font-data text-[11px] font-medium text-secondary-ink mt-1 tabular-nums leading-tight">
+                                  {pick(`ลึก ${Math.round(prediction.event.depth)} กม.`, `Depth ${Math.round(prediction.event.depth)} km`, `深度 ${Math.round(prediction.event.depth)} km`)}
+                                </span>
                               </div>
                             </div>
 
-                            {/* Human Impact Explanation + ISO Universal Signage */}
-                            <div className="border-t border-base-300/60 pt-3 flex items-start gap-3">
-                              <SafetyPictogram pose={humanImpact.pose} className="w-13 h-13" />
-                              <div className="min-w-0">
-                                <div className="text-xs font-bold text-base-content">
+                            {/* 4. Hero Highlight: Aftershock Probability + Risk Meter */}
+                            <div className={`rounded-2xl border p-3.5 space-y-2.5 ${probLevel.bg}`}>
+                              <div className="flex items-end justify-between gap-3">
+                                <div className="min-w-0">
+                                  <div className="text-xs font-bold text-base-content leading-tight">
+                                    {pick('โอกาสเกิดอาฟเตอร์ช็อก M≥4', 'M≥4 Aftershock Probability', 'M≥4 余震概率')}
+                                  </div>
+                                  <div className="text-[11px] font-medium text-secondary-ink mt-0.5">
+                                    {pick('ภายใน 48 ชั่วโมงข้างหน้า', 'Within the next 48 hours', '未来 48 小时内')} · {probLevel.label}
+                                  </div>
+                                </div>
+                                <div className={`font-data text-3xl font-extrabold tabular-nums leading-none tracking-tight transition-colors duration-300 ${probLevel.text}`}>
+                                  {probPct.toFixed(1)}<span className="text-base font-bold ml-0.5">%</span>
+                                </div>
+                              </div>
+                              <div
+                                role="progressbar"
+                                aria-valuenow={Math.round(probPct)}
+                                aria-valuemin={0}
+                                aria-valuemax={100}
+                                aria-label={pick('โอกาสเกิดอาฟเตอร์ช็อก M≥4 ภายใน 48 ชั่วโมง', 'M≥4 Aftershock probability within 48 hours', '48小时 M≥4 余震概率')}
+                                className="w-full h-2.5 rounded-full bg-base-100/90 overflow-hidden"
+                              >
+                                <div
+                                  className={`h-full rounded-full transition-all duration-500 ease-out ${probLevel.bar}`}
+                                  style={{ width: `${Math.min(100, Math.max(4, probPct))}%` }}
+                                />
+                              </div>
+                            </div>
+
+                            {/* 5. Impact Assessment */}
+                            <div className="flex items-start gap-3 pt-1">
+                              <SafetyPictogram pose={humanImpact.pose} className="w-14 h-14 shrink-0" />
+                              <div className="min-w-0 flex-1">
+                                <div className="text-[13.5px] font-extrabold text-base-content leading-snug">
                                   {t('humanImpactTitle')}
                                 </div>
-                                <p className="text-[11.5px] text-secondary-ink mt-0.5 leading-relaxed">
+                                <p className="text-xs font-medium text-secondary-ink mt-0.5 leading-relaxed">
                                   {humanImpact.body}
                                 </p>
                               </div>
                             </div>
 
-                            {/* Compact 3-Sign Universal Signage Strip (Flat, no nested cards) */}
-                            <div className="border-t border-base-300/60 pt-3 grid grid-cols-3 gap-2">
+                            {/* 6. 3-Sign Universal Signage Strip */}
+                            <div className="grid grid-cols-3 gap-2 rounded-2xl bg-base-200/50 py-2.5 px-2">
                               {(mmi >= 5.0
                                 ? [
                                     { pose: 'drop' as SafetyPose, label: pick('หมอบใต้โต๊ะ', 'Drop', '趴下避险') },
@@ -1658,31 +1736,15 @@ export default function App() {
                                   className="flex flex-col items-center text-center gap-1"
                                 >
                                   <SafetyPictogram pose={s.pose} className="w-10 h-10" />
-                                  <span className="text-[10.5px] font-bold text-base-content leading-tight">
+                                  <span className="text-[11px] font-bold text-base-content leading-tight">
                                     {s.label}
                                   </span>
                                 </div>
                               ))}
                             </div>
 
-                            {/* Aftershock Risk Flat Section */}
-                            <div className="border-t border-base-300/60 pt-3 space-y-1.5">
-                              <div className="flex items-center justify-between text-xs">
-                                <span className="font-semibold text-base-content">{pick('โอกาสสั่นซ้ำ M≥4 (48 ชม.)', 'M≥4 Aftershock (48h)', '48小时 M≥4 余震概率')}</span>
-                                <span className="font-data text-lg font-bold text-primary tabular-nums">
-                                  {probPct.toFixed(1)}%
-                                </span>
-                              </div>
-                              <div className="w-full h-2 rounded-full bg-base-200 overflow-hidden">
-                                <div
-                                  className="h-full rounded-full bg-primary"
-                                  style={{ width: `${Math.min(100, Math.max(4, probPct))}%` }}
-                                />
-                              </div>
-                            </div>
-
                             {prediction.siteImpact.inBangkokBasin && (
-                              <div className="rounded-xl bg-warning/12 px-3 py-2 text-[11px] text-base-content">
+                              <div className="rounded-xl bg-[#D97706]/10 border border-[#D97706]/25 px-3 py-2 text-[11.5px] font-medium text-base-content">
                                 {pick(
                                   'พื้นที่แอ่งดินอ่อนกรุงเทพฯ อาจรู้สึกโยกบนตึกสูงมากกว่าพื้นดินปกติ',
                                   'Bangkok soft-soil basin may amplify swaying on upper floors.',
@@ -1694,9 +1756,13 @@ export default function App() {
                             <button
                               type="button"
                               onClick={() => setAlertPopupOpen(true)}
-                              className="ios-press w-full py-2.5 px-3 rounded-2xl bg-[#FF2D20] text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+                              className={`ios-press mt-auto w-full py-3 px-4 rounded-2xl text-[13.5px] font-extrabold flex items-center justify-center gap-2 cursor-pointer transition-colors ${
+                                isEmergency
+                                  ? 'bg-[#DC2626] text-white hover:bg-[#B91C1C]'
+                                  : 'bg-base-content text-base-100 hover:opacity-90'
+                              }`}
                             >
-                              <BellRing className="w-3.5 h-3.5" />
+                              <BellRing className="w-4 h-4" />
                               {t('openAlertPopup')}
                             </button>
                           </>
