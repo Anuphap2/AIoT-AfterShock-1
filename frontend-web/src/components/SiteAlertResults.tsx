@@ -30,7 +30,7 @@ export function SiteAlertResults({ report }: { report: SiteAlertReport }) {
           )}
         </p>
       </div>
-      <div className="overflow-x-auto thin-scroll">
+      <div className="overflow-x-auto thin-scroll" tabIndex={0} role="region" aria-label={pick('ตารางข้อมูล', 'Data table', '数据表')}>
         <table className="table table-sm font-data">
           <thead>
             <tr className="bg-base-200/60 font-sans text-xs">
@@ -57,7 +57,7 @@ export function SiteAlertResults({ report }: { report: SiteAlertReport }) {
           </tbody>
         </table>
       </div>
-      <p className="px-5 py-3 text-[11px] text-secondary-ink border-t border-base-300">
+      <p className="px-5 py-3 text-xs text-secondary-ink border-t border-base-300">
         {pick(
           `ทดสอบย้อนหลัง ${testPeriod.years.toFixed(1)} ปี สมมติข้อมูลช้า ${delayMinutes} นาที · แรงสั่นคำนวณจากสูตร ไม่ใช่ค่าที่วัดจริง · แรงสั่นที่รู้สึกได้ในไทยทั้งหมดมาจากแผ่นดินไหวเพียง ${thaiSequences} ชุด และไม่มีอาฟเตอร์ช็อกระดับ 4 ในช่วงนี้ จึงยังสรุปความสามารถจับเหตุแรงในไทยไม่ได้`,
           `${testPeriod.years.toFixed(1)}-year back-test assuming data arrives ${delayMinutes} minutes late. Shaking is modelled, not measured. All felt shaking in Thailand came from only ${thaiSequences} earthquake sequence(s). No aftershock reached MMI 4 in Thailand in this period, so detection of strong shaking there is unproven.`,

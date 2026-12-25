@@ -9,10 +9,21 @@
     <title>เช็กแผ่นดินไหว · ASEAN Seismic &amp; Aftershock Monitor</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <!-- Fonts must not hold up the first paint; Chinese loads in lib/i18n.tsx when chosen. -->
     <link
-      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Sans+Thai:wght@500;600;700&family=Sarabun:wght@400;500;600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=Noto+Sans+Thai:wght@500;600;700&family=Sarabun:wght@400;600;700&display=swap"
       rel="stylesheet"
+      media="print"
+      onload="this.media='all'"
     />
+    <script>
+      // Before first paint, so a saved dark theme never flashes white. Key shared with lib/preferences.ts.
+      try {
+        if (localStorage.getItem('asean_theme_v1') === 'observatory-dark') {
+          document.documentElement.dataset.theme = 'observatory-dark';
+        }
+      } catch {}
+    </script>
   </head>
   <body class="bg-base-200 text-base-content antialiased">
     <div id="root"></div>

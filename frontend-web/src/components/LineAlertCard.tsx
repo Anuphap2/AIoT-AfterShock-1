@@ -64,13 +64,13 @@ export function LineAlertCard({ locationLabel, lat, lon, prediction }: LineAlert
                 {pick('แจ้งเตือนแผ่นดินไหวผ่าน LINE', 'LINE Earthquake Alerts', 'LINE 地震预警通知')}
               </h2>
               {accountId === null && (
-                <span className="text-[10.5px] font-bold px-2 py-0.5 rounded-full bg-base-200 text-secondary-ink">
+                <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-base-200 text-secondary-ink">
                   {pick('ยังไม่เปิดให้บริการ', 'Not available yet', '尚未开放')}
                 </span>
               )}
             </div>
             {accountId && (
-              <p className="text-[11px] text-secondary-ink mt-1">
+              <p className="text-xs text-secondary-ink mt-1">
                 {pick('บัญชี', 'Account', '账号')} <span className="font-data font-semibold">{accountId}</span>
               </p>
             )}
@@ -87,7 +87,7 @@ export function LineAlertCard({ locationLabel, lat, lon, prediction }: LineAlert
             <p className="text-xs font-bold text-base-content">
               {pick('ทักเตือนเมื่อจุดของคุณอาจสั่นแรง (ระดับ 5 ขึ้นไป)', 'Messages you when your location may shake strongly (level 5+)', '当您的位置可能有强烈震感时（5级以上）主动通知')}
             </p>
-            <p className="text-[11.5px] text-secondary-ink leading-snug">
+            <p className="text-xs text-secondary-ink leading-snug">
               {pick('เหตุที่เบากว่านั้น กด "เช็กตอนนี้" ในแชตได้ตลอด', 'For lighter shaking, tap "เช็กตอนนี้" (check now) in the chat any time.', '较轻的震动可随时在聊天中点击“เช็กตอนนี้”（立即查看）。')}
             </p>
           </div>
@@ -107,14 +107,14 @@ export function LineAlertCard({ locationLabel, lat, lon, prediction }: LineAlert
                 {ON_PHONE && (
                   <a
                     href={`https://line.me/R/oaMessage/${encodedId}/?${encodeURIComponent(setupText)}`}
-                    className="ios-press inline-flex items-center gap-1.5 rounded-full border border-[#06C755] text-[#04963F] dark:text-[#22E06F] px-4 py-2 text-xs font-bold"
+                    className="ios-press inline-flex items-center gap-1.5 rounded-full border border-[#06C755] text-[#047A34] dark:text-[#22E06F] px-4 py-2 text-xs font-bold"
                   >
                     <MapPin className="w-3.5 h-3.5" />
                     {pick('2. ส่งจุดนี้เข้า LINE', '2. Send this location', '2. 发送此位置')}
                   </a>
                 )}
               </div>
-              <p className="text-[11.5px] text-secondary-ink leading-snug">
+              <p className="text-xs text-secondary-ink leading-snug">
                 {ON_PHONE
                   ? pick(
                       `LINE จะเปิดแชตพร้อมข้อความตั้งค่าสำหรับ ${locationLabel} กดส่งเพื่อเริ่มรับแจ้งเตือน`,
@@ -124,7 +124,7 @@ export function LineAlertCard({ locationLabel, lat, lon, prediction }: LineAlert
                   : pick('2. ส่งข้อความนี้ในแชตเพื่อใช้จุดปัจจุบัน:', '2. Send this in the chat to use the current location:', '2. 在聊天中发送以下内容以使用当前位置：')}
                 {!ON_PHONE && <code className="font-data font-semibold text-base-content select-all ml-1">{setupText}</code>}
               </p>
-              <p className="text-[11px] text-secondary-ink leading-snug">
+              <p className="text-xs text-secondary-ink leading-snug">
                 {pick('บอตจะขอความยินยอมก่อนเก็บตำแหน่ง', 'The bot asks for consent before storing your location.', '机器人会在保存位置前征求您的同意。')}{' '}
                 <a href="/privacy.html" target="_blank" rel="noreferrer" className="underline underline-offset-2 text-base-content">
                   {pick('นโยบายความเป็นส่วนตัว', 'Privacy policy', '隐私政策')}
@@ -136,7 +136,7 @@ export function LineAlertCard({ locationLabel, lat, lon, prediction }: LineAlert
 
         {/* Right: Clean LINE Flex Message Preview */}
         <div className="lg:col-span-6 pt-3 lg:pt-0 lg:pl-4 space-y-1.5">
-          <div className="flex items-center justify-between text-[11px] text-secondary-ink">
+          <div className="flex items-center justify-between text-xs text-secondary-ink">
             <span className="font-semibold">
               {pick('ตัวอย่างข้อความที่จะส่งเข้า LINE', 'LINE Message Preview', 'LINE 推送消息预览')}
             </span>
@@ -145,7 +145,7 @@ export function LineAlertCard({ locationLabel, lat, lon, prediction }: LineAlert
           <div
             className="rounded-2xl overflow-hidden border border-base-300/80 bg-base-200/50"
           >
-            <div className="bg-[#06C755] text-white px-3 py-1.5 flex items-center justify-between text-[11px] font-bold">
+            <div className="bg-[#06C755] text-white px-3 py-1.5 flex items-center justify-between text-xs font-bold">
               <span>LINE · {pick('เช็กแผ่นดินไหว', 'Seismo Monitor', '地震监测')}</span>
               <span className="font-data">MMI {sampleMmi}</span>
             </div>
@@ -153,7 +153,7 @@ export function LineAlertCard({ locationLabel, lat, lon, prediction }: LineAlert
               <div className="font-bold text-base-content">
                 M{sampleMag} · {samplePlace}
               </div>
-              <p className="text-[11.5px] text-secondary-ink leading-snug">
+              <p className="text-xs text-secondary-ink leading-snug">
                 {locationLabel}: {sampleHeadline}
               </p>
             </div>

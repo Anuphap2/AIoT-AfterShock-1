@@ -7,10 +7,10 @@ export default defineConfig({
   build: {
     rollupOptions: {
       output: {
-        manualChunks: {
-          leaflet: ['leaflet'],
-          charts: ['chart.js', 'react-chartjs-2'],
-          react: ['react', 'react-dom'],
+        // Chart, formula and 3D code splits by itself with the pages that import it lazily.
+        manualChunks(id) {
+          if (/node_modules\/leaflet\//.test(id)) return 'leaflet';
+          if (/node_modules\/(react|react-dom|scheduler)\//.test(id)) return 'react';
         },
       },
     },

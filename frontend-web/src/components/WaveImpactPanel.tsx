@@ -20,6 +20,7 @@ export function WaveImpactPanel({ prediction }: WaveImpactPanelProps) {
   if (!prediction) return null;
 
   const { siteImpact, radii, event, aftershockTiming } = prediction;
+  const km = pick('กม.', 'km', 'km');
   const shaking = describeShaking(siteImpact.estimatedMmi, lang);
 
   return (
@@ -48,7 +49,7 @@ export function WaveImpactPanel({ prediction }: WaveImpactPanelProps) {
         <div className="py-2 sm:py-0 sm:pr-4">
           <div className="text-xs text-base-content/70">{pick('ระยะห่างจากศูนย์กลาง', 'Epicentral Distance', '震中距')}</div>
           <div className="font-data text-2xl font-bold mt-0.5">{siteImpact.epicentralDistKm} {pick('กม.', 'km', 'km')}</div>
-          <div className="text-[11px] text-base-content/70 mt-1">
+          <div className="text-xs text-base-content/70 mt-1">
             {pick(`ความลึกศูนย์กลาง ${event.depth.toFixed(0)} กม.`, `Focal depth ${event.depth.toFixed(0)} km`, `震源深度 ${event.depth.toFixed(0)} km`)}
           </div>
         </div>
@@ -56,7 +57,7 @@ export function WaveImpactPanel({ prediction }: WaveImpactPanelProps) {
         <div className="py-2 sm:py-0 sm:px-4">
           <div className="text-xs text-base-content/70">{pick('ระดับแรงสั่นที่จุดคุณ', 'Estimated Shaking', '预估震感')}</div>
           <div className="font-data text-2xl font-bold mt-0.5">{shaking.shortLabel}</div>
-          <div className="text-[11px] text-base-content/70 mt-1">
+          <div className="text-xs text-base-content/70 mt-1">
             {pick(
               `ระดับ ${siteImpact.estimatedMmi.toFixed(1)} จาก 12 (${siteImpact.mmiRangeLabel})`,
               `Level ${siteImpact.estimatedMmi.toFixed(1)} / 12 (${siteImpact.mmiRangeLabel})`,
@@ -68,16 +69,16 @@ export function WaveImpactPanel({ prediction }: WaveImpactPanelProps) {
         <div className="py-2 sm:py-0 sm:pl-4">
           <div className="text-xs text-base-content/70">{pick('เวลาเดินทางโดยประมาณ (คลื่น S)', 'Est. S-Wave Travel Time', 'S波估算传播时间')}</div>
           <div className="font-data text-2xl font-bold text-primary mt-0.5">
-            {formatThaiDuration(siteImpact.sWaveSec)}
+            {formatThaiDuration(siteImpact.sWaveSec, lang)}
           </div>
           {siteImpact.sWaveRangeSec && (
-            <div className="text-[11px] text-base-content/70 mt-1">
+            <div className="text-xs text-base-content/70 mt-1">
               {pick('ช่วงที่เป็นไปได้', 'Likely range', '可能范围')}{' '}
-              {formatRangeThaiDuration(...siteImpact.sWaveRangeSec)}
+              {formatRangeThaiDuration(...siteImpact.sWaveRangeSec, lang)}
             </div>
           )}
-          <div className="text-[11px] text-base-content/70 mt-1">
-            {pick(`ใช้เวลาเดินทางสมมติ · คลื่นแรก (P) ${formatThaiDuration(siteImpact.pWaveSec)}`, `Travel time estimate · P-wave ${formatThaiDuration(siteImpact.pWaveSec)}`, `传播耗时参考 · P波 ${formatThaiDuration(siteImpact.pWaveSec)}`)}
+          <div className="text-xs text-base-content/70 mt-1">
+            {pick(`ใช้เวลาเดินทางสมมติ · คลื่นแรก (P) ${formatThaiDuration(siteImpact.pWaveSec)}`, `Travel time estimate · P-wave ${formatThaiDuration(siteImpact.pWaveSec, lang)}`, `传播耗时参考 · P波 ${formatThaiDuration(siteImpact.pWaveSec, lang)}`)}
           </div>
         </div>
       </div>
@@ -183,24 +184,24 @@ export function WaveImpactPanel({ prediction }: WaveImpactPanelProps) {
         <div className="px-3.5 pb-4 pt-2 border-t border-base-300/80 space-y-3 text-xs">
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 font-data">
             <div className="bg-base-100 border border-base-300 rounded p-2">
-              <div className="text-[11px] text-base-content/70 font-sans">ระยะตรง (R_hyp)</div>
-              <div className="font-semibold mt-0.5">{siteImpact.hypocentralDistKm} กม.</div>
+              <div className="text-xs text-base-content/70 font-sans">{pick('ระยะตรง (R_hyp)', 'Direct distance (R_hyp)', '直线距离 (R_hyp)')}</div>
+              <div className="font-semibold mt-0.5">{siteImpact.hypocentralDistKm} {km}</div>
             </div>
             <div className="bg-base-100 border border-base-300 rounded p-2">
-              <div className="text-[11px] text-base-content/70 font-sans">ชั้นดิน Vs30</div>
+              <div className="text-xs text-base-content/70 font-sans">{pick('ชั้นดิน Vs30', 'Soil Vs30', '土层 Vs30')}</div>
               <div className="font-semibold mt-0.5">{siteImpact.vs30} m/s</div>
-              <div className="text-[10px] text-base-content/65 font-sans truncate" title={siteImpact.siteClass}>
+              <div className="text-xs text-base-content/65 font-sans truncate" title={siteImpact.siteClass}>
                 {siteImpact.siteClass}
               </div>
             </div>
             <div className="bg-base-100 border border-base-300 rounded p-2">
-              <div className="text-[11px] text-base-content/70 font-sans">ผลขยายชั้นดิน</div>
+              <div className="text-xs text-base-content/70 font-sans">{pick('ผลขยายชั้นดิน', 'Soil amplification', '土层放大')}</div>
               <div className="font-semibold mt-0.5">
                 +{(siteImpact.siteAmpMmi + siteImpact.basinOffsetMmi).toFixed(2)} MMI
               </div>
             </div>
             <div className="bg-base-100 border border-base-300 rounded p-2">
-              <div className="text-[11px] text-base-content/70 font-sans">พลังงานแผ่นดินไหว</div>
+              <div className="text-xs text-base-content/70 font-sans">{pick('พลังงานแผ่นดินไหว', 'Seismic energy', '地震能量')}</div>
               <div className="font-semibold mt-0.5">{event.energyJoules.toExponential(2)} J</div>
             </div>
           </div>
@@ -208,20 +209,20 @@ export function WaveImpactPanel({ prediction }: WaveImpactPanelProps) {
           <div className="bg-base-100 border border-base-300 rounded p-2.5 space-y-2">
             <div className="font-medium inline-flex items-center gap-1.5">
               <RadioTower className="w-3.5 h-3.5 text-primary" />
-              เวลาคลื่น P, คลื่น S และส่วนต่างเวลา
+              {pick('เวลาคลื่น P, คลื่น S และส่วนต่างเวลา', 'P and S arrival times and the gap', 'P 波、S 波到达时间与时差')}
             </div>
             <div className="grid grid-cols-3 gap-2 font-data text-center">
               <div className="bg-base-200/60 rounded p-2">
-                <div className="text-[11px] text-base-content/70 font-sans">คลื่น P</div>
-                <div className="font-semibold">{formatThaiDuration(siteImpact.pWaveSec)}</div>
+                <div className="text-xs text-base-content/70 font-sans">{pick('คลื่น P', 'P-wave', 'P 波')}</div>
+                <div className="font-semibold">{formatThaiDuration(siteImpact.pWaveSec, lang)}</div>
               </div>
               <div className="bg-base-200/60 rounded p-2">
-                <div className="text-[11px] text-base-content/70 font-sans">คลื่น S</div>
-                <div className="font-semibold text-error">{formatThaiDuration(siteImpact.sWaveSec)}</div>
+                <div className="text-xs text-base-content/70 font-sans">{pick('คลื่น S', 'S-wave', 'S 波')}</div>
+                <div className="font-semibold text-error">{formatThaiDuration(siteImpact.sWaveSec, lang)}</div>
               </div>
               <div className="bg-base-200/60 rounded p-2">
-                <div className="text-[11px] text-base-content/70 font-sans">ส่วนต่าง S − P</div>
-                <div className="font-semibold">{formatThaiDuration(siteImpact.sMinusPSec)}</div>
+                <div className="text-xs text-base-content/70 font-sans">{pick('ส่วนต่าง S − P', 'S − P gap', 'S − P 时差')}</div>
+                <div className="font-semibold">{formatThaiDuration(siteImpact.sMinusPSec, lang)}</div>
               </div>
             </div>
           </div>
@@ -230,24 +231,26 @@ export function WaveImpactPanel({ prediction }: WaveImpactPanelProps) {
             <div className="bg-base-100 border border-base-300 rounded p-2.5 space-y-1.5">
               <div className="font-medium inline-flex items-center gap-1.5 text-accent">
                 <Waves className="w-3.5 h-3.5" />
-                หากเกิดอาฟเตอร์ช็อกในเขตรัศมี คลื่นจะถึงจุดคุณภายใน
+                {pick('หากเกิดอาฟเตอร์ช็อกในเขตรัศมี คลื่นจะถึงจุดคุณภายใน', 'If an aftershock strikes in this zone, waves reach you in', '若该区域发生余震，波到达您处需')}
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 font-data text-[11px]">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 font-data text-xs">
                 <div className="bg-base-200/50 rounded px-2.5 py-1.5 flex justify-between">
-                  <span className="font-sans text-base-content/75">คลื่น P:</span>
+                  <span className="font-sans text-base-content/75">{pick('คลื่น P:', 'P-wave:', 'P 波：')}</span>
                   <strong>
                     {formatRangeThaiDuration(
                       aftershockTiming.conditionalWaveArrival.minPSec,
-                      aftershockTiming.conditionalWaveArrival.maxPSec
+                      aftershockTiming.conditionalWaveArrival.maxPSec,
+                      lang
                     )}
                   </strong>
                 </div>
                 <div className="bg-base-200/50 rounded px-2.5 py-1.5 flex justify-between">
-                  <span className="font-sans text-base-content/75">คลื่น S:</span>
+                  <span className="font-sans text-base-content/75">{pick('คลื่น S:', 'S-wave:', 'S 波：')}</span>
                   <strong className="text-error">
                     {formatRangeThaiDuration(
                       aftershockTiming.conditionalWaveArrival.minSSec,
-                      aftershockTiming.conditionalWaveArrival.maxSSec
+                      aftershockTiming.conditionalWaveArrival.maxSSec,
+                      lang
                     )}
                   </strong>
                 </div>
@@ -257,20 +260,20 @@ export function WaveImpactPanel({ prediction }: WaveImpactPanelProps) {
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 font-data">
             <div className="bg-base-100 border border-base-300 rounded p-2">
-              <div className="text-[11px] text-base-content/70 font-sans">ความยาวรอยแตก</div>
-              <div className="font-semibold mt-0.5">{radii.ruptureLengthKm} กม.</div>
+              <div className="text-xs text-base-content/70 font-sans">{pick('ความยาวรอยแตก', 'Rupture length', '破裂长度')}</div>
+              <div className="font-semibold mt-0.5">{radii.ruptureLengthKm} {km}</div>
             </div>
             <div className="bg-base-100 border border-base-300 rounded p-2">
-              <div className="text-[11px] text-base-content/70 font-sans">รัศมีอาฟเตอร์ช็อก</div>
-              <div className="font-semibold mt-0.5 text-primary">{radii.aftershockZoneKm} กม.</div>
+              <div className="text-xs text-base-content/70 font-sans">{pick('รัศมีอาฟเตอร์ช็อก', 'Aftershock radius', '余震半径')}</div>
+              <div className="font-semibold mt-0.5 text-primary">{radii.aftershockZoneKm} {km}</div>
             </div>
             <div className="bg-base-100 border border-base-300 rounded p-2">
-              <div className="text-[11px] text-base-content/70 font-sans">รัศมีสั่นแรง (MMI VI+)</div>
-              <div className="font-semibold mt-0.5 text-error">{radii.highRiskMmi6Km} กม.</div>
+              <div className="text-xs text-base-content/70 font-sans">{pick('รัศมีสั่นแรง (MMI VI+)', 'Strong shaking (MMI VI+)', '强震半径 (MMI VI+)')}</div>
+              <div className="font-semibold mt-0.5 text-error">{radii.highRiskMmi6Km} {km}</div>
             </div>
             <div className="bg-base-100 border border-base-300 rounded p-2">
-              <div className="text-[11px] text-base-content/70 font-sans">รัศมีรับรู้ได้ (MMI III+)</div>
-              <div className="font-semibold mt-0.5">{radii.feltMmi3Km} กม.</div>
+              <div className="text-xs text-base-content/70 font-sans">{pick('รัศมีรับรู้ได้ (MMI III+)', 'Felt radius (MMI III+)', '有感半径 (MMI III+)')}</div>
+              <div className="font-semibold mt-0.5">{radii.feltMmi3Km} {km}</div>
             </div>
           </div>
         </div>

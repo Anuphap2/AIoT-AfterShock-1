@@ -8,14 +8,14 @@ interface LiquidThemeSwitcherProps {
 }
 
 export function LiquidThemeSwitcher({ theme, onChange }: LiquidThemeSwitcherProps) {
-  const { t } = useI18n();
+  const { t, pick } = useI18n();
   const isDark = theme === 'observatory-dark';
 
   return (
     <div
       role="radiogroup"
-      aria-label="เลือกธีมกลางวันหรือกลางคืน"
-      className="relative grid grid-cols-2 items-center w-full h-10 p-1 rounded-full overflow-hidden bg-base-content/[0.08] border border-base-content/10"
+      aria-label={pick('เลือกธีมกลางวันหรือกลางคืน', 'Choose day or night theme', '选择日间或夜间主题')}
+      className="relative grid grid-cols-2 items-center w-full h-11 p-1 rounded-full overflow-hidden bg-base-content/[0.08] border border-base-content/10"
     >
       {/* Pixel-perfect sliding thumb */}
       <span
@@ -31,7 +31,6 @@ export function LiquidThemeSwitcher({ theme, onChange }: LiquidThemeSwitcherProp
         type="button"
         role="radio"
         aria-checked={!isDark}
-        title="กลางวัน (Light)"
         onClick={() => onChange('observatory-light')}
         className={`relative z-10 flex items-center justify-center gap-1.5 h-full rounded-full text-xs font-semibold transition-colors cursor-pointer ${
           !isDark ? 'text-base-content' : 'text-secondary-ink hover:text-base-content'
@@ -56,7 +55,6 @@ export function LiquidThemeSwitcher({ theme, onChange }: LiquidThemeSwitcherProp
         type="button"
         role="radio"
         aria-checked={isDark}
-        title="Dark"
         onClick={() => onChange('observatory-dark')}
         className={`relative z-10 flex items-center justify-center gap-1.5 h-full rounded-full text-xs font-semibold transition-colors cursor-pointer ${
           isDark ? 'text-base-content' : 'text-secondary-ink hover:text-base-content'

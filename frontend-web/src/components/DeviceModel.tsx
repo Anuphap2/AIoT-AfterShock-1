@@ -4,13 +4,19 @@ import { useI18n } from '../lib/i18n';
 import type { createDeviceViewer } from '../lib/deviceViewer';
 
 const sensor = 'ADXL345_Sensor';
-const iconButton = 'ios-press grid place-items-center w-9 h-9 cursor-pointer rounded-full bg-base-100/90 text-base-content shadow-sm hover:text-secondary';
+const iconButton = 'ios-press grid place-items-center w-11 h-11 cursor-pointer rounded-full bg-base-100/90 text-base-content shadow-sm hover:text-secondary';
+
+const startWith3d = () =>
+  window.matchMedia('(min-width: 768px)').matches &&
+  !(navigator as { connection?: { saveData?: boolean } }).connection?.saveData;
 
 export function DeviceModel({ activeLed }: { activeLed: number }) {
   const { pick } = useI18n();
   const panel = useRef<HTMLElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const viewer = useRef<Awaited<ReturnType<typeof createDeviceViewer>>>(undefined);
+  // The model is 2-3 MB, so phones and data savers start with the picture and load it on request.
+  const [wanted, setWanted] = useState(startWith3d);
   const [status, setStatus] = useState<'loading' | 'ready' | 'fallback'>('loading');
   const [part, setPart] = useState('assembled');
   const wiring = part === 'Wiring' || part.startsWith('Cable_');
@@ -53,6 +59,7 @@ export function DeviceModel({ activeLed }: { activeLed: number }) {
   ];
 
   useEffect(() => {
+    if (!wanted) return;
     const controller = new AbortController();
     const el = canvas.current!;
     setStatus('loading');
@@ -74,7 +81,7 @@ export function DeviceModel({ activeLed }: { activeLed: number }) {
       controller.abort();
       viewer.current = undefined;
     };
-  }, [assembled]);
+  }, [assembled, wanted]);
 
   useEffect(() => {
     if (ready) viewer.current?.show(part === 'assembled' ? '' : part);
@@ -103,6 +110,7 @@ export function DeviceModel({ activeLed }: { activeLed: number }) {
   function select(value: string) {
     if (value === part) viewer.current?.show(value === 'assembled' ? '' : value);
     setPart(value);
+    setWanted(true);
     setMenuOpen(false);
   }
 
@@ -119,11 +127,10 @@ export function DeviceModel({ activeLed }: { activeLed: number }) {
           <div ref={menuRef} className="relative text-xs font-semibold">
             <button
               type="button"
-              aria-label={pick('เลือกชั้นโมเดล', 'Select layer', '选择层')}
               aria-haspopup="listbox"
               aria-expanded={menuOpen}
               onClick={() => setMenuOpen(open => !open)}
-              className={`ios-press flex items-center gap-1.5 rounded-full cursor-pointer pl-3 pr-2.5 py-2 max-w-[160px] transition-colors border ${
+              className={`ios-press flex items-center gap-1.5 rounded-full cursor-pointer pl-3 pr-2.5 min-h-11 max-w-[160px] transition-colors border ${
                 activePartLabel
                   ? 'bg-secondary/10 border-secondary/30 text-secondary'
                   : 'bg-base-200/80 border-base-300/60 text-base-content hover:bg-base-200'
@@ -141,7 +148,7 @@ export function DeviceModel({ activeLed }: { activeLed: number }) {
                 aria-label={pick('เลือกชิ้นส่วน', 'Inspect part', '选择部件')}
                 className="absolute right-0 top-full z-30 mt-2 w-48 origin-top-right rounded-2xl border border-base-300/60 bg-base-100/95 p-1.5 shadow-xl backdrop-blur-md"
               >
-                <div className="px-2.5 pb-1.5 pt-1 text-[10px] font-semibold tracking-wide text-base-content/50">
+                <div className="px-2.5 pb-1.5 pt-1 text-xs font-semibold tracking-wide text-base-content/50">
                   {pick('เลือกชิ้นส่วน', 'Inspect part', '选择部件')}
                 </div>
                 <div className="flex flex-col gap-0.5">
@@ -183,7 +190,7 @@ export function DeviceModel({ activeLed }: { activeLed: number }) {
       )}
       <div className="relative flex-1 min-h-[335px] sm:min-h-[390px] @min-[720px]:min-h-[min(52vh,570px)] rounded-2xl overflow-hidden bg-[radial-gradient(ellipse_at_center,#fafbfe,#e1e7ef)] dark:bg-[radial-gradient(ellipse_at_center,#404955,#212732)]">
         {ready && wiring && (
-          <div className="absolute z-10 inset-x-1 top-2 flex justify-center gap-1 pr-8 text-[11px]">
+          <div className="absolute z-10 inset-x-1 top-2 flex justify-center gap-1 pr-8 text-xs">
             {bundles.map(([key, label]) => (
               <button key={key} type="button" aria-pressed={key === part} onClick={() => select(key)}
                 className={`px-2.5 py-2 cursor-pointer rounded-full font-semibold shadow-sm ${key === part ? 'bg-secondary text-white' : 'bg-base-100'}`}>
@@ -196,8 +203,25 @@ export function DeviceModel({ activeLed }: { activeLed: number }) {
         <canvas
           ref={canvas}
           className="absolute inset-0 size-full cursor-grab active:cursor-grabbing"
+          role="img"
+          aria-hidden={!ready}
           aria-label={pick('โมเดล ESP32 ลากเพื่อหมุน', 'Drag to rotate ESP32 model', '拖动旋转 ESP32 模型')}
         />
+        {!wanted && (
+          <button
+            type="button"
+            onClick={() => setWanted(true)}
+            className="ios-press absolute inset-x-0 bottom-4 mx-auto w-fit inline-flex items-center gap-2 rounded-full bg-[#0062cc] text-white px-5 min-h-11 text-sm font-semibold shadow-lg cursor-pointer"
+          >
+            <Rotate3D size={18} />
+            {pick('เปิดโมเดล 3 มิติ (ราว 3 MB)', 'Open 3D model (about 3 MB)', '打开 3D 模型（约 3 MB）')}
+          </button>
+        )}
+        {wanted && status === 'loading' && (
+          <span role="status" className="absolute bottom-3 inset-x-0 text-center text-xs text-slate-600 dark:text-slate-200">
+            {pick('กำลังโหลดโมเดล...', 'Loading model...', '正在加载模型...')}
+          </span>
+        )}
         {ready && (
           <>
             <div className="absolute right-2 top-2 flex flex-col gap-1.5">
@@ -216,14 +240,14 @@ export function DeviceModel({ activeLed }: { activeLed: number }) {
               <button type="button" className={iconButton} aria-label={pick('ขยาย', 'Zoom in', '放大')} onClick={() => viewer.current?.zoom(1.25)}><Plus size={18} /></button>
               <button type="button" className={iconButton} aria-label={pick('ย่อ', 'Zoom out', '缩小')} onClick={() => viewer.current?.zoom(.8)}><Minus size={18} /></button>
             </div>
-            <span className="pointer-events-none absolute bottom-3 left-3 flex gap-1 items-center text-[11px] text-slate-600 dark:text-slate-200">
+            <span className="pointer-events-none absolute bottom-3 left-3 flex gap-1 items-center text-xs text-slate-600 dark:text-slate-200">
               <Rotate3D size={15} />{pick('ลากเพื่อหมุน', 'Drag to rotate', '拖动旋转')}
             </span>
           </>
         )}
       </div>
       {ready && wiring && (
-        <div className="flex flex-wrap justify-center items-center gap-x-3 gap-y-1 text-[11px] font-data">
+        <div className="flex flex-wrap justify-center items-center gap-x-3 gap-y-1 text-xs font-data">
           {wireKey.filter(([group]) => part === 'Wiring' || part === group).map(([, color, name]) => (
             <span key={name} className="inline-flex items-center gap-1.5">
               <span className="rounded-full h-1 w-4 ring-1 ring-base-content/15" style={{ backgroundColor: color }} />
@@ -241,7 +265,7 @@ export function DeviceModel({ activeLed }: { activeLed: number }) {
         <span className="grid place-items-center rounded-xl size-9 bg-teal-500/15 text-teal-600 dark:text-teal-300 shrink-0"><Waves size={19} /></span>
         <div className="flex-1">
           <h3 className="text-xs font-bold">{pick('เซนเซอร์วัดแรงสั่น 3 แกน', '3-axis accelerometer', '三轴加速度计')} ADXL345</h3>
-          <p className="text-[11px] text-secondary-ink">{pick('วัดแรงสั่นในพื้นที่และส่งค่าจากบอร์ดผ่าน Wi-Fi', 'Local measurements over Wi-Fi.', '在设备 OLED 和串口查看数据。')}</p>
+          <p className="text-xs text-secondary-ink">{pick('วัดแรงสั่นในพื้นที่และส่งค่าจากบอร์ดผ่าน Wi-Fi', 'Local measurements over Wi-Fi.', '在设备 OLED 和串口查看数据。')}</p>
         </div>
         {ready && (
           <button type="button" onClick={() => select(part === sensor ? 'assembled' : sensor)}

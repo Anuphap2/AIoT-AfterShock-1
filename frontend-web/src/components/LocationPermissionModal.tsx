@@ -1,6 +1,7 @@
 import { LocateFixed, MapPin, Navigation, X } from 'lucide-react';
 import { CountryFlag } from '../lib/flags';
 import { useI18n } from '../lib/i18n';
+import { useDialog } from '../lib/useDialog';
 
 interface LocationPermissionModalProps {
   open: boolean;
@@ -20,10 +21,12 @@ export function LocationPermissionModal({
   onDismiss,
 }: LocationPermissionModalProps) {
   const { pick } = useI18n();
+  const dialogRef = useDialog(open, onDismiss);
   if (!open) return null;
 
   return (
     <div
+      ref={dialogRef}
       className="ios-backdrop-enter fixed inset-0 z-[100] flex items-end sm:items-center justify-center bg-black/35 backdrop-blur-[4px] p-0 sm:p-4"
       role="dialog"
       aria-modal="true"
@@ -32,13 +35,13 @@ export function LocationPermissionModal({
         if (e.target === e.currentTarget) onDismiss();
       }}
     >
-      <div className="ios-sheet-enter obs-float w-full sm:max-w-[360px] rounded-t-[28px] sm:rounded-[28px] p-6 text-center space-y-4">
+      <div className="ios-sheet-enter obs-float w-full sm:max-w-[360px] rounded-t-[28px] sm:rounded-[28px] max-h-[96dvh] overflow-y-auto thin-scroll p-6 text-center space-y-4">
         <div className="flex justify-end -mt-2 -mr-2">
           <button
             type="button"
             onClick={onDismiss}
-            aria-label="ปิดหน้าต่างขอสิทธิ์ตำแหน่ง"
-            className="btn btn-xs btn-circle btn-ghost"
+            aria-label={pick('ปิดหน้าต่างขอสิทธิ์ตำแหน่ง', 'Close location request', '关闭位置请求')}
+            className="btn btn-circle btn-ghost w-11 h-11"
           >
             <X className="w-4 h-4" />
           </button>
@@ -63,7 +66,7 @@ export function LocationPermissionModal({
               '自动在地图上标记您的位置，精准计算震中距、预估烈度 (MMI) 与地震波到达时间。'
             )}
           </p>
-          <p className="text-[11px] text-secondary-ink leading-relaxed">
+          <p className="text-xs text-secondary-ink leading-relaxed">
             {pick(
               'ตำแหน่งละเอียดอยู่ในเครื่องของคุณ ระบบรับเฉพาะพิกัดปัดเศษราว 1 กม. เพื่อคำนวณ ไม่บันทึกลงฐานข้อมูล',
               'Your exact position stays on this device. We receive it rounded to about 1 km for the calculation and do not save it to our database.',
@@ -89,7 +92,7 @@ export function LocationPermissionModal({
             type="button"
             disabled={locating}
             onClick={onAllowGps}
-            className="ios-press w-full py-3 px-4 rounded-2xl bg-[#007AFF] hover:bg-[#0066D6] text-white text-sm font-semibold flex items-center justify-center gap-2 shadow-[0_8px_20px_-6px_rgba(0,122,255,0.55)] cursor-pointer disabled:opacity-60"
+            className="ios-press w-full py-3 px-4 rounded-2xl bg-[#0066D6] hover:bg-[#0055B3] text-white text-sm font-semibold flex items-center justify-center gap-2 shadow-[0_8px_20px_-6px_rgba(0,122,255,0.55)] cursor-pointer disabled:opacity-60"
           >
             <LocateFixed className={`w-4 h-4 ${locating ? 'animate-spin' : ''}`} />
             <span>{locating ? pick('กำลังค้นหาตำแหน่ง GPS...', 'Locating GPS...', '正在获取 GPS...') : pick('อนุญาตขณะใช้งาน (GPS)', 'Allow While Using (GPS)', '使用时允许 (GPS)')}</span>
@@ -98,7 +101,7 @@ export function LocationPermissionModal({
           <button
             type="button"
             onClick={onChooseManually}
-            className="ios-press w-full py-2.5 px-4 rounded-2xl bg-base-200/90 hover:bg-base-200 text-base-content text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
+            className="ios-press w-full min-h-11 py-2.5 px-4 rounded-2xl bg-base-200/90 hover:bg-base-200 text-base-content text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
           >
             <MapPin className="w-3.5 h-3.5 text-primary" />
             <span>{pick('เลือกจังหวัดหรือกรอกพิกัดเอง', 'Search City or Enter Coordinates', '手动搜索城市或输入坐标')}</span>
@@ -107,7 +110,7 @@ export function LocationPermissionModal({
           <button
             type="button"
             onClick={onDismiss}
-            className="ios-press w-full py-2 px-4 rounded-2xl text-xs font-medium text-secondary-ink hover:text-base-content flex items-center justify-center gap-1.5 cursor-pointer"
+            className="ios-press w-full min-h-11 py-2 px-4 rounded-2xl text-xs font-medium text-secondary-ink hover:text-base-content flex items-center justify-center gap-1.5 cursor-pointer"
           >
             <CountryFlag code="TH" className="w-4 h-3" />
             <span>{pick('ใช้กรุงเทพฯ ไปก่อน', 'Use Bangkok for now', '暂用曼谷作为默认位置')}</span>

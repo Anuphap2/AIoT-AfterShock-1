@@ -1,4 +1,13 @@
 @import "tailwindcss";
+@custom-variant dark (&:where([data-theme="observatory-dark"], [data-theme="observatory-dark"] *));
+/* Phones held sideways and desktop pages at 200% zoom. */
+@custom-variant short (@media (max-height: 500px) and (max-width: 1023px));
+
+@theme {
+  /* Red behind white text: 5:1, where the brighter icon red gives 3.5:1. */
+  --color-brand: #d42015;
+}
+
 @plugin "daisyui";
 
 @plugin "daisyui/theme" {
@@ -10,9 +19,9 @@
   --color-base-200: #f2f2f7;
   --color-base-300: #e5e5ea;
   --color-base-content: #1c1c1e;
-  --color-primary: #ff3b30;
+  --color-primary: #d42015;
   --color-primary-content: #ffffff;
-  --color-secondary: #007aff;
+  --color-secondary: #0062cc;
   --color-secondary-content: #ffffff;
   --color-accent: #ff9500;
   --color-accent-content: #ffffff;
@@ -24,7 +33,7 @@
   --color-success-content: #ffffff;
   --color-warning: #ff9500;
   --color-warning-content: #ffffff;
-  --color-error: #ff3b30;
+  --color-error: #d42015;
   --color-error-content: #ffffff;
   --radius-selector: 0.875rem;
   --radius-field: 0.875rem;
@@ -70,11 +79,11 @@
   --ios-surface: #ffffff;
   --ios-hairline: rgba(60, 60, 67, 0.14);
   --ios-blue: #007aff;
-  --obs-text-secondary: #6e6e73;
-  --obs-safe: #248a3d;
+  --obs-text-secondary: #5f5f64;
+  --obs-safe: #1e7e34;
   --obs-watch: #b25000;
   --obs-alert: #d70015;
-  --obs-critical: #ff3b30;
+  --obs-critical: #d42015;
   --ios-spring: cubic-bezier(0.32, 0.72, 0, 1);
   --ios-spring-bounce: cubic-bezier(0.34, 1.38, 0.64, 1);
 }
@@ -85,7 +94,7 @@
   --ios-surface: #1c1c1e;
   --ios-hairline: rgba(235, 235, 245, 0.14);
   --ios-blue: #0a84ff;
-  --obs-text-secondary: #98989f;
+  --obs-text-secondary: #a6a6ad;
   --obs-safe: #30d158;
   --obs-watch: #ffd60a;
   --obs-alert: #ff9f0a;
@@ -348,6 +357,7 @@ p,
 }
 
 .ios-segmented-item {
+  min-height: 40px;
   border-radius: 8.5px;
   font-size: 12px;
   font-weight: 600;
@@ -577,9 +587,9 @@ body,
   border-bottom: none !important;
   border-right: 0.5px solid var(--ios-hairline) !important;
   border-radius: 0 !important;
-  width: 34px !important;
-  height: 34px !important;
-  line-height: 34px !important;
+  width: 44px !important;
+  height: 44px !important;
+  line-height: 44px !important;
 }
 .leaflet-control-zoom a:last-child {
   border-right: none !important;
@@ -623,15 +633,19 @@ body,
 }
 
 :focus-visible {
-  outline: 2px solid color-mix(in srgb, var(--ios-blue) 55%, transparent);
+  outline: 2px solid var(--ios-blue);
   outline-offset: 2px;
 }
 
-input:focus,
-input:focus-visible,
-select:focus,
-select:focus-visible {
-  outline: none !important;
+/* Focus lands on the dialog itself first; the ring belongs on the controls inside it. */
+[role="dialog"]:focus {
+  outline: none;
+}
+
+/* Solid red buttons keep readable white text in both themes. */
+.btn-primary {
+  --btn-color: var(--color-brand);
+  --btn-fg: #ffffff;
 }
 
 .pb-safe {
@@ -660,4 +674,8 @@ select:focus-visible {
   .ios-press-sm {
     transition: none !important;
   }
+}
+
+.table thead {
+  color: var(--obs-text-secondary);
 }

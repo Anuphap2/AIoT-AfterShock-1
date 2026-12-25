@@ -72,7 +72,7 @@ export function HumanStatusHero({
         <section
           className="obs-panel p-4 sm:p-5 space-y-3"
           aria-busy="true"
-          aria-label="กำลังประเมินผลกระทบ"
+          aria-label={pick('กำลังประเมินผลกระทบ', 'Assessing impact', '正在评估影响')}
         >
           <div className="flex items-center gap-2 text-xs font-semibold text-primary">
             <span className="w-3.5 h-3.5 rounded-full border-2 border-primary/30 border-t-primary animate-spin" />
@@ -186,7 +186,13 @@ export function HumanStatusHero({
       {prediction.simulationMeta?.escalated && prediction.simulationMeta.escalationNote && (
         <div className="flex items-start gap-2 bg-warning/10 border-b border-base-300 px-4 py-2 text-xs text-base-content">
           <AlertTriangle className="w-4 h-4 tone-alert-text shrink-0 mt-0.5" />
-          <span>{prediction.simulationMeta.escalationNote}</span>
+          <span>
+            {pick(
+              prediction.simulationMeta.escalationNote,
+              `The simulated mainshock is now M${event.mag.toFixed(1)}, and time restarts from it.`,
+              `模拟主震已更新为 M${event.mag.toFixed(1)}，并重新开始计时。`
+            )}
+          </span>
         </div>
       )}
 
@@ -196,9 +202,9 @@ export function HumanStatusHero({
         <div className="lg:col-span-8 p-4 sm:px-6 sm:py-5 flex items-start gap-4">
           {(() => {
             const heroPose: SafetyPose =
-              siteImpact.estimatedMmi >= 5.0
+              shaking.level === 3
                 ? 'drop'
-                : siteImpact.estimatedMmi >= 3.0
+                : shaking.level >= 1
                   ? 'stay-away'
                   : 'calm';
             return <SafetyPictogram pose={heroPose} className="w-14 h-14 sm:w-16 sm:h-16 mt-0.5" />;
@@ -208,7 +214,7 @@ export function HumanStatusHero({
             <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm text-secondary-ink">
               <span>{pick(`พื้นที่ที่เลือก · ${locationLabel}`, `Selected Area · ${locationLabel}`, `已选区域 · ${locationLabel}`)}</span>
               {!isSim && (!apiOnline || mlComparison.stale) && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-warning/15 text-[#B25000] dark:text-[#FF9F0A] px-2 py-0.5 text-[11px] font-bold">
+                <span className="inline-flex items-center gap-1 rounded-full bg-warning/15 text-[#B25000] dark:text-[#FF9F0A] px-2 py-0.5 text-xs font-bold">
                   {pick(
                     `ข้อมูลเดิม${lastUpdatedMs ? ` · อัปเดตล่าสุด ${new Date(lastUpdatedMs).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })} น.` : ''}`,
                     `Cached data${lastUpdatedMs ? ` · Updated ${new Date(lastUpdatedMs).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}` : ''}`,
@@ -222,7 +228,7 @@ export function HumanStatusHero({
               <button
                 type="button"
                 onClick={onChangeLocationClick}
-                className="text-xs text-primary hover:underline font-medium cursor-pointer ml-0.5"
+                className="min-h-11 px-2 -my-2.5 text-xs text-primary underline font-medium cursor-pointer"
               >
                 {pick('เปลี่ยนพื้นที่', 'Change', '切换位置')}
               </button>

@@ -20,12 +20,14 @@ ChartJS.register(CategoryScale, LinearScale, BarElement, PointElement, LineEleme
 
 const pct = (x: number) => `${(x * 100).toFixed(2)}%`;
 
-function safeRatioPct(num: number, den: number): string {
-  if (!Number.isFinite(den) || den <= 0) return 'ไม่มีตัวอย่าง';
+function safeRatioPct(num: number, den: number, none: string): string {
+  if (!Number.isFinite(den) || den <= 0) return none;
   return pct(num / den);
 }
 
 function Cells({ counts, watched }: { counts: Counts; watched?: number }) {
+  const { pick } = useI18n();
+  const none = pick('ไม่มีตัวอย่าง', 'No samples', '无样本');
   const { tn, tp, fp, fn } = counts;
   const denominator = watched ?? tp + fp;
   return (
@@ -34,8 +36,8 @@ function Cells({ counts, watched }: { counts: Counts; watched?: number }) {
       <td className="text-right tabular-nums">{tp.toLocaleString()}</td>
       <td className="text-right tabular-nums">{fp.toLocaleString()}</td>
       <td className="text-right tabular-nums">{fn.toLocaleString()}</td>
-      <td className="text-right tabular-nums">{safeRatioPct(fn, tp + fn)}</td>
-      <td className="text-right tabular-nums font-semibold">{safeRatioPct(tp, denominator)}</td>
+      <td className="text-right tabular-nums">{safeRatioPct(fn, tp + fn, none)}</td>
+      <td className="text-right tabular-nums font-semibold">{safeRatioPct(tp, denominator, none)}</td>
     </>
   );
 }
@@ -46,7 +48,7 @@ interface WatchResultsProps {
 }
 
 export function WatchResults({ report, legacyMetrics }: WatchResultsProps) {
-  const { pick } = useI18n();
+  const { lang, pick } = useI18n();
   const [tier, setTier] = useState<'watch' | 'elevated'>('watch');
   const [delay, setDelay] = useState(0);
   const [mode, setMode] = useState<'walk' | 'fixed'>('walk');
@@ -54,7 +56,8 @@ export function WatchResults({ report, legacyMetrics }: WatchResultsProps) {
   const [legacyHour, setLegacyHour] = useState(6);
 
   const names = {
-    rf: 'RF + Spatial ETAS',
+    // The report still files the main model under `rf`; since V8 it is a logistic regression.
+    rf: 'LogReg-55 + Spatial ETAS + b-positive',
     xgb: 'XGBoost',
     lgb: 'LightGBM',
   };
@@ -88,13 +91,15 @@ export function WatchResults({ report, legacyMetrics }: WatchResultsProps) {
   const hasLegacyModels = Boolean(activeLegacyModels && Object.keys(activeLegacyModels).length > 0);
   const brierLabels = hasLegacyModels
     ? Object.keys(activeLegacyModels!)
-    : (['RF', 'XGB', 'LGB'] as const);
-  const secondSeriesLabel = hasLegacyModels ? 'F1 (สูงดีกว่า)' : 'Precision (สูงดีกว่า)';
+    : (['LogReg-55', 'XGBoost', 'LightGBM'] as const);
+  const secondSeriesLabel = hasLegacyModels
+    ? pick('F1 (สูงดีกว่า)', 'F1 (higher is better)', 'F1（越高越好）')
+    : pick('Precision (สูงดีกว่า)', 'Precision (higher is better)', 'Precision（越高越好）');
   const brierChart = {
     labels: [...brierLabels],
     datasets: [
       {
-        label: 'Brier (ต่ำดีกว่า)',
+        label: pick('Brier (ต่ำดีกว่า)', 'Brier (lower is better)', 'Brier（越低越好）'),
         data: hasLegacyModels
           ? Object.keys(activeLegacyModels!).map((m) => activeLegacyModels![m].brier_score)
           : (['rf', 'xgb', 'lgb'] as const).map(
@@ -124,6 +129,8 @@ export function WatchResults({ report, legacyMetrics }: WatchResultsProps) {
       ? activeLegacyModels?.[legacyMetrics.selectedModel]?.calibration_bins ?? []
       : [];
   const rfConfusion = r.confusion;
+  const falseWatches = r.watched - rfConfusion.tp;
+  const falseShare = r.watched > 0 ? `${Math.round((falseWatches / r.watched) * 100)}%` : '0%';
   const rfRecall = rfConfusion.tp + rfConfusion.fn > 0 ? rfConfusion.tp / (rfConfusion.tp + rfConfusion.fn) : 0;
   const rfPrecision = r.watched > 0 ? rfConfusion.tp / r.watched : 0;
   const rfAccuracy =
@@ -138,7 +145,7 @@ export function WatchResults({ report, legacyMetrics }: WatchResultsProps) {
     labels: binLabels,
     datasets: [
       {
-        label: 'ความถี่ที่เกิดจริง (Observed)',
+        label: pick('ความถี่ที่เกิดจริง', 'Observed frequency', '实际发生频率'),
         data: selectedBins.map((b) => b.obs_rate),
         borderColor: '#0b5d63',
         backgroundColor: '#0b5d63',
@@ -146,7 +153,7 @@ export function WatchResults({ report, legacyMetrics }: WatchResultsProps) {
         pointRadius: 3.5,
       },
       {
-        label: 'เส้นอ้างอิงอุดมคติ',
+        label: pick('เส้นอ้างอิงอุดมคติ', 'Ideal reference line', '理想参考线'),
         data: selectedBins.map((b) => b.mean_pred),
         borderColor: '#64748b',
         borderDash: [5, 5],
@@ -156,12 +163,16 @@ export function WatchResults({ report, legacyMetrics }: WatchResultsProps) {
     ],
   };
 
+  const perDay = pick('ครั้ง/วัน', 'per day', '次/天');
+  const times = pick('ครั้ง', 'events', '次');
+  const km = pick('กม.', 'km', 'km');
+
   const heading = (last: string) => (
     <>
-      <th className="text-right" title="TN: ไม่เตือนและไม่เกิด">{pick('เงียบถูก', 'Quiet OK', '正确静默')}</th>
-      <th className="text-right" title="TP: เตือนแล้วเกิดจริง">{pick('เตือนถูก', 'Caught', '命中')}</th>
-      <th className="text-right" title="FP: เตือนแต่ไม่เกิด">{pick('เตือนเก้อ', 'False', '误报')}</th>
-      <th className="text-right" title="FN: ไม่เตือนแต่เกิด">{pick('พลาด', 'Missed', '漏报')}</th>
+      <th className="text-right" title={pick('TN: ไม่เตือนและไม่เกิด', 'TN: no alert, no event', 'TN：未预警且未发生')}>{pick('เงียบถูก', 'Quiet OK', '正确静默')}</th>
+      <th className="text-right" title={pick('TP: เตือนแล้วเกิดจริง', 'TP: alert and event', 'TP：预警且发生')}>{pick('เตือนถูก', 'Caught', '命中')}</th>
+      <th className="text-right" title={pick('FP: เตือนแต่ไม่เกิด', 'FP: alert, no event', 'FP：预警但未发生')}>{pick('เตือนเก้อ', 'False', '误报')}</th>
+      <th className="text-right" title={pick('FN: ไม่เตือนแต่เกิด', 'FN: event, no alert', 'FN：未预警但发生')}>{pick('พลาด', 'Missed', '漏报')}</th>
       <th className="text-right">{pick('อัตราพลาด', 'Miss %', '漏报率')}</th>
       <th className="text-right">{last}</th>
     </>
@@ -176,7 +187,7 @@ export function WatchResults({ report, legacyMetrics }: WatchResultsProps) {
             <Target className="w-5 h-5" />
           </div>
           <div>
-            <h2 className="text-xl font-bold text-base-content">{pick('ความแม่นยำระบบ', 'Model Accuracy & Backtest', '模型准确度与历史回测')}</h2>
+            <h1 className="text-xl font-bold text-base-content">{pick('ความแม่นยำระบบ', 'Model Accuracy & Backtest', '模型准确度与历史回测')}</h1>
             <p className="text-xs text-secondary-ink">
               {pick(
                 `ทดสอบย้อนหลัง ${report.n.toLocaleString()} ลำดับเหตุการณ์ในอาเซียน (ฝึกจากข้อมูลย้อนหลัง ${report.trainingYears ?? 10} ปี)`,
@@ -188,10 +199,10 @@ export function WatchResults({ report, legacyMetrics }: WatchResultsProps) {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <label className="sr-only" htmlFor="bt-mode-select">วิธีทดสอบ</label>
+          <label className="sr-only" htmlFor="bt-mode-select">{pick('วิธีทดสอบ', 'Test method', '测试方法')}</label>
           <select
             id="bt-mode-select"
-            className="select select-sm select-bordered min-h-[38px]"
+            className="select select-bordered h-11 text-sm"
             value={mode}
             onChange={(e) => setMode(e.target.value === 'fixed' ? 'fixed' : 'walk')}
           >
@@ -199,10 +210,10 @@ export function WatchResults({ report, legacyMetrics }: WatchResultsProps) {
             <option value="fixed">{pick('ฝึกครั้งเดียว', 'Fixed Split', '单次训练')}</option>
           </select>
 
-          <label className="sr-only" htmlFor="bt-delay-select">หน่วงเวลา</label>
+          <label className="sr-only" htmlFor="bt-delay-select">{pick('หน่วงเวลา', 'Delay', '延迟')}</label>
           <select
             id="bt-delay-select"
-            className="select select-sm select-bordered min-h-[38px]"
+            className="select select-bordered h-11 text-sm"
             value={delay}
             onChange={(e) => setDelay(Number(e.target.value))}
           >
@@ -219,13 +230,13 @@ export function WatchResults({ report, legacyMetrics }: WatchResultsProps) {
       <div className="obs-panel px-4 py-3 text-xs sm:text-[13px] text-base-content bg-primary/[0.04] border border-primary/20 leading-relaxed">
         {pick(
           <>
-            <strong>สรุปสั้น ๆ:</strong> ระบบนี้ตั้งใจเตือนเผื่อความปลอดภัยไว้ก่อน เมื่อเกิดอาฟเตอร์ช็อกจริงระบบจะ<strong>จับได้เกือบทั้งหมด ({pct(1 - miss)})</strong> แม้บางครั้งอาจมีเตือนเก้อบ้างเพื่อให้คนไม่พลาดเหตุสำคัญ
+            <strong>สรุปสั้น ๆ:</strong> เมื่อเกิดอาฟเตอร์ช็อกจริง ระบบเฝ้าไว้ทัน <strong>{pct(1 - miss)}</strong> แลกกับการเฝ้าเกินจำเป็นจำนวนมาก จากที่เปิดเฝ้าระวัง {r.watched.toLocaleString()} ครั้ง มี <strong>{falseWatches.toLocaleString()} ครั้ง ({falseShare}) ที่ไม่มีอาฟเตอร์ช็อกตามมา</strong> ระดับเฝ้าระวังจึงแสดงบนหน้าจอโดยไม่ส่งเสียง
           </>,
           <>
-            <strong>In short:</strong> The system prioritizes safety, catching <strong>{pct(1 - miss)}</strong> of real aftershock sequences, with some extra watch alerts so major follow-ups are less likely to be missed.
+            <strong>In short:</strong> The system was already watching for <strong>{pct(1 - miss)}</strong> of the aftershocks that happened. The cost is many false watches: of {r.watched.toLocaleString()} watches opened, <strong>{falseWatches.toLocaleString()} ({falseShare}) had no aftershock</strong>. That is why the watch level shows on screen without a sound.
           </>,
           <>
-            <strong>一句话总结：</strong>系统优先保障安全，可捕获约 <strong>{pct(1 - miss)}</strong> 的真实余震序列，宁可多提醒一次也尽量避免漏报。
+            <strong>一句话总结：</strong>对真实发生的余震，系统提前监测到 <strong>{pct(1 - miss)}</strong>，代价是大量误报：在开启的 {r.watched.toLocaleString()} 次监测中，<strong>{falseWatches.toLocaleString()} 次（{falseShare}）之后没有余震</strong>。因此“关注”级别只在屏幕显示，不鸣响。
           </>
         )}
       </div>
@@ -241,7 +252,7 @@ export function WatchResults({ report, legacyMetrics }: WatchResultsProps) {
             <div className="font-data text-3xl font-bold text-base-content tabular-nums leading-tight">
               {pct(1 - miss)}
             </div>
-            <div className="text-[11px] text-secondary-ink">
+            <div className="text-xs text-secondary-ink">
               {pick(
                 `เฝ้าทัน ${(r.events - r.missed).toLocaleString()} / ${r.events.toLocaleString()} เหตุ`,
                 `Caught ${(r.events - r.missed).toLocaleString()} / ${r.events.toLocaleString()}`,
@@ -260,7 +271,7 @@ export function WatchResults({ report, legacyMetrics }: WatchResultsProps) {
             <div className="font-data text-3xl font-bold text-base-content tabular-nums leading-tight">
               {pct(avgElevPrec)}
             </div>
-            <div className="text-[11px] text-secondary-ink">
+            <div className="text-xs text-secondary-ink">
               {pick(`ความแม่นยำรวม ${pct(avgElevAcc)}`, `Overall Accuracy ${pct(avgElevAcc)}`, `平均总准确率 ${pct(avgElevAcc)}`)}
             </div>
           </div>
@@ -275,7 +286,7 @@ export function WatchResults({ report, legacyMetrics }: WatchResultsProps) {
             <div className="font-data text-3xl font-bold text-base-content tabular-nums leading-tight">
               {pct(meanEce)}
             </div>
-            <div className="text-[11px] text-secondary-ink">
+            <div className="text-xs text-secondary-ink">
               {pick('ยิ่งใกล้ 0% ยิ่งทำนายเปอร์เซ็นต์แม่น', 'Closer to 0% = more accurate probabilities', '越接近 0% 说明概率越准确')}
             </div>
           </div>
@@ -286,10 +297,10 @@ export function WatchResults({ report, legacyMetrics }: WatchResultsProps) {
       <section className="obs-panel overflow-hidden">
         <div className="px-5 py-3.5 border-b border-base-300 flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h3 className="font-bold text-base text-base-content">
+            <h2 className="font-bold text-base text-base-content">
               {pick(`ผลทดสอบย้อนหลัง 48 ชม. (หน่วงเวลา ${delay} นาที)`, `48h Backtest Comparison (${delay}m delay)`, `48小时历史回测对比 (延迟 ${delay} 分钟)`)}
-            </h3>
-            <p className="text-[11px] text-secondary-ink mt-0.5">
+            </h2>
+            <p className="text-xs text-secondary-ink mt-0.5">
               {pick(
                 'เงียบถูก (TN) · เตือนถูก (TP) · เตือนเก้อ (FP) · พลาด (FN)',
                 'TN = Correctly quiet · TP = Alerted & occurred · FP = False alarm · FN = Missed',
@@ -301,7 +312,7 @@ export function WatchResults({ report, legacyMetrics }: WatchResultsProps) {
             {mode === 'walk' ? pick('ฝึกใหม่ทุก 3 เดือน', 'Walk-Forward (3m)', '每3个月重训') : pick('ฝึกครั้งเดียว', 'Fixed Split', '单次训练')} · {pick('เป้าพลาด ≤ 5%', 'Miss Target ≤ 5%', '漏报目标 ≤ 5%')}
           </span>
         </div>
-        <div className="overflow-x-auto thin-scroll">
+        <div className="overflow-x-auto thin-scroll" tabIndex={0} role="region" aria-label={pick('ตารางผลทดสอบ', 'Test results table', '测试结果表')}>
           <table className="table table-sm font-data">
             <thead>
               <tr className="bg-base-200/60 font-sans text-xs">
@@ -320,7 +331,7 @@ export function WatchResults({ report, legacyMetrics }: WatchResultsProps) {
                 );
               })}
               <tr>
-                <td className="font-sans whitespace-nowrap">RF High (ระดับสูงเท่านั้น · 0 นาที)</td>
+                <td className="font-sans whitespace-nowrap">{pick('LogReg-55 ระดับสูงเท่านั้น · 0 นาที', 'LogReg-55, high level only · 0 min', 'LogReg-55 仅高级别 · 0 分钟')}</td>
                 <Cells
                   counts={comparison.rf.elevated.confusion}
                   watched={comparison.rf.elevated.watched}
@@ -336,7 +347,7 @@ export function WatchResults({ report, legacyMetrics }: WatchResultsProps) {
         <section className="obs-panel p-4 sm:p-5 space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-1">
             <h3 className="font-bold text-sm text-base-content">{pick('เปรียบเทียบคะแนนแต่ละระบบ AI', 'AI Model Score Comparison', '各 AI 模型评分对比')}</h3>
-            <span className="text-[11px] text-secondary-ink">
+            <span className="text-xs text-secondary-ink">
               {hasLegacyModels
                 ? pick('แท่งซ้ายต่ำดี (Brier) · แท่งขวาสูงดี (F1)', 'Lower Brier · Higher F1', 'Brier 越低越好 · F1 越高越好')
                 : pick('แท่งซ้ายต่ำดี (Brier) · แท่งขวาสูงดี (Precision)', 'Lower Brier · Higher Precision', 'Brier 越低越好 · Precision 越高越好')}
@@ -344,6 +355,7 @@ export function WatchResults({ report, legacyMetrics }: WatchResultsProps) {
           </div>
           <div className="h-56">
             <Bar
+              aria-label={pick('กราฟเทียบคะแนนความแม่นของแต่ละโมเดล', 'Chart comparing model scores', '各模型得分对比图')}
               data={brierChart}
               options={{
                 responsive: true,
@@ -357,25 +369,26 @@ export function WatchResults({ report, legacyMetrics }: WatchResultsProps) {
         <section className="obs-panel p-4 sm:p-5 space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-1">
             <h3 className="font-bold text-sm text-base-content">{pick('ความตรงของเปอร์เซ็นต์ทำนาย', 'Probability Calibration', '预测概率准确度曲线')}</h3>
-            <span className="text-[11px] text-secondary-ink">{pick('เส้นทึบใกล้เส้นประ = แม่นยำ', 'Closer to dashed line = accurate', '越贴近虚线越准确')}</span>
+            <span className="text-xs text-secondary-ink">{pick('เส้นทึบใกล้เส้นประ = แม่นยำ', 'Closer to dashed line = accurate', '越贴近虚线越准确')}</span>
           </div>
           <div className="h-56">
             {binLabels.length > 0 ? (
               <Line
+                aria-label={pick('กราฟความตรงของเปอร์เซ็นต์ทำนาย', 'Probability calibration chart', '预测概率校准图')}
                 data={calibrationChart}
                 options={{
                   responsive: true,
                   maintainAspectRatio: false,
                   plugins: { legend: { position: 'bottom' } },
                   scales: {
-                    y: { min: 0, max: 1, title: { display: true, text: 'ความถี่ที่เกิดจริง' } },
-                    x: { title: { display: true, text: 'ช่วงความน่าจะเป็นที่ทำนาย' } },
+                    y: { min: 0, max: 1, title: { display: true, text: pick('ความถี่ที่เกิดจริง', 'Observed frequency', '实际发生频率') } },
+                    x: { title: { display: true, text: pick('ช่วงความน่าจะเป็นที่ทำนาย', 'Predicted probability', '预测概率区间') } },
                   },
                 }}
               />
             ) : (
               <div className="h-full flex items-center justify-center text-xs text-secondary-ink">
-                ไม่มีข้อมูล Calibration bins ในชุดทดสอบนี้
+                {pick('ไม่มีข้อมูลเทียบเปอร์เซ็นต์ในชุดทดสอบนี้', 'No calibration data in this test set', '此测试集无校准数据')}
               </div>
             )}
           </div>
@@ -405,7 +418,7 @@ export function WatchResults({ report, legacyMetrics }: WatchResultsProps) {
                 <div className="bg-base-100 rounded-xl px-3 py-1.5 border border-base-300/60">
                   <MathTex tex={String.raw`\mathrm{Coverage} = \frac{E_{\mathrm{total}} - E_{\mathrm{missed}}}{E_{\mathrm{total}}}, \quad \mathrm{Recall} = \frac{TP}{TP + FN}`} />
                 </div>
-                <div className="space-y-1 text-[11px] text-secondary-ink leading-relaxed">
+                <div className="space-y-1 text-xs text-secondary-ink leading-relaxed">
                   <div className="font-semibold text-base-content">{pick('ตัวแปรคืออะไร:', 'Variables:', '变量说明:')}</div>
                   <ul className="list-disc pl-4 space-y-0.5">
                     <li><code className="font-data text-base-content">E_total</code> = {pick('จำนวนเหตุ M4+ ที่เกิดขึ้นจริงทั้งหมดในชุดทดสอบ', 'Total real M4+ events in the test set', '测试集内真实发生的 M4+ 事件总数')}</li>
@@ -414,7 +427,7 @@ export function WatchResults({ report, legacyMetrics }: WatchResultsProps) {
                   </ul>
                 </div>
                 <div className="rounded-xl bg-base-100/90 border border-base-300/60 px-3 py-2 space-y-1">
-                  <div className="text-[10.5px] font-semibold text-primary">{pick('ตัวอย่างคำนวณจริง (รอบปัจจุบัน):', 'Live Calculation Example:', '当前轮次计算示例:')}</div>
+                  <div className="text-xs font-semibold text-primary">{pick('ตัวอย่างคำนวณจริง (รอบปัจจุบัน):', 'Live Calculation Example:', '当前轮次计算示例:')}</div>
                   <MathTex tex={String.raw`\mathrm{Coverage} = \frac{${r.events} - ${r.missed}}{${r.events}} = ${((1 - miss) * 100).toFixed(2)}\%`} />
                   <MathTex tex={String.raw`\mathrm{Recall} = \frac{${rfConfusion.tp}}{${rfConfusion.tp} + ${rfConfusion.fn}} = ${(rfRecall * 100).toFixed(2)}\%`} />
                 </div>
@@ -426,7 +439,7 @@ export function WatchResults({ report, legacyMetrics }: WatchResultsProps) {
                 <div className="bg-base-100 rounded-xl px-3 py-1.5 border border-base-300/60">
                   <MathTex tex={String.raw`\mathrm{Precision} = \frac{TP}{TP + FP} \quad\text{(48h: }\frac{TP}{\mathrm{Watched}}\text{)}`} />
                 </div>
-                <div className="space-y-1 text-[11px] text-secondary-ink leading-relaxed">
+                <div className="space-y-1 text-xs text-secondary-ink leading-relaxed">
                   <div className="font-semibold text-base-content">{pick('ตัวแปรคืออะไร:', 'Variables:', '变量说明:')}</div>
                   <ul className="list-disc pl-4 space-y-0.5">
                     <li><code className="font-data text-base-content">TP</code> = {pick('จำนวนครั้งที่เตือนแล้วเกิดอาฟเตอร์ช็อกจริง', 'Correct alerts that matched a real event', '真实发生命中的预警数')}</li>
@@ -435,9 +448,9 @@ export function WatchResults({ report, legacyMetrics }: WatchResultsProps) {
                   </ul>
                 </div>
                 <div className="rounded-xl bg-base-100/90 border border-base-300/60 px-3 py-2 space-y-1">
-                  <div className="text-[10.5px] font-semibold text-primary">{pick('ตัวอย่างคำนวณจริง (รอบปัจจุบัน):', 'Live Calculation Example:', '当前轮次计算示例:')}</div>
+                  <div className="text-xs font-semibold text-primary">{pick('ตัวอย่างคำนวณจริง (รอบปัจจุบัน):', 'Live Calculation Example:', '当前轮次计算示例:')}</div>
                   <MathTex tex={String.raw`\mathrm{Precision}_{48\mathrm{h}} = \frac{${rfConfusion.tp}}{${r.watched}} = ${(rfPrecision * 100).toFixed(2)}\%`} />
-                  <p className="text-[10.5px] text-secondary-ink tabular-nums">
+                  <p className="text-xs text-secondary-ink tabular-nums">
                     {pick(
                       `แปลว่าใน 100 ครั้งที่เปิดเฝ้าระวัง จะมีเหตุเกิดจริงราว ${Math.round(rfPrecision * 100)} ครั้ง (ระดับสูงอย่างเดียวเฉลี่ย ${pct(avgElevPrec)})`,
                       `Meaning roughly ${Math.round(rfPrecision * 100)} of 100 watched sequences had a real event (elevated avg: ${pct(avgElevPrec)}).`,
@@ -453,7 +466,7 @@ export function WatchResults({ report, legacyMetrics }: WatchResultsProps) {
                 <div className="bg-base-100 rounded-xl px-3 py-1.5 border border-base-300/60">
                   <MathTex tex={String.raw`\mathrm{Accuracy} = \frac{TP + TN}{N}, \quad F_1 = \frac{2 \cdot P \cdot R}{P + R}`} />
                 </div>
-                <div className="space-y-1 text-[11px] text-secondary-ink leading-relaxed">
+                <div className="space-y-1 text-xs text-secondary-ink leading-relaxed">
                   <div className="font-semibold text-base-content">{pick('ตัวแปรคืออะไร:', 'Variables:', '变量说明:')}</div>
                   <ul className="list-disc pl-4 space-y-0.5">
                     <li><code className="font-data text-base-content">TN</code> = {pick('ไม่เตือน และไม่มีเหตุเกิดจริง (True Negative)', 'Correctly stayed quiet (True Negative)', '正确静默数')}</li>
@@ -462,7 +475,7 @@ export function WatchResults({ report, legacyMetrics }: WatchResultsProps) {
                   </ul>
                 </div>
                 <div className="rounded-xl bg-base-100/90 border border-base-300/60 px-3 py-2 space-y-1">
-                  <div className="text-[10.5px] font-semibold text-primary">{pick('ตัวอย่างคำนวณจริง (รอบปัจจุบัน):', 'Live Calculation Example:', '当前轮次计算示例:')}</div>
+                  <div className="text-xs font-semibold text-primary">{pick('ตัวอย่างคำนวณจริง (รอบปัจจุบัน):', 'Live Calculation Example:', '当前轮次计算示例:')}</div>
                   <MathTex tex={String.raw`\mathrm{Accuracy} = \frac{${rfConfusion.tp} + ${rfConfusion.tn}}{${rfConfusion.tp + rfConfusion.tn + rfConfusion.fp + rfConfusion.fn}} = ${(rfAccuracy * 100).toFixed(2)}\%`} />
                   <MathTex tex={String.raw`F_1 = \frac{2 \times ${rfPrecision.toFixed(3)} \times ${rfRecall.toFixed(3)}}{${rfPrecision.toFixed(3)} + ${rfRecall.toFixed(3)}} = ${(rfF1 * 100).toFixed(2)}\%`} />
                 </div>
@@ -474,7 +487,7 @@ export function WatchResults({ report, legacyMetrics }: WatchResultsProps) {
                 <div className="bg-base-100 rounded-xl px-3 py-1.5 border border-base-300/60">
                   <MathTex tex={String.raw`\mathrm{Brier} = \frac{1}{N}\sum_{i=1}^{N}(p_i - y_i)^2, \quad \mathrm{ECE} = \sum_{b=1}^{5}\frac{n_b}{N}\left|\bar{p}_b - \bar{y}_b\right|`} />
                 </div>
-                <div className="space-y-1 text-[11px] text-secondary-ink leading-relaxed">
+                <div className="space-y-1 text-xs text-secondary-ink leading-relaxed">
                   <div className="font-semibold text-base-content">{pick('ตัวแปรคืออะไร:', 'Variables:', '变量说明:')}</div>
                   <ul className="list-disc pl-4 space-y-0.5">
                     <li><code className="font-data text-base-content">pᵢ</code> = {pick('โอกาสที่ระบบทาย (0 ถึง 1) ของเหตุที่ i · ', 'Predicted probability (0–1) for event i · ', '第 i 次预测概率 · ')}<code className="font-data text-base-content">yᵢ</code> = {pick('ผลจริง (1 = เกิด, 0 = ไม่เกิด)', 'Actual outcome (1 or 0)', '真实结果 (1/0)')}</li>
@@ -483,9 +496,9 @@ export function WatchResults({ report, legacyMetrics }: WatchResultsProps) {
                   </ul>
                 </div>
                 <div className="rounded-xl bg-base-100/90 border border-base-300/60 px-3 py-2 space-y-1">
-                  <div className="text-[10.5px] font-semibold text-primary">{pick('ตัวอย่างคำนวณสมมติ (3 เหตุ):', 'Worked Example (3 events):', '示例计算 (3 个样本):')}</div>
+                  <div className="text-xs font-semibold text-primary">{pick('ตัวอย่างคำนวณสมมติ (3 เหตุ):', 'Worked Example (3 events):', '示例计算 (3 个样本):')}</div>
                   <MathTex tex={String.raw`\mathrm{Brier} = \frac{(0.8-1)^2 + (0.2-0)^2 + (0.6-1)^2}{3} = 0.0800`} />
-                  <p className="text-[10.5px] text-secondary-ink tabular-nums">
+                  <p className="text-xs text-secondary-ink tabular-nums">
                     {pick(
                       `ยิ่งใกล้ 0 ยิ่งแม่น · ค่าเฉลี่ย ECE จริงของระบบตอนนี้ = ${pct(meanEce)} (เฉลี่ยจาก ${eceRounds.length} รอบ)`,
                       `Closer to 0 is better · Current mean ECE = ${pct(meanEce)} across ${eceRounds.length} rounds.`,
@@ -509,7 +522,7 @@ export function WatchResults({ report, legacyMetrics }: WatchResultsProps) {
                 <div className="bg-base-100 rounded-xl px-3 py-1.5 border border-base-300/60">
                   <MathTex tex={String.raw`\lambda(t, M \ge m) = \frac{10^{\,a + b(M_{\mathrm{main}} - m)}}{(t + c)^p}`} />
                 </div>
-                <div className="space-y-1 text-[11px] text-secondary-ink leading-relaxed">
+                <div className="space-y-1 text-xs text-secondary-ink leading-relaxed">
                   <div className="font-semibold text-base-content">{pick('ตัวแปรคืออะไร (ค่าเริ่มต้นบนบกจาก seismic.ts):', 'Variables (crustal defaults in seismic.ts):', '变量说明（陆地默认参数）:')}</div>
                   <ul className="list-disc pl-4 space-y-0.5">
                     <li><code className="font-data text-base-content">λ(t)</code> = {pick('อัตราเกิดอาฟเตอร์ช็อก (ครั้ง/วัน) ณ เวลา t วันหลังเหตุหลัก', 'Expected rate (events/day) at t days after mainshock', '主震后第 t 天的发生率（次/天）')}</li>
@@ -519,9 +532,9 @@ export function WatchResults({ report, legacyMetrics }: WatchResultsProps) {
                   </ul>
                 </div>
                 <div className="rounded-xl bg-base-100/90 border border-base-300/60 px-3 py-2 space-y-1">
-                  <div className="text-[10.5px] font-semibold text-primary">{pick('ตัวอย่างคำนวณ (แม่ลาว M6.3, หา M≥4.0 หลังผ่านไป 1 วัน):', 'Example (M6.3, M≥4.0 at t = 1 day):', '示例（M6.3，t = 1 天后 M≥4.0）:')}</div>
+                  <div className="text-xs font-semibold text-primary">{pick('ตัวอย่างคำนวณ (แม่ลาว M6.3, หา M≥4.0 หลังผ่านไป 1 วัน):', 'Example (M6.3, M≥4.0 at t = 1 day):', '示例（M6.3，t = 1 天后 M≥4.0）:')}</div>
                   <MathTex tex={String.raw`K = 10^{-1.67 + 0.91(6.3 - 4.0)} = 10^{0.423} \approx 2.649`} />
-                  <MathTex tex={String.raw`\lambda(1) = \frac{2.649}{(1 + 0.05)^{1.08}} \approx 2.51\text{ ครั้ง/วัน}`} />
+                  <MathTex tex={String.raw`\lambda(1) = \frac{2.649}{(1 + 0.05)^{1.08}} \approx 2.51\text{ ${perDay}}`} />
                 </div>
               </div>
 
@@ -531,7 +544,7 @@ export function WatchResults({ report, legacyMetrics }: WatchResultsProps) {
                 <div className="bg-base-100 rounded-xl px-3 py-1.5 border border-base-300/60">
                   <MathTex tex={String.raw`N(t_1, t_2) = \int_{t_1}^{t_2} \lambda(t)\,dt, \quad P(\ge 1) = 1 - e^{-N}`} />
                 </div>
-                <div className="space-y-1 text-[11px] text-secondary-ink leading-relaxed">
+                <div className="space-y-1 text-xs text-secondary-ink leading-relaxed">
                   <div className="font-semibold text-base-content">{pick('ตัวแปรคืออะไร:', 'Variables:', '变量说明:')}</div>
                   <ul className="list-disc pl-4 space-y-0.5">
                     <li><code className="font-data text-base-content">t₁, t₂</code> = {pick('เวลาเริ่มต้นและสิ้นสุดของช่วงที่ดู (หน่วยเป็นวัน)', 'Start and end of the forecast window (days)', '预测时间窗起点与终点（天）')}</li>
@@ -541,8 +554,8 @@ export function WatchResults({ report, legacyMetrics }: WatchResultsProps) {
                   </ul>
                 </div>
                 <div className="rounded-xl bg-base-100/90 border border-base-300/60 px-3 py-2 space-y-1">
-                  <div className="text-[10.5px] font-semibold text-primary">{pick('ตัวอย่างคำนวณต่อจาก M6.3 (ช่วงวันที่ 1 → 2):', 'Example (M6.3, day 1 → day 2):', '示例（M6.3，第 1 → 2 天）:')}</div>
-                  <MathTex tex={String.raw`N(1, 2) = 2.649 \cdot \frac{(2.05)^{-0.08} - (1.05)^{-0.08}}{-0.08} \approx 1.72\text{ ครั้ง}`} />
+                  <div className="text-xs font-semibold text-primary">{pick('ตัวอย่างคำนวณต่อจาก M6.3 (ช่วงวันที่ 1 → 2):', 'Example (M6.3, day 1 → day 2):', '示例（M6.3，第 1 → 2 天）:')}</div>
+                  <MathTex tex={String.raw`N(1, 2) = 2.649 \cdot \frac{(2.05)^{-0.08} - (1.05)^{-0.08}}{-0.08} \approx 1.72\text{ ${times}}`} />
                   <MathTex tex={String.raw`P(\ge 1) = 1 - e^{-1.72} \approx 82.1\%`} />
                 </div>
               </div>
@@ -553,7 +566,7 @@ export function WatchResults({ report, legacyMetrics }: WatchResultsProps) {
                 <div className="bg-base-100 rounded-xl px-3 py-1.5 border border-base-300/60">
                   <MathTex tex={String.raw`w_i \propto \exp(\ell_i - \ell_{\max}), \quad \sigma(z) = \frac{1}{1 + e^{-z}}`} />
                 </div>
-                <div className="space-y-1 text-[11px] text-secondary-ink leading-relaxed">
+                <div className="space-y-1 text-xs text-secondary-ink leading-relaxed">
                   <div className="font-semibold text-base-content">{pick('ตัวแปรคืออะไร:', 'Variables:', '变量说明:')}</div>
                   <ul className="list-disc pl-4 space-y-0.5">
                     <li><code className="font-data text-base-content">wᵢ</code> = {pick('น้ำหนักความน่าเชื่อถือของค่า aᵢ บนกริด (−3.5 ถึง 0.0 ทีละ 0.05)', 'Posterior weight of grid value aᵢ (−3.5 to 0.0)', '网格点 aᵢ 的后验权重')}</li>
@@ -563,7 +576,7 @@ export function WatchResults({ report, legacyMetrics }: WatchResultsProps) {
                   </ul>
                 </div>
                 <div className="rounded-xl bg-base-100/90 border border-base-300/60 px-3 py-2 space-y-1">
-                  <div className="text-[10.5px] font-semibold text-primary">{pick('ตัวอย่างแปลงคะแนนเป็นเปอร์เซ็นต์ (สมมติ z = 1.5, ℓᵢ − ℓ_max = −1.2):', 'Example (z = 1.5, ℓᵢ − ℓ_max = −1.2):', '示例（z = 1.5，ℓᵢ − ℓ_max = −1.2）:')}</div>
+                  <div className="text-xs font-semibold text-primary">{pick('ตัวอย่างแปลงคะแนนเป็นเปอร์เซ็นต์ (สมมติ z = 1.5, ℓᵢ − ℓ_max = −1.2):', 'Example (z = 1.5, ℓᵢ − ℓ_max = −1.2):', '示例（z = 1.5，ℓᵢ − ℓ_max = −1.2）:')}</div>
                   <MathTex tex={String.raw`w_i \propto e^{-1.2} \approx 0.301, \quad \sigma(1.5) = \frac{1}{1 + e^{-1.5}} \approx 81.8\%`} />
                 </div>
               </div>
@@ -574,7 +587,7 @@ export function WatchResults({ report, legacyMetrics }: WatchResultsProps) {
                 <div className="bg-base-100 rounded-xl px-3 py-1.5 border border-base-300/60">
                   <MathTex tex={String.raw`R_{\mathrm{hyp}} = \sqrt{R_{\mathrm{epi}}^2 + d^2}, \quad M_{\max} \approx M_{\mathrm{main}} - 1.2`} />
                 </div>
-                <div className="space-y-1 text-[11px] text-secondary-ink leading-relaxed">
+                <div className="space-y-1 text-xs text-secondary-ink leading-relaxed">
                   <div className="font-semibold text-base-content">{pick('ตัวแปรคืออะไร:', 'Variables:', '变量说明:')}</div>
                   <ul className="list-disc pl-4 space-y-0.5">
                     <li><code className="font-data text-base-content">R_epi</code> = {pick('ระยะราบตามผิวโลกจากจุดเกิดเหตุถึงตำแหน่งคุณ (กม.)', 'Surface epicentral distance to your location (km)', '地表震中距（公里）')}</li>
@@ -584,8 +597,8 @@ export function WatchResults({ report, legacyMetrics }: WatchResultsProps) {
                   </ul>
                 </div>
                 <div className="rounded-xl bg-base-100/90 border border-base-300/60 px-3 py-2 space-y-1">
-                  <div className="text-[10.5px] font-semibold text-primary">{pick('ตัวอย่างคำนวณ (แม่ลาว M6.3 ลึก 7.4 กม. ถึงกรุงเทพฯ ~700 กม.):', 'Example (M6.3, depth 7.4 km, R_epi = 700 km):', '示例（M6.3，深 7.4 km，地表距 700 km）:')}</div>
-                  <MathTex tex={String.raw`R_{\mathrm{hyp}} = \sqrt{700^2 + 7.4^2} \approx 700.04\text{ กม.}`} />
+                  <div className="text-xs font-semibold text-primary">{pick('ตัวอย่างคำนวณ (แม่ลาว M6.3 ลึก 7.4 กม. ถึงกรุงเทพฯ ~700 กม.):', 'Example (M6.3, depth 7.4 km, R_epi = 700 km):', '示例（M6.3，深 7.4 km，地表距 700 km）:')}</div>
+                  <MathTex tex={String.raw`R_{\mathrm{hyp}} = \sqrt{700^2 + 7.4^2} \approx 700.04\text{ ${km}}`} />
                   <MathTex tex={String.raw`M_{\max} \approx 6.3 - 1.2 = \mathrm{M}\,5.1`} />
                 </div>
               </div>
@@ -599,15 +612,15 @@ export function WatchResults({ report, legacyMetrics }: WatchResultsProps) {
         <summary className="cursor-pointer select-none px-5 py-3.5 flex items-center justify-between gap-2 list-none font-bold text-sm text-base-content">
           <span className="inline-flex items-center gap-2">
             <Layers className="w-4 h-4 text-primary" />
-            ผลรายรอบ 9 ช่วงเวลา (1 นาที → 24 ชม.)
+            {pick('ผลรายรอบ 9 ช่วงเวลา (1 นาที → 24 ชม.)', 'Results at 9 checkpoints (1 min → 24 h)', '9 个时间点结果（1 分钟 → 24 小时）')}
           </span>
           <ChevronDown className="w-4 h-4 text-secondary-ink transition-transform group-open:rotate-180" />
         </summary>
         <div className="px-5 pb-5 pt-3 border-t border-base-300 space-y-3">
           <div className="flex flex-wrap items-center gap-2">
             <select
-              aria-label="เลือกโมเดล"
-              className="select select-sm select-bordered min-h-[36px]"
+              aria-label={pick('เลือกโมเดล', 'Choose model', '选择模型')}
+              className="select select-bordered h-11 text-sm"
               value={detail}
               onChange={(e) => setDetail(e.target.value as typeof detail)}
             >
@@ -623,23 +636,23 @@ export function WatchResults({ report, legacyMetrics }: WatchResultsProps) {
                   key={t}
                   type="button"
                   aria-pressed={t === tier}
-                  className={`join-item btn btn-sm border-0 ${
+                  className={`join-item btn min-h-11 text-xs border-0 ${
                     t === tier ? 'btn-primary' : 'btn-ghost'
                   }`}
                   onClick={() => setTier(t)}
                 >
-                  {t === 'watch' ? 'เฝ้าเงียบขึ้นไป' : 'ระดับสูงเท่านั้น'}
+                  {t === 'watch' ? pick('เฝ้าเงียบขึ้นไป', 'Watch and above', '关注及以上') : pick('ระดับสูงเท่านั้น', 'High only', '仅高级别')}
                 </button>
               ))}
             </div>
           </div>
 
-          <div className="overflow-x-auto thin-scroll">
-            <table className="table table-xs sm:table-sm table-zebra font-data text-right">
+          <div className="overflow-x-auto thin-scroll" tabIndex={0} role="region" aria-label={pick('ตารางผลทดสอบ', 'Test results table', '测试结果表')}>
+            <table className="table table-sm table-zebra font-data text-right">
               <thead>
                 <tr className="font-sans">
-                  <th className="text-left">รอบ</th>
-                  <th>เกณฑ์</th>
+                  <th className="text-left">{pick('รอบ', 'Checkpoint', '时间点')}</th>
+                  <th>{pick('เกณฑ์', 'Cutoff', '阈值')}</th>
                   {heading('Precision')}
                   <th>Brier</th>
                   <th>ECE</th>
@@ -651,9 +664,9 @@ export function WatchResults({ report, legacyMetrics }: WatchResultsProps) {
                   return (
                     <tr key={row.minute}>
                       <td className="text-left whitespace-nowrap font-sans">
-                        {timeLabel(row.minute / 60)}
+                        {timeLabel(row.minute / 60, lang)}
                       </td>
-                      <td>{cutoff == null || !Number.isFinite(cutoff) || cutoff >= 1 ? 'ปิด' : pct(cutoff)}</td>
+                      <td>{cutoff == null || !Number.isFinite(cutoff) || cutoff >= 1 ? pick('ปิด', 'Off', '关闭') : pct(cutoff)}</td>
                       <Cells counts={row[tier]} />
                       <td>{row.brier.toFixed(4)}</td>
                       <td>{row.ece != null ? pct(row.ece) : '—'}</td>
@@ -664,7 +677,11 @@ export function WatchResults({ report, legacyMetrics }: WatchResultsProps) {
             </table>
           </div>
           <p className="text-xs text-secondary-ink">
-            TN ไม่มีเหตุและไม่เฝ้า · TP มีเหตุและเฝ้า · FP เฝ้าเกิน · FN พลาด · ช่วงเวลาซ้อนกัน ห้ามบวกข้ามแถว
+            {pick(
+              'TN ไม่มีเหตุและไม่เฝ้า · TP มีเหตุและเฝ้า · FP เฝ้าเกิน · FN พลาด · ช่วงเวลาซ้อนกัน ห้ามบวกข้ามแถว',
+              'TN no event, no watch · TP event, watched · FP watched, no event · FN missed · Windows overlap, so do not add rows together',
+              'TN 无事件且未监测 · TP 有事件且已监测 · FP 多余监测 · FN 漏报 · 时间窗重叠，请勿跨行相加'
+            )}
           </p>
         </div>
       </details>
@@ -675,32 +692,32 @@ export function WatchResults({ report, legacyMetrics }: WatchResultsProps) {
           <summary className="cursor-pointer select-none px-5 py-3.5 flex items-center justify-between gap-2 list-none font-bold text-sm text-base-content">
             <span className="inline-flex items-center gap-2">
               <Target className="w-4 h-4 text-primary" />
-              เปรียบเทียบโมเดลรุ่นเดิม (RJ89, Bayesian, Hybrid)
+              {pick('เปรียบเทียบโมเดลรุ่นเดิม (RJ89, Bayesian, Hybrid)', 'Earlier models compared (RJ89, Bayesian, Hybrid)', '早期模型对比（RJ89、Bayesian、Hybrid）')}
             </span>
             <ChevronDown className="w-4 h-4 text-secondary-ink transition-transform group-open:rotate-180" />
           </summary>
           <div className="px-5 pb-5 pt-3 border-t border-base-300 space-y-3">
             <div className="flex flex-wrap items-center gap-2 text-xs">
-              <span className="text-secondary-ink">รอบประเมินหลังเหตุหลัก:</span>
+              <span className="text-secondary-ink">{pick('รอบประเมินหลังเหตุหลัก:', 'Time after mainshock:', '主震后时间：')}</span>
               {[1, 6, 12, 24].map((h) => (
                 <button
                   key={h}
                   type="button"
                   aria-pressed={legacyHour === h}
-                  className={`btn btn-xs min-h-[32px] ${
+                  className={`btn min-h-11 text-xs ${
                     legacyHour === h ? 'btn-primary' : 'btn-outline border-base-300'
                   }`}
                   onClick={() => setLegacyHour(h)}
                 >
-                  {h} ชม.
+                  {timeLabel(h, lang)}
                 </button>
               ))}
             </div>
-            <div className="overflow-x-auto thin-scroll">
-              <table className="table table-xs font-data">
+            <div className="overflow-x-auto thin-scroll" tabIndex={0} role="region" aria-label={pick('ตารางผลทดสอบ', 'Test results table', '测试结果表')}>
+              <table className="table table-sm font-data">
                 <thead>
                   <tr className="bg-base-200/60 font-sans">
-                    <th>แบบจำลอง</th>
+                    <th>{pick('แบบจำลอง', 'Model', '模型')}</th>
                     <th className="text-right">Accuracy</th>
                     <th className="text-right">Brier ↓</th>
                     <th className="text-right">ROC-AUC ↑</th>

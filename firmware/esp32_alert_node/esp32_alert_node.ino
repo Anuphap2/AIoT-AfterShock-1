@@ -259,8 +259,9 @@ bool sendAlertAck(
     return false;
   }
   http.addHeader("Content-Type", "application/json");
-  if (strlen(DEVICE_TOKEN) > 0) {
-    http.addHeader("Authorization", String("Bearer ") + DEVICE_TOKEN);
+  const char* ackToken = strlen(DEVICE_TOKEN) > 0 ? DEVICE_TOKEN : MOTION_UPLOAD_TOKEN;
+  if (strlen(ackToken) > 0) {
+    http.addHeader("Authorization", String("Bearer ") + ackToken);
   }
 
   JsonDocument ackDoc;

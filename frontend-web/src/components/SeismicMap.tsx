@@ -16,7 +16,10 @@ import {
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { SimulatedAftershock } from '../lib/aftershockSim';
+import type { LocalizedText } from '../lib/errors';
 import { useI18n } from '../lib/i18n';
+import { shakeLevel } from '../lib/humanize';
+import { placeName } from '../lib/places';
 import { formatClockMMSS, formatThaiDuration } from '../lib/timeFormat';
 import type { PredictionResult, StoredQuake } from '../types';
 import { SafetyPictogram, type SafetyPose } from './SafetyPictogram';
@@ -24,19 +27,19 @@ import { SafetyPictogram, type SafetyPose } from './SafetyPictogram';
 type BaseLayerKey = 'esri' | 'esri-street' | 'osm';
 export type MapClickMode = 'browse' | 'pick-user' | 'pick-epicenter';
 
-const TILE_LAYERS: Record<BaseLayerKey, { label: string; url: string; attribution: string }> = {
+const TILE_LAYERS: Record<BaseLayerKey, { label: LocalizedText; url: string; attribution: string }> = {
   esri: {
-    label: 'แผนที่ภูมิประเทศ',
+    label: ['แผนที่ภูมิประเทศ', 'Terrain map', '地形图'],
     url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}',
     attribution: 'Tiles &copy; Esri',
   },
   'esri-street': {
-    label: 'แผนที่ถนนและเมือง',
+    label: ['แผนที่ถนนและเมือง', 'Streets and cities', '街道与城市'],
     url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
     attribution: 'Tiles &copy; Esri',
   },
   osm: {
-    label: 'OpenStreetMap',
+    label: ['OpenStreetMap', 'OpenStreetMap', 'OpenStreetMap'],
     url: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
     attribution: '&copy; OpenStreetMap contributors',
   },
@@ -53,6 +56,22 @@ function pointTowardUser(
   return [lat1 + (lat2 - lat1) * f, lon1 + (lon2 - lon1) * f];
 }
 
+/** Keeps both pins clear of what floats over a narrow map: the simulation banner on top, the summary card below. */
+function fitPadding(map: L.Map, isSimMode: boolean) {
+  const { x: width, y: height } = map.getSize();
+  const narrow = width < 700;
+  const top = narrow ? (isSimMode ? 125 : 70) : 48;
+  const bottom = isSimMode ? (height < 300 ? 80 : 40) : 120;
+  return {
+    paddingTopLeft: [48, Math.min(top, height * 0.35)] as L.PointTuple,
+    paddingBottomRight: [40, Math.min(bottom, height * 0.35)] as L.PointTuple,
+  };
+}
+
+/** Place names come from search results and user input, and Leaflet inserts them as HTML. */
+const escapeHtml = (text: string) =>
+  text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
 function makeUserPinIcon(label: string, prefix = 'คุณอยู่ที่นี่') {
   return L.divIcon({
     className: 'custom-user-pin',
@@ -60,8 +79,8 @@ function makeUserPinIcon(label: string, prefix = 'คุณอยู่ที่
     iconAnchor: [90, 36],
     html: `
       <div style="width:180px;display:flex;flex-direction:column;align-items:center;pointer-events:auto;cursor:grab;">
-        <div style="background:#0f5c63;color:#ffffff;font-family:'IBM Plex Sans Thai',sans-serif;font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;border:2px solid #ffffff;box-shadow:0 2px 8px rgba(0,0,0,0.28);white-space:nowrap;">
-          ${prefix} (${label})
+        <div style="background:#0f5c63;color:#ffffff;font-family:'IBM Plex Sans Thai',sans-serif;font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;border:2px solid #ffffff;box-shadow:0 2px 8px rgba(0,0,0,0.28);white-space:nowrap;">
+          ${prefix} (${escapeHtml(label)})
         </div>
         <div style="width:14px;height:14px;border-radius:999px;background:#0f5c63;border:3px solid #ffffff;box-shadow:0 0 0 3px rgba(15,92,99,0.32),0 2px 6px rgba(0,0,0,0.35);margin-top:2px;"></div>
       </div>
@@ -77,7 +96,7 @@ function makeEpicenterPinIcon(magText: string, prefix = 'จุดเกิด�
     html: `
       <div style="width:140px;display:flex;flex-direction:column;align-items:center;pointer-events:none;">
         <div style="width:18px;height:18px;border-radius:999px;background:#b91c1c;border:3px solid #ffffff;box-shadow:0 0 0 4px rgba(185,28,28,0.3);"></div>
-        <div style="margin-top:3px;background:#991b1b;color:#ffffff;font-family:'IBM Plex Sans Thai',sans-serif;font-size:10px;font-weight:700;padding:2px 7px;border-radius:4px;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,0.28);">
+        <div style="margin-top:3px;background:#991b1b;color:#ffffff;font-family:'IBM Plex Sans Thai',sans-serif;font-size:12px;font-weight:700;padding:2px 7px;border-radius:4px;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,0.28);">
           ${prefix} ${magText}
         </div>
       </div>
@@ -146,7 +165,7 @@ export function SeismicMap({
 
   const [baseLayer, setBaseLayer] = useState<BaseLayerKey>('esri');
   const [tilesLoading, setTilesLoading] = useState(true);
-  const [fallbackNotice, setFallbackNotice] = useState<string | null>(null);
+  const [fallbackNotice, setFallbackNotice] = useState<LocalizedText | null>(null);
   // Default OFF so everyday users see clean cities/borders instead of 1,060 fault lines
   const [showFaults, setShowFaults] = useState(false);
   const [faultCount, setFaultCount] = useState<number>(0);
@@ -157,12 +176,13 @@ export function SeismicMap({
     Array<{ place_id: number; display_name: string; lat: string; lon: string }>
   >([]);
   const [epiSearching, setEpiSearching] = useState(false);
-  const [epiError, setEpiError] = useState<string | null>(null);
-  const [showRingGuide, setShowRingGuide] = useState(
-    () => typeof window === 'undefined' || window.innerWidth >= 640
-  );
+  const [epiError, setEpiError] = useState<LocalizedText | null>(null);
+  // The card would cover the epicenter on a small map, so there it starts as a one-line badge.
+  const [showRingGuide, setShowRingGuide] = useState(() => window.innerWidth >= 1280 && window.innerHeight >= 700);
   const [hoverCoords, setHoverCoords] = useState<[number, number] | null>(null);
 
+  const pickRef = useRef(pick);
+  pickRef.current = pick;
   const clickModeRef = useRef<MapClickMode>(clickMode);
   clickModeRef.current = clickMode;
   const onChangeClickModeRef = useRef(onChangeClickMode);
@@ -199,7 +219,8 @@ export function SeismicMap({
       hoverDotRef.current = null;
       setHoverCoords(null);
     }
-    window.setTimeout(() => mapRef.current?.invalidateSize(), 50);
+    const timer = window.setTimeout(() => mapRef.current?.invalidateSize(), 50);
+    return () => window.clearTimeout(timer);
   }, [clickMode, isSimMode, fallbackNotice]);
 
   // Allow pressing Escape to cancel pin-drop mode immediately (P1·08)
@@ -230,7 +251,7 @@ export function SeismicMap({
       setEpiSearching(true);
       setEpiError(null);
       try {
-        const url = `https://nominatim.openstreetmap.org/search?format=json&limit=6&accept-language=th,en&q=${encodeURIComponent(trimmed)}`;
+        const url = `https://nominatim.openstreetmap.org/search?format=json&limit=6&accept-language=${lang === 'zh' ? 'zh,en' : lang === 'en' ? 'en' : 'th,en'}&q=${encodeURIComponent(trimmed)}`;
         const res = await fetch(url, { signal: controller.signal });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = (await res.json()) as Array<{
@@ -242,7 +263,7 @@ export function SeismicMap({
         setEpiResults(data);
       } catch (err) {
         if ((err as Error).name !== 'AbortError') {
-          setEpiError('ค้นหาไม่สำเร็จ ลองพิมพ์ใหม่หรือแตะเลือกบนแผนที่');
+          setEpiError(['ค้นหาไม่สำเร็จ ลองพิมพ์ใหม่หรือแตะเลือกบนแผนที่', 'Search failed. Try again or tap the map.', '搜索失败，请重试或直接点击地图。']);
         }
       } finally {
         setEpiSearching(false);
@@ -253,7 +274,7 @@ export function SeismicMap({
       window.clearTimeout(timer);
       controller.abort();
     };
-  }, [epiQuery, showEpicenterSearch]);
+  }, [epiQuery, showEpicenterSearch, lang]);
 
   const handleSelectEpicenterPlace = (lat: number, lon: number, label: string) => {
     if (!onPickSimEpicenter) return;
@@ -352,7 +373,7 @@ export function SeismicMap({
     });
 
     const resizeObs = new ResizeObserver(() => {
-      map.invalidateSize();
+      mapRef.current?.invalidateSize();
     });
     resizeObs.observe(el);
 
@@ -362,7 +383,7 @@ export function SeismicMap({
     fetch('/data/faults.geojson')
       .then((res) => (res.ok ? res.json() : null))
       .then((geojson) => {
-        if (!geojson || !mapRef.current) return;
+        if (!geojson || mapRef.current !== map) return;
         const layer = L.geoJSON(geojson, {
           style: (feature) => {
             const isDmr = feature?.properties?.source === 'DMR_TH';
@@ -373,14 +394,16 @@ export function SeismicMap({
           onEachFeature: (feature, fLayer) => {
             const p = feature.properties ?? {};
             const isDmr = p.source === 'DMR_TH';
-            const title = isDmr ? `${p.name_th ?? p.name}` : p.name ?? 'แนวรอยเลื่อน';
+            // Built on hover so it follows the current language.
+            fLayer.bindTooltip(() => {
+            const title = isDmr ? `${p.name_th ?? p.name}` : p.name ?? pickRef.current('แนวรอยเลื่อน', 'Fault line', '断层线');
             const extra = isDmr
-              ? `รอยเลื่อนไทย (กรมทรัพยากรธรณี) ${p.provinces ?? ''}`
-              : `แนวรอยเลื่อนอาเซียน (GEM)`;
-            fLayer.bindTooltip(
-              `<strong>${title}</strong><br/><span style="font-size:11px">${extra}</span>`,
-              { sticky: true }
+              ? pickRef.current(`รอยเลื่อนไทย (กรมทรัพยากรธรณี) ${p.provinces ?? ''}`, 'Thai fault (Department of Mineral Resources)', '泰国断层（泰国矿产资源厅）')
+              : pickRef.current('แนวรอยเลื่อนอาเซียน (GEM)', 'ASEAN fault (GEM)', '东盟断层 (GEM)');
+            return (
+              `<strong>${title}</strong><br/><span style="font-size:12px">${extra}</span>`
             );
+            }, { sticky: true });
           },
         });
         faultsLayerRef.current = layer;
@@ -396,8 +419,20 @@ export function SeismicMap({
       hoverDotRef.current = null;
       tileRef.current = null;
       faultsLayerRef.current = null;
-      map.remove();
+      pWaveCircleRef.current = null;
+      sWaveCircleRef.current = null;
+      asWaveCircleRef.current = null;
+      asOriginMarkerRef.current = null;
+      for (const ref of [ringsLayerRef, waveLayerRef, quakesLayerRef, simAsLayerRef, userLayerRef, hoverLayerRef]) {
+        ref.current = null;
+      }
+      // A pan or zoom still running would touch the map after it is gone.
       mapRef.current = null;
+      map.stop();
+      // Leaflet finishes a zoom from a timer that remove() leaves running; this flag makes it do nothing.
+      (map as unknown as { _animatingZoom: boolean })._animatingZoom = false;
+      map.off();
+      map.remove();
     };
   }, []);
 
@@ -424,10 +459,10 @@ export function SeismicMap({
       tileErrorCountRef.current += 1;
       if (tileErrorCountRef.current >= 3) {
         if (baseLayer === 'osm') {
-          setFallbackNotice('OpenStreetMap ตอบกลับช้า ระบบสลับเป็นแผนที่ภูมิประเทศให้แล้ว');
+          setFallbackNotice(['OpenStreetMap ตอบกลับช้า ระบบสลับเป็นแผนที่ภูมิประเทศให้แล้ว', 'OpenStreetMap is slow, so we switched to the terrain map.', 'OpenStreetMap 响应缓慢，已切换为地形图。']);
           setBaseLayer('esri');
         } else if (baseLayer === 'esri') {
-          setFallbackNotice('สลับเป็นแผนที่ถนนสำรองให้แล้ว');
+          setFallbackNotice(['สลับเป็นแผนที่ถนนสำรองให้แล้ว', 'Switched to the backup street map.', '已切换为备用街道图。']);
           setBaseLayer('esri-street');
         } else {
           setTilesLoading(false);
@@ -441,6 +476,7 @@ export function SeismicMap({
     map.invalidateSize();
     return () => {
       window.clearTimeout(fallbackTimer);
+      layer.off();
     };
   }, [baseLayer]);
 
@@ -478,7 +514,13 @@ export function SeismicMap({
       });
 
       marker.bindTooltip(
-        `<strong>ขนาด ${q.mag.toFixed(1)}</strong> — ${q.place}<br/>ลึก ${q.depth.toFixed(0)} กม. (คลิกเพื่อดู)`,
+        () =>
+          `<strong>M ${q.mag.toFixed(1)}</strong> · ${escapeHtml(q.place)}<br/>` +
+          pickRef.current(
+            `ลึก ${q.depth.toFixed(0)} กม. (คลิกเพื่อดู)`,
+            `${q.depth.toFixed(0)} km deep (click to view)`,
+            `深 ${q.depth.toFixed(0)} km（点击查看）`
+          ),
         { direction: 'top' }
       );
       marker.on('click', () => {
@@ -506,7 +548,15 @@ export function SeismicMap({
         fillOpacity: isActive ? 1 : 0.85,
       });
       marker.bindTooltip(
-        `<strong>อาฟเตอร์ช็อกจำลอง #${item.index} (M${item.mag.toFixed(1)})</strong><br/>หลังเหตุหลัก +${item.hoursAfterMainshock.toFixed(1)} ชม. · ห่างคุณ ${item.distToUserKm} กม.<br/><span style="font-size:10px">คลิกเพื่อปล่อยคลื่นจากจุดนี้</span>`,
+        () => {
+          const h = item.hoursAfterMainshock.toFixed(1);
+          const km = item.distToUserKm;
+          return pickRef.current(
+            `<strong>อาฟเตอร์ช็อกจำลอง #${item.index} (M${item.mag.toFixed(1)})</strong><br/>หลังเหตุหลัก +${h} ชม. · ห่างคุณ ${km} กม.<br/>คลิกเพื่อปล่อยคลื่นจากจุดนี้`,
+            `<strong>Simulated aftershock #${item.index} (M${item.mag.toFixed(1)})</strong><br/>+${h} h after the mainshock · ${km} km from you<br/>Click to play its waves`,
+            `<strong>模拟余震 #${item.index} (M${item.mag.toFixed(1)})</strong><br/>主震后 +${h} 小时 · 距您 ${km} km<br/>点击播放该处地震波`
+          );
+        },
         { direction: 'top' }
       );
       marker.on('click', () => {
@@ -634,8 +684,7 @@ export function SeismicMap({
       ]);
       map.fitBounds(bounds.pad(0.28), {
         maxZoom: 8,
-        paddingTopLeft: [48, 48],
-        paddingBottomRight: [28, 32],
+        ...fitPadding(map, isSimMode),
         animate: true,
       });
       setSimElapsedSec(0);
@@ -653,8 +702,7 @@ export function SeismicMap({
       ]);
       map.fitBounds(bounds.pad(0.25), {
         maxZoom: 7,
-        paddingTopLeft: [48, 48],
-        paddingBottomRight: [28, 32],
+        ...fitPadding(map, isSimMode),
         animate: true,
       });
     }
@@ -832,8 +880,7 @@ export function SeismicMap({
       ]);
       map.fitBounds(bounds.pad(0.28), {
         maxZoom: 8,
-        paddingTopLeft: [48, 48],
-        paddingBottomRight: [28, 32],
+        ...fitPadding(map, isSimMode),
         animate: true,
       });
     } else {
@@ -854,39 +901,38 @@ export function SeismicMap({
   const asRem = Math.max(0, asMinS - asElapsedSec);
 
   return (
-    <div className="obs-panel overflow-hidden flex flex-col h-full">
+    <div className="obs-panel @container overflow-hidden flex flex-col h-full">
       {/* Compact iOS-style Map Header Bar — single non-wrapping row on mobile */}
-      <div className="px-2.5 sm:px-3.5 py-1.5 sm:py-2 border-b border-base-300/70 flex items-center justify-between gap-1.5 relative bg-base-100/80 overflow-x-auto no-scrollbar">
-        <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
+      <div className="px-2.5 @lg:px-3.5 py-1.5 @lg:py-2 border-b border-base-300/70 flex items-center justify-between gap-1 @lg:gap-1.5 relative bg-base-100/80">
+        <div className="flex items-center gap-1 @lg:gap-1.5 shrink-0">
           <button
             type="button"
             onClick={() => setShowLayersMenu((v) => !v)}
             aria-expanded={showLayersMenu}
-            aria-label={pick('ชั้นข้อมูลแผนที่', 'Map Layers', '地图图层')}
             title={pick('ชั้นข้อมูลแผนที่', 'Map Layers', '地图图层')}
-            className={`btn btn-xs sm:btn-sm min-h-[34px] sm:min-h-[38px] px-2 sm:px-3 shrink-0 whitespace-nowrap ${
+            className={`btn flex-col @lg:flex-row gap-0 @lg:gap-1.5 h-11 px-1.5 @lg:px-3 text-xs shrink-0 whitespace-nowrap ${
               showLayersMenu || showFaults ? 'btn-primary btn-outline' : 'btn-outline border-base-300'
             }`}
           >
-            <Layers className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
-            <span className="sm:hidden">{pick('ชั้น', 'Layers', '图层')}</span>
-            <span className="hidden sm:inline">{pick('ชั้นข้อมูล', 'Layers', '图层')}</span>
+            <Layers className="w-3.5 h-3.5 @lg:w-4 @lg:h-4 shrink-0" />
+            <span className="@lg:hidden">{pick('ชั้น', 'Layers', '图层')}</span>
+            <span className="hidden @lg:inline">{pick('ชั้นข้อมูล', 'Layers', '图层')}</span>
           </button>
 
           <button
             type="button"
             onClick={() => onChangeClickMode(clickMode === 'pick-user' ? 'browse' : 'pick-user')}
-            aria-label={pick('ปักตำแหน่งฉัน', 'My Location', '我的位置')}
+            aria-pressed={clickMode === 'pick-user'}
             title={pick('ปักตำแหน่งฉัน', 'My Location', '我的位置')}
-            className={`btn btn-xs sm:btn-sm min-h-[34px] sm:min-h-[38px] px-2 sm:px-3 shrink-0 whitespace-nowrap ${
+            className={`btn flex-col @lg:flex-row gap-0 @lg:gap-1.5 h-11 px-1.5 @lg:px-3 text-xs shrink-0 whitespace-nowrap ${
               clickMode === 'pick-user' ? 'btn-primary' : 'btn-ghost border border-base-300'
             }`}
           >
-            <MapPin className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
-            <span className="sm:hidden">
+            <MapPin className="w-3.5 h-3.5 @lg:w-4 @lg:h-4 shrink-0" />
+            <span className="@lg:hidden">
               {clickMode === 'pick-user' ? pick('แตะแผนที่...', 'Tap...', '点选') : pick('หมุดฉัน', 'Me', '我')}
             </span>
-            <span className="hidden sm:inline">
+            <span className="hidden @lg:inline">
               {clickMode === 'pick-user'
                 ? pick('แตะแผนที่...', 'Tap map...', '点选地图...')
                 : pick('ปักตำแหน่งฉัน', 'My Location', '我的位置')}
@@ -901,19 +947,18 @@ export function SeismicMap({
                 setShowEpicenterSearch((v) => !v);
               }}
               aria-expanded={showEpicenterSearch}
-              aria-label={pick('ย้ายจุดเกิดเหตุ', 'Move Epicenter', '移动震中')}
               title={pick('ย้ายจุดเกิดเหตุ', 'Move Epicenter', '移动震中')}
-              className={`btn btn-xs sm:btn-sm min-h-[34px] sm:min-h-[38px] px-2 sm:px-3 shrink-0 whitespace-nowrap ${
+              className={`btn flex-col @lg:flex-row gap-0 @lg:gap-1.5 h-11 px-1.5 @lg:px-3 text-xs shrink-0 whitespace-nowrap ${
                 showEpicenterSearch || clickMode === 'pick-epicenter'
                   ? 'btn-error text-white'
                   : 'btn-ghost border border-base-300'
               }`}
             >
-              <Crosshair className={`w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 ${showEpicenterSearch || clickMode === 'pick-epicenter' ? 'text-white' : 'text-error'}`} />
-              <span className="sm:hidden">
+              <Crosshair className={`w-3.5 h-3.5 @lg:w-4 @lg:h-4 shrink-0 ${showEpicenterSearch || clickMode === 'pick-epicenter' ? 'text-white' : 'text-error'}`} />
+              <span className="@lg:hidden">
                 {clickMode === 'pick-epicenter' ? pick('ย้าย...', 'Move...', '移动') : pick('ย้ายจุด', 'Move', '震中')}
               </span>
-              <span className="hidden sm:inline">
+              <span className="hidden @lg:inline">
                 {clickMode === 'pick-epicenter'
                   ? pick('กำลังย้าย...', 'Moving...', '移动中...')
                   : pick('ย้ายจุดเกิดเหตุ', 'Epicenter', '移动震中')}
@@ -927,13 +972,12 @@ export function SeismicMap({
         <button
           type="button"
           onClick={handleFitBoth}
-          aria-label={pick('จัดมุมมอง', 'Fit View', '重置视角')}
-          className="btn btn-xs sm:btn-sm btn-ghost border border-base-300 min-h-[34px] sm:min-h-[38px] px-2 sm:px-3 shrink-0 whitespace-nowrap"
+          className="btn flex-col @lg:flex-row gap-0 @lg:gap-1.5 h-11 px-1.5 @lg:px-3 text-xs shrink-0 whitespace-nowrap btn-ghost border border-base-300"
           title={pick('จัดมุมมองให้เห็นทั้งจุดเกิดเหตุและตำแหน่งของคุณ', 'Fit epicenter and your location', '自适应视角')}
         >
-          <Maximize2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
-          <span className="sm:hidden">{pick('พอดีจอ', 'Fit', '视角')}</span>
-          <span className="hidden sm:inline">{pick('จัดมุมมอง', 'Fit View', '重置视角')}</span>
+          <Maximize2 className="w-3.5 h-3.5 @lg:w-4 @lg:h-4 shrink-0" />
+          <span className="@lg:hidden">{pick('พอดีจอ', 'Fit', '视角')}</span>
+          <span className="hidden @lg:inline">{pick('จัดมุมมอง', 'Fit View', '重置视角')}</span>
         </button>
 
         {/* Searchable Epicenter Picker Popover (Nominatim Worldwide + Tap-on-Map) */}
@@ -948,13 +992,13 @@ export function SeismicMap({
               <div className="flex items-center justify-between gap-2">
                 <span className="font-bold text-base-content flex items-center gap-1.5">
                   <Crosshair className="w-3.5 h-3.5 text-error" />
-                  ค้นหาหรือย้ายจุดเกิดเหตุจำลอง
+                  {pick('ค้นหาหรือย้ายจุดเกิดเหตุจำลอง', 'Search or move the simulated epicenter', '搜索或移动模拟震中')}
                 </span>
                 <button
                   type="button"
-                  aria-label="ปิดหน้าต่างค้นหาจุดเกิดเหตุ"
+                  aria-label={pick('ปิดหน้าต่างค้นหาจุดเกิดเหตุ', 'Close epicenter search', '关闭震中搜索')}
                   onClick={() => setShowEpicenterSearch(false)}
-                  className="btn btn-xs btn-ghost btn-circle"
+                  className="btn btn-ghost btn-circle w-11 h-11 -my-2 -mr-2"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
@@ -968,20 +1012,21 @@ export function SeismicMap({
                   autoFocus
                   value={epiQuery}
                   onChange={(e) => setEpiQuery(e.target.value)}
-                  placeholder="พิมพ์ชื่อเมือง รอยเลื่อน หรือประเทศ..."
-                  className="input input-sm input-bordered w-full pl-8 pr-8 rounded-full bg-base-200/70 focus:bg-base-100 text-xs"
+                  placeholder={pick('พิมพ์ชื่อเมืองหรือประเทศ...', 'Type a city or country...', '输入城市或国家...')}
+                  aria-label={pick('ค้นหาจุดเกิดเหตุ', 'Search for an epicenter', '搜索震中')}
+                  className="input input-bordered h-11 w-full pl-8 pr-11 rounded-full bg-base-200/70 focus:bg-base-100 text-xs"
                 />
                 {epiSearching ? (
                   <Loader2 className="w-3.5 h-3.5 text-primary animate-spin absolute right-3 top-1/2 -translate-y-1/2" />
                 ) : epiQuery ? (
                   <button
                     type="button"
-                    aria-label="ล้างคำค้นหา"
+                    aria-label={pick('ล้างคำค้นหา', 'Clear search', '清除搜索')}
                     onClick={() => {
                       setEpiQuery('');
                       setEpiResults([]);
                     }}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-secondary-ink hover:text-base-content cursor-pointer"
+                    className="absolute right-0 top-0 w-11 h-11 grid place-items-center text-secondary-ink hover:text-base-content cursor-pointer"
                   >
                     <X className="w-3.5 h-3.5" />
                   </button>
@@ -989,7 +1034,7 @@ export function SeismicMap({
               </div>
 
               {/* Search Results */}
-              {epiError && <p className="text-[11px] text-error px-1">{epiError}</p>}
+              {epiError && <p className="text-xs text-error px-1">{pick(...epiError)}</p>}
 
               {epiResults.length > 0 && (
                 <ul className="max-h-48 overflow-y-auto divide-y divide-base-300/60 border-t border-base-300/60 pt-1">
@@ -1007,7 +1052,7 @@ export function SeismicMap({
                           <MapPin className="w-3.5 h-3.5 text-error shrink-0 mt-0.5" />
                           <div className="min-w-0 flex-1">
                             <div className="font-semibold text-base-content truncate">{shortName}</div>
-                            <div className="text-[10.5px] text-secondary-ink truncate">
+                            <div className="text-xs text-secondary-ink truncate">
                               {r.display_name}
                             </div>
                           </div>
@@ -1019,16 +1064,20 @@ export function SeismicMap({
               )}
 
               {epiQuery.trim().length >= 2 && !epiSearching && epiResults.length === 0 && !epiError && (
-                <p className="text-[11px] text-secondary-ink text-center py-2">
-                  ไม่พบสถานที่ "{epiQuery}" ลองพิมพ์ชื่อภาษาอังกฤษหรือชื่อเมืองใกล้เคียง
+                <p className="text-xs text-secondary-ink text-center py-2">
+                  {pick(
+                    `ไม่พบสถานที่ "${epiQuery}" ลองพิมพ์ชื่อภาษาอังกฤษหรือชื่อเมืองใกล้เคียง`,
+                    `No match for "${epiQuery}". Try a nearby city.`,
+                    `未找到“${epiQuery}”，请尝试附近城市。`
+                  )}
                 </p>
               )}
 
               {/* Quick Hotspots */}
               {epiQuery.trim().length < 2 && (
                 <div className="space-y-1.5 pt-0.5">
-                  <div className="text-[10.5px] font-semibold text-secondary-ink">
-                    จุดรอยเลื่อนยอดนิยม (แตะเพื่อย้ายทันที)
+                  <div className="text-xs font-semibold text-secondary-ink">
+                    {pick('จุดตัวอย่าง (แตะเพื่อย้ายทันที)', 'Example places (tap to move)', '示例地点（点击即移动）')}
                   </div>
                   <div className="flex flex-wrap gap-1.5">
                     {[
@@ -1042,9 +1091,9 @@ export function SeismicMap({
                         key={spot.label}
                         type="button"
                         onClick={() => handleSelectEpicenterPlace(spot.lat, spot.lon, spot.label)}
-                        className="px-2.5 py-1 rounded-full bg-base-200/80 hover:bg-error/15 hover:text-error text-[11px] font-medium transition-colors cursor-pointer"
+                        className="px-3 min-h-11 rounded-full bg-base-200/80 hover:bg-error/15 hover:text-error text-xs font-medium transition-colors cursor-pointer"
                       >
-                        {spot.label}
+                        {placeName(spot.label, lang)}
                       </button>
                     ))}
                   </div>
@@ -1059,10 +1108,10 @@ export function SeismicMap({
                     setShowEpicenterSearch(false);
                     onChangeClickMode(clickMode === 'pick-epicenter' ? 'browse' : 'pick-epicenter');
                   }}
-                  className="ios-press w-full py-2 px-3 rounded-xl bg-error/10 hover:bg-error/20 text-error font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+                  className="ios-press w-full min-h-11 px-3 rounded-xl bg-error/10 hover:bg-error/20 text-error font-bold flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   <Crosshair className="w-3.5 h-3.5" />
-                  {clickMode === 'pick-epicenter' ? 'ยกเลิกการแตะบนแผนที่' : 'หรือแตะปักจุดเองบนแผนที่'}
+                  {clickMode === 'pick-epicenter' ? pick('ยกเลิกการแตะบนแผนที่', 'Cancel map picking', '取消地图选点') : pick('หรือแตะปักจุดเองบนแผนที่', 'Or tap a point on the map', '或在地图上点选')}
                 </button>
               </div>
             </div>
@@ -1079,21 +1128,21 @@ export function SeismicMap({
             />
             <div className="absolute left-3 top-14 z-30 w-64 obs-float ios-sheet-enter p-3.5 space-y-3 text-xs">
             <div className="flex items-center justify-between">
-              <span className="font-semibold text-base-content">ตั้งค่าแผนที่</span>
+              <span className="font-semibold text-base-content">{pick('ตั้งค่าแผนที่', 'Map settings', '地图设置')}</span>
               <button
                 type="button"
-                aria-label="ปิดตั้งค่าแผนที่"
+                aria-label={pick('ปิดตั้งค่าแผนที่', 'Close map settings', '关闭地图设置')}
                 onClick={() => setShowLayersMenu(false)}
-                className="btn btn-xs btn-ghost btn-circle"
+                className="btn btn-ghost btn-circle w-11 h-11 -my-2 -mr-2"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
             </div>
 
-            <label className="flex items-center justify-between gap-2 cursor-pointer py-1">
+            <label className="flex items-center justify-between gap-2 cursor-pointer min-h-11">
               <span className="inline-flex items-center gap-1.5">
                 <Layers className="w-3.5 h-3.5 text-primary" />
-                แสดงแนวรอยเลื่อน {faultCount > 0 ? `(${faultCount})` : ''}
+                {pick('แสดงแนวรอยเลื่อน', 'Show fault lines', '显示断层线')} {faultCount > 0 ? `(${faultCount})` : ''}
               </span>
               <input
                 type="checkbox"
@@ -1104,7 +1153,7 @@ export function SeismicMap({
             </label>
 
             <div className="space-y-1.5">
-              <div className="text-base-content/70">รูปแบบแผนที่</div>
+              <div className="text-base-content/70">{pick('รูปแบบแผนที่', 'Map style', '地图样式')}</div>
               <div className="grid grid-cols-1 gap-1">
                 {(Object.keys(TILE_LAYERS) as BaseLayerKey[]).map((key) => (
                   <button
@@ -1114,11 +1163,11 @@ export function SeismicMap({
                       setFallbackNotice(null);
                       setBaseLayer(key);
                     }}
-                    className={`btn btn-xs justify-start min-h-[32px] ${
+                    className={`btn justify-start min-h-11 text-xs ${
                       baseLayer === key ? 'btn-primary' : 'btn-ghost border border-base-300'
                     }`}
                   >
-                    {TILE_LAYERS[key].label}
+                    {pick(...TILE_LAYERS[key].label)}
                   </button>
                 ))}
               </div>
@@ -1130,10 +1179,10 @@ export function SeismicMap({
                 handleFocusUser();
                 setShowLayersMenu(false);
               }}
-              className="btn btn-xs btn-outline w-full min-h-[32px]"
+              className="btn btn-outline w-full min-h-11 text-xs"
             >
               <LocateFixed className="w-3.5 h-3.5" />
-              ซูมไปที่ตำแหน่งของฉัน
+              {pick('ซูมไปที่ตำแหน่งของฉัน', 'Zoom to my location', '缩放到我的位置')}
             </button>
             </div>
           </>
@@ -1149,8 +1198,8 @@ export function SeismicMap({
         >
           <span>
             {clickMode === 'pick-user'
-              ? 'คลิกจุดที่อยู่บนแผนที่ หรือกดใช้ตำแหน่งจริง (GPS) ด้านขวาได้เลย'
-              : 'เลื่อนเมาส์เพื่อดูวงสีแดง แล้วคลิกวางจุดเกิดแผ่นดินไหวจำลอง'}
+              ? pick('แตะจุดของคุณบนแผนที่ หรือใช้ตำแหน่งจริง (GPS)', 'Tap your place on the map, or use GPS', '在地图上点击您的位置，或使用 GPS')
+              : pick('แตะแผนที่เพื่อวางจุดเกิดแผ่นดินไหวจำลอง', 'Tap the map to place the simulated earthquake', '点击地图放置模拟地震')}
           </span>
           <div className="flex flex-wrap items-center gap-1.5">
             {clickMode === 'pick-user' && onUseGps && (
@@ -1160,10 +1209,10 @@ export function SeismicMap({
                   onUseGps();
                   onChangeClickMode('browse');
                 }}
-                className="ios-press btn btn-xs rounded-full bg-[#007AFF] hover:bg-[#0066D6] text-white border-0 gap-1"
+                className="ios-press btn min-h-11 text-xs rounded-full bg-[#0066D6] hover:bg-[#0055B3] text-white border-0 gap-1"
               >
                 <LocateFixed className="w-3 h-3" />
-                ใช้ตำแหน่งจริง (GPS)
+                {pick('ใช้ตำแหน่งจริง (GPS)', 'Use GPS', '使用 GPS')}
               </button>
             )}
             {clickMode === 'pick-user' && onOpenLocationPicker && (
@@ -1173,9 +1222,9 @@ export function SeismicMap({
                   onChangeClickMode('browse');
                   onOpenLocationPicker();
                 }}
-                className="ios-press btn btn-xs rounded-full bg-base-100 border border-base-300 text-base-content"
+                className="ios-press btn min-h-11 text-xs rounded-full bg-base-100 border border-base-300 text-base-content"
               >
-                ค้นหาสถานที่ / หมุดที่บันทึก
+                {pick('ค้นหาสถานที่ / หมุดที่บันทึก', 'Search or saved pins', '搜索或已保存地点')}
               </button>
             )}
             {hoverCoords && (
@@ -1186,19 +1235,19 @@ export function SeismicMap({
             <button
               type="button"
               onClick={() => onChangeClickMode('browse')}
-              className="btn btn-xs btn-ghost"
+              className="btn min-h-11 text-xs btn-ghost"
             >
-              ยกเลิก
+              {pick('ยกเลิก', 'Cancel', '取消')}
             </button>
           </div>
         </div>
       )}
 
       {fallbackNotice && (
-        <div className="px-4 py-1.5 bg-warning/15 text-warning text-xs flex items-center justify-between gap-2 border-b border-base-300">
+        <div className="px-4 py-1.5 bg-warning/15 text-base-content text-xs flex items-center justify-between gap-2 border-b border-base-300">
           <span className="flex items-center gap-2 min-w-0">
             <ShieldAlert className="w-3.5 h-3.5 shrink-0" />
-            <span className="truncate">{fallbackNotice}</span>
+            <span>{pick(...fallbackNotice)}</span>
           </span>
           <button
             type="button"
@@ -1207,16 +1256,17 @@ export function SeismicMap({
               tileErrorCountRef.current = 0;
               setBaseLayer((prev) => (prev === 'esri' ? 'osm' : 'esri'));
             }}
-            className="btn btn-xs btn-ghost text-warning font-bold shrink-0"
+            className="btn min-h-11 text-xs btn-ghost font-bold shrink-0"
           >
             {pick('ลองโหลดแผนที่', 'Retry Map', '重试地图')}
           </button>
         </div>
       )}
 
+      <div className="flex-1 min-h-0 flex flex-col short:flex-row">
       {/* Map Canvas — fills remaining viewport height cleanly in both Live and Sim modes */}
       <div
-        className={`relative overflow-hidden isolate w-full flex-1 min-h-[260px] ${
+        className={`relative overflow-hidden isolate w-full flex-1 min-h-0 ${
           clickMode !== 'browse' ? 'map-picking-mode' : ''
         }`}
       >
@@ -1225,59 +1275,58 @@ export function SeismicMap({
         {/* Actionable "Where Are You & What To Do" Zone Status Card (hidden while epicenter search popover is open) */}
         {prediction && !showEpicenterSearch && (() => {
           const distKm = Math.round(prediction.siteImpact.epicentralDistKm);
-          const estMmi = prediction.siteImpact.estimatedMmi;
+          const level = shakeLevel(prediction.siteImpact.estimatedMmi);
           const { highRiskMmi6Km, moderateRiskMmi45Km, feltMmi3Km, aftershockZoneKm } = prediction.radii;
-          const userZone: { key: string; pose: SafetyPose; badge: string; badgeCls: string; action: string } =
-            estMmi >= 5.0 || (highRiskMmi6Km > 0 && distKm <= highRiskMmi6Km)
+          // Soft soil can shake harder than the rings suggest, so the ring is read from distance alone.
+          const userRing =
+            distKm <= highRiskMmi6Km ? 'high' : distKm <= moderateRiskMmi45Km ? 'mod' : distKm <= feltMmi3Km ? 'felt' : 'outside';
+          const userZone: { pose: SafetyPose; badge: string; badgeCls: string; action: string } =
+            level === 3
               ? {
-                  key: 'high',
                   pose: 'drop',
-                  badge: pick('คุณอยู่ในโซนสั่นแรงมาก!', 'Severe Shaking Zone!', '处于强震区!'),
-                  badgeCls: 'bg-[#FF3B30] text-white',
+                  badge: pick('ที่คุณ: สั่นแรง', 'At you: strong shaking', '您处：强震感'),
+                  badgeCls: 'bg-brand text-white',
                   action: pick('หมอบใต้โต๊ะ บังศีรษะทันที และห้ามใช้ลิฟต์', 'Drop under table, cover head, no lifts.', '立即趴下护头，禁止乘电梯。'),
                 }
-              : estMmi >= 4.0 || (moderateRiskMmi45Km > 0 && distKm <= moderateRiskMmi45Km)
+              : level === 2
                 ? {
-                    key: 'mod',
                     pose: 'stay-away',
-                    badge: pick('คุณอยู่ในโซนสั่นชัด', 'Noticeable Shaking Zone', '处于明显震感区'),
-                    badgeCls: 'bg-[#FF9500] text-white',
+                    badge: pick('ที่คุณ: สั่นชัดเจน', 'At you: noticeable shaking', '您处：明显震感'),
+                    badgeCls: 'bg-[#B25000] text-white',
                     action: pick('ออกห่างกระจก/ตู้สูง พักการใช้ลิฟต์ชั่วคราว', 'Stay away from glass & tall shelves.', '远离玻璃与高柜，暂停使用电梯。'),
                   }
-                : estMmi >= 2.5 || (feltMmi3Km > 0 && distKm <= feltMmi3Km)
+                : level === 1
                   ? {
-                      key: 'felt',
                       pose: 'stay-away',
-                      badge: pick('คุณอยู่ในโซนสั่นเบา ๆ', 'Light Shaking Zone', '处于轻微震感区'),
+                      badge: pick('ที่คุณ: สั่นเบา ๆ', 'At you: light sway', '您处：轻微震感'),
                       badgeCls: 'bg-[#EAB308] text-black',
                       action: pick('ตั้งสติ ตึกสูงอาจรู้สึกโยกเบา ๆ ไม่ต้องตกใจ', 'Stay calm; high-rises may sway lightly.', '保持冷静，高层可能轻微晃动。'),
                     }
                   : {
-                      key: 'outside',
                       pose: 'calm',
-                      badge: pick('คุณอยู่นอกวงสั่น (ปลอดภัย)', 'Outside Shaking Zone (Safe)', '位于震感圈外 (安全)'),
-                      badgeCls: 'bg-[#34C759] text-white',
-                      action: pick('ห่างจุดเกิดเหตุมาก ใช้ชีวิตได้ตามปกติ', 'Far from epicenter. Normal activities safe.', '距震中较远，可正常活动。'),
+                      badge: pick('ที่คุณ: ไม่รู้สึกสั่น', 'At you: not felt', '您处：无震感'),
+                      badgeCls: 'bg-[#1E7E34] text-white',
+                      action: pick('ไม่คาดว่าจะรู้สึกสั่น ใช้ชีวิตได้ตามปกติ', 'No shaking expected here. Carry on as normal.', '预计无震感，可正常活动。'),
                     };
 
           return (
             <div className="pointer-events-none absolute top-3 right-3 z-20 flex flex-col items-end gap-1.5 max-w-[250px]">
               {showRingGuide ? (
-                <div className="pointer-events-auto liquid-glass ios-hud-pop p-3 w-full space-y-2 text-[11px]">
+                <div className="pointer-events-auto liquid-glass ios-hud-pop p-3 w-full space-y-2 text-xs">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0 space-y-1">
-                      <span className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-bold ${userZone.badgeCls}`}>
+                      <span className={`inline-block px-2 py-0.5 rounded-full text-xs font-bold ${userZone.badgeCls}`}>
                         {userZone.badge}
                       </span>
-                      <div className="text-[11px] font-bold text-base-content leading-snug">
+                      <div className="text-xs font-bold text-base-content leading-snug">
                         {locationLabel} · {pick(`ห่าง ${distKm.toLocaleString()} กม.`, `${distKm.toLocaleString()} km away`, `距 ${distKm.toLocaleString()} 公里`)}
                       </div>
                     </div>
                     <button
                       type="button"
                       onClick={() => setShowRingGuide(false)}
-                      aria-label="ซ่อนการ์ดสถานะโซน"
-                      className="w-5 h-5 rounded-full hover:bg-base-content/10 flex items-center justify-center text-secondary-ink cursor-pointer shrink-0"
+                      aria-label={pick('ซ่อนการ์ดสถานะโซน', 'Hide zone card', '隐藏区域卡片')}
+                      className="w-11 h-11 -mt-2 -mr-2 rounded-full hover:bg-base-content/10 flex items-center justify-center text-secondary-ink cursor-pointer shrink-0"
                     >
                       <X className="w-3 h-3" />
                     </button>
@@ -1286,22 +1335,22 @@ export function SeismicMap({
                   {/* Immediate 1-line Action + Animated Universal Safety Pictogram */}
                   <div className="rounded-xl bg-base-100/80 p-2 flex items-center gap-2.5">
                     <SafetyPictogram pose={userZone.pose} className="w-11 h-11" />
-                    <div className="text-[11px] font-semibold text-base-content leading-snug">
+                    <div className="text-xs font-semibold text-base-content leading-snug">
                       {userZone.action}
                     </div>
                   </div>
 
                   {/* Distance Comparison per Ring (highlights user's ring) */}
-                  <div className="space-y-1 text-[10.5px] text-secondary-ink">
+                  <div className="space-y-1 text-xs text-secondary-ink">
                     {highRiskMmi6Km > 0 && (
                       <div
                         className={`flex items-center justify-between gap-2 px-1.5 py-0.5 rounded-lg ${
-                          userZone.key === 'high' ? 'bg-[#dc2626]/18 text-base-content font-bold' : ''
+                          userRing === 'high' ? 'bg-[#dc2626]/18 text-base-content font-bold' : ''
                         }`}
                       >
                         <span className="inline-flex items-center gap-1.5">
                           <span className="w-2.5 h-2.5 rounded-full bg-[#dc2626]/45 border border-[#b91c1c] shrink-0" />
-                          {pick('สั่นแรงมาก', 'Severe', '强震区')} {userZone.key === 'high' ? pick('← คุณ', '← You', '← 您') : ''}
+                          {pick('สั่นแรงมาก', 'Severe', '强震区')} {userRing === 'high' ? pick('← คุณ', '← You', '← 您') : ''}
                         </span>
                         <span className="font-data tabular-nums">≤ {Math.round(highRiskMmi6Km)} {pick('กม.', 'km', 'km')}</span>
                       </div>
@@ -1309,12 +1358,12 @@ export function SeismicMap({
                     {moderateRiskMmi45Km > 0 && (
                       <div
                         className={`flex items-center justify-between gap-2 px-1.5 py-0.5 rounded-lg ${
-                          userZone.key === 'mod' ? 'bg-[#f97316]/18 text-base-content font-bold' : ''
+                          userRing === 'mod' ? 'bg-[#f97316]/18 text-base-content font-bold' : ''
                         }`}
                       >
                         <span className="inline-flex items-center gap-1.5">
                           <span className="w-2.5 h-2.5 rounded-full bg-[#f97316]/40 border border-[#c2410c] shrink-0" />
-                          {pick('สั่นชัด', 'Noticeable', '明显震感')} {userZone.key === 'mod' ? pick('← คุณ', '← You', '← 您') : ''}
+                          {pick('สั่นชัด', 'Noticeable', '明显震感')} {userRing === 'mod' ? pick('← คุณ', '← You', '← 您') : ''}
                         </span>
                         <span className="font-data tabular-nums">≤ {Math.round(moderateRiskMmi45Km)} {pick('กม.', 'km', 'km')}</span>
                       </div>
@@ -1322,12 +1371,12 @@ export function SeismicMap({
                     {feltMmi3Km > 0 && (
                       <div
                         className={`flex items-center justify-between gap-2 px-1.5 py-0.5 rounded-lg ${
-                          userZone.key === 'felt' ? 'bg-[#eab308]/20 text-base-content font-bold' : ''
+                          userRing === 'felt' ? 'bg-[#eab308]/20 text-base-content font-bold' : ''
                         }`}
                       >
                         <span className="inline-flex items-center gap-1.5">
                           <span className="w-2.5 h-2.5 rounded-full bg-[#eab308]/35 border border-[#ca8a04] shrink-0" />
-                          {pick('สั่นเบา ๆ', 'Light', '轻微震感')} {userZone.key === 'felt' ? pick('← คุณ', '← You', '← 您') : ''}
+                          {pick('สั่นเบา ๆ', 'Light', '轻微震感')} {userRing === 'felt' ? pick('← คุณ', '← You', '← 您') : ''}
                         </span>
                         <span className="font-data tabular-nums">≤ {Math.round(feltMmi3Km)} {pick('กม.', 'km', 'km')}</span>
                       </div>
@@ -1345,7 +1394,7 @@ export function SeismicMap({
                 <button
                   type="button"
                   onClick={() => setShowRingGuide(true)}
-                  className={`pointer-events-auto ios-press rounded-full px-3 py-1 text-[11px] font-bold shadow-md cursor-pointer ${userZone.badgeCls}`}
+                  className={`pointer-events-auto ios-press rounded-full px-4 min-h-11 text-xs font-bold shadow-md cursor-pointer ${userZone.badgeCls}`}
                 >
                   {userZone.badge}
                 </button>
@@ -1357,18 +1406,18 @@ export function SeismicMap({
         {tilesLoading && (
           <div
             className="absolute inset-0 z-20 pointer-events-none flex flex-col items-center justify-center gap-2 bg-base-200/75 transition-opacity duration-300"
-            aria-label="กำลังโหลดแผนที่"
+            role="status"
           >
             <div className="w-9 h-9 rounded-full border-2 border-primary/25 border-t-primary animate-spin" />
             <span className="text-xs font-medium text-secondary-ink bg-base-100 px-3 py-1 rounded-full border border-base-300">
-              กำลังโหลดแผนที่...
+              {pick('กำลังโหลดแผนที่...', 'Loading map...', '正在加载地图...')}
             </span>
           </div>
         )}
       </div>
 
       {/* Integrated Clean Single-Line Legend (No 2-line wrap on mobile) */}
-      <div className="px-2.5 sm:px-3 py-1 sm:py-1.5 border-t border-base-300 bg-base-200/35 flex items-center gap-x-2.5 sm:gap-x-3 text-[10.5px] sm:text-[11px] text-secondary-ink overflow-x-auto no-scrollbar shrink-0">
+      <div className="px-2.5 sm:px-3 py-1 sm:py-1.5 border-t border-base-300 bg-base-200/35 flex items-center gap-x-2.5 sm:gap-x-3 text-xs text-secondary-ink overflow-x-auto no-scrollbar shrink-0 short:hidden">
         {isSimMode ? (
           <>
             <span className="inline-flex items-center gap-1 whitespace-nowrap">
@@ -1426,9 +1475,9 @@ export function SeismicMap({
 
       {/* Wave Playback Bar cleanly docked at bottom in Simulation Mode */}
       {isSimMode && prediction && (
-        <div className="px-2.5 sm:px-3 py-1.5 sm:py-2 border-t border-base-300 bg-base-100 space-y-1.5 sm:space-y-2 shrink-0">
+        <div className="px-2.5 @lg:px-3 py-1.5 @lg:py-2 border-t border-base-300 bg-base-100 space-y-1.5 @lg:space-y-2 shrink-0 short:@container short:w-[250px] short:border-t-0 short:border-l short:overflow-y-auto">
           {/* Row 1: Play / Reset / Speed + Aftershock Wave */}
-          <div className="flex items-center justify-between gap-1.5">
+          <div className="flex short:flex-wrap items-center justify-between gap-1.5">
             <div className="flex items-center gap-1.5">
               <button
                 type="button"
@@ -1439,9 +1488,8 @@ export function SeismicMap({
                   }
                   setWavePlaying((p) => !p);
                 }}
-                aria-label={wavePlaying ? 'หยุดคลื่น' : 'เล่นคลื่น'}
-                title={wavePlaying ? 'หยุดคลื่นชั่วคราว' : 'เริ่มเล่นคลื่น'}
-                className="ios-press btn btn-xs sm:btn-sm btn-circle btn-primary min-h-[30px] sm:min-h-[34px] w-7.5 h-7.5 sm:w-8.5 sm:h-8.5"
+                aria-label={wavePlaying ? pick('หยุดคลื่น', 'Pause waves', '暂停地震波') : pick('เล่นคลื่น', 'Play waves', '播放地震波')}
+                className="ios-press btn btn-circle btn-primary w-11 h-11"
               >
                 {wavePlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5 ml-0.5" />}
               </button>
@@ -1454,21 +1502,20 @@ export function SeismicMap({
                   setAsWaveActive(false);
                   setWavePlaying(true);
                 }}
-                aria-label="เริ่มคลื่นใหม่"
-                title="เริ่มปล่อยคลื่นใหม่ตั้งแต่ 00:00"
-                className="ios-press btn btn-xs sm:btn-sm btn-ghost border border-base-300 min-h-[30px] sm:min-h-[34px] h-7.5 sm:h-8.5 px-2"
+                aria-label={pick('เริ่มคลื่นใหม่', 'Restart waves', '重新播放')}
+                className="ios-press btn btn-circle btn-ghost border border-base-300 w-11 h-11"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
               </button>
 
-              <div className="ios-segmented" role="group" aria-label="ความเร็วการเล่นคลื่น">
+              <div className="ios-segmented" role="group" aria-label={pick('ความเร็วการเล่นคลื่น', 'Playback speed', '播放速度')}>
                 {([1, 5, 15] as const).map((spd) => (
                   <button
                     key={spd}
                     type="button"
                     data-active={waveSpeed === spd}
                     onClick={() => setWaveSpeed(spd)}
-                    className="ios-segmented-item font-data px-1.5 sm:px-2 py-0.5 text-[10.5px] sm:text-[11px]"
+                    className="ios-segmented-item font-data min-w-9 @lg:min-w-11 min-h-10 px-1 text-xs"
                   >
                     {spd}×
                   </button>
@@ -1484,19 +1531,19 @@ export function SeismicMap({
                 setAsWaveActive(true);
                 setWavePlaying(true);
               }}
-              className="ios-press btn btn-xs btn-outline border-accent/50 text-base-content min-h-[28px] sm:min-h-[32px] px-2 sm:px-2.5 rounded-full shrink-0"
+              className="ios-press btn btn-outline border-accent/50 text-base-content h-11 text-xs px-2.5 @lg:px-3 rounded-full shrink-0"
             >
-              <Waves className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-accent" />
+              <Waves className="w-3 h-3 @lg:w-3.5 @lg:h-3.5 text-accent" />
               <span>{pick('อาฟเตอร์ช็อก', 'Aftershock', '余震波')}</span>
             </button>
           </div>
 
           {/* Row 2: Full-width Time Scrubber */}
           <div className="flex items-center gap-2">
-            <span className="text-[10.5px] font-semibold text-secondary-ink hidden md:inline shrink-0">
+            <span className="text-xs font-semibold text-secondary-ink hidden @lg:inline shrink-0">
               {pick('เล่นคลื่น · นาที/วินาที', 'Wave · mm:ss', '波速 · 分:秒')}
             </span>
-            <span className="font-data text-[11px] sm:text-[11.5px] font-bold text-base-content shrink-0 tabular-nums">
+            <span className="font-data text-xs font-bold text-base-content shrink-0 tabular-nums">
               t = {formatClockMMSS(simElapsedSec)}
             </span>
             <input
@@ -1509,43 +1556,44 @@ export function SeismicMap({
                 setWavePlaying(false);
                 setSimElapsedSec(Number(e.target.value));
               }}
-              aria-label="เลื่อนเวลาคลื่นแรงสั่นหลัก"
-              className="range range-xs range-primary flex-1 cursor-pointer"
+              aria-label={pick('เลื่อนเวลาคลื่นแรงสั่นหลัก', 'Main shock wave time', '主震波时间')}
+              className="range range-sm my-2.5 range-primary flex-1 cursor-pointer"
             />
           </div>
 
           {/* Row 3: Crisp 3-Column Countdown */}
-          <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
-            <div className="rounded-lg sm:rounded-xl bg-[#0284c7]/10 px-1.5 sm:px-2 py-1 sm:py-1.5 flex items-center justify-between gap-1">
-              <span className="text-[10px] sm:text-[11px] font-semibold text-[#0284c7] leading-tight whitespace-nowrap">
-                <span className="sm:hidden">P</span>
-                <span className="hidden sm:inline">{pick('คลื่น P', 'P-Wave', 'P波')}</span>
+          <div className="grid grid-cols-3 gap-1.5 @lg:gap-2">
+            <div className="rounded-lg @lg:rounded-xl bg-[#0284c7]/10 px-1.5 @lg:px-2 py-1 @lg:py-1.5 flex items-center justify-between gap-1">
+              <span className="text-xs font-semibold text-[#0284c7] leading-tight whitespace-nowrap">
+                <span className="@lg:hidden">P</span>
+                <span className="hidden @lg:inline">{pick('คลื่น P', 'P-Wave', 'P波')}</span>
               </span>
-              <strong className="font-data text-[11.5px] sm:text-base font-extrabold text-[#0284c7] tabular-nums leading-tight whitespace-nowrap">
+              <strong className="font-data text-xs @lg:text-base font-extrabold text-[#0284c7] tabular-nums leading-tight whitespace-nowrap">
                 {pRem > 0 ? formatClockMMSS(pRem) : pick('ถึงแล้ว', 'Here', '已到')}
               </strong>
             </div>
-            <div className="rounded-lg sm:rounded-xl bg-[#dc2626]/12 ring-1 ring-[#dc2626]/25 px-1.5 sm:px-2 py-1 sm:py-1.5 flex items-center justify-between gap-1">
-              <span className="text-[10px] sm:text-[11px] font-semibold text-[#dc2626] leading-tight whitespace-nowrap">
-                <span className="sm:hidden">S</span>
-                <span className="hidden sm:inline">{pick('คลื่น S', 'S-Wave', 'S波')}</span>
+            <div className="rounded-lg @lg:rounded-xl bg-[#dc2626]/12 ring-1 ring-[#dc2626]/25 px-1.5 @lg:px-2 py-1 @lg:py-1.5 flex items-center justify-between gap-1">
+              <span className="text-xs font-semibold text-[#dc2626] leading-tight whitespace-nowrap">
+                <span className="@lg:hidden">S</span>
+                <span className="hidden @lg:inline">{pick('คลื่น S', 'S-Wave', 'S波')}</span>
               </span>
-              <strong className="font-data text-[11.5px] sm:text-base font-extrabold text-[#dc2626] tabular-nums leading-tight whitespace-nowrap">
+              <strong className="font-data text-xs @lg:text-base font-extrabold text-[#dc2626] tabular-nums leading-tight whitespace-nowrap">
                 {sRem > 0 ? formatClockMMSS(sRem) : pick('ถึงแล้ว', 'Here', '已到')}
               </strong>
             </div>
-            <div className="rounded-lg sm:rounded-xl bg-[#ea580c]/10 px-1.5 sm:px-2 py-1 sm:py-1.5 flex items-center justify-between gap-1">
-              <span className="text-[10px] sm:text-[11px] font-semibold text-[#c2410c] leading-tight whitespace-nowrap">
-                <span className="sm:hidden">{pick('ตาม', 'AS', '余震')}</span>
-                <span className="hidden sm:inline">{pick('อาฟเตอร์ช็อก', 'Aftershock', '余震')}</span>
+            <div className="rounded-lg @lg:rounded-xl bg-[#ea580c]/10 px-1.5 @lg:px-2 py-1 @lg:py-1.5 flex items-center justify-between gap-1">
+              <span className="text-xs font-semibold text-[#c2410c] leading-tight whitespace-nowrap">
+                <span className="@lg:hidden">{pick('ตาม', 'AS', '余震')}</span>
+                <span className="hidden @lg:inline">{pick('อาฟเตอร์ช็อก', 'Aftershock', '余震')}</span>
               </span>
-              <strong className="font-data text-[11.5px] sm:text-base font-extrabold text-[#c2410c] tabular-nums leading-tight whitespace-nowrap">
+              <strong className="font-data text-xs @lg:text-base font-extrabold text-[#c2410c] tabular-nums leading-tight whitespace-nowrap">
                 {asWaveActive ? (asRem > 0 ? formatClockMMSS(asRem) : pick('ถึงแล้ว', 'Here', '已到')) : formatClockMMSS(asMinS)}
               </strong>
             </div>
           </div>
         </div>
       )}
+      </div>
     </div>
   );
 }

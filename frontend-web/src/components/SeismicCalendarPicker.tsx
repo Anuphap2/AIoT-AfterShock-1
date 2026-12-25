@@ -200,9 +200,9 @@ export function SeismicCalendarPicker({
         <button
           type="button"
           onClick={() => applyQuickPreset('today')}
-          className={`ios-press py-1 rounded-xl text-[10.5px] font-semibold cursor-pointer ${
+          className={`ios-press min-h-11 rounded-xl text-xs font-semibold cursor-pointer ${
             filter.dateMode === 'today'
-              ? 'bg-primary text-white'
+              ? 'bg-brand text-white'
               : 'bg-base-200/80 text-secondary-ink hover:text-base-content'
           }`}
         >
@@ -211,9 +211,9 @@ export function SeismicCalendarPicker({
         <button
           type="button"
           onClick={() => applyQuickPreset('yesterday')}
-          className={`ios-press py-1 rounded-xl text-[10.5px] font-semibold cursor-pointer ${
+          className={`ios-press min-h-11 rounded-xl text-xs font-semibold cursor-pointer ${
             filter.dateMode === 'single' && filter.singleDate === formatLocalDateInput(addDays(today, -1))
-              ? 'bg-primary text-white'
+              ? 'bg-brand text-white'
               : 'bg-base-200/80 text-secondary-ink hover:text-base-content'
           }`}
         >
@@ -222,11 +222,11 @@ export function SeismicCalendarPicker({
         <button
           type="button"
           onClick={() => applyQuickPreset(3)}
-          className={`ios-press py-1 rounded-xl text-[10.5px] font-semibold cursor-pointer ${
+          className={`ios-press min-h-11 rounded-xl text-xs font-semibold cursor-pointer ${
             filter.dateMode === 'range' &&
             filter.rangeStart === formatLocalDateInput(addDays(today, -2)) &&
             filter.rangeEnd === todayStr
-              ? 'bg-primary text-white'
+              ? 'bg-brand text-white'
               : 'bg-base-200/80 text-secondary-ink hover:text-base-content'
           }`}
         >
@@ -235,11 +235,11 @@ export function SeismicCalendarPicker({
         <button
           type="button"
           onClick={() => applyQuickPreset(7)}
-          className={`ios-press py-1 rounded-xl text-[10.5px] font-semibold cursor-pointer ${
+          className={`ios-press min-h-11 rounded-xl text-xs font-semibold cursor-pointer ${
             filter.dateMode === 'range' &&
             filter.rangeStart === formatLocalDateInput(addDays(today, -6)) &&
             filter.rangeEnd === todayStr
-              ? 'bg-primary text-white'
+              ? 'bg-brand text-white'
               : 'bg-base-200/80 text-secondary-ink hover:text-base-content'
           }`}
         >
@@ -253,25 +253,25 @@ export function SeismicCalendarPicker({
         <div className="flex items-center justify-between">
           <button
             type="button"
-            aria-label="เดือนก่อนหน้า"
+            aria-label={pick('เดือนก่อนหน้า', 'Previous month', '上个月')}
             onClick={() => setViewMonth(new Date(year, month - 1, 1))}
-            className="w-7 h-7 rounded-full hover:bg-base-300/60 flex items-center justify-center text-base-content cursor-pointer"
+            className="w-11 h-11 rounded-full hover:bg-base-300/60 flex items-center justify-center text-base-content cursor-pointer"
           >
             <ChevronLeft className="w-4 h-4" />
           </button>
           <span className="text-xs font-bold text-base-content">{monthLabel}</span>
           <button
             type="button"
-            aria-label="เดือนถัดไป"
+            aria-label={pick('เดือนถัดไป', 'Next month', '下个月')}
             onClick={() => setViewMonth(new Date(year, month + 1, 1))}
-            className="w-7 h-7 rounded-full hover:bg-base-300/60 flex items-center justify-center text-base-content cursor-pointer"
+            className="w-11 h-11 rounded-full hover:bg-base-300/60 flex items-center justify-center text-base-content cursor-pointer"
           >
             <ChevronRight className="w-4 h-4" />
           </button>
         </div>
 
         {/* Weekday Labels */}
-        <div className="grid grid-cols-7 text-center text-[10px] font-semibold text-secondary-ink">
+        <div className="grid grid-cols-7 text-center text-xs font-semibold text-secondary-ink">
           {weekdays.map((w) => (
             <div key={w} className="py-0.5">
               {w}
@@ -311,13 +311,13 @@ export function SeismicCalendarPicker({
                     ? `${cell.dateStr}: ${stat.count} ${pick('เหตุ', 'events', '次')} (max M${stat.maxMag.toFixed(1)})`
                     : cell.dateStr
                 }
-                className={`relative h-8 flex flex-col items-center justify-center text-[11.5px] font-data transition-colors cursor-pointer ${
+                className={`relative h-11 flex flex-col items-center justify-center text-xs font-data transition-colors cursor-pointer ${
                   isSelected
-                    ? 'bg-[#FF2D20] text-white font-bold rounded-full shadow-sm'
+                    ? 'bg-brand text-white font-bold rounded-full shadow-sm'
                     : isInRange
-                      ? 'bg-[#FF2D20]/15 text-base-content font-semibold rounded-none'
+                      ? 'bg-brand/15 text-base-content font-semibold rounded-none'
                       : isToday
-                        ? 'ring-1 ring-[#FF2D20]/60 text-[#FF2D20] font-bold rounded-full hover:bg-base-300/60'
+                        ? 'ring-1 ring-[#FF2D20]/60 text-primary font-bold rounded-full hover:bg-base-300/60'
                         : stat
                           ? 'text-base-content font-semibold rounded-full hover:bg-base-300/70'
                           : 'text-secondary-ink/55 rounded-full hover:bg-base-300/40'
@@ -337,7 +337,7 @@ export function SeismicCalendarPicker({
         </div>
 
         {/* Helpful 1-line Hint */}
-        <div className="flex items-center justify-between text-[10px] text-secondary-ink pt-1 border-t border-base-300/50">
+        <div className="flex items-center justify-between text-xs text-secondary-ink pt-1 border-t border-base-300/50">
           <span>
             {rangeStartPick
               ? pick('แตะอีกวันเพื่อเลือกช่วงวันที่', 'Tap another day for a range', '再点一天可选择日期范围')
@@ -352,7 +352,7 @@ export function SeismicCalendarPicker({
 
       {/* Time-of-Day Range Picker (Easy 24h Typeable Inputs + ±30m Steppers + Current Time Default) */}
       <div className="rounded-2xl bg-base-200/55 border border-base-300/60 p-2.5 space-y-2">
-        <div className="flex items-center justify-between text-[11px]">
+        <div className="flex items-center justify-between text-xs">
           <span className="font-semibold text-base-content inline-flex items-center gap-1.5">
             <Clock className="w-3.5 h-3.5 text-primary" />
             {pick('ช่วงเวลา (24 ชม.)', 'Time Range (24h)', '时间段 (24小时制)')}
@@ -363,7 +363,7 @@ export function SeismicCalendarPicker({
               const nowStr = formatLocalTimeInput(new Date());
               onChangeFilter({ ...filter, timeStart: '00:00', timeEnd: nowStr });
             }}
-            className="text-[10.5px] font-semibold text-primary hover:underline cursor-pointer"
+            className="text-xs font-semibold text-primary hover:underline cursor-pointer"
           >
             {pick('ถึงตอนนี้', 'Up to Now', '截至现在')}
           </button>
@@ -384,9 +384,9 @@ export function SeismicCalendarPicker({
                 key={slot.s + slot.e}
                 type="button"
                 onClick={() => onChangeFilter({ ...filter, timeStart: slot.s, timeEnd: slot.e })}
-                className={`ios-press py-1 rounded-xl text-[10px] font-semibold cursor-pointer ${
+                className={`ios-press min-h-11 rounded-xl text-xs font-semibold cursor-pointer ${
                   active
-                    ? 'bg-primary text-white'
+                    ? 'bg-brand text-white'
                     : 'bg-base-100/80 text-secondary-ink hover:text-base-content'
                 }`}
               >
@@ -399,14 +399,14 @@ export function SeismicCalendarPicker({
         {/* Clean 24-Hour Typeable Inputs + Quick ±30m Buttons (Zero clunky AM/PM popup!) */}
         <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-1.5">
           {/* Start Time */}
-          <div className="flex items-center h-8 rounded-xl bg-base-100 border border-base-300/80 overflow-hidden focus-within:border-primary/60">
+          <div className="flex items-center h-11 rounded-xl bg-base-100 border border-base-300/80 overflow-hidden focus-within:border-primary/60">
             <button
               type="button"
-              aria-label="ลดเวลาเริ่ม 30 นาที"
+              aria-label={pick('ลดเวลาเริ่ม 30 นาที', 'Start 30 minutes earlier', '开始时间提前 30 分钟')}
               onClick={() =>
                 onChangeFilter({ ...filter, timeStart: stepTimeMinutes(filter.timeStart, -30) })
               }
-              className="w-6 h-full flex items-center justify-center text-secondary-ink hover:bg-base-200 cursor-pointer shrink-0"
+              className="w-9 h-full flex items-center justify-center text-secondary-ink hover:bg-base-200 cursor-pointer shrink-0"
             >
               <Minus className="w-3 h-3" />
             </button>
@@ -414,7 +414,7 @@ export function SeismicCalendarPicker({
               type="text"
               inputMode="numeric"
               maxLength={5}
-              aria-label="เวลาเริ่มต้น (24 ชม.)"
+              aria-label={pick('เวลาเริ่มต้น (24 ชม.)', 'Start time (24-hour)', '开始时间（24 小时制）')}
               placeholder="00:00"
               value={startDraft}
               onChange={(e) => setStartDraft(e.target.value)}
@@ -434,27 +434,27 @@ export function SeismicCalendarPicker({
             />
             <button
               type="button"
-              aria-label="เพิ่มเวลาเริ่ม 30 นาที"
+              aria-label={pick('เพิ่มเวลาเริ่ม 30 นาที', 'Start 30 minutes later', '开始时间推后 30 分钟')}
               onClick={() =>
                 onChangeFilter({ ...filter, timeStart: stepTimeMinutes(filter.timeStart, 30) })
               }
-              className="w-6 h-full flex items-center justify-center text-secondary-ink hover:bg-base-200 cursor-pointer shrink-0"
+              className="w-9 h-full flex items-center justify-center text-secondary-ink hover:bg-base-200 cursor-pointer shrink-0"
             >
               <Plus className="w-3 h-3" />
             </button>
           </div>
 
-          <span className="text-[11px] font-bold text-secondary-ink">–</span>
+          <span className="text-xs font-bold text-secondary-ink">–</span>
 
           {/* End Time */}
-          <div className="flex items-center h-8 rounded-xl bg-base-100 border border-base-300/80 overflow-hidden focus-within:border-primary/60">
+          <div className="flex items-center h-11 rounded-xl bg-base-100 border border-base-300/80 overflow-hidden focus-within:border-primary/60">
             <button
               type="button"
-              aria-label="ลดเวลาสิ้นสุด 30 นาที"
+              aria-label={pick('ลดเวลาสิ้นสุด 30 นาที', 'End 30 minutes earlier', '结束时间提前 30 分钟')}
               onClick={() =>
                 onChangeFilter({ ...filter, timeEnd: stepTimeMinutes(filter.timeEnd, -30) })
               }
-              className="w-6 h-full flex items-center justify-center text-secondary-ink hover:bg-base-200 cursor-pointer shrink-0"
+              className="w-9 h-full flex items-center justify-center text-secondary-ink hover:bg-base-200 cursor-pointer shrink-0"
             >
               <Minus className="w-3 h-3" />
             </button>
@@ -462,7 +462,7 @@ export function SeismicCalendarPicker({
               type="text"
               inputMode="numeric"
               maxLength={5}
-              aria-label="เวลาสิ้นสุด (24 ชม.)"
+              aria-label={pick('เวลาสิ้นสุด (24 ชม.)', 'End time (24-hour)', '结束时间（24 小时制）')}
               placeholder="23:59"
               value={endDraft}
               onChange={(e) => setEndDraft(e.target.value)}
@@ -482,11 +482,11 @@ export function SeismicCalendarPicker({
             />
             <button
               type="button"
-              aria-label="เพิ่มเวลาสิ้นสุด 30 นาที"
+              aria-label={pick('เพิ่มเวลาสิ้นสุด 30 นาที', 'End 30 minutes later', '结束时间推后 30 分钟')}
               onClick={() =>
                 onChangeFilter({ ...filter, timeEnd: stepTimeMinutes(filter.timeEnd, 30) })
               }
-              className="w-6 h-full flex items-center justify-center text-secondary-ink hover:bg-base-200 cursor-pointer shrink-0"
+              className="w-9 h-full flex items-center justify-center text-secondary-ink hover:bg-base-200 cursor-pointer shrink-0"
             >
               <Plus className="w-3 h-3" />
             </button>

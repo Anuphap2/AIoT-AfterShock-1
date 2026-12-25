@@ -1,8 +1,9 @@
 import { CheckCircle2, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useI18n } from '../lib/i18n';
+import { useDialog } from '../lib/useDialog';
 
-export type FeltLevel = 'very_low' | 'low' | 'medium';
+export type FeltLevel = 'very_low' | 'low' | 'medium' | 'strong';
 
 export interface FeltReportEntry {
   id: string;
@@ -15,41 +16,7 @@ export interface FeltReportEntry {
 
 const STORAGE_KEY = 'aiot_aftershock_felt_reports_v1';
 
-const OPTIONS: Array<{
-  level: FeltLevel;
-  title: string;
-  subtitle: string;
-  magHint: string;
-  tiltDeg: number;
-  waveCount: number;
-}> = [
-  {
-    level: 'very_low',
-    title: 'Very Low',
-    subtitle: 'รู้สึกสั่นเบาบางมาก เหมือนรถบรรทุกวิ่งผ่าน',
-    magHint: '≈ 3.0–3.5 RS',
-    tiltDeg: 0,
-    waveCount: 1,
-  },
-  {
-    level: 'low',
-    title: 'Low',
-    subtitle: 'ของแขวนแกว่งเล็กน้อย รู้สึกได้ชัดเจนในอาคาร',
-    magHint: '≈ 4.0–4.5 RS',
-    tiltDeg: -1.5,
-    waveCount: 2,
-  },
-  {
-    level: 'medium',
-    title: 'Medium',
-    subtitle: 'อาคารสั่นชัดเจน สิ่งของขยับหรือมีเสียงดัง',
-    magHint: '≈ 5.0–5.5 RS',
-    tiltDeg: -3,
-    waveCount: 3,
-  },
-];
-
-function BuildingIllustration({ tiltDeg, waveCount, selected }: { tiltDeg: number; waveCount: number; selected: boolean }) {
+function BuildingIllustration({ tiltDeg, waveCount }: { tiltDeg: number; waveCount: number }) {
   return (
     <svg
       viewBox="0 0 120 96"
@@ -57,7 +24,7 @@ function BuildingIllustration({ tiltDeg, waveCount, selected }: { tiltDeg: numbe
       aria-hidden="true"
     >
       {/* Ground base */}
-      <ellipse cx="60" cy="80" rx="44" ry="10" fill={selected ? '#FFE5E7' : '#F1F3F5'} />
+      <ellipse cx="60" cy="80" rx="44" ry="10" fill="#F1F3F5" />
       {/* Seismic wave arcs */}
       {Array.from({ length: waveCount }).map((_, idx) => (
         <ellipse
@@ -67,8 +34,8 @@ function BuildingIllustration({ tiltDeg, waveCount, selected }: { tiltDeg: numbe
           rx={30 + idx * 10}
           ry={5 + idx * 2.5}
           fill="none"
-          stroke={selected ? '#E63946' : '#CBD5E1'}
-          strokeWidth={selected ? 1.8 : 1.3}
+          stroke="#CBD5E1"
+          strokeWidth={1.3}
           strokeDasharray="4 4"
           opacity={0.9 - idx * 0.22}
         />
@@ -80,9 +47,9 @@ function BuildingIllustration({ tiltDeg, waveCount, selected }: { tiltDeg: numbe
         {/* Right wall */}
         <polygon points="60,56 90,44 90,68 60,80" fill="#E5E7EB" stroke="#D1D5DB" strokeWidth="1.2" />
         {/* Roof left */}
-        <polygon points="26,44 60,26 60,56" fill={selected ? '#FF4D5A' : '#E63946'} />
+        <polygon points="26,44 60,26 60,56" fill="#E63946" />
         {/* Roof right */}
-        <polygon points="60,26 94,44 60,56" fill={selected ? '#E63946' : '#C92A37'} />
+        <polygon points="60,26 94,44 60,56" fill="#C92A37" />
         {/* Windows left */}
         <rect x="37" y="52" width="7" height="7" rx="1.2" fill="#374151" transform="skewY(21) translate(0 -15)" />
         <rect x="48" y="52" width="7" height="7" rx="1.2" fill="#374151" transform="skewY(21) translate(0 -19.2)" />
@@ -118,16 +85,14 @@ export function FeltReportModal({
   onClose: () => void;
 }) {
   const { pick } = useI18n();
-  const [selectedLevel, setSelectedLevel] = useState<FeltLevel>('very_low');
+  const dialogRef = useDialog(open, onClose);
   const [submitted, setSubmitted] = useState<FeltReportEntry | null>(null);
-  const [reportCount, setReportCount] = useState(0);
 
   const options = [
     {
       level: 'very_low' as FeltLevel,
       title: pick('สั่นเบามาก', 'Very Low', '轻微震感'),
       subtitle: pick('รู้สึกสั่นเบาบางมาก เหมือนรถบรรทุกวิ่งผ่าน', 'Barely felt, like a passing heavy truck', '几乎察觉不到，类似卡车驶过'),
-      magHint: pick('≈ ขนาด M 3.0–3.5', '≈ Mag 3.0–3.5', '≈ 震级 M 3.0–3.5'),
       tiltDeg: 0,
       waveCount: 1,
     },
@@ -135,7 +100,6 @@ export function FeltReportModal({
       level: 'low' as FeltLevel,
       title: pick('สั่นเบา', 'Low', '轻度震感'),
       subtitle: pick('ของแขวนแกว่งเล็กน้อย รู้สึกได้ชัดเจนในอาคาร', 'Hanging items sway slightly, clearly felt indoors', '悬挂物轻晃，室内有明显震感'),
-      magHint: pick('≈ ขนาด M 4.0–4.5', '≈ Mag 4.0–4.5', '≈ 震级 M 4.0–4.5'),
       tiltDeg: -1.5,
       waveCount: 2,
     },
@@ -143,27 +107,23 @@ export function FeltReportModal({
       level: 'medium' as FeltLevel,
       title: pick('สั่นปานกลาง', 'Medium', '中等震感'),
       subtitle: pick('อาคารสั่นชัดเจน สิ่งของขยับหรือมีเสียงดัง', 'Building shakes clearly, items shift or rattle', '建筑明显摇晃，物品移位或作响'),
-      magHint: pick('≈ ขนาด M 5.0–5.5', '≈ Mag 5.0–5.5', '≈ 震级 M 5.0–5.5'),
       tiltDeg: -3,
       waveCount: 3,
+    },
+    {
+      level: 'strong' as FeltLevel,
+      title: pick('สั่นแรง', 'Strong', '强烈震感'),
+      subtitle: pick('ยืนหรือเดินลำบาก ของหล่นหรือแตก', 'Hard to stand or walk, things fall or break', '难以站立或行走，物品掉落或破碎'),
+      tiltDeg: -5,
+      waveCount: 4,
     },
   ];
 
   useEffect(() => {
     if (open) {
       setSubmitted(null);
-      setReportCount(loadSavedReports().length);
     }
   }, [open]);
-
-  useEffect(() => {
-    if (!open) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [open, onClose]);
 
   if (!open) return null;
 
@@ -182,13 +142,12 @@ export function FeltReportModal({
     } catch {
       // ignore storage quota errors
     }
-    setSelectedLevel(level);
     setSubmitted(entry);
-    setReportCount(next.length);
   };
 
   return (
     <div
+      ref={dialogRef}
       className="ios-backdrop-enter fixed inset-0 z-[100] flex items-end sm:items-center justify-center bg-black/35 backdrop-blur-[4px] p-0 sm:p-4"
       role="dialog"
       aria-modal="true"
@@ -197,31 +156,28 @@ export function FeltReportModal({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="ios-sheet-enter obs-float w-full sm:max-w-md rounded-t-[28px] sm:rounded-[28px] bg-base-100 p-5 sm:p-6 space-y-4 max-h-[90vh] overflow-y-auto thin-scroll">
+      <div className="ios-sheet-enter obs-float w-full sm:max-w-md rounded-t-[28px] sm:rounded-[28px] bg-base-100 p-5 sm:p-6 space-y-4 max-h-[90dvh] overflow-y-auto thin-scroll">
         {/* Header */}
         <div className="flex items-start justify-between gap-3">
           <div>
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-primary">
-              {pick('รายงานแรงสั่นสะเทือน', 'Felt Shaking Report', '震感上报')} · {pick('ขั้นตอน', 'Step', '步骤')} {submitted ? '2/2' : '1/2'}
-            </p>
             <h2 id="felt-report-title" className="text-xl font-bold text-base-content mt-0.5">
               {submitted
-                ? pick('ขอบคุณสำหรับการรายงาน', 'Thank you for reporting', '感谢您的上报')
-                : pick('เลือกระดับความรุนแรงที่รู้สึก', 'How strong was the shaking?', '请选择您感受到的震动强度')}
+                ? pick('บันทึกแล้ว', 'Saved', '已保存')
+                : pick('จดไว้ว่ารู้สึกสั่นแค่ไหน', 'Note how strong it felt', '记录您感受到的震动')}
             </h2>
-            <p className="text-[11px] text-secondary-ink mt-1">
+            <p className="text-xs text-secondary-ink mt-1">
               {pick(
-                'บันทึกไว้ดูย้อนหลังเฉพาะในเครื่องนี้เท่านั้น (ไม่ได้ส่งให้กรมอุตุฯ)',
-                'Saved locally on this device only (not sent to official agencies).',
-                '仅保存在本机供参考（不会发送至官方机构）。'
+                'เป็นบันทึกส่วนตัวในเครื่องนี้ ไม่ได้ส่งให้เราหรือหน่วยงานใด',
+                'A private note on this device. It is not sent to us or any agency.',
+                '仅作为本机的私人记录，不会发送给我们或任何机构。'
               )}
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="ปิดหน้าต่างรายงาน"
-            className="btn btn-sm btn-circle btn-ghost shrink-0"
+            aria-label={pick('ปิดหน้าต่างบันทึก', 'Close note', '关闭记录')}
+            className="btn btn-circle btn-ghost w-11 h-11 -mt-1 -mr-1 shrink-0"
           >
             <X className="w-4 h-4" />
           </button>
@@ -238,72 +194,36 @@ export function FeltReportModal({
                   `已记录: ${options.find((o) => o.level === submitted.level)?.title}`
                 )}
               </p>
-              <p className="text-xs text-[#2E7D32]/90 mt-1">
-                {pick(
-                  'ข้อมูลนี้ถูกเก็บไว้ในอุปกรณ์ของคุณเพื่อช่วยบันทึกเหตุการณ์เบื้องต้น',
-                  'Saved locally on your device for reference.',
-                  '数据已保存在您的设备本地以供参考。'
-                )}
-              </p>
             </div>
             <button
               type="button"
               onClick={onClose}
-              className="btn btn-sm rounded-full bg-[#2E7D32] hover:bg-[#1B5E20] text-white border-none px-6"
+              className="btn min-h-11 rounded-full bg-[#2E7D32] hover:bg-[#1B5E20] text-white border-none px-6"
             >
-              {pick('กลับสู่หน้าหลัก', 'Done', '返回首页')}
+              {pick('เสร็จสิ้น', 'Done', '完成')}
             </button>
           </div>
         ) : (
           <div className="space-y-3">
-            {options.map((opt) => {
-              const selected = selectedLevel === opt.level;
-              return (
-                <div
-                  key={opt.level}
-                  onClick={() => setSelectedLevel(opt.level)}
-                  className={`ios-press-sm rounded-[20px] p-4 flex items-center justify-between gap-3 cursor-pointer border ${
-                    selected
-                      ? 'border-primary bg-primary/[0.04] shadow-[0_6px_20px_-8px_rgba(230,57,70,0.28)]'
-                      : 'border-base-300 bg-base-100 hover:bg-base-200/70'
-                  }`}
-                >
-                  <div className="space-y-1.5 min-w-0">
-                    <div className="flex items-center gap-2">
-                      <span className="font-bold text-base text-base-content">{opt.title}</span>
-                      <span className="text-[11px] font-medium text-secondary-ink bg-base-200 px-2 py-0.5 rounded-full">
-                        {opt.magHint}
-                      </span>
-                    </div>
-                    <p className="text-xs text-secondary-ink leading-snug">{opt.subtitle}</p>
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleSubmit(opt.level);
-                      }}
-                      className={`mt-1 inline-flex items-center justify-center rounded-full px-4 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
-                        selected
-                          ? 'bg-primary text-white hover:bg-[#d62839]'
-                          : 'bg-base-200 text-base-content hover:bg-primary hover:text-white'
-                      }`}
-                    >
-                      {pick('บันทึกระดับนี้', 'Save this level', '记录此震感')}
-                    </button>
-                  </div>
-                  <BuildingIllustration
-                    tiltDeg={opt.tiltDeg}
-                    waveCount={opt.waveCount}
-                    selected={selected}
-                  />
-                </div>
-              );
-            })}
-            <p className="text-[11px] text-secondary-ink text-center pt-1">
+            {options.map((opt) => (
+              <button
+                key={opt.level}
+                type="button"
+                onClick={() => handleSubmit(opt.level)}
+                className="ios-press-sm w-full text-left rounded-[20px] px-4 py-2 flex items-center justify-between gap-3 cursor-pointer border border-base-300 bg-base-100 hover:border-primary hover:bg-primary/[0.04]"
+              >
+                <span className="min-w-0">
+                  <span className="block font-bold text-base text-base-content">{opt.title}</span>
+                  <span className="block text-sm text-secondary-ink leading-snug">{opt.subtitle}</span>
+                </span>
+                <BuildingIllustration tiltDeg={opt.tiltDeg} waveCount={opt.waveCount} />
+              </button>
+            ))}
+            <p className="text-xs text-secondary-ink text-center pt-1">
               {pick(
-                'หากรู้สึกสั่นแรงกว่านี้ ให้รีบหมอบใต้โต๊ะแข็งแรงและอยู่ห่างกระจกทันที',
-                'If shaking feels stronger than this, drop under a sturdy table away from glass immediately.',
-                '若震感更强，请立即趴在坚固桌下并远离玻璃。'
+                'ถ้ายังสั่นอยู่ หมอบใต้โต๊ะที่แข็งแรงและห่างจากกระจกก่อน แล้วค่อยกลับมาจด',
+                'If it is still shaking, get under a sturdy table away from glass first. The note can wait.',
+                '如果仍在摇晃，请先躲到坚固的桌下并远离玻璃，之后再记录。'
               )}
             </p>
           </div>

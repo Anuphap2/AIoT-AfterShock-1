@@ -1,9 +1,16 @@
 import { hours } from './checkpoints';
+import type { LocalizedText } from './errors';
 import type { SimulationFormValues } from '../types';
 
 export interface ValidationResult {
   valid: boolean;
-  errors: string[];
+  errors: LocalizedText[];
+}
+
+/** Null when blank, not a number or out of range. Number('') is 0, which would land in the Gulf of Guinea. */
+export function parseCoordinate(raw: string, limit: 90 | 180): number | null {
+  const value = Number(raw);
+  return raw.trim() !== '' && Number.isFinite(value) && Math.abs(value) <= limit ? value : null;
 }
 
 export function validateSimulationInputs(
@@ -11,40 +18,40 @@ export function validateSimulationInputs(
   userLat: number,
   userLon: number
 ): ValidationResult {
-  const errors: string[] = [];
+  const errors: LocalizedText[] = [];
 
   if (!Number.isFinite(sim.mag) || sim.mag < 2.0 || sim.mag > 9.5) {
-    errors.push('ขนาดแผ่นดินไหวต้องอยู่ระหว่าง 2.0 ถึง 9.5');
+    errors.push(['ขนาดแผ่นดินไหวต้องอยู่ระหว่าง 2.0 ถึง 9.5', 'Magnitude must be between 2.0 and 9.5', '震级须在 2.0 至 9.5 之间']);
   }
   if (!Number.isFinite(sim.lat) || sim.lat < -90 || sim.lat > 90) {
-    errors.push('ละติจูดศูนย์กลางต้องอยู่ระหว่าง -90 ถึง 90');
+    errors.push(['ละติจูดศูนย์กลางต้องอยู่ระหว่าง -90 ถึง 90', 'Epicenter latitude must be between -90 and 90', '震中纬度须在 -90 至 90 之间']);
   }
   if (!Number.isFinite(sim.lon) || sim.lon < -180 || sim.lon > 180) {
-    errors.push('ลองจิจูดศูนย์กลางต้องอยู่ระหว่าง -180 ถึง 180');
+    errors.push(['ลองจิจูดศูนย์กลางต้องอยู่ระหว่าง -180 ถึง 180', 'Epicenter longitude must be between -180 and 180', '震中经度须在 -180 至 180 之间']);
   }
   if (!Number.isFinite(sim.depth) || sim.depth < 0 || sim.depth > 700) {
-    errors.push('ความลึกต้องไม่ติดลบ (0–700 กม.)');
+    errors.push(['ความลึกต้องไม่ติดลบ (0–700 กม.)', 'Depth must be 0–700 km', '深度须为 0–700 km']);
   }
   if (!Number.isFinite(userLat) || userLat < -90 || userLat > 90) {
-    errors.push('ละติจูดผู้ใช้งานต้องอยู่ระหว่าง -90 ถึง 90');
+    errors.push(['ละติจูดผู้ใช้งานต้องอยู่ระหว่าง -90 ถึง 90', 'Your latitude must be between -90 and 90', '您的纬度须在 -90 至 90 之间']);
   }
   if (!Number.isFinite(userLon) || userLon < -180 || userLon > 180) {
-    errors.push('ลองจิจูดผู้ใช้งานต้องอยู่ระหว่าง -180 ถึง 180');
+    errors.push(['ลองจิจูดผู้ใช้งานต้องอยู่ระหว่าง -180 ถึง 180', 'Your longitude must be between -180 and 180', '您的经度须在 -180 至 180 之间']);
   }
   if (!Number.isFinite(sim.vpKmPerSec) || !Number.isFinite(sim.vsKmPerSec) || sim.vsKmPerSec <= 0) {
-    errors.push('ความเร็วคลื่น P และ S ต้องมากกว่า 0 กม./วินาที');
+    errors.push(['ความเร็วคลื่น P และ S ต้องมากกว่า 0 กม./วินาที', 'P and S wave speeds must be above 0 km/s', 'P 波和 S 波速度须大于 0 km/s']);
   } else if (sim.vpKmPerSec <= sim.vsKmPerSec) {
-    errors.push('ความเร็วคลื่น P (Vp) ต้องมากกว่าความเร็วคลื่น S (Vs)');
+    errors.push(['ความเร็วคลื่น P (Vp) ต้องมากกว่าความเร็วคลื่น S (Vs)', 'P-wave speed (Vp) must be higher than S-wave speed (Vs)', 'P 波速度 (Vp) 须大于 S 波速度 (Vs)']);
   }
   if (!Number.isFinite(sim.systemLatencySec) || sim.systemLatencySec < 0) {
-    errors.push('ความล่าช้าของระบบต้องไม่ติดลบ');
+    errors.push(['ความล่าช้าของระบบต้องไม่ติดลบ', 'System delay cannot be negative', '系统延迟不能为负']);
   }
   if (!Number.isFinite(sim.elapsedSec) || sim.elapsedSec < 0) {
-    errors.push('เวลาที่ผ่านไปหลังเกิดเหตุต้องไม่ติดลบ');
+    errors.push(['เวลาที่ผ่านไปหลังเกิดเหตุต้องไม่ติดลบ', 'Elapsed time cannot be negative', '已过时间不能为负']);
   }
 
   if (!hours.includes(sim.observationHours)) {
-    errors.push('กรุณาเลือกรอบประเมินที่รองรับ');
+    errors.push(['กรุณาเลือกรอบประเมินที่รองรับ', 'Choose one of the listed checkpoints', '请选择支持的评估时间点']);
   }
   return { valid: errors.length === 0, errors };
 }

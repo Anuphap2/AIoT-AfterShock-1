@@ -1,4 +1,5 @@
 import {
+  CircleHelp,
   Activity,
   AlertTriangle,
   BarChart3,
@@ -24,9 +25,7 @@ import {
   TrendingUp,
   X,
 } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AftershockPanel } from './components/AftershockPanel';
-import { BacktestView } from './components/BacktestView';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FeltReportModal } from './components/FeltReportModal';
 import { HumanStatusHero } from './components/HumanStatusHero';
 import { IosLiveHud } from './components/IosLiveHud';
@@ -42,12 +41,9 @@ import { SimulationGuideModal } from './components/SimulationGuideModal';
 import {
   SimulationBanner,
   SimulationParamsPanel,
-  SimulationScenarioStrip,
-  SimulationTimelineBar,
 } from './components/SimulationBar';
-import { StepGuideBar, type StepGuideItem } from './components/StepGuideBar';
 import { MotionBanner, MotionProvider } from './components/MotionMonitor';
-import { VirtualIoTPanel } from './components/VirtualIoTPanel';
+import { PageBoundary, PageSkeleton } from './components/PageBoundary';
 import { WaveImpactPanel } from './components/WaveImpactPanel';
 import { generateSyntheticAftershocks, type SimulatedAftershock } from './lib/aftershockSim';
 import {
@@ -59,8 +55,8 @@ import {
   triggerManualSync,
 } from './lib/api';
 import { hours, timeLabel } from './lib/checkpoints';
-import { CountryFlag } from './lib/flags';
-import { describeShaking, primaryAftershockProb } from './lib/humanize';
+import { friendlyError, type LocalizedText } from './lib/errors';
+import { describeShaking, primaryAftershockProb, shakeLevel } from './lib/humanize';
 import { LanguageSwitcher, useI18n } from './lib/i18n';
 import {
   createDefaultQuakeFilter,
@@ -68,6 +64,9 @@ import {
   isTodayLocal,
   type QuakeFilterState,
 } from './lib/quakeFilter';
+import { placeName } from './lib/places';
+import { loadLocation, loadTheme, readFlag, saveLocation, saveTheme, setFlag } from './lib/preferences';
+import { useDialog } from './lib/useDialog';
 import { SIMULATION_PRESETS, validateSimulationInputs } from './lib/validation';
 import type {
   BacktestMetrics,
@@ -78,17 +77,15 @@ import type {
   StoredQuake,
 } from './types';
 
-type ActiveTab = 'monitor' | 'forecast' | 'iot' | 'backtest';
+// Charts, formulas and the 3D viewer load only when their page opens.
+const AftershockPanel = lazy(() => import('./components/AftershockPanel').then((m) => ({ default: m.AftershockPanel })));
+const BacktestView = lazy(() => import('./components/BacktestView').then((m) => ({ default: m.BacktestView })));
+const VirtualIoTPanel = lazy(() => import('./components/VirtualIoTPanel').then((m) => ({ default: m.VirtualIoTPanel })));
 
-const QUICK_CITIES = [
-  { name: 'กรุงเทพฯ', lat: 13.7563, lon: 100.5018 },
-  { name: 'เชียงใหม่', lat: 18.7883, lon: 98.9853 },
-  { name: 'เชียงราย', lat: 19.9105, lon: 99.8406 },
-  { name: 'แม่ฮ่องสอน', lat: 19.302, lon: 97.9654 },
-  { name: 'ขอนแก่น', lat: 16.4419, lon: 102.836 },
-  { name: 'ภูเก็ต', lat: 7.8804, lon: 98.3923 },
-  { name: 'หาดใหญ่', lat: 7.0086, lon: 100.4747 },
-];
+const SIM_GUIDE_SEEN = 'asean-sim-guide-seen';
+const DEFAULT_LOCATION = { lat: 13.7563, lon: 100.5018, name: 'กรุงเทพฯ' };
+
+type ActiveTab = 'monitor' | 'forecast' | 'iot' | 'backtest';
 
 const WINDOW_SHORT_THAI: Record<string, string> = {
   '24h': '24 ชม.',
@@ -131,7 +128,7 @@ function pathFromRoute(tab: ActiveTab, mode: 'live' | 'simulation'): string {
 
 export default function App() {
   const { t, lang, pick } = useI18n();
-  const [theme, setTheme] = useState<AppThemeMode>('observatory-light');
+  const [theme, setTheme] = useState<AppThemeMode>(loadTheme);
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() => {
     try {
       return window.localStorage.getItem('asean-sidebar-collapsed') === '1';
@@ -147,10 +144,19 @@ export default function App() {
   );
   const [mobileView, setMobileView] = useState<'list' | 'map'>('map');
 
-  const [userLat, setUserLat] = useState(13.7563);
-  const [userLon, setUserLon] = useState(100.5018);
-  const [locationLabel, setLocationLabel] = useState('กรุงเทพฯ');
-  const [locationPicked, setLocationPicked] = useState(false);
+  const [savedLocation] = useState(loadLocation);
+  const [userLat, setUserLat] = useState((savedLocation ?? DEFAULT_LOCATION).lat);
+  const [userLon, setUserLon] = useState((savedLocation ?? DEFAULT_LOCATION).lon);
+  const [locationName, setLocationName] = useState((savedLocation ?? DEFAULT_LOCATION).name);
+  const [locationPicked, setLocationPicked] = useState(savedLocation !== null);
+  const locationLabel = placeName(locationName, lang);
+  const changeLocation = useCallback((lat: number, lon: number, name: string) => {
+    setUserLat(lat);
+    setUserLon(lon);
+    setLocationName(name);
+    setLocationPicked(true);
+    saveLocation({ lat, lon, name });
+  }, []);
   const [locationPickerOpen, setLocationPickerOpen] = useState(false);
   const [locationPromptOpen, setLocationPromptOpen] = useState<boolean>(() => {
     try {
@@ -160,10 +166,7 @@ export default function App() {
     }
   });
   const [locatingGps, setLocatingGps] = useState(false);
-  const [gpsPromptError, setGpsPromptError] = useState<string | null>(null);
-  const [manualLatInput, setManualLatInput] = useState('13.7563');
-  const [manualLonInput, setManualLonInput] = useState('100.5018');
-  const [manualCoordError, setManualCoordError] = useState<string | null>(null);
+  const [gpsPromptError, setGpsPromptError] = useState<LocalizedText | null>(null);
   const [feltReportOpen, setFeltReportOpen] = useState(false);
   const [alertPopupOpen, setAlertPopupOpen] = useState(false);
   const [alertPopupPreview, setAlertPopupPreview] = useState(false);
@@ -191,6 +194,7 @@ export default function App() {
   const [revision, setRevision] = useState(0);
   const [iotStatus, setIotStatus] = useState<IoTStatusPayload | null>(null);
   const [backtest, setBacktest] = useState<BacktestMetrics | null>(null);
+  const [backtestFailed, setBacktestFailed] = useState(false);
 
   const [simValues, setSimValues] = useState<SimulationFormValues>(SIMULATION_PRESETS[0].values);
   const [simInspectorTab, setSimInspectorTab] = useState<'params' | 'timeline' | 'verdict'>('params');
@@ -203,15 +207,8 @@ export default function App() {
   const [loadingFeed, setLoadingFeed] = useState(false);
   const [syncing, setSyncing] = useState(false);
   const [busyPred, setBusyPred] = useState(false);
-  const [errorBanner, setErrorBanner] = useState<string | null>(null);
+  const [errorBanner, setErrorBanner] = useState<LocalizedText | null>(null);
 
-  const [guideCollapsed, setGuideCollapsed] = useState<boolean>(() => {
-    try {
-      return window.localStorage.getItem('asean-guide-collapsed') === '1';
-    } catch {
-      return false;
-    }
-  });
 
   // Sync activeTab / mode cleanly with browser URL path (supports direct links & Back/Forward)
   useEffect(() => {
@@ -226,12 +223,17 @@ export default function App() {
     if (typeof window === 'undefined') return;
     const onPopState = () => {
       const next = routeFromPath(window.location.pathname);
-      setActiveTab(next.tab);
-      setMode(next.mode);
+      goTo(next.tab, next.mode);
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
-  }, []);
+  });
+
+  /** Only a real result for the event on screen; a simulated or previous one never counts as live. */
+  const livePrediction =
+    prediction?.mode === 'live' && prediction.event.id === selectedQuake?.id ? prediction : null;
+  const simPrediction = prediction?.mode === 'simulation' ? prediction : null;
+  const eventPlace = livePrediction ? placeName(livePrediction.event.place, lang) : '';
 
   const simValidation = useMemo(
     () => validateSimulationInputs(simValues, userLat, userLon),
@@ -240,6 +242,7 @@ export default function App() {
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
+    saveTheme(theme);
   }, [theme]);
 
   useEffect(() => {
@@ -258,7 +261,7 @@ export default function App() {
   }, [prediction]);
 
   useEffect(() => {
-    if (activeTab === 'monitor' && mode === 'simulation') {
+    if (activeTab === 'monitor' && mode === 'simulation' && !readFlag(SIM_GUIDE_SEEN)) {
       setSimGuideOpen(true);
     }
   }, [activeTab, mode]);
@@ -276,21 +279,16 @@ export default function App() {
     });
   };
 
-  // Close menus on Escape and return focus cleanly
+  // Escape cancels pin placement; dialogs handle their own Escape in useDialog
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        if (locationPickerOpen) {
-          setLocationPickerOpen(false);
-          locationBtnRef.current?.focus();
-        }
-        if (moreMenuOpen) setMoreMenuOpen(false);
         if (mapClickMode !== 'browse') setMapClickMode('browse');
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [locationPickerOpen, moreMenuOpen, mapClickMode]);
+  }, [mapClickMode]);
 
   const loadQuakes = useCallback(async (isBackgroundRefresh = false) => {
     if (!isBackgroundRefresh) setLoadingFeed(true);
@@ -322,11 +320,8 @@ export default function App() {
       }
     } catch (err) {
       setApiOnline(false);
-      const detail = err instanceof Error ? err.message : '';
       setErrorBanner(
-        detail && !detail.startsWith('API Error')
-          ? `ไม่สามารถเชื่อมต่อข้อมูลสดได้ (${detail})`
-          : 'ขณะนี้ไม่สามารถเชื่อมต่อระบบข้อมูลแผ่นดินไหวได้ กรุณาลองใหม่อีกครั้ง หรือสลับไปทดลองโหมดจำลองเหตุ'
+        friendlyError(err, ['โหลดรายการแผ่นดินไหวไม่สำเร็จ', 'Could not load the earthquake list.', '无法加载地震列表。'])
       );
     } finally {
       if (!isBackgroundRefresh) setLoadingFeed(false);
@@ -345,10 +340,18 @@ export default function App() {
 
   useEffect(() => {
     void loadQuakes(false);
+  }, []);
+
+  const loadBacktest = useCallback(() => {
+    setBacktestFailed(false);
     fetchBacktestMetrics()
       .then(setBacktest)
-      .catch(() => {});
+      .catch(() => setBacktestFailed(true));
   }, []);
+
+  useEffect(() => {
+    if (activeTab === 'backtest' && !backtest) loadBacktest();
+  }, [activeTab, backtest, loadBacktest]);
 
   useEffect(() => {
     if (mode !== 'live') return;
@@ -392,7 +395,9 @@ export default function App() {
       .catch((err) => {
         if (!cancelled) {
           setPrediction(null);
-          setErrorBanner(err instanceof Error ? err.message : 'คำนวณความเสี่ยงไม่สำเร็จ');
+          setErrorBanner(
+            friendlyError(err, ['คำนวณความเสี่ยงไม่สำเร็จ', 'Could not calculate the risk.', '风险计算失败。'])
+          );
         }
       })
       .finally(() => {
@@ -420,7 +425,9 @@ export default function App() {
       } catch (err) {
         if (run !== simulationRun.current) return;
         setPrediction(null);
-        setErrorBanner(err instanceof Error ? err.message : 'จำลองเหตุการณ์ไม่สำเร็จ');
+        setErrorBanner(
+          friendlyError(err, ['จำลองเหตุการณ์ไม่สำเร็จ', 'The simulation could not run.', '模拟运行失败。'])
+        );
       } finally {
         if (run === simulationRun.current) setBusyPred(false);
       }
@@ -443,10 +450,23 @@ export default function App() {
       await loadQuakes(false);
       refresh();
     } catch (err) {
-      setErrorBanner(err instanceof Error ? err.message : 'อัปเดตข้อมูลล่าสุดไม่สำเร็จ');
+      setErrorBanner(
+        friendlyError(err, ['อัปเดตข้อมูลล่าสุดไม่สำเร็จ', 'Could not refresh the data.', '数据更新失败。'])
+      );
     } finally {
       setSyncing(false);
     }
+  };
+
+  const retryAfterError = () => {
+    setErrorBanner(null);
+    if (mode === 'simulation') {
+      void executeSimulation();
+      return;
+    }
+    void loadQuakes(false);
+    refresh();
+    if (activeTab === 'backtest' && !backtest) loadBacktest();
   };
 
   const dismissLocationPrompt = () => {
@@ -462,7 +482,11 @@ export default function App() {
   const handleUseBrowserGps = () => {
     setGpsPromptError(null);
     if (!navigator.geolocation) {
-      const msg = 'อุปกรณ์นี้ไม่รองรับ GPS กรุณาเลือกจังหวัดหรือปักหมุดบนแผนที่แทน';
+      const msg: LocalizedText = [
+        'อุปกรณ์นี้ไม่รองรับ GPS กรุณาเลือกจังหวัดหรือปักหมุดบนแผนที่แทน',
+        'This device has no GPS. Choose a city or drop a pin on the map instead.',
+        '此设备不支持 GPS，请选择城市或在地图上标记位置。',
+      ];
       setGpsPromptError(msg);
       setErrorBanner(msg);
       return;
@@ -472,18 +496,17 @@ export default function App() {
       (pos) => {
         const lat = Number(pos.coords.latitude.toFixed(4));
         const lon = Number(pos.coords.longitude.toFixed(4));
-        setUserLat(lat);
-        setUserLon(lon);
-        setManualLatInput(String(lat));
-        setManualLonInput(String(lon));
-        setLocationLabel('ตำแหน่งปัจจุบัน (GPS)');
-        setLocationPicked(true);
+        changeLocation(lat, lon, 'ตำแหน่งปัจจุบัน (GPS)');
         setLocatingGps(false);
         setLocationPickerOpen(false);
         dismissLocationPrompt();
       },
       () => {
-        const msg = 'ยังไม่ได้รับสิทธิ์เข้าถึงตำแหน่ง GPS กรุณากดอนุญาตในเบราว์เซอร์ หรือเลือกจังหวัด/ปักหมุดแทน';
+        const msg: LocalizedText = [
+          'ยังไม่ได้รับสิทธิ์เข้าถึงตำแหน่ง GPS กรุณากดอนุญาตในเบราว์เซอร์ หรือเลือกจังหวัด/ปักหมุดแทน',
+          'Location access was not allowed. Allow it in the browser, or choose a city or drop a pin.',
+          '未获得定位权限。请在浏览器中允许，或选择城市、在地图上标记。',
+        ];
         setLocatingGps(false);
         setGpsPromptError(msg);
         setErrorBanner(msg);
@@ -502,8 +525,9 @@ export default function App() {
     }, 60);
   };
 
-  const toggleMode = (nextMode: 'live' | 'simulation') => {
-    setActiveTab('monitor');
+  /** The only way to change page or mode, so results of one mode never stay on screen in the other. */
+  const goTo = (tab: ActiveTab, nextMode: 'live' | 'simulation' = mode) => {
+    setActiveTab(tab);
     setMoreMenuOpen(false);
     if (mode === nextMode) return;
     simulationRun.current++;
@@ -514,6 +538,8 @@ export default function App() {
       setActiveSimAftershockId(null);
     }
     setBusyPred(false);
+    setErrorBanner(null);
+    setAlertPopupOpen(false);
     setPrediction(null);
     setMode(nextMode);
   };
@@ -624,91 +650,23 @@ export default function App() {
     [quakesData?.events, quakeFilter, userLat, userLon]
   );
 
-  const selectCity = (city: (typeof QUICK_CITIES)[number]) => {
-    setUserLat(city.lat);
-    setUserLon(city.lon);
-    setLocationLabel(city.name);
-    setLocationPicked(true);
-    setLocationPickerOpen(false);
-    locationBtnRef.current?.focus();
+  const closeSimGuide = () => {
+    setFlag(SIM_GUIDE_SEEN);
+    setSimGuideOpen(false);
   };
 
-  const toggleGuideCollapsed = (next: boolean) => {
-    setGuideCollapsed(next);
-    try {
-      window.localStorage.setItem('asean-guide-collapsed', next ? '1' : '0');
-    } catch {
-      // Ignore storage errors
-    }
-  };
+  const guideButton = (
+    <button
+      type="button"
+      onClick={() => setSimGuideOpen(true)}
+      className="ios-press shrink-0 inline-flex items-center gap-1.5 rounded-full bg-base-100 border border-base-300/80 px-3 min-h-11 text-xs font-semibold cursor-pointer shadow-sm"
+    >
+      <CircleHelp className="w-4 h-4" />
+      {pick('วิธีใช้', 'How to use', '使用方法')}
+    </button>
+  );
 
-  const guideSteps: StepGuideItem[] =
-    mode === 'simulation'
-      ? [
-          {
-            num: 1,
-            title: 'เลือกเหตุการณ์',
-            hint: 'ตัวอย่างเหตุการณ์ หรือปักจุดเอง',
-            done: prediction?.mode === 'simulation',
-            active: prediction?.mode !== 'simulation',
-            onClick: () =>
-              simSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }),
-          },
-          {
-            num: 2,
-            title: 'สร้างชุด 48 ชม.',
-            hint: 'สุ่มลูกอาฟเตอร์ช็อก',
-            done: simulatedAftershocks.length > 0,
-            active: prediction?.mode === 'simulation' && simulatedAftershocks.length === 0,
-            onClick: () => {
-              setSimInspectorTab('timeline');
-            },
-          },
-          {
-            num: 3,
-            title: 'สำรวจเวลา',
-            hint: 'กดเล่นหรือเลือก 9 จุด',
-            done: timelinePlaying,
-            active: simulatedAftershocks.length > 0 && !timelinePlaying,
-            onClick: () => {
-              if (simulatedAftershocks.length > 0) handleToggleTimeline();
-            },
-          },
-        ]
-      : [
-          {
-            num: 1,
-            title: `เลือกพื้นที่ (${locationLabel})`,
-            hint: 'เปลี่ยนจังหวัดหรือ GPS',
-            done: locationPicked,
-            active: !locationPicked && !selectedQuake,
-            onClick: () => {
-              setMoreMenuOpen(false);
-              setLocationPickerOpen(true);
-            },
-          },
-          {
-            num: 2,
-            title: 'เลือกเหตุแผ่นดินไหว',
-            hint: 'กรอง M4+/M5+ แล้วแตะแถว',
-            done: Boolean(selectedQuake),
-            active: !selectedQuake,
-            onClick: () => {
-              setMobileView('list');
-              feedSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            },
-          },
-          {
-            num: 3,
-            title: 'อ่านผลประเมิน',
-            hint: 'MMI และโอกาสอาฟเตอร์ช็อก',
-            done: Boolean(prediction && prediction.mode === 'live'),
-            active: Boolean(selectedQuake && !prediction),
-            onClick: () =>
-              heroSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }),
-          },
-        ];
-
+  const moreSheetRef = useDialog(moreMenuOpen, () => setMoreMenuOpen(false));
 
   const isNavActive = (key: 'live' | 'forecast' | 'sim' | 'iot' | 'backtest') => {
     if (key === 'live') return activeTab === 'monitor' && mode === 'live';
@@ -716,52 +674,51 @@ export default function App() {
     return activeTab === key;
   };
 
+  const themeToggleLabel =
+    theme === 'observatory-light'
+      ? pick('เปลี่ยนเป็นโหมดกลางคืน', 'Switch to dark theme', '切换到深色主题')
+      : pick('เปลี่ยนเป็นโหมดกลางวัน', 'Switch to light theme', '切换到浅色主题');
+
   const navItems = [
     {
       key: 'live' as const,
       label: t('navLive'),
       sub: `${quakesData?.events.length ?? 0} ${t('navLiveSub')}`,
       Icon: MapIcon,
-      onClick: () => {
-        setActiveTab('monitor');
-        if (mode !== 'live') toggleMode('live');
-      },
+      onClick: () => goTo('monitor', 'live'),
     },
     {
       key: 'forecast' as const,
       label: t('navForecast'),
       sub: t('navForecastSub'),
       Icon: TrendingUp,
-      onClick: () => {
-        setMode('live');
-        setActiveTab('forecast');
-      },
+      onClick: () => goTo('forecast', 'live'),
     },
     {
       key: 'sim' as const,
       label: t('navSim'),
       sub: t('navSimSub'),
       Icon: FlaskConical,
-      onClick: () => toggleMode('simulation'),
+      onClick: () => goTo('monitor', 'simulation'),
     },
     {
       key: 'iot' as const,
       label: t('navIot'),
       sub: t('navIotSub'),
       Icon: Cpu,
-      onClick: () => setActiveTab('iot'),
+      onClick: () => goTo('iot'),
     },
     {
       key: 'backtest' as const,
       label: t('navBacktest'),
       sub: t('navBacktestSub'),
       Icon: BarChart3,
-      onClick: () => setActiveTab('backtest'),
+      onClick: () => goTo('backtest'),
     },
   ];
 
   return (
-    <div className="relative h-dvh w-screen overflow-hidden flex flex-col lg:flex-row bg-base-200 text-base-content select-none">
+    <div className="relative h-dvh w-screen overflow-hidden flex flex-col lg:flex-row bg-base-200 text-base-content">
       {/* Global SVG Liquid Glass Distortion Filter (#lg-dist) + Subtle Dotted Grid */}
       <svg
         aria-hidden="true"
@@ -799,6 +756,7 @@ export default function App() {
       </svg>
       {/* ======================== DESKTOP FLOATING COLLAPSIBLE iOS SIDEBAR (lg+) ======================== */}
       <aside
+        aria-label={pick('เมนูหลัก', 'Main menu', '主菜单')}
         className={`relative hidden lg:flex shrink-0 flex-col justify-between my-3 ml-3 rounded-[26px] bg-base-100/95 backdrop-blur-xl border border-base-300/70 shadow-[0_14px_38px_-12px_rgba(0,0,0,0.16)] z-30 transition-[width,padding] duration-300 ${
           sidebarCollapsed ? 'lg:w-[74px] px-2.5 py-4' : 'lg:w-[252px] p-4'
         }`}
@@ -808,12 +766,11 @@ export default function App() {
         <button
           type="button"
           onClick={toggleSidebarCollapsed}
-          aria-label={sidebarCollapsed ? 'ขยายแถบเมนูด้านข้าง' : 'พับแถบเมนูด้านข้าง'}
-          title={sidebarCollapsed ? 'ขยายเมนู' : 'พับเมนู'}
+          aria-label={sidebarCollapsed ? pick('ขยายแถบเมนูด้านข้าง', 'Expand sidebar', '展开侧栏') : pick('พับแถบเมนูด้านข้าง', 'Collapse sidebar', '收起侧栏')}
           className={`ios-press absolute -right-3.5 top-1/2 -translate-y-1/2 z-40 w-7 h-7 rounded-full border flex items-center justify-center cursor-pointer transition-all duration-200 ${
             sidebarCollapsed
-              ? 'bg-[#FF2D20] border-[#FF2D20] text-white shadow-[0_4px_14px_rgba(255,45,32,0.42)] hover:bg-white hover:border-[#FF2D20] hover:text-[#FF2D20] active:bg-white active:border-[#D92318] active:text-[#D92318]'
-              : 'bg-base-100 border-base-300/80 text-base-content shadow-[0_4px_12px_rgba(0,0,0,0.14)] hover:bg-[#FF2D20] hover:border-[#FF2D20] hover:text-white hover:shadow-[0_4px_14px_rgba(255,45,32,0.38)] active:bg-[#D92318] active:border-[#D92318] active:text-white'
+              ? 'bg-brand border-brand text-white shadow-[0_4px_14px_rgba(255,45,32,0.42)] hover:bg-white hover:border-brand hover:text-primary active:bg-white active:border-[#D92318] active:text-[#D92318]'
+              : 'bg-base-100 border-base-300/80 text-base-content shadow-[0_4px_12px_rgba(0,0,0,0.14)] hover:bg-brand hover:border-brand hover:text-white hover:shadow-[0_4px_14px_rgba(255,45,32,0.38)] active:bg-[#D92318] active:border-[#D92318] active:text-white'
           }`}
         >
           {sidebarCollapsed ? (
@@ -827,11 +784,8 @@ export default function App() {
           {/* Custom Red Seismic Map-Pin App Logo + Title */}
           <button
             type="button"
-            title="เช็กแผ่นดินไหว"
-            onClick={() => {
-              setActiveTab('monitor');
-              if (mode !== 'live') toggleMode('live');
-            }}
+            aria-label={sidebarCollapsed ? t('appName') : undefined}
+            onClick={() => goTo('monitor', 'live')}
             className={`w-full flex items-center pb-3.5 border-b border-base-300/60 text-left cursor-pointer group ${
               sidebarCollapsed ? 'justify-center px-0' : 'gap-3 px-0.5'
             }`}
@@ -858,7 +812,7 @@ export default function App() {
                 <div className="font-bold text-[16px] tracking-[-0.02em] leading-tight truncate text-base-content">
                   {t('appName')}
                 </div>
-                <div className="text-[11px] text-secondary-ink flex items-center gap-1.5 mt-0.5">
+                <div className="text-xs text-secondary-ink flex items-center gap-1.5 mt-0.5">
                   <span
                     className={`inline-block w-2 h-2 rounded-full ${
                       apiOnline === true && !quakesData?.stale ? 'bg-success' : 'bg-warning'
@@ -877,7 +831,7 @@ export default function App() {
           </button>
 
           {/* Primary Navigation Sub-pages */}
-          <nav aria-label="เมนูหลัก" className="space-y-1.5">
+          <nav aria-label={pick('เมนูหลัก', 'Main menu', '主菜单')} className="space-y-1.5">
             {navItems.map(({ key, label, sub, Icon, onClick }) => {
               const active = isNavActive(key);
               return (
@@ -885,18 +839,18 @@ export default function App() {
                   key={key}
                   type="button"
                   title={label}
-                  aria-label={label}
+                  aria-label={sidebarCollapsed ? label : undefined}
                   aria-current={active ? 'page' : undefined}
                   onClick={onClick}
                   className={`ios-press w-full flex items-center rounded-[16px] text-left cursor-pointer ${
                     sidebarCollapsed ? 'justify-center p-2.5' : 'gap-3 px-3 py-2.5'
                   } ${
                     active
-                      ? 'bg-[#FF2D20] text-white shadow-[0_8px_20px_-6px_rgba(255,45,32,0.55)]'
+                      ? 'bg-brand text-white shadow-[0_8px_20px_-6px_rgba(255,45,32,0.55)]'
                       : 'text-base-content hover:bg-base-200/80'
                   }`}
                 >
-                  <Icon className={`w-5 h-5 shrink-0 ${active ? 'text-white' : 'text-[#FF2D20]'}`} />
+                  <Icon className={`w-5 h-5 shrink-0 ${active ? 'text-white' : 'text-primary'}`} />
                   {!sidebarCollapsed && (
                     <div
                       className={`min-w-0 flex-1 pl-2.5 border-l ${
@@ -905,8 +859,8 @@ export default function App() {
                     >
                       <div className="text-[14px] font-bold leading-tight truncate">{label}</div>
                       <div
-                        className={`text-[11px] leading-tight mt-0.5 truncate ${
-                          active ? 'text-white/85' : 'text-secondary-ink'
+                        className={`text-xs leading-tight mt-0.5 truncate ${
+                          active ? 'text-white' : 'text-secondary-ink'
                         }`}
                       >
                         {sub}
@@ -926,21 +880,23 @@ export default function App() {
               <button
                 ref={locationBtnRef}
                 type="button"
-                title={`พื้นที่: ${locationLabel}`}
+                title={`${pick('พื้นที่:', 'Location:', '位置：')} ${locationLabel}`}
+                aria-label={`${pick('เปลี่ยนพื้นที่:', 'Change location:', '更改位置：')} ${locationLabel}`}
                 onClick={() => setLocationPickerOpen((v) => !v)}
-                className="ios-press w-10 h-10 rounded-xl hover:bg-base-200 flex items-center justify-center text-[#FF2D20] cursor-pointer"
+                className="ios-press w-11 h-11 rounded-xl hover:bg-base-200 flex items-center justify-center text-primary cursor-pointer"
               >
                 <MapPin className="w-5 h-5" />
               </button>
               <button
                 type="button"
-                title={theme === 'observatory-light' ? 'เปลี่ยนเป็นโหมดกลางคืน' : 'เปลี่ยนเป็นโหมดกลางวัน'}
+                title={themeToggleLabel}
+                aria-label={themeToggleLabel}
                 onClick={() =>
                   setTheme((t) =>
                     t === 'observatory-light' ? 'observatory-dark' : 'observatory-light'
                   )
                 }
-                className="ios-press w-10 h-10 rounded-xl hover:bg-base-200 flex items-center justify-center text-[#FF2D20] cursor-pointer"
+                className="ios-press w-11 h-11 rounded-xl hover:bg-base-200 flex items-center justify-center text-primary cursor-pointer"
               >
                 {theme === 'observatory-light' ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
               </button>
@@ -948,17 +904,19 @@ export default function App() {
               <button
                 type="button"
                 title={t('feltThis')}
+                aria-label={t('feltThis')}
                 onClick={() => setFeltReportOpen(true)}
-                className="ios-press w-10 h-10 rounded-xl hover:bg-base-200 flex items-center justify-center text-[#FF2D20] cursor-pointer"
+                className="ios-press w-11 h-11 rounded-xl hover:bg-base-200 flex items-center justify-center text-primary cursor-pointer"
               >
                 <Plus className="w-5 h-5 stroke-[2.5]" />
               </button>
               <button
                 type="button"
-                title="ซิงค์ข้อมูลล่าสุด"
+                title={t('syncTitle')}
+                aria-label={t('syncTitle')}
                 disabled={syncing}
                 onClick={handleManualSync}
-                className="ios-press w-10 h-10 rounded-xl hover:bg-base-200 flex items-center justify-center text-[#FF2D20] cursor-pointer"
+                className="ios-press w-11 h-11 rounded-xl hover:bg-base-200 flex items-center justify-center text-primary cursor-pointer"
               >
                 <RefreshCw className={`w-4 h-4 ${syncing ? 'animate-spin' : ''}`} />
               </button>
@@ -970,10 +928,10 @@ export default function App() {
                 ref={locationBtnRef}
                 type="button"
                 onClick={() => setLocationPickerOpen((v) => !v)}
-                className="ios-press w-full flex items-center justify-between gap-2 px-3 py-2 rounded-[14px] bg-base-100 border border-base-300/80 hover:bg-base-200/60 cursor-pointer"
+                className="ios-press w-full flex items-center justify-between gap-2 px-3 min-h-11 rounded-[14px] bg-base-100 border border-base-300/80 hover:bg-base-200/60 cursor-pointer"
               >
                 <span className="flex items-center gap-2.5 min-w-0">
-                  <CountryFlag code="TH" className="w-6 h-4" />
+                  <MapPin className="w-4 h-4 text-primary shrink-0" />
                   <span className="h-4 w-px bg-base-300/80 shrink-0" />
                   <span className="text-[13px] font-semibold truncate">{locationLabel}</span>
                 </span>
@@ -991,7 +949,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => setFeltReportOpen(true)}
-                  className="ios-press flex-1 rounded-[14px] py-2 px-3 bg-base-100 border border-[#FF2D20]/60 hover:bg-[#FF2D20]/[0.06] inline-flex items-center justify-center gap-1.5 text-[13px] font-bold text-[#FF2D20] cursor-pointer"
+                  className="ios-press flex-1 rounded-[14px] min-h-11 px-3 bg-base-100 border border-brand/60 hover:bg-brand/[0.06] inline-flex items-center justify-center gap-1.5 text-[13px] font-bold text-primary cursor-pointer"
                 >
                   <Plus className="w-4 h-4 stroke-[2.5]" />
                   <span>{t('feltThis')}</span>
@@ -1002,7 +960,7 @@ export default function App() {
                   disabled={syncing}
                   title={t('syncTitle')}
                   aria-label={t('syncTitle')}
-                  className="ios-press w-10 h-[38px] rounded-[14px] bg-base-100 border border-base-300/80 flex items-center justify-center text-[#FF2D20] hover:bg-base-200/70 cursor-pointer shrink-0"
+                  className="ios-press w-11 h-11 rounded-[14px] bg-base-100 border border-base-300/80 flex items-center justify-center text-primary hover:bg-base-200/70 cursor-pointer shrink-0"
                 >
                   <RefreshCw className={`w-4 h-4 ${syncing ? 'animate-spin' : ''}`} />
                 </button>
@@ -1013,15 +971,14 @@ export default function App() {
       </aside>
 
       {/* ======================== MOBILE TOP GLASS BAR (< lg) ======================== */}
-      <header className="lg:hidden shrink-0 px-3 pt-2.5 pb-1.5 z-30 bg-base-200/80 backdrop-blur-md">
-        <div className="liquid-glass rounded-full px-3 py-1.5 flex items-center justify-between gap-2">
+      <header className="lg:hidden shrink-0 px-3 pt-2.5 pb-1.5 short:pl-[86px] short:pt-1.5 short:pb-0 z-30 bg-base-200/80 backdrop-blur-md">
+        <div className="liquid-glass rounded-full pl-3 pr-1.5 py-0.5 flex items-center justify-between gap-2">
           <button
             type="button"
             onClick={() => setLocationPickerOpen(true)}
-            className="flex items-center gap-2 min-w-0 cursor-pointer"
+            className="flex items-center gap-2 min-w-0 min-h-11 cursor-pointer"
           >
             <img src="/favicon.svg" alt="" className="w-6 h-7 shrink-0" />
-            <CountryFlag code="TH" className="w-5 h-3.5" />
             <span className="text-xs font-bold truncate">{locationLabel}</span>
             <ChevronDown className="w-3 h-3 text-secondary-ink shrink-0" />
           </button>
@@ -1035,8 +992,8 @@ export default function App() {
                   t === 'observatory-light' ? 'observatory-dark' : 'observatory-light'
                 )
               }
-              aria-label="สลับธีมกลางวันหรือกลางคืน"
-              className="w-8 h-8 rounded-full bg-base-200/80 flex items-center justify-center text-base-content cursor-pointer"
+              aria-label={themeToggleLabel}
+              className="w-11 h-11 rounded-full bg-base-200/80 flex items-center justify-center text-base-content cursor-pointer"
             >
               {theme === 'observatory-light' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
             </button>
@@ -1044,8 +1001,8 @@ export default function App() {
               type="button"
               onClick={handleManualSync}
               disabled={syncing}
-              aria-label="อัปเดตข้อมูลล่าสุด"
-              className="w-8 h-8 rounded-full bg-base-200/80 flex items-center justify-center text-base-content cursor-pointer"
+              aria-label={t('syncTitle')}
+              className="w-11 h-11 rounded-full bg-base-200/80 flex items-center justify-center text-base-content cursor-pointer"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${syncing ? 'animate-spin' : ''}`} />
             </button>
@@ -1055,22 +1012,30 @@ export default function App() {
 
       {/* ======================== MAIN ZERO-SCROLL WORKSPACE ======================== */}
       <MotionProvider live={mode === 'live'}>
-      <main className="flex-1 min-w-0 min-h-0 flex flex-col overflow-hidden relative z-0 isolate">
-        {activeTab !== 'iot' && <MotionBanner onInspect={() => setActiveTab('iot')} />}
+      <main className="short:pl-[76px] flex-1 min-w-0 min-h-0 flex flex-col overflow-hidden relative z-0 isolate">
+        {activeTab !== 'iot' && <MotionBanner onInspect={() => goTo('iot')} />}
         {errorBanner && (
           <div
             role="alert"
-            className="mx-3 mt-2 liquid-glass px-3.5 py-2 flex items-center justify-between gap-2 text-xs z-20 shrink-0"
+            className="mx-3 mt-2 liquid-glass px-3.5 py-1 flex items-center justify-between gap-2 text-xs z-20 shrink-0"
           >
             <span className="flex items-center gap-2 min-w-0">
               <AlertTriangle className="w-4 h-4 tone-critical-text shrink-0" />
-              <span className="truncate">{errorBanner}</span>
+              <span>{pick(...errorBanner)}</span>
             </span>
             <button
               type="button"
+              onClick={retryAfterError}
+              className="btn btn-sm btn-primary rounded-full ml-auto shrink-0 min-h-11"
+            >
+              <RefreshCw className="w-3.5 h-3.5" />
+              {pick('ลองใหม่', 'Try again', '重试')}
+            </button>
+            <button
+              type="button"
               onClick={() => setErrorBanner(null)}
-              className="btn btn-xs btn-ghost btn-circle shrink-0"
-              aria-label="ปิดการแจ้งเตือน"
+              className="btn btn-ghost btn-circle w-11 h-11 shrink-0"
+              aria-label={pick('ปิดการแจ้งเตือน', 'Dismiss message', '关闭提示')}
             >
               <X className="w-3.5 h-3.5" />
             </button>
@@ -1079,7 +1044,8 @@ export default function App() {
 
         {/* 1. LIVE MAP VIEW — ZERO VERTICAL SCROLL (Wide Map + Compact 340px Feed) */}
         {activeTab === 'monitor' && mode === 'live' && (
-          <div className="ios-view-enter flex-1 min-h-0 p-2.5 lg:p-3.5 pb-20 lg:pb-3.5 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_340px] gap-3 overflow-hidden">
+          <div className="ios-view-enter flex-1 min-h-0 p-2.5 lg:p-3.5 pb-20 short:pb-2.5 lg:pb-3.5 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_340px] gap-3 overflow-hidden">
+            <h1 className="sr-only">{t('navLive')}</h1>
             {/* Map Column (60% Desktop / Full Mobile when mobileView==='map') */}
             <div
               ref={mapSectionRef}
@@ -1090,29 +1056,25 @@ export default function App() {
               <SeismicMap
                 quakes={filteredLiveQuakes}
                 selectedQuakeId={selectedQuake?.id ?? null}
-                prediction={prediction}
+                prediction={livePrediction}
                 userLat={userLat}
                 userLon={userLon}
                 locationLabel={locationLabel}
                 clickMode={mapClickMode}
                 onChangeClickMode={setMapClickMode}
                 onSelectQuake={(q) => setSelectedQuake(q)}
-                onChangeUserLocation={(lat, lon, label) => {
-                  setUserLat(lat);
-                  setUserLon(lon);
-                  setLocationLabel(label ?? 'จุดที่ปักบนแผนที่');
-                  setLocationPicked(true);
-                }}
+                onChangeUserLocation={(lat, lon, label) => changeLocation(lat, lon, label ?? 'จุดที่ปักบนแผนที่')}
                 onUseGps={handleUseBrowserGps}
                 onOpenLocationPicker={() => setLocationPickerOpen(true)}
               />
               {/* Floating iOS Frosted-Glass Live Status & Selected-Quake HUD */}
               <IosLiveHud
-                prediction={prediction}
+                prediction={livePrediction}
+                busy={busyPred}
                 selectedQuake={selectedQuake}
                 locationLabel={locationLabel}
                 onChangeLocation={() => setLocationPickerOpen(true)}
-                onOpenForecast={() => setActiveTab('forecast')}
+                onOpenForecast={() => goTo('forecast', 'live')}
               />
             </div>
 
@@ -1154,11 +1116,11 @@ export default function App() {
                   {t('forecastPageTitle')}
                 </h1>
                 <p className="text-xs text-secondary-ink">
-                  {prediction
+                  {livePrediction
                     ? pick(
-                        `กำลังดูเหตุขนาด ${prediction.event.mag.toFixed(1)} ที่ ${prediction.event.place} (เทียบกับตำแหน่งของคุณที่ ${locationLabel})`,
-                        `Viewing M${prediction.event.mag.toFixed(1)} at ${prediction.event.place} (relative to ${locationLabel})`,
-                        `当前查看 ${prediction.event.place} M${prediction.event.mag.toFixed(1)} 地震（相对于 ${locationLabel}）`
+                        `กำลังดูเหตุขนาด ${livePrediction.event.mag.toFixed(1)} ที่ ${eventPlace} (เทียบกับตำแหน่งของคุณที่ ${locationLabel})`,
+                        `Viewing M${livePrediction.event.mag.toFixed(1)} at ${eventPlace} (relative to ${locationLabel})`,
+                        `当前查看 ${eventPlace} M${livePrediction.event.mag.toFixed(1)} 地震（相对于 ${locationLabel}）`
                       )
                     : pick(
                         `เลือกเหตุแผ่นดินไหวจากแผนที่เพื่อดูแรงสั่นและวิธีรับมือที่ ${locationLabel}`,
@@ -1168,14 +1130,14 @@ export default function App() {
                 </p>
               </div>
               <div className="flex items-center gap-2">
-                {prediction && (
+                {livePrediction && (
                   <button
                     type="button"
                     onClick={() => {
                       setAlertPopupPreview(true);
                       setAlertPopupOpen(true);
                     }}
-                    className="ios-press btn btn-sm rounded-full bg-[#FF2D20] hover:bg-[#d92318] text-white border-0 gap-1.5"
+                    className="ios-press btn min-h-11 rounded-full bg-brand hover:bg-[#d92318] text-white border-0 gap-1.5"
                   >
                     <BellRing className="w-3.5 h-3.5" />
                     {t('alertSoundBtn')}
@@ -1183,8 +1145,8 @@ export default function App() {
                 )}
                 <button
                   type="button"
-                  onClick={() => setActiveTab('monitor')}
-                  className="ios-press btn btn-sm rounded-full bg-base-100 border border-base-300/70 gap-1"
+                  onClick={() => goTo('monitor', 'live')}
+                  className="ios-press btn min-h-11 rounded-full bg-base-100 border border-base-300/70 gap-1"
                 >
                   <MapIcon className="w-3.5 h-3.5 text-primary" />
                   {t('backToMap')}
@@ -1195,7 +1157,7 @@ export default function App() {
             {/* 1. Primary Impact Verdict at User's Location */}
             <div ref={heroSectionRef}>
               <HumanStatusHero
-                prediction={prediction}
+                prediction={livePrediction}
                 mode="live"
                 locationLabel={locationLabel}
                 locationPicked={locationPicked}
@@ -1205,40 +1167,41 @@ export default function App() {
                 busy={busyPred}
                 onChangeLocationClick={() => setLocationPickerOpen(true)}
                 onSelectEventClick={() => {
-                  setActiveTab('monitor');
+                  goTo('monitor', 'live');
                   setMobileView('list');
                 }}
               />
             </div>
 
-            {prediction && (
+            {livePrediction && (
               <>
                 {/* 2. Prominent Safety Measures & Action Checklist (มาตรการปฏิบัติตัวตามระดับ MMI) */}
                 {(() => {
-                  const mmi = prediction.siteImpact.estimatedMmi;
+                  const mmi = livePrediction.siteImpact.estimatedMmi;
+                  const level = shakeLevel(mmi);
                   const levelTag =
-                    mmi >= 5.0
+                    level === 3
                       ? { label: pick('สั่นแรง · ต้องรีบป้องกันตัว', 'Strong Shaking · Take Cover', '强烈震感 · 立即避险'), badge: 'bg-[#FF3B30]/15 text-[#D70015] dark:text-[#FF6961]', numBg: 'bg-[#FF3B30]' }
-                      : mmi >= 3.0
-                        ? { label: pick('สั่นพอรู้สึกได้ · ควรระวังตัว', 'Felt Shaking · Stay Alert', '有感地震 · 注意安全'), badge: 'bg-[#FF9500]/16 text-[#B25000] dark:text-[#FF9F0A]', numBg: 'bg-[#FF9500]' }
-                        : { label: pick('ปลอดภัย · ใช้ชีวิตได้ตามปกติ', 'Safe · Normal Conditions', '安全 · 正常生活'), badge: 'bg-[#34C759]/16 text-[#1E7E34] dark:text-[#30D158]', numBg: 'bg-[#34C759]' };
+                      : level >= 1
+                        ? { label: level === 2 ? pick('สั่นชัดเจน · ควรระวังตัว', 'Noticeable Shaking · Stay Alert', '明显震感 · 注意安全') : pick('สั่นเบา ๆ · ตั้งสติไว้', 'Light Shaking · Stay Calm', '轻微震感 · 保持冷静'), badge: 'bg-[#FF9500]/16 text-[#B25000] dark:text-[#FF9F0A]', numBg: 'bg-[#FF9500]' }
+                        : { label: pick('ไม่รู้สึกสั่น · ใช้ชีวิตได้ตามปกติ', 'Not Felt · Carry On as Normal', '无震感 · 正常生活'), badge: 'bg-[#34C759]/16 text-[#1E7E34] dark:text-[#30D158]', numBg: 'bg-[#34C759]' };
 
                   const measures: Array<{ code: string; pose: SafetyPose; title: string; desc: string }> =
-                    mmi >= 5.0
+                    level === 3
                       ? [
                           { code: pick('หมอบ', 'DROP', '趴下'), pose: 'drop', title: pick('หมอบใต้โต๊ะ', 'Drop Under Table', '趴下躲桌下'), desc: pick('บังศีรษะ ห่างกระจกและตู้สูง', 'Protect head, away from glass', '护住头部，远离玻璃与高柜') },
                           { code: pick('งดลิฟต์', 'NO LIFT', '禁电梯'), pose: 'no-elevator', title: pick('ห้ามใช้ลิฟต์', 'Do Not Use Lift', '禁止乘电梯'), desc: pick('ใช้บันไดหนีไฟเท่านั้น', 'Use emergency stairs only', '请使用安全楼梯') },
                           { code: pick('ทางออก', 'EXIT', '出口'), pose: 'evacuate', title: pick('ออกทางหนีไฟ', 'Emergency Exit', '紧急疏散'), desc: pick('หยุดสั่นแล้วรีบออกนอกอาคาร', 'Evacuate once shaking stops', '震动停止后迅速撤离建筑') },
                           { code: pick('จุดรวมพล', 'SAFE ZONE', '集合点'), pose: 'assembly', title: pick('จุดรวมพลที่โล่ง', 'Assembly Point', '开阔集合点'), desc: pick('รอเช็กอาฟเตอร์ช็อกในที่ปลอดภัย', 'Wait in open space for aftershocks', '在开阔安全区域留意余震') },
                         ]
-                      : mmi >= 3.0
+                      : level >= 1
                         ? [
-                            { code: pick('ระวัง', 'CAUTION', '注意'), pose: 'stay-away', title: pick('ห่างกระจก/ของแขวน', 'Away From Glass', '远离玻璃悬挂物'), desc: pick('ตึกสูงอาจรู้สึกโยกชัด', 'Upper floors may sway noticeably', '高层建筑可能有明显晃动') },
+                            { code: pick('ระวัง', 'CAUTION', '注意'), pose: 'stay-away', title: pick('ห่างกระจก/ของแขวน', 'Away From Glass', '远离玻璃悬挂物'), desc: level === 2 ? pick('ตึกสูงอาจรู้สึกโยกชัด', 'Upper floors may sway noticeably', '高层建筑可能有明显晃动') : pick('ตึกสูงอาจโยกเบา ๆ', 'Upper floors may sway lightly', '高层建筑可能轻微晃动') },
                             { code: pick('งดลิฟต์', 'NO LIFT', '禁电梯'), pose: 'no-elevator', title: pick('งดใช้ลิฟต์ชั่วคราว', 'Avoid Elevators', '暂停使用电梯'), desc: pick('รอแรงสั่นสงบก่อนเคลื่อนย้าย', 'Wait until shaking stops', '待震动平息后再移动') },
                             { code: pick('ติดตาม', 'INFO', '关注'), pose: 'monitor', title: pick('เช็กอาฟเตอร์ช็อก', 'Monitor Updates', '关注余震动态'), desc: pick('ติดตามอัปเดต 1–2 วันนี้', 'Watch updates for 24–48 hours', '未来 1–2 天持续关注播报') },
                           ]
                         : [
-                            { code: pick('ปลอดภัย', 'SAFE', '安全'), pose: 'calm', title: pick('ปลอดภัย · ปกติ', 'Safe · Normal', '安全 · 正常'), desc: pick(`ห่าง ${locationLabel} ${Math.round(prediction.siteImpact.epicentralDistKm).toLocaleString()} กม.`, `${Math.round(prediction.siteImpact.epicentralDistKm).toLocaleString()} km from ${locationLabel}`, `距 ${locationLabel} ${Math.round(prediction.siteImpact.epicentralDistKm).toLocaleString()} 公里`) },
+                            { code: pick('ปกติ', 'NORMAL', '正常'), pose: 'calm', title: pick('ไม่รู้สึกสั่น', 'Not Felt', '无震感'), desc: pick(`ห่าง ${locationLabel} ${Math.round(livePrediction.siteImpact.epicentralDistKm).toLocaleString()} กม.`, `${Math.round(livePrediction.siteImpact.epicentralDistKm).toLocaleString()} km from ${locationLabel}`, `距 ${locationLabel} ${Math.round(livePrediction.siteImpact.epicentralDistKm).toLocaleString()} 公里`) },
                             { code: pick('ระวัง', 'CAUTION', '注意'), pose: 'stay-away', title: pick('ตึกสูงอาจโยกเบา ๆ', 'Light High-Rise Sway', '高层或有轻微晃动'), desc: pick('ตั้งสติ ไม่ต้องตกใจ', 'Stay calm, no structural hazard', '保持冷静，无需恐慌') },
                             { code: pick('ติดตาม', 'INFO', '关注'), pose: 'monitor', title: pick('ติดตามประกาศจริง', 'Official Channels', '关注官方通告'), desc: pick('เช็กจากกรมอุตุฯ / แผนที่สด', 'Follow TMD / USGS live map', '通过官方与实时地图跟进') },
                           ];
@@ -1252,9 +1215,9 @@ export default function App() {
                           </h2>
                           <p className="text-xs text-secondary-ink">
                             {pick(
-                              `เฉพาะตำแหน่งของคุณที่ ${locationLabel} · แรงสั่นระดับ ${prediction.siteImpact.mmiRoman}`,
-                              `Tailored for ${locationLabel} · Estimated MMI ${prediction.siteImpact.mmiRoman}`,
-                              `针对 ${locationLabel} · 预估烈度 MMI ${prediction.siteImpact.mmiRoman}`
+                              `เฉพาะตำแหน่งของคุณที่ ${locationLabel} · แรงสั่นโดยประมาณ MMI ${livePrediction.siteImpact.estimatedMmi.toFixed(1)}`,
+                              `Tailored for ${locationLabel} · Estimated MMI ${livePrediction.siteImpact.estimatedMmi.toFixed(1)}`,
+                              `针对 ${locationLabel} · 预估烈度 MMI ${livePrediction.siteImpact.estimatedMmi.toFixed(1)}`
                             )}
                           </p>
                         </div>
@@ -1286,15 +1249,15 @@ export default function App() {
                       </h2>
                       <p className="text-xs text-secondary-ink">
                         {pick(
-                          `โอกาสเกิดแถวจุดเดิม (${prediction.event.place}) · ดูทีละช่วงเวลา ไม่ต้องเอาเลขมาบวกกัน`,
-                          `Probability near epicenter (${prediction.event.place}) · Read each window separately`,
-                          `震中附近 (${prediction.event.place}) 发生概率 · 各时段独立估算，请勿相加`
+                          `โอกาสเกิดแถวจุดเดิม (${eventPlace}) · ดูทีละช่วงเวลา ไม่ต้องเอาเลขมาบวกกัน`,
+                          `Probability near epicenter (${eventPlace}) · Read each window separately`,
+                          `震中附近 (${eventPlace}) 发生概率 · 各时段独立估算，请勿相加`
                         )}
                       </p>
                     </div>
                   </div>
                   <div className="grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-base-300/60 pt-1">
-                    {prediction.windows.map((w) => {
+                    {livePrediction.windows.map((w) => {
                       const rawPct = w.probabilities.m4 * 100;
                       const pctLabel =
                         rawPct === 0
@@ -1329,12 +1292,14 @@ export default function App() {
                 </section>
 
                 {/* 4. LINE Alert Notification Card */}
-                <LineAlertCard locationLabel={locationLabel} lat={userLat} lon={userLon} prediction={prediction} />
+                <LineAlertCard locationLabel={locationLabel} lat={userLat} lon={userLon} prediction={livePrediction} />
 
                 {/* 5. Deep Analytics: Wave Impact (Left/Top priority) + Aftershock Trends */}
                 <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 items-stretch">
-                  <WaveImpactPanel prediction={prediction} />
-                  <AftershockPanel prediction={prediction} />
+                  <WaveImpactPanel prediction={livePrediction} />
+                  <PageBoundary><Suspense fallback={<PageSkeleton />}>
+                    <AftershockPanel prediction={livePrediction} />
+                  </Suspense></PageBoundary>
                 </div>
               </>
             )}
@@ -1343,10 +1308,14 @@ export default function App() {
 
         {/* 3. SIMULATION SUB-PAGE — ZERO-SCROLL ON BOTH DESKTOP & MOBILE */}
         {activeTab === 'monitor' && mode === 'simulation' && (
-          <div className="ios-view-enter flex-1 min-h-0 flex flex-col gap-2 p-2.5 lg:p-3.5 pb-20 lg:pb-3.5 overflow-hidden">
+          <div className="ios-view-enter flex-1 min-h-0 flex flex-col gap-2 p-2.5 lg:p-3.5 pb-20 short:pb-2.5 lg:pb-3.5 overflow-hidden">
+            <h1 className="sr-only">{t('navSim')}</h1>
             {/* Persistent Simulation Mode Banner + Clean 3-Tab Panel Switcher (Desktop only; merged into bottom map bar on mobile) */}
             <div className="hidden lg:flex items-center justify-between gap-1.5 shrink-0">
-              <SimulationBanner onExitSimulation={() => toggleMode('live')} />
+              <div className="flex items-center gap-2 min-w-0">
+                <SimulationBanner onExitSimulation={() => goTo('monitor', 'live')} />
+                {guideButton}
+              </div>
               {/* Desktop: full 3-tab panel switcher */}
               <div className="flex items-center gap-1.5 shrink-0">
                 {(
@@ -1371,9 +1340,9 @@ export default function App() {
                         }
                         window.setTimeout(() => window.dispatchEvent(new Event('resize')), 60);
                       }}
-                      className={`ios-press shrink-0 rounded-full px-2 sm:px-3 py-1 sm:py-1.5 text-[10.5px] sm:text-xs font-bold shadow-sm inline-flex items-center gap-1 sm:gap-1.5 cursor-pointer border whitespace-nowrap ${
+                      className={`ios-press shrink-0 rounded-full px-4 min-h-11 text-xs font-bold shadow-sm inline-flex items-center gap-1 sm:gap-1.5 cursor-pointer border whitespace-nowrap ${
                         active
-                          ? 'bg-[#FF2D20] text-white border-[#FF2D20]'
+                          ? 'bg-brand text-white border-brand'
                           : 'bg-base-100 text-base-content border-base-300/80 hover:bg-base-200'
                       }`}
                     >
@@ -1394,8 +1363,9 @@ export default function App() {
               {/* Left: Wide Simulation Map + Wave Playback (100% full-height on mobile, zero scroll!) */}
               <div className="min-w-0 min-h-0 h-full relative">
                 {/* Mobile SimulationBanner badge: tucked neatly beneath the horizontal zoom controls */}
-                <div className="lg:hidden absolute left-2.5 top-[102px] z-20 shadow-sm rounded-full">
-                  <SimulationBanner onExitSimulation={() => toggleMode('live')} />
+                <div className="lg:hidden absolute left-2.5 top-[118px] short:top-auto short:bottom-7 z-20 flex items-center gap-1.5">
+                  <SimulationBanner onExitSimulation={() => goTo('monitor', 'live')} />
+                  {guideButton}
                 </div>
                 <SeismicMap
                   toolbarExtra={
@@ -1406,9 +1376,9 @@ export default function App() {
                         setSimPanelOpen((prev) => !prev);
                         window.setTimeout(() => window.dispatchEvent(new Event('resize')), 60);
                       }}
-                      className={`lg:hidden ios-press shrink-0 ml-auto rounded-full px-2.5 py-1.5 text-[11px] font-bold shadow-sm inline-flex items-center gap-1 cursor-pointer border whitespace-nowrap ${
+                      className={`lg:hidden ios-press shrink-0 ml-auto rounded-full px-3 min-h-11 text-xs font-bold shadow-sm inline-flex items-center gap-1 cursor-pointer border whitespace-nowrap ${
                         simPanelOpen
-                          ? 'bg-[#FF2D20] text-white border-[#FF2D20]'
+                          ? 'bg-brand text-white border-brand'
                           : 'bg-base-100 text-base-content border-base-300/80 hover:bg-base-200'
                       }`}
                     >
@@ -1425,7 +1395,7 @@ export default function App() {
                   }
                   quakes={quakesData?.events ?? []}
                   selectedQuakeId={selectedQuake?.id ?? null}
-                  prediction={prediction}
+                  prediction={simPrediction}
                   userLat={userLat}
                   userLon={userLon}
                   locationLabel={locationLabel}
@@ -1434,12 +1404,7 @@ export default function App() {
                   simulatedAftershocks={simulatedAftershocks}
                   activeSimAftershockId={activeSimAftershockId}
                   onSelectQuake={(q) => setSelectedQuake(q)}
-                  onChangeUserLocation={(lat, lon, label) => {
-                    setUserLat(lat);
-                    setUserLon(lon);
-                    setLocationLabel(label ?? 'จุดที่ปักบนแผนที่');
-                    setLocationPicked(true);
-                  }}
+                  onChangeUserLocation={(lat, lon, label) => changeLocation(lat, lon, label ?? 'จุดที่ปักบนแผนที่')}
                   onPickSimEpicenter={handlePickSimEpicenter}
                   onUseGps={handleUseBrowserGps}
                   onOpenLocationPicker={() => setLocationPickerOpen(true)}
@@ -1467,7 +1432,7 @@ export default function App() {
                   onMouseDown={() => setSimPanelOpen(false)}
                   className="lg:hidden fixed inset-0 z-30 bg-black/30 backdrop-blur-[2px]"
                 />
-                <div className="fixed inset-x-2.5 bottom-[76px] z-40 lg:static lg:inset-auto lg:z-auto min-w-0 lg:min-h-0 lg:h-full flex flex-col gap-1.5 lg:gap-2 overflow-hidden">
+                <div className="fixed inset-x-2.5 bottom-[76px] short:bottom-2 short:left-[84px] z-40 lg:static lg:inset-auto lg:z-auto min-w-0 lg:min-h-0 lg:h-full flex flex-col gap-1.5 lg:gap-2 overflow-hidden">
                 {/* Mobile sheet header: inline 3-tab switcher + clean close button (no blocked tabs or floating X!) */}
                 <div className="lg:hidden obs-panel px-2 py-1.5 flex items-center gap-1.5 shrink-0 shadow-md">
                   <div className="ios-segmented flex-1" role="tablist" aria-label={pick('เลือกหน้าแผงจำลอง', 'Simulation panel tabs', '模拟面板标签')}>
@@ -1485,7 +1450,7 @@ export default function App() {
                         aria-selected={simInspectorTab === key}
                         data-active={simInspectorTab === key}
                         onClick={() => setSimInspectorTab(key)}
-                        className="ios-segmented-item flex-1 text-[11px] font-semibold py-1"
+                        className="ios-segmented-item flex-1 text-xs font-semibold min-h-11"
                       >
                         {label}
                       </button>
@@ -1495,14 +1460,14 @@ export default function App() {
                     type="button"
                     aria-label={pick('ปิดแผงจำลอง', 'Close panel', '关闭面板')}
                     onClick={() => setSimPanelOpen(false)}
-                    className="w-7 h-7 rounded-full bg-base-200/80 hover:bg-base-300/70 flex items-center justify-center text-base-content shrink-0 cursor-pointer"
+                    className="w-11 h-11 rounded-full bg-base-200/80 hover:bg-base-300/70 flex items-center justify-center text-base-content shrink-0 cursor-pointer"
                   >
                     <X className="w-3.5 h-3.5" />
                   </button>
                 </div>
 
                 {/* Active Inspector Content */}
-                <div key={simInspectorTab} className="ios-view-enter h-[65dvh] lg:h-auto lg:flex-1 min-h-0 overflow-y-auto lg:max-h-none thin-scroll">
+                <div key={simInspectorTab} className="ios-view-enter h-[65dvh] short:h-[70dvh] lg:h-auto lg:flex-1 min-h-0 overflow-y-auto lg:max-h-none thin-scroll">
                   {simInspectorTab === 'params' && (
                     <SimulationParamsPanel
                       values={simValues}
@@ -1544,7 +1509,7 @@ export default function App() {
                       </div>
 
                       {simulatedAftershocks.length === 0 && (
-                        <div className="rounded-xl bg-warning/12 border border-warning/30 px-3 py-2 text-[11.5px] font-medium text-base-content">
+                        <div className="rounded-xl bg-warning/12 border border-warning/30 px-3 py-2 text-xs font-medium text-base-content">
                           {pick(
                             'ขั้นตอนแรก: กด "สุ่มชุดใหม่" ด้านล่างเพื่อสร้างลูกอาฟเตอร์ช็อกก่อนกดเล่น',
                             'First step: press "Generate" below to create aftershocks before pressing Play.',
@@ -1564,7 +1529,7 @@ export default function App() {
                               ? pick('กดสุ่มชุดใหม่ก่อนเล่นลำดับเหตุ', 'Generate a sequence first', '请先生成余震序列')
                               : undefined
                           }
-                          className="ios-press btn btn-sm btn-primary rounded-xl text-[13px] font-bold h-10 disabled:opacity-45"
+                          className="ios-press btn btn-sm btn-primary rounded-xl text-[13px] font-bold h-11 disabled:opacity-45"
                         >
                           {timelinePlaying ? (
                             <>
@@ -1581,7 +1546,7 @@ export default function App() {
                         <button
                           type="button"
                           onClick={handleGenerateAftershocks}
-                          className="ios-press btn btn-sm btn-outline border-base-300 rounded-xl text-[13px] font-bold h-10"
+                          className="ios-press btn btn-sm btn-outline border-base-300 rounded-xl text-[13px] font-bold h-11"
                         >
                           {pick('สุ่มชุดใหม่', 'Generate', '重新生成')}
                         </button>
@@ -1589,7 +1554,7 @@ export default function App() {
                           type="button"
                           onClick={handleClearAftershocks}
                           disabled={simulatedAftershocks.length === 0}
-                          className="ios-press btn btn-sm btn-ghost border border-base-300 rounded-xl text-[13px] font-bold h-10"
+                          className="ios-press btn btn-sm btn-ghost border border-base-300 rounded-xl text-[13px] font-bold h-11"
                         >
                           {pick('ล้าง', 'Clear', '清除')}
                         </button>
@@ -1608,13 +1573,13 @@ export default function App() {
                                 setSimValues(next);
                                 void executeSimulation(next);
                               }}
-                              className={`ios-press py-2.5 px-2 rounded-xl text-[13.5px] font-bold text-center border cursor-pointer flex items-center justify-center ${
+                              className={`ios-press min-h-11 px-2 rounded-xl text-[13.5px] font-bold text-center border cursor-pointer flex items-center justify-center ${
                                 active
-                                  ? 'bg-primary text-white border-primary shadow-sm'
+                                  ? 'bg-brand text-white border-primary shadow-sm'
                                   : 'bg-base-200/70 text-base-content border-transparent hover:bg-base-200'
                               }`}
                             >
-                              {timeLabel(h)}
+                              {timeLabel(h, lang)}
                             </button>
                           );
                         })}
@@ -1623,12 +1588,12 @@ export default function App() {
                       {/* Simulated Aftershocks List (Wrapped Cleanly) */}
                       <div className="mt-auto pt-2.5 border-t border-base-300/70 space-y-2">
                         <div className="flex items-center justify-between text-xs font-semibold text-secondary-ink">
-                          <span>ลูกอาฟเตอร์ช็อกจำลอง ({simulatedAftershocks.length})</span>
-                          <span>แตะเพื่อปล่อยคลื่น</span>
+                          <span>{pick('ลูกอาฟเตอร์ช็อกจำลอง', 'Simulated aftershocks', '模拟余震')} ({simulatedAftershocks.length})</span>
+                          <span>{pick('แตะเพื่อปล่อยคลื่น', 'Tap to play waves', '点击播放地震波')}</span>
                         </div>
                         {simulatedAftershocks.length === 0 ? (
                           <p className="text-[12.5px] font-medium text-secondary-ink bg-base-200/60 rounded-xl p-3 text-center">
-                            ยังไม่มีลูกจำลอง กดปุ่ม "สุ่มชุดใหม่" ด้านบนได้เลย
+                            {pick('ยังไม่มีลูกจำลอง กดปุ่ม "สุ่มชุดใหม่" ด้านบนได้เลย', 'None yet. Press "Generate" above.', '暂无模拟余震，请点击上方“重新生成”。')}
                           </p>
                         ) : (
                           <div className="flex flex-wrap gap-1.5">
@@ -1639,9 +1604,9 @@ export default function App() {
                                   key={item.id}
                                   type="button"
                                   onClick={() => setActiveSimAftershockId(item.id)}
-                                  className={`ios-press px-3 py-1.5 rounded-full font-data text-xs font-bold border cursor-pointer ${
+                                  className={`ios-press px-3 min-h-11 rounded-full font-data text-xs font-bold border cursor-pointer ${
                                     active
-                                      ? 'bg-[#FF9500] text-white border-[#FF9500]'
+                                      ? 'bg-[#B25000] text-white border-[#B25000]'
                                       : 'bg-base-200/80 text-base-content border-base-300/70 hover:bg-base-200'
                                   }`}
                                 >
@@ -1656,38 +1621,38 @@ export default function App() {
                   )}
                   {simInspectorTab === 'verdict' && (
                     <section className="obs-panel p-4 min-h-full flex flex-col gap-3">
-                      {prediction ? (() => {
-                        const mmi = prediction.siteImpact.estimatedMmi;
+                      {simPrediction ? (() => {
+                        const mmi = simPrediction.siteImpact.estimatedMmi;
                         const shaking = describeShaking(mmi, lang);
-                        const probPct = Math.round(primaryAftershockProb(prediction) * 1000) / 10;
-                        const isEmergency = mmi >= 5.0;
-                        const isWatch = mmi >= 3.0 && mmi < 5.0;
+                        const probPct = Math.round(primaryAftershockProb(simPrediction) * 1000) / 10;
+                        const level = shakeLevel(mmi);
+                        const isEmergency = level === 3;
                         const probLevel =
                           probPct >= 50
                             ? {
                                 bar: 'bg-[#DC2626]',
-                                text: 'text-[#DC2626] dark:text-[#FF5A52]',
+                                text: 'text-[#B91C1C] dark:text-[#FF5A52]',
                                 bg: 'bg-[#DC2626]/8 border-[#DC2626]/25',
                                 label: pick('ความน่าจะเป็นสูง', 'High probability', '高概率'),
                               }
                             : probPct >= 15
                               ? {
                                   bar: 'bg-[#D97706]',
-                                  text: 'text-[#D97706] dark:text-[#FBBF24]',
+                                  text: 'text-[#B45309] dark:text-[#FBBF24]',
                                   bg: 'bg-[#D97706]/8 border-[#D97706]/25',
                                   label: pick('เฝ้าระวังปานกลาง', 'Moderate watch', '中等关注'),
                                 }
                               : {
                                   bar: 'bg-[#059669]',
-                                  text: 'text-[#059669] dark:text-[#34D399]',
+                                  text: 'text-[#047857] dark:text-[#34D399]',
                                   bg: 'bg-[#059669]/8 border-[#059669]/25',
                                   label: pick('ความน่าจะเป็นต่ำ', 'Low probability', '低概率'),
                                 };
                         const statusTone = isEmergency
-                          ? { dot: 'bg-[#DC2626]', badge: 'bg-[#DC2626]/12 text-[#DC2626] dark:text-[#FF5A52]', label: pick('ฉุกเฉิน', 'Alert', '警报') }
-                          : isWatch
-                            ? { dot: 'bg-[#D97706]', badge: 'bg-[#D97706]/12 text-[#D97706] dark:text-[#FBBF24]', label: pick('เฝ้าระวัง', 'Watch', '警戒') }
-                            : { dot: 'bg-[#059669]', badge: 'bg-[#059669]/12 text-[#059669] dark:text-[#34D399]', label: pick('ปลอดภัย', 'Normal', '正常') };
+                          ? { dot: 'bg-[#DC2626]', badge: 'bg-[#DC2626]/12 text-[#B91C1C] dark:text-[#FF5A52]', label: shaking.shortLabel }
+                          : level >= 1
+                            ? { dot: 'bg-[#D97706]', badge: 'bg-[#D97706]/12 text-[#92400E] dark:text-[#FBBF24]', label: shaking.shortLabel }
+                            : { dot: 'bg-[#059669]', badge: 'bg-[#059669]/12 text-[#047857] dark:text-[#34D399]', label: shaking.shortLabel };
 
                         const humanImpact =
                           mmi >= 7.0
@@ -1698,7 +1663,7 @@ export default function App() {
                                 ? { short: pick('ของบนชั้นหล่น', 'Items fall off shelves', '架上物品掉落'), body: pick('สั่นแรง ของชิ้นเล็กล้ม ประตูแกว่ง คนหลับตื่น', 'Strong shaking, small items topple, doors swing, wakes sleepers.', '震感强烈，小物件倾倒，门窗晃动，熟睡者会被惊醒。'), pose: 'cover' as SafetyPose }
                                 : mmi >= 4.0
                                   ? { short: pick('หน้าต่าง/จานสั่นดัง', 'Windows & dishes rattle', '门窗器皿作响'), body: pick('รู้สึกชัดในอาคาร หน้าต่าง-จานกระทบกัน ของแขวนแกว่ง', 'Felt clearly indoors, windows and dishes rattle, hanging lights swing.', '室内震感明显，门窗器皿碰撞作响，吊灯摇摆。'), pose: 'stay-away' as SafetyPose }
-                                  : mmi >= 3.0
+                                  : level >= 1
                                     ? { short: pick('โยกเบา ๆ คล้ายรถบรรทุก', 'Light sway like a truck', '类似卡车经过的轻晃'), body: pick('ตึกสูงรู้สึกโยกเบา ๆ โคมไฟแกว่ง ไม่มีของเสียหาย', 'Upper floors feel gentle sway, light fixtures swing, no damage.', '高层建筑感到轻微摇晃，灯具微摆，无物品损坏。'), pose: 'stay-away' as SafetyPose }
                                     : { short: pick('แทบไม่รู้สึก', 'Not felt', '几乎无震感'), body: pick('ไม่กระทบอาคารหรือสิ่งของรอบตัว ใช้ชีวิตได้ตามปกติ', 'No impact expected on buildings or objects around you.', '对周围建筑和物品无影响，可正常生活。'), pose: 'calm' as SafetyPose };
 
@@ -1707,7 +1672,7 @@ export default function App() {
                             {/* 1. Compact Header: Location + Status + Change */}
                             <div className="flex items-center justify-between gap-2">
                               <div className="flex items-center gap-1.5 min-w-0">
-                                <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold shrink-0 ${statusTone.badge}`}>
+                                <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-bold shrink-0 ${statusTone.badge}`}>
                                   <span className={`w-1.5 h-1.5 rounded-full animate-pulse ${statusTone.dot}`} />
                                   {statusTone.label}
                                 </span>
@@ -1718,7 +1683,7 @@ export default function App() {
                               <button
                                 type="button"
                                 onClick={() => setLocationPickerOpen(true)}
-                                className="text-xs font-bold text-primary hover:underline cursor-pointer shrink-0"
+                                className="text-xs font-bold text-primary hover:underline cursor-pointer shrink-0 min-h-11 px-2 -my-3 -mr-2"
                               >
                                 {pick('เปลี่ยนพื้นที่', 'Change', '切换位置')}
                               </button>
@@ -1732,31 +1697,31 @@ export default function App() {
                             {/* 3. Primary Metrics Grid (Flat, high-contrast scientific layout) */}
                             <div className="grid grid-cols-2 gap-2">
                               <div className="rounded-2xl bg-base-200/70 p-3 flex flex-col justify-between">
-                                <span className="text-[11px] font-semibold text-secondary-ink">
+                                <span className="text-xs font-semibold text-secondary-ink">
                                   {pick('ระดับแรงสั่น (MMI)', 'Shaking (MMI)', '预估烈度')}
                                 </span>
                                 <div className="flex items-baseline gap-2 mt-1">
                                   <span className="font-data text-2xl font-extrabold text-base-content tabular-nums leading-none">
-                                    {prediction.siteImpact.mmiRoman}
+                                    {mmi.toFixed(1)}
                                   </span>
                                   <span className="font-data text-xs font-bold text-secondary-ink tabular-nums">
-                                    M{prediction.event.mag.toFixed(1)}
+                                    M{simPrediction.event.mag.toFixed(1)}
                                   </span>
                                 </div>
-                                <span className="text-[11px] font-medium text-secondary-ink mt-1 leading-tight">
+                                <span className="text-xs font-medium text-secondary-ink mt-1 leading-tight">
                                   {humanImpact.short}
                                 </span>
                               </div>
                               <div className="rounded-2xl bg-base-200/70 p-3 flex flex-col justify-between">
-                                <span className="text-[11px] font-semibold text-secondary-ink">
+                                <span className="text-xs font-semibold text-secondary-ink">
                                   {pick('ระยะห่าง / ความลึก', 'Dist / Depth', '震中距 / 深度')}
                                 </span>
                                 <div className="font-data text-xl font-extrabold text-base-content mt-1 tabular-nums leading-none">
-                                  {Math.round(prediction.siteImpact.epicentralDistKm)}
+                                  {Math.round(simPrediction.siteImpact.epicentralDistKm)}
                                   <span className="text-xs font-semibold text-secondary-ink ml-1">{pick('กม.', 'km', 'km')}</span>
                                 </div>
-                                <span className="font-data text-[11px] font-medium text-secondary-ink mt-1 tabular-nums leading-tight">
-                                  {pick(`ลึก ${Math.round(prediction.event.depth)} กม.`, `Depth ${Math.round(prediction.event.depth)} km`, `深度 ${Math.round(prediction.event.depth)} km`)}
+                                <span className="font-data text-xs font-medium text-secondary-ink mt-1 tabular-nums leading-tight">
+                                  {pick(`ลึก ${Math.round(simPrediction.event.depth)} กม.`, `Depth ${Math.round(simPrediction.event.depth)} km`, `深度 ${Math.round(simPrediction.event.depth)} km`)}
                                 </span>
                               </div>
                             </div>
@@ -1768,8 +1733,8 @@ export default function App() {
                                   <div className="text-xs font-bold text-base-content leading-tight">
                                     {pick('โอกาสเกิดอาฟเตอร์ช็อก M≥4', 'M≥4 Aftershock Probability', 'M≥4 余震概率')}
                                   </div>
-                                  <div className="text-[11px] font-medium text-secondary-ink mt-0.5">
-                                    {pick('ภายใน 48 ชั่วโมงข้างหน้า', 'Within the next 48 hours', '未来 48 小时内')} · {probLevel.label}
+                                  <div className="text-xs font-medium text-secondary-ink mt-0.5">
+                                    {(simPrediction.mlComparison.watch ? pick('ภายใน 48 ชั่วโมงข้างหน้า', 'Within the next 48 hours', '未来 48 小时内') : pick('ภายใน 24 ชั่วโมงข้างหน้า', 'Within the next 24 hours', '未来 24 小时内'))} · {probLevel.label}
                                   </div>
                                 </div>
                                 <div className={`font-data text-3xl font-extrabold tabular-nums leading-none tracking-tight transition-colors duration-300 ${probLevel.text}`}>
@@ -1781,7 +1746,7 @@ export default function App() {
                                 aria-valuenow={Math.round(probPct)}
                                 aria-valuemin={0}
                                 aria-valuemax={100}
-                                aria-label={pick('โอกาสเกิดอาฟเตอร์ช็อก M≥4 ภายใน 48 ชั่วโมง', 'M≥4 Aftershock probability within 48 hours', '48小时 M≥4 余震概率')}
+                                aria-label={pick('โอกาสเกิดอาฟเตอร์ช็อก M≥4', 'M≥4 aftershock probability', 'M≥4 余震概率')}
                                 className="w-full h-2.5 rounded-full bg-base-100/90 overflow-hidden"
                               >
                                 <div
@@ -1806,20 +1771,20 @@ export default function App() {
 
                             {/* 6. 3-Sign Universal Signage Strip */}
                             <div className="grid grid-cols-3 gap-2 rounded-2xl bg-base-200/50 py-2.5 px-2">
-                              {(mmi >= 5.0
+                              {(level === 3
                                 ? [
                                     { pose: 'drop' as SafetyPose, label: pick('หมอบใต้โต๊ะ', 'Drop', '趴下避险') },
                                     { pose: 'no-elevator' as SafetyPose, label: pick('ห้ามใช้ลิฟต์', 'No Lift', '禁乘电梯') },
                                     { pose: 'evacuate' as SafetyPose, label: pick('ทางหนีไฟ', 'Exit', '安全出口') },
                                   ]
-                                : mmi >= 3.0
+                                : level >= 1
                                   ? [
                                       { pose: 'stay-away' as SafetyPose, label: pick('ห่างกระจก', 'Away Glass', '远离玻璃') },
                                       { pose: 'no-elevator' as SafetyPose, label: pick('งดใช้ลิฟต์', 'No Lift', '暂停电梯') },
                                       { pose: 'monitor' as SafetyPose, label: pick('เช็กประกาศ', 'Updates', '关注通告') },
                                     ]
                                   : [
-                                      { pose: 'calm' as SafetyPose, label: pick('ปลอดภัย', 'Safe', '安全') },
+                                      { pose: 'calm' as SafetyPose, label: pick('ปกติ', 'Normal', '正常') },
                                       { pose: 'assembly' as SafetyPose, label: pick('จุดรวมพล', 'Assembly', '集合点') },
                                       { pose: 'monitor' as SafetyPose, label: pick('ติดตามข่าว', 'Monitor', '持续关注') },
                                     ]
@@ -1829,15 +1794,15 @@ export default function App() {
                                   className="flex flex-col items-center text-center gap-1"
                                 >
                                   <SafetyPictogram pose={s.pose} className="w-10 h-10" />
-                                  <span className="text-[11px] font-bold text-base-content leading-tight">
+                                  <span className="text-xs font-bold text-base-content leading-tight">
                                     {s.label}
                                   </span>
                                 </div>
                               ))}
                             </div>
 
-                            {prediction.siteImpact.inBangkokBasin && (
-                              <div className="rounded-xl bg-[#D97706]/10 border border-[#D97706]/25 px-3 py-2 text-[11.5px] font-medium text-base-content">
+                            {simPrediction.siteImpact.inBangkokBasin && (
+                              <div className="rounded-xl bg-[#D97706]/10 border border-[#D97706]/25 px-3 py-2 text-xs font-medium text-base-content">
                                 {pick(
                                   'พื้นที่แอ่งดินอ่อนกรุงเทพฯ อาจรู้สึกโยกบนตึกสูงมากกว่าพื้นดินปกติ',
                                   'Bangkok soft-soil basin may amplify swaying on upper floors.',
@@ -1886,17 +1851,19 @@ export default function App() {
         {/* 4. IoT SUB-PAGE */}
         {activeTab === 'iot' && (
           <div className="ios-view-enter flex-1 min-h-0 overflow-y-auto thin-scroll p-3.5 lg:p-6 pb-24 lg:pb-6 space-y-4">
+            <PageBoundary><Suspense fallback={<PageSkeleton />}>
             <VirtualIoTPanel
               iotStatus={iotStatus}
-              prediction={prediction}
+              prediction={simPrediction}
               mode={mode}
               userLat={userLat}
               userLon={userLon}
               onRefreshIoT={mode === 'simulation' ? () => void executeSimulation() : refresh}
-              onExitSimulation={() => toggleMode('live')}
+              onExitSimulation={() => goTo('monitor', 'live')}
             />
+            </Suspense></PageBoundary>
             <div className="max-w-[1280px] mx-auto">
-              <LineAlertCard locationLabel={locationLabel} lat={userLat} lon={userLon} prediction={prediction} />
+              <LineAlertCard locationLabel={locationLabel} lat={userLat} lon={userLon} prediction={livePrediction} />
             </div>
           </div>
         )}
@@ -1904,7 +1871,9 @@ export default function App() {
         {/* 5. BACK-TEST SUB-PAGE */}
         {activeTab === 'backtest' && (
           <div className="ios-view-enter flex-1 min-h-0 overflow-y-auto thin-scroll p-3.5 lg:p-6 pb-24 lg:pb-6">
-            <BacktestView metrics={backtest} />
+            <PageBoundary><Suspense fallback={<PageSkeleton />}>
+              <BacktestView metrics={backtest} failed={backtestFailed} onRetry={loadBacktest} />
+            </Suspense></PageBoundary>
           </div>
         )}
       </main>
@@ -1912,18 +1881,17 @@ export default function App() {
 
       {/* ======================== MOBILE FLOATING LIQUID GLASS TAB BAR (< lg) ======================== */}
       <nav
-        aria-label="เมนูหลักมือถือ"
-        className="lg:hidden fixed bottom-2.5 inset-x-3 z-30 liquid-glass px-2 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))]"
+        aria-label={pick('เมนูหลัก', 'Main menu', '主菜单')}
+        className="lg:hidden fixed bottom-2.5 inset-x-3 z-30 liquid-glass px-2 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] short:inset-y-1.5 short:left-1.5 short:right-auto short:w-[72px] short:px-1"
       >
-        <div className="grid grid-cols-5 items-center gap-1">
+        <div className="grid grid-cols-5 items-center gap-1 short:grid-cols-1 short:h-full short:content-evenly">
           <button
             type="button"
             onClick={() => {
-              setActiveTab('monitor');
-              setMode('live');
+              goTo('monitor', 'live');
               setMobileView('map');
             }}
-            className={`flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-2xl text-[10.5px] font-semibold cursor-pointer ${
+            className={`flex flex-col items-center justify-center gap-0.5 min-h-11 rounded-2xl text-xs font-semibold cursor-pointer ${
               activeTab === 'monitor' && mode === 'live' && mobileView === 'map'
                 ? 'text-primary'
                 : 'text-secondary-ink'
@@ -1936,11 +1904,10 @@ export default function App() {
           <button
             type="button"
             onClick={() => {
-              setActiveTab('monitor');
-              setMode('live');
+              goTo('monitor', 'live');
               setMobileView('list');
             }}
-            className={`flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-2xl text-[10.5px] font-semibold cursor-pointer ${
+            className={`flex flex-col items-center justify-center gap-0.5 min-h-11 rounded-2xl text-xs font-semibold cursor-pointer ${
               activeTab === 'monitor' && mode === 'live' && mobileView === 'list'
                 ? 'text-primary'
                 : 'text-secondary-ink'
@@ -1950,7 +1917,7 @@ export default function App() {
             <span>{t('mobileList')}</span>
           </button>
 
-          <div className="flex flex-col items-center -mt-5">
+          <div className="flex flex-col items-center -mt-5 short:mt-0">
             <button
               type="button"
               onClick={() => setFeltReportOpen(true)}
@@ -1959,18 +1926,15 @@ export default function App() {
             >
               <Plus className="w-5 h-5" />
             </button>
-            <span className="text-[9.5px] font-bold text-[#D70015] dark:text-[#FF6961] leading-tight mt-0.5 whitespace-nowrap">
+            <span className="text-xs font-bold text-[#D70015] dark:text-[#FF6961] leading-tight mt-0.5 whitespace-nowrap">
               {pick('รู้สึกสั่น', 'Felt', '震感')}
             </span>
           </div>
 
           <button
             type="button"
-            onClick={() => {
-              setMode('live');
-              setActiveTab('forecast');
-            }}
-            className={`flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-2xl text-[10.5px] font-semibold cursor-pointer ${
+            onClick={() => goTo('forecast', 'live')}
+            className={`flex flex-col items-center justify-center gap-0.5 min-h-11 rounded-2xl text-xs font-semibold cursor-pointer ${
               activeTab === 'forecast' ? 'text-primary' : 'text-secondary-ink'
             }`}
           >
@@ -1981,7 +1945,7 @@ export default function App() {
           <button
             type="button"
             onClick={() => setMoreMenuOpen((v) => !v)}
-            className={`flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-2xl text-[10.5px] font-semibold cursor-pointer ${
+            className={`flex flex-col items-center justify-center gap-0.5 min-h-11 rounded-2xl text-xs font-semibold cursor-pointer ${
               moreMenuOpen || activeTab === 'iot' || activeTab === 'backtest' || mode === 'simulation'
                 ? 'text-primary'
                 : 'text-secondary-ink'
@@ -1996,23 +1960,27 @@ export default function App() {
       {/* ======================== MOBILE "MORE" iOS BENTO SHEET ======================== */}
       {moreMenuOpen && (
         <div
+          ref={moreSheetRef}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="more-sheet-title"
           className="ios-backdrop-enter lg:hidden fixed inset-0 z-40 bg-black/35 backdrop-blur-[4px] flex items-end p-3"
           onMouseDown={(e) => {
             if (e.target === e.currentTarget) setMoreMenuOpen(false);
           }}
         >
-          <div className="ios-sheet-enter obs-float w-full p-4 space-y-3">
+          <div className="ios-sheet-enter obs-float w-full max-h-[96dvh] overflow-y-auto thin-scroll p-4 space-y-3">
             {/* iOS Sheet Grabber + Header */}
             <div className="w-10 h-1 rounded-full bg-base-content/20 mx-auto -mt-1" aria-hidden="true" />
             <div className="flex items-center justify-between px-0.5">
-              <span className="font-bold text-base tracking-[-0.02em] text-base-content">
+              <span id="more-sheet-title" className="font-bold text-base tracking-[-0.02em] text-base-content">
                 {pick('เมนูเพิ่มเติม', 'More Tools', '更多工具')}
               </span>
               <button
                 type="button"
                 aria-label={pick('ปิด', 'Close', '关闭')}
                 onClick={() => setMoreMenuOpen(false)}
-                className="ios-press w-7 h-7 rounded-full bg-base-200/80 hover:bg-base-200 flex items-center justify-center text-secondary-ink cursor-pointer"
+                className="ios-press w-11 h-11 rounded-full bg-base-200/80 hover:bg-base-200 flex items-center justify-center text-secondary-ink cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -2023,10 +1991,7 @@ export default function App() {
               {/* Hero Tile (Full Width): Simulation Mode */}
               <button
                 type="button"
-                onClick={() => {
-                  toggleMode('simulation');
-                  setMoreMenuOpen(false);
-                }}
+                onClick={() => goTo('monitor', 'simulation')}
                 className={`ios-press col-span-2 text-left p-3.5 rounded-[22px] border flex items-center justify-between gap-3 cursor-pointer transition-colors ${
                   mode === 'simulation'
                     ? 'bg-primary/12 border-primary/40 ring-1 ring-primary/25'
@@ -2039,7 +2004,7 @@ export default function App() {
                   </span>
                   <div className="min-w-0">
                     <div className="font-bold text-sm text-base-content truncate">{t('navSim')}</div>
-                    <div className="text-[11px] text-secondary-ink truncate">
+                    <div className="text-xs text-secondary-ink truncate">
                       {pick('ทดลองปรับขนาด ลึก และดูคลื่น P/S', 'Test magnitude, depth & P/S waves', '模拟震级、深度与 P/S 波')}
                     </div>
                   </div>
@@ -2050,10 +2015,7 @@ export default function App() {
               {/* Square Tile Left: IoT ESP32 */}
               <button
                 type="button"
-                onClick={() => {
-                  setActiveTab('iot');
-                  setMoreMenuOpen(false);
-                }}
+                onClick={() => goTo('iot')}
                 className={`ios-press text-left p-3.5 rounded-[22px] border flex flex-col justify-between gap-3 min-h-[112px] cursor-pointer transition-colors ${
                   activeTab === 'iot'
                     ? 'bg-[#007AFF]/12 border-[#007AFF]/40 ring-1 ring-[#007AFF]/25'
@@ -2061,14 +2023,14 @@ export default function App() {
                 }`}
               >
                 <div className="flex items-center justify-between w-full">
-                  <span className="w-10 h-10 rounded-[13px] bg-[#007AFF]/15 text-[#007AFF] flex items-center justify-center">
+                  <span className="w-10 h-10 rounded-[13px] bg-[#007AFF]/15 text-secondary flex items-center justify-center">
                     <Cpu className="w-5 h-5" />
                   </span>
-                  <ChevronRight className="w-4 h-4 text-secondary-ink/70" />
+                  <ChevronRight className="w-4 h-4 text-secondary-ink" />
                 </div>
                 <div>
                   <div className="font-bold text-[13.5px] text-base-content leading-tight">{t('navIot')}</div>
-                  <div className="text-[11px] text-secondary-ink mt-0.5 truncate">
+                  <div className="text-xs text-secondary-ink mt-0.5 truncate">
                     {pick('ESP32 3D · เซนเซอร์', 'ESP32 3D · Sensor', 'ESP32 3D · 传感器')}
                   </div>
                 </div>
@@ -2077,10 +2039,7 @@ export default function App() {
               {/* Square Tile Right: Model Accuracy */}
               <button
                 type="button"
-                onClick={() => {
-                  setActiveTab('backtest');
-                  setMoreMenuOpen(false);
-                }}
+                onClick={() => goTo('backtest')}
                 className={`ios-press text-left p-3.5 rounded-[22px] border flex flex-col justify-between gap-3 min-h-[112px] cursor-pointer transition-colors ${
                   activeTab === 'backtest'
                     ? 'bg-[#34C759]/12 border-[#34C759]/40 ring-1 ring-[#34C759]/25'
@@ -2091,11 +2050,11 @@ export default function App() {
                   <span className="w-10 h-10 rounded-[13px] bg-[#34C759]/15 text-[#248A3D] dark:text-[#30D158] flex items-center justify-center">
                     <BarChart3 className="w-5 h-5" />
                   </span>
-                  <ChevronRight className="w-4 h-4 text-secondary-ink/70" />
+                  <ChevronRight className="w-4 h-4 text-secondary-ink" />
                 </div>
                 <div>
                   <div className="font-bold text-[13.5px] text-base-content leading-tight">{t('navBacktest')}</div>
-                  <div className="text-[11px] text-secondary-ink mt-0.5 truncate">
+                  <div className="text-xs text-secondary-ink mt-0.5 truncate">
                     {pick('สถิติย้อนหลัง AI', 'AI Backtest Stats', 'AI 历史回测')}
                   </div>
                 </div>
@@ -2111,15 +2070,10 @@ export default function App() {
         userLat={userLat}
         userLon={userLon}
         locationLabel={locationLabel}
-        onSelectLocation={(lat, lon, label) => {
-          setUserLat(lat);
-          setUserLon(lon);
-          setLocationLabel(label);
-          setLocationPicked(true);
-        }}
+        onSelectLocation={changeLocation}
         onUseGps={handleUseBrowserGps}
         onPickOnMap={() => {
-          setActiveTab('monitor');
+          goTo('monitor');
           setMobileView('map');
           setMapClickMode('pick-user');
           setLocationPickerOpen(false);
@@ -2131,7 +2085,7 @@ export default function App() {
       <LocationPermissionModal
         open={locationPromptOpen}
         locating={locatingGps}
-        errorMsg={gpsPromptError}
+        errorMsg={gpsPromptError && pick(...gpsPromptError)}
         onAllowGps={handleUseBrowserGps}
         onChooseManually={() => {
           dismissLocationPrompt();
@@ -2141,19 +2095,16 @@ export default function App() {
       />
 
       {/* ======================== STEP-BY-STEP ANIMATED SIMULATION GUIDE MODAL ======================== */}
-      <SimulationGuideModal open={simGuideOpen} onClose={() => setSimGuideOpen(false)} />
+      <SimulationGuideModal open={simGuideOpen} onClose={closeSimGuide} />
 
       {/* ======================== GLOBAL SEISMIC ALERT + ACTION GUIDANCE POPUP ======================== */}
       <SeismicAlertPopup
         open={alertPopupOpen}
-        prediction={prediction}
+        prediction={mode === 'live' ? livePrediction : simPrediction}
         locationLabel={locationLabel}
         preview={alertPopupPreview}
         onClose={() => setAlertPopupOpen(false)}
-        onOpenForecast={() => {
-          setMode('live');
-          setActiveTab('forecast');
-        }}
+        onOpenForecast={() => goTo('forecast', 'live')}
       />
 
       {/* ======================== I FELT THIS iOS MODAL ======================== */}

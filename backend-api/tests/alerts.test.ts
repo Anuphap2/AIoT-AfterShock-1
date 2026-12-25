@@ -820,7 +820,7 @@ describe('Core Level-1 Alert Engine policy', () => {
     expect(body.models.travelTimeModel).toContain('0-700km');
   });
 
-  it('POST /api/iot/ack validates payload, computes delivery lag, deduplicates retries, and enforces optional device token', async () => {
+  it('POST /api/iot/ack validates payload, computes delivery lag, deduplicates retries, and requires a device token', async () => {
     const seen = new Set<string>();
     let saved: unknown[] | null = null;
     const DB = {
@@ -842,7 +842,9 @@ describe('Core Level-1 Alert Engine policy', () => {
         };
       },
     };
-    const bad = await app.request('/api/iot/ack', { method: 'POST', body: JSON.stringify({}) }, { DB });
+    const headers = { 'Content-Type': 'application/json', Authorization: 'Bearer test-secret-token' };
+    const env = { DB, IOT_DEVICE_TOKEN: 'test-secret-token' };
+    const bad = await app.request('/api/iot/ack', { method: 'POST', headers, body: JSON.stringify({}) }, env);
     expect(bad.status).toBe(400);
 
     const payload = JSON.stringify({
@@ -856,8 +858,8 @@ describe('Core Level-1 Alert Engine policy', () => {
     });
     const ok = await app.request(
       '/api/iot/ack',
-      { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: payload },
-      { DB }
+      { method: 'POST', headers, body: payload },
+      env
     );
     expect(ok.status).toBe(200);
     expect(((await ok.json()) as { deduplicated: boolean }).deduplicated).toBe(false);
@@ -870,14 +872,21 @@ describe('Core Level-1 Alert Engine policy', () => {
     // Retry of the exact same (deviceId, alertId, ackStatus) must be idempotently deduplicated
     const retry = await app.request(
       '/api/iot/ack',
-      { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: payload },
-      { DB }
+      { method: 'POST', headers, body: payload },
+      env
     );
     expect(retry.status).toBe(200);
     expect(((await retry.json()) as { deduplicated: boolean }).deduplicated).toBe(true);
     expect(seen.size).toBe(1);
 
-    // Enforce Bearer token when IOT_DEVICE_TOKEN secret is set
+    // Without any configured secret nobody may write ACKs
+    const disabled = await app.request('/api/iot/ack', { method: 'POST', headers, body: payload }, { DB });
+    expect(disabled.status).toBe(503);
+
+    // The board's existing motion token is accepted too
+    const motion = await app.request('/api/iot/ack', { method: 'POST', headers, body: payload }, { DB, MOTION_DEVICE_TOKEN: 'test-secret-token' });
+    expect(motion.status).toBe(200);
+
     const unauth = await app.request(
       '/api/iot/ack',
       { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: payload },

@@ -72,7 +72,7 @@ export function StepGuideBar({
               }`}
             >
               <span
-                className={`w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-bold font-data shrink-0 ${
+                className={`w-5 h-5 rounded-full flex items-center justify-center text-xs font-bold font-data shrink-0 ${
                   step.done
                     ? 'bg-success text-success-content'
                     : step.active

@@ -185,6 +185,15 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   };
 
   useEffect(() => {
+    if (lang !== 'zh' || document.getElementById('font-zh')) return;
+    const link = document.createElement('link');
+    link.id = 'font-zh';
+    link.rel = 'stylesheet';
+    link.href = 'https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;600;700&display=swap';
+    document.head.append(link);
+  }, [lang]);
+
+  useEffect(() => {
     document.documentElement.lang = lang === 'zh' ? 'zh-CN' : lang;
     document.title =
       lang === 'en'
@@ -205,7 +214,7 @@ export function useI18n() {
 }
 
 export function LanguageSwitcher({ compact = false }: { compact?: boolean }) {
-  const { lang, setLang } = useI18n();
+  const { lang, setLang, pick } = useI18n();
   const items: Array<{ code: UiLang; label: string }> = [
     { code: 'th', label: 'TH' },
     { code: 'en', label: 'EN' },
@@ -218,8 +227,8 @@ export function LanguageSwitcher({ compact = false }: { compact?: boolean }) {
       <button
         type="button"
         onClick={() => setLang(nextMap[lang])}
-        title="เปลี่ยนภาษา (TH / EN / 中文)"
-        className="ios-press h-8 px-2.5 rounded-full bg-base-200/85 border border-base-300/70 text-[11px] font-bold text-base-content cursor-pointer"
+        aria-label={`${lang === 'zh' ? '中文' : lang.toUpperCase()} · ${pick('เปลี่ยนภาษา', 'Change language', '切换语言')}`}
+        className="ios-press h-11 min-w-11 px-2.5 rounded-full bg-base-200/85 border border-base-300/70 text-xs font-bold text-base-content cursor-pointer"
       >
         {lang === 'zh' ? '中文' : lang.toUpperCase()}
       </button>
@@ -227,14 +236,14 @@ export function LanguageSwitcher({ compact = false }: { compact?: boolean }) {
   }
 
   return (
-    <div className="ios-segmented w-full" role="group" aria-label="เลือกภาษา TH EN 中文">
+    <div className="ios-segmented w-full" role="group" aria-label={pick('เลือกภาษา', 'Choose language', '选择语言')}>
       {items.map((item) => (
         <button
           key={item.code}
           type="button"
           data-active={lang === item.code}
           onClick={() => setLang(item.code)}
-          className="ios-segmented-item flex-1 text-center text-[11px] py-1"
+          className="ios-segmented-item flex-1 text-center text-xs py-1"
         >
           {item.label}
         </button>

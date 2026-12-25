@@ -9,9 +9,19 @@ export interface ShakingAdvice {
   tone: 'safe' | 'watch' | 'alert' | 'critical';
 }
 
+/**
+ * Shaking level at the user's location, the only scale the screens use:
+ * 0 not felt, 1 light (2.5+), 2 noticeable (4+), 3 strong (5+).
+ * Levels 2 and 3 match the shaking alerts in backend-api/src/services/alertEngine.ts.
+ */
+export function shakeLevel(mmi: number): 0 | 1 | 2 | 3 {
+  return mmi >= 5 ? 3 : mmi >= 4 ? 2 : mmi >= 2.5 ? 1 : 0;
+}
+
 /** Translate estimated MMI into calm, actionable text in TH / EN / ZH. */
 export function describeShaking(mmi: number, lang: UiLang = 'th'): ShakingAdvice {
-  if (mmi >= 5.0) {
+  const level = shakeLevel(mmi);
+  if (level === 3) {
     if (lang === 'en') {
       return {
         level: 3,
@@ -38,7 +48,7 @@ export function describeShaking(mmi: number, lang: UiLang = 'th'): ShakingAdvice
       tone: 'critical',
     };
   }
-  if (mmi >= 4.0) {
+  if (level === 2) {
     if (lang === 'en') {
       return {
         level: 2,
@@ -65,7 +75,7 @@ export function describeShaking(mmi: number, lang: UiLang = 'th'): ShakingAdvice
       tone: 'alert',
     };
   }
-  if (mmi >= 2.5) {
+  if (level === 1) {
     if (lang === 'en') {
       return {
         level: 1,

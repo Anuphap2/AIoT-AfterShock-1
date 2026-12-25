@@ -15,6 +15,8 @@ import {
 import { useState } from 'react';
 import { MotionPanel, useMotionAlert } from './MotionMonitor';
 import { useI18n } from '../lib/i18n';
+import { simulatedDevice } from '../lib/simulatedDevice';
+import { formatClockTime } from '../lib/timeFormat';
 import type { IoTStatusPayload, PredictionResult } from '../types';
 import { DeviceModel } from './DeviceModel';
 import { SimulationBanner } from './SimulationBar';
@@ -29,21 +31,22 @@ interface VirtualIoTPanelProps {
   onExitSimulation?: () => void;
 }
 
-const ALERT_REASON_THAI: Record<string, string> = {
-  SHAKE_CRITICAL: 'แรงสั่นระดับวิกฤตใกล้คุณ เปิดไฟแดงและส่งเสียงเตือน',
-  SHAKE_ALERT: 'แรงสั่นระดับเตือนภัยใกล้คุณ เปิดไฟส้มและส่งเสียงเตือน',
-  AFTERSHOCK_ELEVATED: 'โอกาสอาฟเตอร์ช็อกสูงใกล้พิกัด เปิดไฟแดงและส่งเสียงเตือน',
-  WATCH_SILENT: 'ระดับเฝ้าระวัง เปิดไฟแสดงสถานะแต่ยังไม่ส่งเสียงดัง',
-  HISTORICAL_SILENT: 'เหตุผ่านมานานกว่า 30 นาทีแล้ว ปิดเสียงอัตโนมัติเพื่อไม่ให้เตือนซ้ำ',
-  STALE_OR_NO_DATA: 'ยังไม่ได้รับข้อมูลใหม่ พักเสียงเตือนไว้ชั่วคราว',
-  NORMAL: 'สถานการณ์ปกติ ไฟเขียว ไม่มีเสียงเตือน',
+const ALERT_REASON: Record<string, [th: string, en: string, zh: string]> = {
+  SHAKE_CRITICAL: ['แรงสั่นระดับวิกฤตกำลังมาถึงคุณ ส่งเสียงเตือน', 'Severe shaking is on its way to you. Buzzer on.', '强震即将到达您所在位置，蜂鸣器鸣响。'],
+  SHAKE_ALERT: ['แรงสั่นชัดเจนกำลังมาถึงคุณ ส่งเสียงเตือน', 'Noticeable shaking is on its way to you. Buzzer on.', '明显震动即将到达您所在位置，蜂鸣器鸣响。'],
+  SHAKE_POST_ARRIVAL: ['คลื่นแรงผ่านจุดของคุณไปแล้ว จึงไม่ส่งเสียงเตือน', 'Strong waves have already passed your location, so the buzzer stays off.', '强震波已通过您所在位置，因此不再鸣响。'],
+  AFTERSHOCK_ELEVATED: ['โอกาสอาฟเตอร์ช็อกสูงใกล้พิกัด เปิดไฟแดงและส่งเสียงเตือน', 'High aftershock chance near you. Red light and buzzer on.', '附近余震概率高，亮红灯并鸣响。'],
+  WATCH_SILENT: ['ระดับเฝ้าระวัง เปิดไฟแสดงสถานะแต่ยังไม่ส่งเสียงดัง', 'Watch level. The light is on and the buzzer stays off.', '关注级别，仅亮灯，不鸣响。'],
+  HISTORICAL_SILENT: ['เหตุผ่านมานานกว่า 30 นาทีแล้ว ปิดเสียงอัตโนมัติเพื่อไม่ให้เตือนซ้ำ', 'The event is over 30 minutes old, so the buzzer stays off.', '地震已过去 30 分钟以上，不再重复鸣响。'],
+  STALE_OR_NO_DATA: ['ยังไม่ได้รับข้อมูลใหม่ พักเสียงเตือนไว้ชั่วคราว', 'No fresh data yet, so the buzzer is paused.', '暂无最新数据，蜂鸣器已暂停。'],
+  NORMAL: ['ไม่มีเหตุที่ต้องส่งเสียงเตือน', 'Nothing to sound an alert for.', '没有需要鸣响的事件。'],
 };
 
 const LED_BADGE_MAP: Record<string, { label: [string, string, string]; cls: string }> = {
   GREEN: { label: ['ไฟเขียว · ปกติ', 'Green · Normal', '绿灯 · 正常'], cls: 'bg-[#34C759]/15 text-[#1E7E34] dark:text-[#30D158]' },
   YELLOW: { label: ['ไฟเหลือง · เฝ้าระวัง', 'Yellow · Watch', '黄灯 · 关注'], cls: 'bg-[#FFCC00]/22 text-[#8A5A00] dark:text-[#FFD60A]' },
   ORANGE: { label: ['ไฟส้ม · เตือนภัย', 'Orange · Alert', '橙灯 · 预警'], cls: 'bg-[#FF9500]/18 text-[#B25000] dark:text-[#FF9F0A]' },
-  RED: { label: ['ไฟแดง · วิกฤต', 'Red · Critical', '红灯 · 危急'], cls: 'bg-[#FF3B30]/16 text-[#D70015] dark:text-[#FF6961]' },
+  RED: { label: ['ไฟแดง · อันตราย', 'Red · Danger', '红灯 · 危险'], cls: 'bg-[#FF3B30]/16 text-[#D70015] dark:text-[#FF6961]' },
 };
 
 export function VirtualIoTPanel({
@@ -55,7 +58,7 @@ export function VirtualIoTPanel({
   onRefreshIoT,
   onExitSimulation,
 }: VirtualIoTPanelProps) {
-  const { pick } = useI18n();
+  const { lang, pick } = useI18n();
   const localAlert = useMotionAlert();
   const [copied, setCopied] = useState(false);
 
@@ -63,71 +66,7 @@ export function VirtualIoTPanel({
     mode === 'live'
       ? iotStatus
       : prediction?.mode === 'simulation'
-        ? (() => {
-            const isCriticalLed =
-              prediction.mlComparison.watch?.level === 'ELEVATED' ||
-              prediction.siteImpact.alertLevel === 3;
-            const isAlertLed = !isCriticalLed && prediction.siteImpact.alertLevel === 2;
-            const isWatchLed =
-              !isCriticalLed &&
-              !isAlertLed &&
-              (prediction.mlComparison.watch?.level === 'WATCH' ||
-                prediction.siteImpact.alertLevel === 1);
-            const resolvedLed = isCriticalLed
-              ? 'RED'
-              : isAlertLed
-                ? 'ORANGE'
-                : isWatchLed
-                  ? 'YELLOW'
-                  : 'GREEN';
-            const resolvedReason =
-              prediction.siteImpact.estimatedMmi >= 5.0
-                ? 'SHAKE_CRITICAL'
-                : prediction.mlComparison.watch?.level === 'ELEVATED'
-                  ? 'AFTERSHOCK_ELEVATED'
-                  : prediction.siteImpact.estimatedMmi >= 4.0
-                    ? 'SHAKE_ALERT'
-                    : prediction.mlComparison.watch?.level === 'WATCH'
-                      ? 'WATCH_SILENT'
-                      : 'NORMAL';
-            return {
-              level: prediction.siteImpact.alertLevel,
-              label: prediction.siteImpact.alertLabel,
-              led: resolvedLed,
-              buzzer:
-                prediction.siteImpact.estimatedMmi >= 5.0
-                  ? 3
-                  : prediction.siteImpact.estimatedMmi >= 4.0 ||
-                      prediction.mlComparison.watch?.level === 'ELEVATED'
-                    ? 2
-                    : 0,
-              alertId:
-                prediction.siteImpact.estimatedMmi >= 4.0
-                  ? `shake:${prediction.event.id}`
-                  : prediction.mlComparison.watch?.level === 'ELEVATED'
-                    ? `elevated:${prediction.event.id}`
-                    : null,
-              shouldAlert:
-                prediction.siteImpact.estimatedMmi >= 4.0 ||
-                prediction.mlComparison.watch?.level === 'ELEVATED',
-              alertReason: resolvedReason,
-              fresh: true,
-              eventId: prediction.event.id,
-              place: prediction.event.place,
-              mag: prediction.event.mag,
-              magType: prediction.event.magType,
-              distKm: prediction.siteImpact.epicentralDistKm,
-              mmi: prediction.siteImpact.estimatedMmi,
-              watchLevel: prediction.mlComparison.watch?.level ?? null,
-              ensembleProb24hM4: prediction.mlComparison.watch?.ensemble ?? null,
-              asProb24hM4:
-                prediction.mlComparison.watch?.probability ??
-                prediction.mlComparison.bayesianProb24hM4,
-              checkpointHours: prediction.mlComparison.checkpointHours,
-              stale: false,
-              updatedMs: prediction.mlComparison.forecastStartMs,
-            };
-          })()
+        ? simulatedDevice(prediction)
         : null;
 
   const hasEvent = !!effectivePayload?.eventId && !effectivePayload.stale;
@@ -146,16 +85,13 @@ export function VirtualIoTPanel({
   };
 
   const updatedText = effectivePayload?.updatedMs
-    ? new Date(effectivePayload.updatedMs).toLocaleTimeString('th-TH', {
-        hour: '2-digit',
-        minute: '2-digit',
-      }) + ' น.'
+    ? formatClockTime(effectivePayload.updatedMs, lang)
     : null;
 
   const endpointUrl =
     mode === 'simulation'
       ? '/api/simulate'
-      : `/api/iot/status?lat=${userLat.toFixed(4)}&lon=${userLon.toFixed(4)}&eventId=${
+      : `/api/iot/status?lat=${userLat.toFixed(2)}&lon=${userLon.toFixed(2)}&eventId=${
           effectivePayload?.eventId ?? ''
         }`;
 
@@ -176,7 +112,7 @@ export function VirtualIoTPanel({
               <h1 className="text-xl lg:text-2xl font-bold tracking-[-0.02em] text-base-content">
                 {pick('อุปกรณ์เตือนแผ่นดินไหว ESP32', 'ESP32 Seismic Alert Device', 'ESP32 地震预警硬件')}
               </h1>
-              <span className="text-[11px] shrink-0 font-semibold px-2.5 py-0.5 rounded-full bg-primary/12 text-primary">
+              <span className="text-xs shrink-0 font-semibold px-2.5 py-0.5 rounded-full bg-base-200 text-base-content">
                 {mode === 'simulation'
                   ? pick('ข้อมูลจำลอง', 'Simulated', '模拟数据')
                   : pick('API · ทุก 15 วิ', 'Live · 15s Poll', '实时 · 每15秒')}
@@ -236,7 +172,7 @@ export function VirtualIoTPanel({
                 className="ios-press btn btn-sm btn-primary rounded-full px-5 shrink-0"
               >
                 <RefreshCw className="w-3.5 h-3.5" />
-                ลองใหม่
+                {pick('ลองใหม่', 'Try again', '重试')}
               </button>
             </section>
           ) : (
@@ -247,7 +183,7 @@ export function VirtualIoTPanel({
                   {(() => {
                     const ledInfo = LED_BADGE_MAP[effectivePayload.led ?? 'GREEN'] ?? LED_BADGE_MAP.GREEN;
                     return (
-                      <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${ledInfo.cls}`}>
+                      <span className={`px-2.5 py-0.5 rounded-full text-xs font-bold ${ledInfo.cls}`}>
                         {pick(ledInfo.label[0], ledInfo.label[1], ledInfo.label[2])}
                       </span>
                     );
@@ -255,15 +191,15 @@ export function VirtualIoTPanel({
                 </div>
                 <div className="grid grid-cols-3 gap-2 text-center divide-x divide-base-300/60">
                   <div>
-                    <div className="text-[10.5px] text-secondary-ink">{pick('ขนาด', 'Magnitude', '震级')}</div>
+                    <div className="text-xs text-secondary-ink">{pick('ขนาด', 'Magnitude', '震级')}</div>
                     <div className="font-data text-base font-bold text-base-content">M {effectivePayload.mag.toFixed(1)}</div>
                   </div>
                   <div>
-                    <div className="text-[10.5px] text-secondary-ink">{pick('ระดับสั่น (MMI)', 'Shaking (MMI)', '震感 (MMI)')}</div>
+                    <div className="text-xs text-secondary-ink">{pick('ระดับสั่น (MMI)', 'Shaking (MMI)', '震感 (MMI)')}</div>
                     <div className="font-data text-base font-bold text-primary">{effectivePayload.mmi.toFixed(1)}</div>
                   </div>
                   <div>
-                    <div className="text-[10.5px] text-secondary-ink">{pick('ระยะห่าง', 'Distance', '距离')}</div>
+                    <div className="text-xs text-secondary-ink">{pick('ระยะห่าง', 'Distance', '距离')}</div>
                     <div className="font-data text-base font-bold text-base-content">{Math.round(effectivePayload.distKm).toLocaleString()} {pick('กม.', 'km', 'km')}</div>
                   </div>
                 </div>
@@ -289,8 +225,7 @@ export function VirtualIoTPanel({
                         {pick('สถานะการเตือนของอุปกรณ์', 'Device Alert Status', '设备预警状态')}
                       </div>
                       <p className="text-sm font-bold text-base-content">
-                        {ALERT_REASON_THAI[effectivePayload.alertReason ?? 'NORMAL'] ??
-                          ALERT_REASON_THAI.NORMAL}
+                        {pick(...(ALERT_REASON[effectivePayload.alertReason ?? 'NORMAL'] ?? ALERT_REASON.NORMAL))}
                       </p>
                     </div>
                   </div>
@@ -328,17 +263,17 @@ export function VirtualIoTPanel({
               {/* Feature 1: Auto-Polling */}
               <div className="obs-panel p-4 flex flex-col justify-between gap-3">
                 <div className="flex items-center justify-between">
-                  <span className="w-10 h-10 rounded-[13px] bg-[#007AFF]/14 text-[#007AFF] flex items-center justify-center">
+                  <span className="w-10 h-10 rounded-[13px] bg-[#007AFF]/14 text-secondary flex items-center justify-center">
                     <Radio className="w-5 h-5" />
                   </span>
-                  <span className="font-data text-xs font-bold px-2 py-0.5 rounded-full bg-[#007AFF]/12 text-[#007AFF]">
-                    15 วิ
+                  <span className="font-data text-xs font-bold px-2 py-0.5 rounded-full bg-[#007AFF]/12 text-secondary">
+                    {pick('15 วิ', '15 s', '15 秒')}
                   </span>
                 </div>
                 <div>
-                  <h3 className="font-bold text-sm text-base-content">ดึงข้อมูลอัตโนมัติ</h3>
+                  <h3 className="font-bold text-sm text-base-content">{pick('ดึงข้อมูลอัตโนมัติ', 'Automatic updates', '自动获取数据')}</h3>
                   <p className="text-xs text-secondary-ink mt-1 leading-relaxed">
-                    บอร์ดตรวจสถานะเหตุทุก 15 วินาที และส่งค่าแรงสั่นแยกทุกวินาที
+                    {pick('บอร์ดตรวจสถานะเหตุทุก 15 วินาที และส่งค่าแรงสั่นแยกทุกวินาที', 'The board checks for events every 15 seconds and sends its own vibration reading every second.', '设备每 15 秒检查一次地震状态，并每秒发送振动读数。')}
                   </p>
                 </div>
               </div>
@@ -346,17 +281,17 @@ export function VirtualIoTPanel({
               {/* Feature 2: Smart Anti-Spam Buzzer */}
               <div className="obs-panel p-4 flex flex-col justify-between gap-3">
                 <div className="flex items-center justify-between">
-                  <span className="w-10 h-10 rounded-[13px] bg-[#AF52DE]/14 text-[#AF52DE] flex items-center justify-center">
+                  <span className="w-10 h-10 rounded-[13px] bg-[#AF52DE]/14 text-[#8A2FB8] dark:text-[#D8A2F0] flex items-center justify-center">
                     <Zap className="w-5 h-5" />
                   </span>
-                  <span className="font-data text-xs font-bold px-2 py-0.5 rounded-full bg-[#AF52DE]/12 text-[#AF52DE]">
-                    1× / เหตุ
+                  <span className="font-data text-xs font-bold px-2 py-0.5 rounded-full bg-[#AF52DE]/12 text-[#8A2FB8] dark:text-[#D8A2F0]">
+                    {pick('1× / เหตุ', '1× / event', '1× / 次')}
                   </span>
                 </div>
                 <div>
-                  <h3 className="font-bold text-sm text-base-content">กันเสียงดังซ้ำ</h3>
+                  <h3 className="font-bold text-sm text-base-content">{pick('กันเสียงดังซ้ำ', 'No repeated alarms', '避免重复鸣响')}</h3>
                   <p className="text-xs text-secondary-ink mt-1 leading-relaxed">
-                    จำรหัสเหตุล่าสุดไว้ เตือนครั้งเดียวต่อเหตุ และปิดเสียงอัตโนมัติเมื่อเกิน 30 นาที
+                    {pick('จำรหัสเหตุล่าสุดไว้ เตือนครั้งเดียวต่อเหตุ และปิดเสียงอัตโนมัติเมื่อเกิน 30 นาที', 'It remembers the last event, sounds once per event, and stays quiet after 30 minutes.', '记住最近一次事件，每次事件只鸣响一次，超过 30 分钟自动静音。')}
                   </p>
                 </div>
               </div>
@@ -372,9 +307,14 @@ export function VirtualIoTPanel({
                   </span>
                 </div>
                 <div>
-                  <h3 className="font-bold text-sm text-base-content">ประเมินเฉพาะจุดตั้ง</h3>
+                  <h3 className="font-bold text-sm text-base-content">{pick('ประเมินเฉพาะจุดตั้ง', 'Estimated for this spot', '按安装位置评估')}</h3>
                   <p className="text-xs text-secondary-ink mt-1 leading-relaxed">
-                    คำนวณแรงสั่นตามพิกัด <span className="font-data">{userLat.toFixed(2)}, {userLon.toFixed(2)}</span> ห่าง {Math.round(effectivePayload.distKm).toLocaleString()} กม.
+                    {pick('คำนวณแรงสั่นตามพิกัด', 'Shaking calculated for', '按坐标计算震感')} <span className="font-data">{userLat.toFixed(2)}, {userLon.toFixed(2)}</span>{' '}
+                    {pick(
+                      `ห่าง ${Math.round(effectivePayload.distKm).toLocaleString()} กม.`,
+                      `(${Math.round(effectivePayload.distKm).toLocaleString()} km away)`,
+                      `距离 ${Math.round(effectivePayload.distKm).toLocaleString()} km`
+                    )}
                   </p>
                 </div>
               </div>
@@ -386,13 +326,13 @@ export function VirtualIoTPanel({
                     <ShieldCheck className="w-5 h-5" />
                   </span>
                   <span className="font-data text-xs font-bold px-2 py-0.5 rounded-full bg-[#34C759]/14 text-[#248A3D] dark:text-[#30D158]">
-                    {effectivePayload.shouldAlert ? 'ALERT' : 'SILENT'}
+                    {effectivePayload.shouldAlert ? pick('ส่งเสียง', 'Sounding', '鸣响') : pick('เงียบ', 'Silent', '静音')}
                   </span>
                 </div>
                 <div>
-                  <h3 className="font-bold text-sm text-base-content">โหมด Fail-Safe</h3>
+                  <h3 className="font-bold text-sm text-base-content">{pick('เมื่อข้อมูลขาดหาย', 'When data stops', '数据中断时')}</h3>
                   <p className="text-xs text-secondary-ink mt-1 leading-relaxed">
-                    เมื่อข้อมูลเหตุล่าช้า บอร์ดพักการเตือนจาก API ส่วนการตรวจแรงสั่นในพื้นที่ยังทำงานได้
+                    {pick('เมื่อข้อมูลเหตุล่าช้า บอร์ดพักการเตือนจาก API ส่วนการตรวจแรงสั่นในพื้นที่ยังทำงานได้', 'If event data is late, API alerts pause and the local vibration sensor keeps working.', '地震数据延迟时暂停 API 预警，本地振动检测仍继续工作。')}
                   </p>
                 </div>
               </div>

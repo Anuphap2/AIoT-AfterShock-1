@@ -108,7 +108,7 @@ export function MotionPanel() {
   const points = readings.map(r =>
     [396 - (latest!.measuredMs - r.measuredMs) / 30000 * 392, y(r.rmsMg)].join(',')
   ).join(' ');
-  const color = latest?.alert ? '#f97316' : '#0d9488';
+  const color = latest?.alert ? '#c2410c' : '#0f766e';
 
   return (
     <section className="obs-panel p-5 flex flex-col gap-3 min-w-0" aria-label="ADXL345">
@@ -117,7 +117,7 @@ export function MotionPanel() {
           <Activity size={19} className="text-teal-600" />
           {pick('แรงสั่นที่ตัวเครื่อง', 'Local vibration', '设备振动')}
         </h2>
-        <span className={`inline-flex items-center gap-1 text-[11px] font-semibold rounded-full px-2.5 py-1 ${latest ? 'text-teal-700 bg-teal-100' : 'text-secondary-ink bg-base-200'}`}>
+        <span className={`inline-flex items-center gap-1 text-xs font-semibold rounded-full px-2.5 py-1 ${latest ? 'text-teal-700 bg-teal-100' : 'text-secondary-ink bg-base-200'}`}>
           <Radio size={14} />{latest ? pick('สด · 1 วิ', 'Live · 1s', '实时 · 1秒') :
             connected ? pick('รอเซนเซอร์', 'Waiting for sensor', '等待传感器') : pick('กำลังเชื่อมต่อ', 'Connecting', '正在连接')}
         </span>
@@ -149,7 +149,7 @@ export function MotionPanel() {
             {pick('ยังไม่ได้รับค่าใหม่จาก ADXL345', 'No fresh ADXL345 readings', '暂无最新 ADXL345 数据')}
           </div>}
         </div>
-        <div className="flex justify-between text-[11px] text-secondary-ink mt-1">
+        <div className="flex justify-between text-xs text-secondary-ink mt-1">
           <span>{pick('30 วิที่แล้ว', '−30 s', '30秒前')}</span>
           {latest && <span className="text-orange-600 dark:text-orange-400">{pick('เส้นเตือนสั่น', 'Alert line', '预警线')} {threshold} mg</span>}
           <span>{pick('ตอนนี้', 'Now', '现在')}</span>
@@ -157,14 +157,14 @@ export function MotionPanel() {
       </div>
       <div className="grid grid-cols-3 gap-2">
         {(['x','y','z'] as const).map(axis => <div key={axis} className="rounded-xl px-3 py-2 bg-base-200/70">
-          <div className="text-[11px] font-semibold text-secondary-ink">{axis.toUpperCase()} · mg</div>
+          <div className="text-xs font-semibold text-secondary-ink">{axis.toUpperCase()} · mg</div>
           <div className="font-data text-sm font-semibold">{latest?.[axis].toFixed(1) ?? '—'}</div>
         </div>)}
       </div>
       {latest?.alert && <div role="alert" className="text-sm font-bold rounded-xl bg-orange-100 text-orange-900 px-3 py-2">
         {pick('ตรวจพบแรงสั่นต่อเนื่องที่เครื่อง ยังไม่ยืนยันว่าเป็นแผ่นดินไหว', 'Sustained vibration at device. Earthquake not confirmed.', '检测到持续振动，尚未确认地震。')}
       </div>}
-      <p className="text-[11px] text-secondary-ink leading-relaxed">
+      <p className="text-xs text-secondary-ink leading-relaxed">
         {latest?.buzzerNoise ? pick('เสียงเตือนกำลังดัง จึงข้ามการวัดรอบนี้ชั่วคราว', 'Buzzer active; pausing vibration check briefly.', '蜂鸣器响铃中，暂时跳过本次检测。') :
           pick('วัดแรงสั่น 3 ทิศทาง · แจ้งเตือนเมื่อกราฟเกินเส้นส้มติดต่อกัน 2 วินาที (การขยับเครื่องอาจทำให้เตือนได้)',
             '3-axis sensor · Alerts if shaking stays above the orange line for 2s (moving the box can also trigger it).',

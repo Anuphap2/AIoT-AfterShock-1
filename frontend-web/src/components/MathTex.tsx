@@ -22,6 +22,7 @@ export function MathTex({ tex, display = true, className = '' }: MathTexProps) {
   if (display) {
     return (
       <div
+        tabIndex={0}
         className={`overflow-x-auto no-scrollbar py-1.5 text-base-content [&_.katex-display]:m-0 [&_.katex]:text-[13.5px] sm:[&_.katex]:text-[14.5px] ${className}`}
         dangerouslySetInnerHTML={{ __html: html }}
       />

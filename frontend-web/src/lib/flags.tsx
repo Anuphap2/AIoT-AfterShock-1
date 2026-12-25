@@ -1,8 +1,30 @@
 import type { ReactNode } from 'react';
+import type { UiLang } from './i18n';
 
 export interface RegionFlagInfo {
   code: string;
   countryTh: string;
+}
+
+const COUNTRY_NAMES: Record<string, [en: string, zh: string]> = {
+  TH: ['Thailand', '泰国'],
+  ID: ['Indonesia', '印度尼西亚'],
+  PH: ['Philippines', '菲律宾'],
+  MM: ['Myanmar', '缅甸'],
+  MY: ['Malaysia', '马来西亚'],
+  VN: ['Vietnam', '越南'],
+  LA: ['Laos', '老挝'],
+  TL: ['Timor-Leste', '东帝汶'],
+  PG: ['Papua New Guinea', '巴布亚新几内亚'],
+  TW: ['Taiwan', '台湾'],
+  JP: ['Japan', '日本'],
+  IN: ['India', '印度'],
+  CN: ['China', '中国'],
+  ASEAN: ['ASEAN', '东盟'],
+};
+
+export function countryName(region: RegionFlagInfo, lang: UiLang): string {
+  return lang === 'th' ? region.countryTh : COUNTRY_NAMES[region.code][lang === 'en' ? 0 : 1];
 }
 
 export function detectRegion(place: string, lat?: number, lon?: number): RegionFlagInfo {
@@ -65,7 +87,7 @@ export function CountryFlag({
   switch (code) {
     case 'TH':
       return (
-        <svg viewBox="0 0 24 16" className={cls} aria-label="ธงชาติไทย">
+        <svg viewBox="0 0 24 16" className={cls} aria-hidden="true">
           <rect width="24" height="16" fill="#ED1C24" />
           <rect y="2.67" width="24" height="10.67" fill="#FFFFFF" />
           <rect y="5.33" width="24" height="5.33" fill="#241D4F" />
@@ -73,14 +95,14 @@ export function CountryFlag({
       );
     case 'ID':
       return (
-        <svg viewBox="0 0 24 16" className={cls} aria-label="ธงชาติอินโดนีเซีย">
+        <svg viewBox="0 0 24 16" className={cls} aria-hidden="true">
           <rect width="24" height="8" fill="#CE1126" />
           <rect y="8" width="24" height="8" fill="#FFFFFF" />
         </svg>
       );
     case 'PH':
       return (
-        <svg viewBox="0 0 24 16" className={cls} aria-label="ธงชาติฟิลิปปินส์">
+        <svg viewBox="0 0 24 16" className={cls} aria-hidden="true">
           <rect width="24" height="8" fill="#0038A8" />
           <rect y="8" width="24" height="8" fill="#CE1126" />
           <polygon points="0,0 11,8 0,16" fill="#FFFFFF" />
@@ -89,7 +111,7 @@ export function CountryFlag({
       );
     case 'MM':
       return (
-        <svg viewBox="0 0 24 16" className={cls} aria-label="ธงชาติเมียนมา">
+        <svg viewBox="0 0 24 16" className={cls} aria-hidden="true">
           <rect width="24" height="5.33" fill="#FECB00" />
           <rect y="5.33" width="24" height="5.34" fill="#34B233" />
           <rect y="10.67" width="24" height="5.33" fill="#EA2839" />
@@ -98,7 +120,7 @@ export function CountryFlag({
       );
     case 'MY':
       return (
-        <svg viewBox="0 0 24 16" className={cls} aria-label="ธงชาติมาเลเซีย">
+        <svg viewBox="0 0 24 16" className={cls} aria-hidden="true">
           <rect width="24" height="16" fill="#FFFFFF" />
           <rect y="0" width="24" height="2" fill="#CC0001" />
           <rect y="4" width="24" height="2" fill="#CC0001" />
@@ -111,14 +133,14 @@ export function CountryFlag({
       );
     case 'VN':
       return (
-        <svg viewBox="0 0 24 16" className={cls} aria-label="ธงชาติเวียดนาม">
+        <svg viewBox="0 0 24 16" className={cls} aria-hidden="true">
           <rect width="24" height="16" fill="#DA251D" />
           <polygon points="12,3.2 13.3,7.1 17.4,7.1 14.1,9.5 15.3,13.4 12,11 8.7,13.4 9.9,9.5 6.6,7.1 10.7,7.1" fill="#FFFF00" />
         </svg>
       );
     case 'LA':
       return (
-        <svg viewBox="0 0 24 16" className={cls} aria-label="ธงชาติลาว">
+        <svg viewBox="0 0 24 16" className={cls} aria-hidden="true">
           <rect width="24" height="16" fill="#CE1126" />
           <rect y="4" width="24" height="8" fill="#002868" />
           <circle cx="12" cy="8" r="3" fill="#FFFFFF" />
@@ -126,14 +148,14 @@ export function CountryFlag({
       );
     case 'JP':
       return (
-        <svg viewBox="0 0 24 16" className={cls} aria-label="ธงชาติญี่ปุ่น">
+        <svg viewBox="0 0 24 16" className={cls} aria-hidden="true">
           <rect width="24" height="16" fill="#FFFFFF" />
           <circle cx="12" cy="8" r="4.5" fill="#BC002D" />
         </svg>
       );
     case 'TW':
       return (
-        <svg viewBox="0 0 24 16" className={cls} aria-label="ธงชาติไต้หวัน">
+        <svg viewBox="0 0 24 16" className={cls} aria-hidden="true">
           <rect width="24" height="16" fill="#FE0000" />
           <rect width="12" height="8.5" fill="#000095" />
           <circle cx="6" cy="4.25" r="2.2" fill="#FFFFFF" />
@@ -141,7 +163,7 @@ export function CountryFlag({
       );
     case 'IN':
       return (
-        <svg viewBox="0 0 24 16" className={cls} aria-label="ธงชาติอินเดีย">
+        <svg viewBox="0 0 24 16" className={cls} aria-hidden="true">
           <rect width="24" height="5.33" fill="#FF9933" />
           <rect y="5.33" width="24" height="5.34" fill="#FFFFFF" />
           <rect y="10.67" width="24" height="5.33" fill="#138808" />
@@ -150,14 +172,14 @@ export function CountryFlag({
       );
     case 'CN':
       return (
-        <svg viewBox="0 0 24 16" className={cls} aria-label="ธงชาติจีน">
+        <svg viewBox="0 0 24 16" className={cls} aria-hidden="true">
           <rect width="24" height="16" fill="#DE2910" />
           <polygon points="5,2.5 5.8,5 8.4,5 6.3,6.5 7.1,9 5,7.5 2.9,9 3.7,6.5 1.6,5 4.2,5" fill="#FFDE00" />
         </svg>
       );
     case 'PG':
       return (
-        <svg viewBox="0 0 24 16" className={cls} aria-label="ธงชาติปาปัวนิวกินี">
+        <svg viewBox="0 0 24 16" className={cls} aria-hidden="true">
           <polygon points="0,0 24,0 24,16" fill="#CE1126" />
           <polygon points="0,0 0,16 24,16" fill="#000000" />
           <circle cx="17" cy="5" r="2.2" fill="#FCD116" />
@@ -167,7 +189,7 @@ export function CountryFlag({
       );
     default:
       return (
-        <svg viewBox="0 0 24 16" className={cls} aria-label="ภูมิภาคอาเซียน">
+        <svg viewBox="0 0 24 16" className={cls} aria-hidden="true">
           <rect width="24" height="16" fill="#0038A8" />
           <circle cx="12" cy="8" r="5" fill="#CE1126" stroke="#FFFFFF" strokeWidth="1.2" />
           <circle cx="12" cy="8" r="2" fill="#FCD116" />

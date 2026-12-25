@@ -9,7 +9,6 @@ import {
   Pause,
   Play,
   Plus,
-  PlusCircle,
   RotateCcw,
   Shuffle,
   Trash2,
@@ -17,7 +16,9 @@ import {
 import { useMemo, useState } from 'react';
 import type { SimulatedAftershock } from '../lib/aftershockSim';
 import { hours, timeLabel } from '../lib/checkpoints';
+import type { LocalizedText } from '../lib/errors';
 import { useI18n } from '../lib/i18n';
+import { placeName } from '../lib/places';
 import { SIMULATION_PRESETS } from '../lib/validation';
 import type { SimulationFormValues, TectonicRegime } from '../types';
 
@@ -27,6 +28,8 @@ const SHORT_PRESET_LABELS: Record<string, string> = {
   'sagaing-myanmar': 'สะกาย M7.7',
   'andaman-subduction': 'อันดามัน M7.0',
 };
+
+const shown = (n: number) => (Number.isNaN(n) ? '' : n);
 
 export function SimulationBanner({ onExitSimulation }: { onExitSimulation: () => void }) {
   const { pick } = useI18n();
@@ -42,7 +45,7 @@ export function SimulationBanner({ onExitSimulation }: { onExitSimulation: () =>
       <button
         type="button"
         onClick={onExitSimulation}
-        className="hidden sm:inline-flex ios-press items-center gap-1 rounded-full bg-base-100/90 hover:bg-base-100 text-base-content px-2 py-0.5 text-[11px] font-semibold border border-base-300/70 cursor-pointer whitespace-nowrap"
+        className="inline-flex ios-press items-center gap-1 rounded-full bg-base-100/90 hover:bg-base-100 text-base-content px-3 min-h-11 -my-1 -mr-2.5 text-xs font-semibold border border-base-300/70 cursor-pointer whitespace-nowrap"
       >
         <ArrowLeft className="w-3 h-3" />
         <span>{pick('กลับข้อมูลจริง', 'Live data', '返回实时')}</span>
@@ -62,6 +65,7 @@ export function SimulationScenarioStrip({
   onSelectPreset,
   onStartPickEpicenter,
 }: SimulationScenarioStripProps) {
+  const { lang, pick } = useI18n();
   const activePresetKey = useMemo(() => {
     const match = SIMULATION_PRESETS.find(
       (p) =>
@@ -76,7 +80,7 @@ export function SimulationScenarioStrip({
   return (
     <section className="obs-panel px-4 py-3 flex flex-col lg:flex-row lg:items-center gap-2.5 lg:gap-4">
       <span className="font-bold text-sm sm:text-base text-base-content shrink-0 lg:pr-4 lg:border-r lg:border-base-300">
-        เลือกสถานการณ์จำลอง
+        {pick('เลือกสถานการณ์จำลอง', 'Choose a scenario', '选择模拟场景')}
       </span>
       <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5 lg:pb-0 flex-1">
         {SIMULATION_PRESETS.map((preset) => {
@@ -85,7 +89,7 @@ export function SimulationScenarioStrip({
             <button
               key={preset.key}
               type="button"
-              title={preset.summary}
+              
               aria-pressed={isActive}
               onClick={() => onSelectPreset(preset.values)}
               className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-full border text-sm font-medium whitespace-nowrap min-h-[40px] transition-colors cursor-pointer shrink-0 ${
@@ -102,7 +106,7 @@ export function SimulationScenarioStrip({
               >
                 {isActive && <span className="w-1.5 h-1.5 rounded-full bg-accent" />}
               </span>
-              {SHORT_PRESET_LABELS[preset.key] ?? preset.label}
+              {placeName(SHORT_PRESET_LABELS[preset.key] ?? preset.label, lang)}
             </button>
           );
         })}
@@ -117,7 +121,7 @@ export function SimulationScenarioStrip({
           }`}
         >
           <Crosshair className="w-4 h-4 text-error" />
-          ปักจุดเอง
+          {pick('ปักจุดเอง', 'Pick on map', '在地图上选择')}
         </button>
       </div>
     </section>
@@ -126,7 +130,7 @@ export function SimulationScenarioStrip({
 
 interface SimulationParamsPanelProps {
   values: SimulationFormValues;
-  validationErrors: string[];
+  validationErrors: LocalizedText[];
   busy: boolean;
   onChange: (next: SimulationFormValues) => void;
   onRun: (next?: SimulationFormValues) => void;
@@ -145,7 +149,7 @@ export function SimulationParamsPanel({
   onResetDefault,
   edited = false,
 }: SimulationParamsPanelProps) {
-  const { pick } = useI18n();
+  const { lang, pick } = useI18n();
   const [injectMag, setInjectMag] = useState('4.5');
 
   const activePresetKey = useMemo(() => {
@@ -160,8 +164,8 @@ export function SimulationParamsPanel({
   }, [values.lat, values.lon, values.mag, values.depth]);
 
   const updateNum = (field: keyof SimulationFormValues, raw: string) => {
-    const parsed = Number(raw);
-    onChange({ ...values, [field]: Number.isNaN(parsed) ? 0 : parsed });
+    // A blank box is missing, not zero; NaN keeps it blank and lets validation say so.
+    onChange({ ...values, [field]: raw.trim() === '' ? NaN : Number(raw) });
   };
 
   const applyAndRun = (next: SimulationFormValues) => {
@@ -176,7 +180,8 @@ export function SimulationParamsPanel({
     max: number,
     decimals: number
   ) => {
-    const nextVal = Math.max(min, Math.min(max, Number((values[field] + delta).toFixed(decimals))));
+    const from = Number.isFinite(values[field]) ? values[field] : min;
+    const nextVal = Math.max(min, Math.min(max, Number((from + delta).toFixed(decimals))));
     onChange({ ...values, [field]: nextVal });
   };
 
@@ -195,12 +200,12 @@ export function SimulationParamsPanel({
   const magInvalid = !Number.isFinite(values.mag) || values.mag < 2 || values.mag > 9.5;
 
   return (
-    <aside className="obs-panel p-4 flex flex-col gap-3.5">
+    <aside aria-label={pick('ตั้งค่าเหตุการณ์จำลอง', 'Simulation settings', '模拟设置')} className="obs-panel p-4 flex flex-col gap-3.5">
       {validationErrors.length > 0 && (
-        <div role="alert" className="rounded-xl bg-error/10 border border-error/35 px-3 py-2 text-[11.5px] tone-critical-text">
+        <div role="alert" className="rounded-xl bg-error/10 border border-error/35 px-3 py-2 text-xs tone-critical-text">
           <div className="font-semibold flex items-center gap-1.5">
             <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-            {validationErrors[0]}
+            {pick(...validationErrors[0])}
           </div>
         </div>
       )}
@@ -208,20 +213,20 @@ export function SimulationParamsPanel({
       {/* Header + Quick Scenario Pills */}
       <div className="space-y-2">
         <div className="flex items-center justify-between gap-2">
-          <h3 className="text-sm font-bold text-base-content">
+          <h2 className="text-sm font-bold text-base-content">
             {pick('ตั้งค่าเหตุการณ์จำลอง', 'Simulation Settings', '模拟参数设置')}
-          </h3>
+          </h2>
           {edited && onResetDefault ? (
             <button
               type="button"
               onClick={onResetDefault}
-              className="inline-flex items-center gap-1 text-[11px] font-semibold text-secondary-ink hover:text-base-content cursor-pointer"
+              className="inline-flex items-center gap-1 min-h-11 px-2 -my-2 text-xs font-semibold text-secondary-ink hover:text-base-content cursor-pointer"
             >
               <RotateCcw className="w-3 h-3" />
               {pick('ค่าเดิม', 'Reset', '重置')}
             </button>
           ) : (
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-base-200 text-secondary-ink text-[10.5px] font-semibold">
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-base-200 text-secondary-ink text-xs font-semibold">
               {pick('ค่าเดิม', 'Default', '默认值')}
             </span>
           )}
@@ -235,16 +240,16 @@ export function SimulationParamsPanel({
                 <button
                   key={preset.key}
                   type="button"
-                  title={preset.summary}
+                  
                   aria-pressed={isActive}
                   onClick={() => onSelectPreset(preset.values)}
-                  className={`ios-press px-2.5 py-1.5 rounded-xl border text-[11.5px] font-semibold whitespace-nowrap text-center cursor-pointer transition-colors ${
+                  className={`ios-press px-2 min-h-11 rounded-xl border text-xs font-semibold text-center cursor-pointer transition-colors ${
                     isActive
                       ? 'bg-accent/15 border-accent text-base-content'
                       : 'bg-base-100 border-base-300/80 text-secondary-ink hover:bg-base-200 hover:text-base-content'
                   }`}
                 >
-                  {SHORT_PRESET_LABELS[preset.key] ?? preset.label}
+                  {placeName(SHORT_PRESET_LABELS[preset.key] ?? preset.label, lang)}
                 </button>
               );
             })}
@@ -261,9 +266,9 @@ export function SimulationParamsPanel({
           <div className="flex items-center border border-base-300 rounded-xl overflow-hidden bg-base-100 shadow-sm">
             <button
               type="button"
-              aria-label="ลดความแรง 0.1"
+              aria-label={pick('ลดความแรง 0.1', 'Decrease magnitude by 0.1', '震级减 0.1')}
               onClick={() => stepNum('mag', -0.1, 2.0, 9.5, 1)}
-              className="w-10 h-10 flex items-center justify-center hover:bg-base-200 border-r border-base-300 cursor-pointer"
+              className="w-11 h-11 flex items-center justify-center hover:bg-base-200 border-r border-base-300 cursor-pointer"
             >
               <Minus className="w-4 h-4" />
             </button>
@@ -274,18 +279,18 @@ export function SimulationParamsPanel({
               step="0.1"
               min="2.0"
               max="9.5"
-              value={values.mag}
+              value={shown(values.mag)}
               aria-invalid={magInvalid}
               onChange={(e) => updateNum('mag', e.target.value)}
-              className={`w-20 h-10 text-center font-data font-extrabold text-xl bg-transparent focus:outline-none tabular-nums ${
+              className={`w-20 h-11 text-center font-data font-extrabold text-xl bg-transparent focus:outline-none tabular-nums ${
                 magInvalid ? 'text-error' : 'text-primary'
               }`}
             />
             <button
               type="button"
-              aria-label="เพิ่มความแรง 0.1"
+              aria-label={pick('เพิ่มความแรง 0.1', 'Increase magnitude by 0.1', '震级加 0.1')}
               onClick={() => stepNum('mag', 0.1, 2.0, 9.5, 1)}
-              className="w-10 h-10 flex items-center justify-center hover:bg-base-200 border-l border-base-300 cursor-pointer"
+              className="w-11 h-11 flex items-center justify-center hover:bg-base-200 border-l border-base-300 cursor-pointer"
             >
               <Plus className="w-4 h-4" />
             </button>
@@ -304,9 +309,9 @@ export function SimulationParamsPanel({
                 key={preset.mag}
                 type="button"
                 onClick={() => applyAndRun({ ...values, mag: preset.mag })}
-                className={`ios-press py-2 rounded-xl text-xs font-semibold cursor-pointer ${
+                className={`ios-press min-h-11 rounded-xl text-xs font-semibold cursor-pointer ${
                   active
-                    ? 'bg-primary text-white shadow-sm'
+                    ? 'bg-brand text-white shadow-sm'
                     : 'bg-base-200/80 text-secondary-ink hover:text-base-content hover:bg-base-200'
                 }`}
               >
@@ -326,9 +331,9 @@ export function SimulationParamsPanel({
           <div className="flex items-center border border-base-300 rounded-xl overflow-hidden bg-base-100 shadow-sm">
             <button
               type="button"
-              aria-label="ลดความลึก"
+              aria-label={pick('ลดความลึก', 'Decrease depth', '减小深度')}
               onClick={() => stepNum('depth', -2, 0, 700, 1)}
-              className="w-10 h-10 flex items-center justify-center hover:bg-base-200 border-r border-base-300 cursor-pointer"
+              className="w-11 h-11 flex items-center justify-center hover:bg-base-200 border-r border-base-300 cursor-pointer"
             >
               <Minus className="w-4 h-4" />
             </button>
@@ -338,18 +343,18 @@ export function SimulationParamsPanel({
               step="1"
               min="0"
               max="700"
-              value={values.depth}
+              value={shown(values.depth)}
               aria-invalid={depthInvalid}
               onChange={(e) => updateNum('depth', e.target.value)}
-              className={`w-20 h-10 text-center font-data font-extrabold text-xl bg-transparent focus:outline-none tabular-nums ${
+              className={`w-20 h-11 text-center font-data font-extrabold text-xl bg-transparent focus:outline-none tabular-nums ${
                 depthInvalid ? 'text-error' : 'text-base-content'
               }`}
             />
             <button
               type="button"
-              aria-label="เพิ่มความลึก"
+              aria-label={pick('เพิ่มความลึก', 'Increase depth', '增大深度')}
               onClick={() => stepNum('depth', 2, 0, 700, 1)}
-              className="w-10 h-10 flex items-center justify-center hover:bg-base-200 border-l border-base-300 cursor-pointer"
+              className="w-11 h-11 flex items-center justify-center hover:bg-base-200 border-l border-base-300 cursor-pointer"
             >
               <Plus className="w-4 h-4" />
             </button>
@@ -371,9 +376,9 @@ export function SimulationParamsPanel({
                 key={opt.depth}
                 type="button"
                 onClick={() => applyAndRun({ ...values, depth: opt.depth })}
-                className={`ios-press py-2 rounded-xl text-xs font-semibold cursor-pointer ${
+                className={`ios-press min-h-11 rounded-xl text-xs font-semibold cursor-pointer ${
                   active
-                    ? 'bg-primary text-white shadow-sm'
+                    ? 'bg-brand text-white shadow-sm'
                     : 'bg-base-200/80 text-secondary-ink hover:text-base-content hover:bg-base-200'
                 }`}
               >
@@ -394,7 +399,7 @@ export function SimulationParamsPanel({
             type="button"
             data-active={values.regime === 'crustal'}
             onClick={() => applyAndRun({ ...values, regime: 'crustal' as TectonicRegime })}
-            className={`ios-press rounded-xl border px-2.5 py-1.5 flex items-center justify-center gap-2 cursor-pointer transition-colors ${
+            className={`ios-press rounded-xl border px-2.5 py-1.5 min-h-11 flex items-center justify-center gap-2 cursor-pointer transition-colors ${
               values.regime === 'crustal'
                 ? 'bg-warning/12 border-warning/60 text-base-content shadow-sm'
                 : 'bg-base-200/60 border-transparent text-secondary-ink hover:bg-base-200'
@@ -406,7 +411,7 @@ export function SimulationParamsPanel({
               aria-hidden="true"
               className="w-7 h-7 rounded-lg object-cover shrink-0"
             />
-            <span className="text-[12px] font-bold leading-tight truncate">
+            <span className="text-[12px] font-bold leading-tight text-left">
               {pick('บนบก (เปลือกโลก)', 'On Land', '陆地断层')}
             </span>
           </button>
@@ -414,7 +419,7 @@ export function SimulationParamsPanel({
             type="button"
             data-active={values.regime === 'subduction'}
             onClick={() => applyAndRun({ ...values, regime: 'subduction' as TectonicRegime })}
-            className={`ios-press rounded-xl border px-2.5 py-1.5 flex items-center justify-center gap-2 cursor-pointer transition-colors ${
+            className={`ios-press rounded-xl border px-2.5 py-1.5 min-h-11 flex items-center justify-center gap-2 cursor-pointer transition-colors ${
               values.regime === 'subduction'
                 ? 'bg-info/12 border-info/60 text-base-content shadow-sm'
                 : 'bg-base-200/60 border-transparent text-secondary-ink hover:bg-base-200'
@@ -426,7 +431,7 @@ export function SimulationParamsPanel({
               aria-hidden="true"
               className="w-7 h-7 rounded-lg object-cover shrink-0"
             />
-            <span className="text-[12px] font-bold leading-tight truncate">
+            <span className="text-[12px] font-bold leading-tight text-left">
               {pick('ในทะเล (มุดตัว)', 'Offshore', '海域俯冲')}
             </span>
           </button>
@@ -436,60 +441,60 @@ export function SimulationParamsPanel({
       {/* 4. ADVANCED SETTINGS (Always visible, ultra-compact 4-col row) */}
       <div className="pt-2 border-t border-base-300/60 space-y-1.5 text-xs">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-[11px] font-bold text-base-content">
+          <span className="text-xs font-bold text-base-content">
             {pick('พิกัดจุดเกิดเหตุ & ความเร็วคลื่น', 'Epicenter & Wave Speeds', '震中坐标与波速')}
           </span>
-          <span className="text-[10px] text-secondary-ink">
+          <span className="text-xs text-secondary-ink">
             {pick('Vp เร็วกว่า Vs', 'Vp > Vs', 'Vp > Vs')}
           </span>
         </div>
-        <div className="grid grid-cols-4 gap-1.5">
+        <div className="grid grid-cols-2 gap-2">
           <label className="space-y-0.5">
-            <span className="text-[10px] font-semibold text-secondary-ink block truncate">{pick('ละติจูด', 'Lat (°N)', '纬度')}</span>
+            <span className="text-xs font-semibold text-secondary-ink block truncate">{pick('ละติจูด', 'Lat (°N)', '纬度')}</span>
             <input
               type="number"
               step="0.01"
               title={pick('พิกัดเหนือ-ใต้ของจุดเกิดเหตุ (°N)', 'Epicenter latitude (°N)', '震中纬度 (°N)')}
-              value={values.lat}
+              value={shown(values.lat)}
               onChange={(e) => updateNum('lat', e.target.value)}
-              className="input input-xs input-bordered font-data w-full h-7 px-1.5 rounded-lg text-center tabular-nums"
+              className="input input-bordered font-data w-full h-11 px-1.5 rounded-xl text-sm text-center tabular-nums"
             />
           </label>
           <label className="space-y-0.5">
-            <span className="text-[10px] font-semibold text-secondary-ink block truncate">{pick('ลองจิจูด', 'Lon (°E)', '经度')}</span>
+            <span className="text-xs font-semibold text-secondary-ink block truncate">{pick('ลองจิจูด', 'Lon (°E)', '经度')}</span>
             <input
               type="number"
               step="0.01"
               title={pick('พิกัดตะวันออก-ตกของจุดเกิดเหตุ (°E)', 'Epicenter longitude (°E)', '震中经度 (°E)')}
-              value={values.lon}
+              value={shown(values.lon)}
               onChange={(e) => updateNum('lon', e.target.value)}
-              className="input input-xs input-bordered font-data w-full h-7 px-1.5 rounded-lg text-center tabular-nums"
+              className="input input-bordered font-data w-full h-11 px-1.5 rounded-xl text-sm text-center tabular-nums"
             />
           </label>
           <label className="space-y-0.5">
-            <span className="text-[10px] font-semibold text-secondary-ink block truncate">{pick('คลื่นนำ Vp', 'P-wave Vp', 'P波 Vp')}</span>
+            <span className="text-xs font-semibold text-secondary-ink block truncate">{pick('คลื่นนำ Vp', 'P-wave Vp', 'P波 Vp')}</span>
             <input
               type="number"
               step="0.1"
               title={pick('ความเร็วคลื่นปฐมภูมิ Vp (กม./วินาที)', 'Primary wave speed Vp (km/s)', 'P波速度 (km/s)')}
-              value={values.vpKmPerSec}
+              value={shown(values.vpKmPerSec)}
               aria-invalid={vpInvalid}
               onChange={(e) => updateNum('vpKmPerSec', e.target.value)}
-              className={`input input-xs input-bordered font-data w-full h-7 px-1.5 rounded-lg text-center tabular-nums ${
+              className={`input input-bordered font-data w-full h-11 px-1.5 rounded-xl text-sm text-center tabular-nums ${
                 vpInvalid ? 'input-error' : ''
               }`}
             />
           </label>
           <label className="space-y-0.5">
-            <span className="text-[10px] font-semibold text-secondary-ink block truncate">{pick('คลื่นแรง Vs', 'S-wave Vs', 'S波 Vs')}</span>
+            <span className="text-xs font-semibold text-secondary-ink block truncate">{pick('คลื่นแรง Vs', 'S-wave Vs', 'S波 Vs')}</span>
             <input
               type="number"
               step="0.1"
               title={pick('ความเร็วคลื่นทุติยภูมิ Vs (กม./วินาที)', 'Secondary wave speed Vs (km/s)', 'S波速度 (km/s)')}
-              value={values.vsKmPerSec}
+              value={shown(values.vsKmPerSec)}
               aria-invalid={vpInvalid}
               onChange={(e) => updateNum('vsKmPerSec', e.target.value)}
-              className={`input input-xs input-bordered font-data w-full h-7 px-1.5 rounded-lg text-center tabular-nums ${
+              className={`input input-bordered font-data w-full h-11 px-1.5 rounded-xl text-sm text-center tabular-nums ${
                 vpInvalid ? 'input-error' : ''
               }`}
             />
@@ -497,7 +502,7 @@ export function SimulationParamsPanel({
         </div>
 
         {vpInvalid && (
-          <p role="alert" className="text-[11px] font-semibold tone-critical-text">
+          <p role="alert" className="text-xs font-semibold tone-critical-text">
             {pick('Vp ต้องมากกว่า Vs (และ Vs > 0)', 'Vp must be greater than Vs (and Vs > 0)', 'P波速 (Vp) 必须大于 S波速 (Vs > 0)')}
           </p>
         )}
@@ -509,27 +514,26 @@ export function SimulationParamsPanel({
             step="0.1"
             min="2.0"
             max="9.0"
-            aria-label="ขนาดอาฟเตอร์ช็อกจำลอง"
+            aria-label={pick('ขนาดอาฟเตอร์ช็อกจำลอง', 'Simulated aftershock magnitude', '模拟余震震级')}
             value={injectMag}
             onChange={(e) => setInjectMag(e.target.value)}
-            className="input input-xs input-bordered font-data w-14 h-7 rounded-lg bg-base-100 text-center tabular-nums"
+            className="input input-bordered font-data w-16 h-11 rounded-xl text-sm bg-base-100 text-center tabular-nums"
           />
           <button
             type="button"
             onClick={() => handleInject(Number(injectMag))}
             title={pick('เพิ่มลูกอาฟเตอร์ช็อกลงในไทม์ไลน์', 'Add a simulated aftershock to the timeline', '向时间轴添加一次模拟余震')}
-            className="btn btn-xs btn-secondary h-7 rounded-lg flex-1 font-bold"
+            className="btn btn-secondary h-11 px-2 rounded-xl text-xs flex-1 font-bold whitespace-nowrap"
           >
-            <PlusCircle className="w-3.5 h-3.5" />
             {pick('เพิ่มอาฟเตอร์ช็อก', 'Add Aftershock', '添加余震')}
           </button>
           <button
             type="button"
             onClick={() => handleInject(Number((values.mag + 0.6).toFixed(1)))}
             title={pick('ทดสอบกรณีลูกตามแรงกว่าเหตุหลัก +0.6M', 'Test a shock +0.6M larger than mainshock', '测试比主震大 0.6 级的后续地震')}
-            className="btn btn-xs btn-warning btn-outline h-7 rounded-lg font-bold"
+            className="btn btn-outline border-base-300 h-11 rounded-xl text-xs font-bold"
           >
-            {pick('+0.6', '+0.6', '+0.6')}
+            {pick('แรงกว่าเหตุหลัก', 'Stronger than main', '强于主震')}
           </button>
         </div>
       </div>
@@ -539,7 +543,7 @@ export function SimulationParamsPanel({
         type="button"
         disabled={busy || validationErrors.length > 0}
         onClick={() => onRun()}
-        className="ios-press btn btn-primary w-full min-h-[42px] h-10.5 rounded-2xl text-sm font-bold"
+        className="ios-press btn btn-primary w-full min-h-11 rounded-2xl text-sm font-bold"
       >
         <Calculator className="w-4 h-4" />
         {busy ? pick('กำลังคำนวณ...', 'Calculating...', '计算中...') : pick('คำนวณผลใหม่', 'Recalculate', '重新计算')}
@@ -551,7 +555,7 @@ export function SimulationParamsPanel({
 interface SimulationTimelineBarProps {
   values: SimulationFormValues;
   busy: boolean;
-  validationErrors: string[];
+  validationErrors: LocalizedText[];
   simulatedAftershocks: SimulatedAftershock[];
   activeSimAftershockId: string | null;
   timelinePlaying: boolean;
@@ -577,7 +581,7 @@ export function SimulationTimelineBar({
   onSelectSimAftershock,
   onClearAftershocks,
 }: SimulationTimelineBarProps) {
-  const { pick } = useI18n();
+  const { lang, pick } = useI18n();
   const visibleSimEvents = simulatedAftershocks.filter(
     (item) => item.hoursAfterMainshock <= values.observationHours
   );
@@ -586,10 +590,10 @@ export function SimulationTimelineBar({
     <section className="obs-panel p-4 space-y-3">
       <div className="flex flex-col xl:flex-row xl:items-center gap-4">
         <div className="shrink-0 space-y-0.5">
-          <h3 className="font-bold text-base text-base-content leading-tight">
+          <h2 className="font-bold text-base text-base-content leading-tight">
             {pick('ไทม์ไลน์อาฟเตอร์ช็อก', 'Aftershock Timeline', '余震时间轴')}
-          </h3>
-          <p className="text-[11px] text-secondary-ink">
+          </h2>
+          <p className="text-xs text-secondary-ink">
             {pick('แตะแต่ละชั่วโมงเพื่อดูโอกาสสั่นซ้ำที่เปลี่ยนไป', 'Tap any hour to see how risk changes', '点击各时间点查看余震风险变化')}
           </p>
         </div>
@@ -617,16 +621,16 @@ export function SimulationTimelineBar({
                   className="relative z-10 flex flex-col items-center gap-2 group cursor-pointer focus-visible:outline-primary"
                 >
                   <span
-                    className={`absolute -top-5 text-[11px] whitespace-nowrap font-medium ${
+                    className={`absolute -top-5 text-xs whitespace-nowrap font-medium ${
                       selected ? 'text-primary font-bold' : 'text-secondary-ink group-hover:text-base-content'
                     }`}
                   >
-                    {timeLabel(hour)}
+                    {timeLabel(hour, lang)}
                   </span>
                   <span
                     className={`w-4 h-4 rounded-full border-2 transition-colors ${
                       selected
-                        ? 'bg-primary border-primary ring-4 ring-primary/20'
+                        ? 'bg-brand border-brand ring-4 ring-primary/20'
                         : 'bg-base-100 border-base-300 group-hover:border-primary'
                     }`}
                   />
@@ -684,16 +688,16 @@ export function SimulationTimelineBar({
           <span className="text-xs text-secondary-ink shrink-0 pr-1">
             {pick(
               `อาฟเตอร์ช็อกถึง ${timeLabel(values.observationHours)}:`,
-              `Aftershocks up to ${timeLabel(values.observationHours)}:`,
-              `${timeLabel(values.observationHours)} 内余震:`
+              `Aftershocks up to ${timeLabel(values.observationHours, lang)}:`,
+              `${timeLabel(values.observationHours, lang)} 内余震:`
             )}
           </span>
           {visibleSimEvents.length === 0 ? (
             <span className="text-xs text-secondary-ink">
               {pick(
                 `ยังไม่เกิดอาฟเตอร์ช็อกก่อนครบ ${timeLabel(values.observationHours)} กดเล่นหรือเลือกเวลาถัดไป`,
-                `No aftershocks before ${timeLabel(values.observationHours)}. Press Play or pick a later hour.`,
-                `${timeLabel(values.observationHours)} 前尚无余震，请点击播放或选择后续时间点。`
+                `No aftershocks before ${timeLabel(values.observationHours, lang)}. Press Play or pick a later hour.`,
+                `${timeLabel(values.observationHours, lang)} 前尚无余震，请点击播放或选择后续时间点。`
               )}
             </span>
           ) : (
@@ -704,7 +708,7 @@ export function SimulationTimelineBar({
                   key={item.id}
                   type="button"
                   onClick={() => onSelectSimAftershock(item)}
-                  className={`btn btn-xs font-data min-h-[30px] shrink-0 ${
+                  className={`btn min-h-11 text-xs font-data shrink-0 ${
                     active ? 'btn-accent' : 'btn-outline border-base-300'
                   }`}
                   title={pick('คลิกเพื่อปล่อยคลื่นจากลูกนี้บนแผนที่', 'Click to animate waves from this aftershock', '点击在地图上释放此次余震波')}
@@ -717,8 +721,8 @@ export function SimulationTimelineBar({
           <button
             type="button"
             onClick={() => onChange({ ...values, observationHours: hours[0] })}
-            className="btn btn-xs btn-ghost ml-auto shrink-0"
-            title="กลับไปรอบแรก"
+            className="btn min-h-11 btn-ghost ml-auto shrink-0"
+            title={pick('กลับไปรอบแรก', 'Back to the first checkpoint', '回到第一个时间点')}
           >
             <RotateCcw className="w-3 h-3" />
           </button>

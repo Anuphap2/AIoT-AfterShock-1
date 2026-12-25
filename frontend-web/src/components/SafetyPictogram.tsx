@@ -272,7 +272,7 @@ export function UniversalSignTile({ pose, code, label, sublabel }: UniversalSign
       <SafetyPictogram pose={pose} className="w-13 h-13" />
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-1.5">
-          <span className="font-data text-[10px] font-bold uppercase tracking-wider text-secondary-ink">
+          <span className="font-data text-xs font-bold uppercase tracking-wider text-secondary-ink">
             {code}
           </span>
         </div>
@@ -280,7 +280,7 @@ export function UniversalSignTile({ pose, code, label, sublabel }: UniversalSign
           {label}
         </div>
         {sublabel && (
-          <p className="text-[11.5px] text-secondary-ink leading-snug mt-0.5 line-clamp-2">
+          <p className="text-xs text-secondary-ink leading-snug mt-0.5 line-clamp-2">
             {sublabel}
           </p>
         )}

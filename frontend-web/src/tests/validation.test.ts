@@ -31,7 +31,7 @@ describe('Simulation Form Input Validation', () => {
   });
 
   it('accepts nine rounds with exact minute labels', () => {
-    expect(hours.map(timeLabel)).toEqual(['1 นาที','3 นาที','5 นาที','15 นาที','30 นาที','1 ชม.','6 ชม.','12 ชม.','24 ชม.']);
+    expect(hours.map((hour) => timeLabel(hour))).toEqual(['1 นาที','3 นาที','5 นาที','15 นาที','30 นาที','1 ชม.','6 ชม.','12 ชม.','24 ชม.']);
     for (const observationHours of hours) {
       expect(validateSimulationInputs({ ...SIMULATION_PRESETS[0].values, observationHours }, 13, 100).valid).toBe(true);
     }

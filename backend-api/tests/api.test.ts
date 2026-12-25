@@ -104,4 +104,46 @@ describe('Hono REST API Validation & Simulation Endpoints', () => {
     expect(data.models.RJ89_Baseline).toBeDefined();
     expect(data.models.Bayesian_RJ89).toBeDefined();
   });
+
+  it('rejects non-numeric query values with 400', async () => {
+    for (const path of ['/api/quakes?limit=abc', '/api/quakes?hours=abc', '/api/quakes?minMag=', '/api/alerts?limit=abc', '/api/mt/observations?limit=abc']) {
+      expect((await app.request(path, {}, { DB: {} })).status, path).toBe(400);
+    }
+  });
+
+  it('rejects blank coordinates instead of reading them as 0,0', async () => {
+    const post = (path: string, body: object) => app.request(path, { method: 'POST', body: JSON.stringify(body) });
+    for (const path of ['/api/simulate', '/api/predict']) {
+      expect((await post(path, { mag: 6, lat: null, lon: null, depth: 10 })).status, path).toBe(400);
+      expect((await post(path, { mag: 6, lat: '', lon: 99, depth: 10 })).status, path).toBe(400);
+      expect((await post(path, { mag: 6, lat: 19, lon: 99, depth: 10, systemLatencySec: -1 })).status, path).toBe(400);
+    }
+    expect((await app.request('/api/aftershock/x?userLat=&userLon=', {}, { DB: {} })).status).toBe(400);
+    expect((await app.request('/api/iot/status?lat=&lon=', {}, { DB: {} })).status).toBe(400);
+  });
+
+  it('POST /api/simulate caps the number of injected aftershocks', async () => {
+    const res = await app.request('/api/simulate', {
+      method: 'POST',
+      body: JSON.stringify({ mag: 6, lat: 19, lon: 99, injectedAftershocks: Array(501).fill(4) }),
+    });
+    expect(res.status).toBe(400);
+  });
+
+  it('GET /api/quakes asks for the whole window by default', async () => {
+    let bound: unknown[] = [];
+    const DB = { prepare: () => ({
+      bind: (...args: unknown[]) => { bound = args; return { all: async () => ({ results: [] }) }; },
+      first: async () => ({ total: 1, ran_at_ms: Date.now(), status: 'ok' }),
+    }) };
+    expect((await app.request('/api/quakes', {}, { DB })).status).toBe(200);
+    expect(bound[2]).toBe(1000);
+  });
+
+  it('POST /api/sync does not refetch feeds when the last run is under a minute old', async () => {
+    const DB = { prepare: () => ({ first: async () => ({ ran_at_ms: Date.now() - 20_000, status: 'ok' }) }) };
+    const res = await app.request('/api/sync', { method: 'POST' }, { DB });
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({ throttled: true });
+  });
 });

@@ -1,3 +1,4 @@
+import { ApiError } from './errors';
 import { simulationPayload } from './validation';
 import type {
   BacktestMetrics,
@@ -19,7 +20,7 @@ async function apiJson<T>(path: string, init?: RequestInit): Promise<T> {
   });
   if (!resp.ok) {
     const errBody = await resp.json().catch(() => ({}));
-    throw new Error((errBody as { error?: string }).error ?? `API Error (${resp.status})`);
+    throw new ApiError((errBody as { error?: string }).error ?? `API Error (${resp.status})`, resp.status);
   }
   return resp.json() as Promise<T>;
 }
@@ -33,9 +34,11 @@ export function fetchQuakes(hours = 168, minMag = 2.0): Promise<QuakesResponse> 
 
 export function triggerManualSync(): Promise<{
   status: string;
-  inserted: number;
-  merged: number;
-  counts: { usgs: number; emsc: number; tmd: number };
+  /** True when the feeds were synced less than a minute ago, so the server skipped this one. */
+  throttled?: boolean;
+  retryAfterSec?: number;
+  inserted?: number;
+  merged?: number;
 }> {
   return apiJson('/api/sync', { method: 'POST' });
 }

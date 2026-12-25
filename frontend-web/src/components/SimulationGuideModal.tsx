@@ -1,6 +1,7 @@
 import { ChevronLeft, ChevronRight, FlaskConical, Play, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useI18n } from '../lib/i18n';
+import { useDialog } from '../lib/useDialog';
 import { SafetyPictogram } from './SafetyPictogram';
 
 interface SimulationGuideModalProps {
@@ -8,25 +9,8 @@ interface SimulationGuideModalProps {
   onClose: () => void;
 }
 
-const SLIDES = [
-  {
-    step: 1,
-    title: 'ปักจุด & ปรับขนาด',
-    desc: 'เลือกจุดบนแผนที่ หรือปรับขนาด ความลึก และรอยเลื่อนได้ในแท็บ "ปรับค่า"',
-  },
-  {
-    step: 2,
-    title: 'กดปุ่มเล่นเพื่อปล่อยคลื่น',
-    desc: 'กดเล่นใต้แผนที่ ปรับความเร็วได้ 1× / 5× / 15×',
-  },
-  {
-    step: 3,
-    title: 'ดูไทม์ไลน์ & ผลกระทบ',
-    desc: 'สลับแท็บ "ไทม์ไลน์" และ "ผลประเมิน" ด้านบนได้ทันที',
-  },
-] as const;
-
 function SlideAnimation({ step }: { step: 1 | 2 | 3 }) {
+  const { pick } = useI18n();
   if (step === 1) {
     return (
       <div className="h-36 rounded-[22px] bg-base-200/80 border border-base-300/60 flex items-center justify-center p-4 overflow-hidden">
@@ -38,7 +22,7 @@ function SlideAnimation({ step }: { step: 1 | 2 | 3 }) {
           <circle cx="72" cy="54" r="24" fill="#FF3B30" fillOpacity="0.16" className="seismic-pulse-ring" style={{ transformOrigin: '72px 54px' }} />
           <circle cx="72" cy="54" r="8" fill="#FF3B30" stroke="#FFFFFF" strokeWidth="2.5" />
           <rect x="44" y="68" width="56" height="16" rx="8" fill="#1C1C1E" />
-          <text x="72" y="79" textAnchor="middle" fill="#FFFFFF" fontSize="9" fontWeight="700">M 6.3</text>
+          <text x="72" y="80" textAnchor="middle" fill="#FFFFFF" fontSize="12" fontWeight="700">M 6.3</text>
 
           {/* Mini right control panel with animated slider */}
           <rect x="148" y="10" width="84" height="90" rx="14" fill="var(--ios-surface)" stroke="var(--ios-hairline)" />
@@ -47,7 +31,7 @@ function SlideAnimation({ step }: { step: 1 | 2 | 3 }) {
           <circle cx="194" cy="42" r="5.5" fill="#FF3B30" className="picto-step-away" />
           <rect x="158" y="56" width="64" height="6" rx="3" fill="currentColor" opacity="0.12" />
           <rect x="158" y="72" width="64" height="18" rx="9" fill="#FF3B30" />
-          <text x="190" y="84" textAnchor="middle" fill="#FFFFFF" fontSize="8.5" fontWeight="700">คำนวณใหม่</text>
+          <text x="190" y="84" textAnchor="middle" fill="#FFFFFF" fontSize="11" fontWeight="700">{pick('คำนวณ', 'Run', '计算')}</text>
         </svg>
       </div>
     );
@@ -85,15 +69,15 @@ function SlideAnimation({ step }: { step: 1 | 2 | 3 }) {
           <line x1="82" y1="42" x2="178" y2="42" stroke="#0f5c63" strokeWidth="1.8" strokeDasharray="4 4" />
           {/* User Pin */}
           <circle cx="186" cy="42" r="7" fill="#34C759" stroke="#FFFFFF" strokeWidth="2.5" />
-          <text x="186" y="64" textAnchor="middle" fill="currentColor" fontSize="9" fontWeight="700" opacity="0.75">
-            จุดของคุณ
+          <text x="186" y="64" textAnchor="middle" fill="currentColor" fontSize="12" fontWeight="700">
+            {pick('จุดของคุณ', 'You', '您')}
           </text>
         </svg>
         <div className="inline-flex items-center gap-2 rounded-full bg-base-100 border border-base-300/70 px-3 py-1 shadow-sm">
-          <span className="w-6 h-6 rounded-full bg-primary text-white flex items-center justify-center picto-crouch-pulse">
+          <span className="w-6 h-6 rounded-full bg-brand text-white flex items-center justify-center picto-crouch-pulse">
             <Play className="w-3 h-3 ml-0.5 fill-current" />
           </span>
-          <span className="text-[11px] font-bold text-base-content">กดปุ่มนี้เพื่อเริ่มปล่อยคลื่น</span>
+          <span className="text-xs font-bold text-base-content">{pick('กดปุ่มนี้เพื่อเริ่มปล่อยคลื่น', 'Press this to start the waves', '点击此处开始释放地震波')}</span>
         </div>
       </div>
     );
@@ -146,6 +130,7 @@ export function SimulationGuideModal({ open, onClose }: SimulationGuideModalProp
     if (open) setPageIndex(0);
   }, [open]);
 
+  const dialogRef = useDialog(open, onClose);
   if (!open) return null;
 
   const slide = slides[pageIndex];
@@ -154,6 +139,7 @@ export function SimulationGuideModal({ open, onClose }: SimulationGuideModalProp
 
   return (
     <div
+      ref={dialogRef}
       className="ios-backdrop-enter fixed inset-0 z-[100] flex items-end sm:items-center justify-center bg-black/40 backdrop-blur-[4px] p-0 sm:p-4"
       role="dialog"
       aria-modal="true"
@@ -162,7 +148,7 @@ export function SimulationGuideModal({ open, onClose }: SimulationGuideModalProp
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="ios-sheet-enter obs-float w-full sm:max-w-[400px] rounded-t-[28px] sm:rounded-[28px] p-5 sm:p-6 space-y-4 bg-base-100">
+      <div className="ios-sheet-enter obs-float w-full sm:max-w-[400px] rounded-t-[28px] sm:rounded-[28px] max-h-[96dvh] overflow-y-auto thin-scroll p-5 sm:p-6 space-y-4 bg-base-100">
         {/* Header */}
         <div className="flex items-start justify-between gap-2">
           <div className="flex items-center gap-2.5">
@@ -170,7 +156,7 @@ export function SimulationGuideModal({ open, onClose }: SimulationGuideModalProp
               <FlaskConical className="w-5 h-5" />
             </span>
             <div>
-              <div className="text-[10.5px] font-bold text-[#FF9500]">
+              <div className="text-xs font-bold tone-watch-text">
                 {pick(
                   `ขั้นตอนที่ ${slide.step} จาก ${slides.length} · โหมดลองจำลอง`,
                   `Step ${slide.step} of ${slides.length} · Simulation Mode`,
@@ -185,8 +171,8 @@ export function SimulationGuideModal({ open, onClose }: SimulationGuideModalProp
           <button
             type="button"
             onClick={onClose}
-            aria-label="ปิดคำแนะนำโหมดจำลอง"
-            className="btn btn-xs btn-circle btn-ghost shrink-0"
+            aria-label={pick('ปิดคำแนะนำโหมดจำลอง', 'Close simulation guide', '关闭模拟指南')}
+            className="btn btn-circle btn-ghost w-11 h-11 -mt-1 -mr-2 shrink-0"
           >
             <X className="w-4 h-4" />
           </button>
@@ -202,17 +188,22 @@ export function SimulationGuideModal({ open, onClose }: SimulationGuideModalProp
         </div>
 
         {/* iOS Page Dots (● ○ ○) */}
-        <div className="flex items-center justify-center gap-2 pt-1">
-          {SLIDES.map((s, idx) => (
+        <div className="flex items-center justify-center">
+          {slides.map((s, idx) => (
             <button
               key={s.step}
               type="button"
-              aria-label={`ขั้นตอนที่ ${s.step}`}
+              aria-label={pick(`ขั้นตอนที่ ${s.step}`, `Step ${s.step}`, `第 ${s.step} 步`)}
+              aria-current={idx === pageIndex ? 'step' : undefined}
               onClick={() => setPageIndex(idx)}
-              className={`h-2 rounded-full transition-all cursor-pointer ${
-                idx === pageIndex ? 'w-6 bg-primary' : 'w-2 bg-base-content/20 hover:bg-base-content/40'
-              }`}
-            />
+              className="w-11 h-11 grid place-items-center cursor-pointer"
+            >
+              <span
+                className={`h-2 rounded-full transition-all ${
+                  idx === pageIndex ? 'w-6 bg-primary' : 'w-2 bg-base-content/30'
+                }`}
+              />
+            </button>
           ))}
         </div>
 
@@ -222,7 +213,7 @@ export function SimulationGuideModal({ open, onClose }: SimulationGuideModalProp
             <button
               type="button"
               onClick={onClose}
-              className="ios-press py-2.5 px-4 rounded-2xl bg-base-200 hover:bg-base-300/70 text-xs font-semibold text-secondary-ink cursor-pointer"
+              className="ios-press min-h-11 px-4 rounded-2xl bg-base-200 hover:bg-base-300/70 text-xs font-semibold text-secondary-ink cursor-pointer"
             >
               {pick('ข้าม', 'Skip', '跳过')}
             </button>
@@ -230,7 +221,7 @@ export function SimulationGuideModal({ open, onClose }: SimulationGuideModalProp
             <button
               type="button"
               onClick={() => setPageIndex((i) => Math.max(0, i - 1))}
-              className="ios-press py-2.5 px-3.5 rounded-2xl bg-base-200 hover:bg-base-300/70 text-xs font-semibold text-base-content inline-flex items-center gap-1 cursor-pointer"
+              className="ios-press min-h-11 px-3.5 rounded-2xl bg-base-200 hover:bg-base-300/70 text-xs font-semibold text-base-content inline-flex items-center gap-1 cursor-pointer"
             >
               <ChevronLeft className="w-4 h-4" />
               {pick('ย้อนกลับ', 'Back', '上一步')}
@@ -241,15 +232,15 @@ export function SimulationGuideModal({ open, onClose }: SimulationGuideModalProp
             <button
               type="button"
               onClick={onClose}
-              className="ios-press flex-1 py-2.5 px-4 rounded-2xl bg-primary text-white text-sm font-bold shadow-[0_8px_20px_-6px_rgba(255,59,48,0.5)] cursor-pointer"
+              className="ios-press flex-1 min-h-11 px-4 rounded-2xl bg-brand text-white text-sm font-bold shadow-[0_8px_20px_-6px_rgba(255,59,48,0.5)] cursor-pointer"
             >
               {pick('เริ่มทดลองจำลองเลย', 'Start Simulating', '开始模拟')}
             </button>
           ) : (
             <button
               type="button"
-              onClick={() => setPageIndex((i) => Math.min(SLIDES.length - 1, i + 1))}
-              className="ios-press flex-1 py-2.5 px-4 rounded-2xl bg-primary text-white text-sm font-bold inline-flex items-center justify-center gap-1 shadow-[0_8px_20px_-6px_rgba(255,59,48,0.45)] cursor-pointer"
+              onClick={() => setPageIndex((i) => Math.min(slides.length - 1, i + 1))}
+              className="ios-press flex-1 min-h-11 px-4 rounded-2xl bg-brand text-white text-sm font-bold inline-flex items-center justify-center gap-1 shadow-[0_8px_20px_-6px_rgba(255,59,48,0.45)] cursor-pointer"
             >
               <span>{pick('ถัดไป', 'Next', '下一步')}</span>
               <ChevronRight className="w-4 h-4" />

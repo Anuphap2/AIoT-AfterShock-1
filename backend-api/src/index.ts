@@ -72,6 +72,19 @@ function validateLatLon(lat: number, lon: number): string | null {
   return null;
 }
 
+/** Number() turns null and '' into 0, which silently means "0°N 0°E", so treat blanks as invalid. */
+function toNumber(value: unknown, fallback = NaN): number {
+  if (value === undefined) return fallback;
+  if (typeof value === 'number') return value;
+  return typeof value === 'string' && value.trim() !== '' ? Number(value) : NaN;
+}
+
+/** Clamped numeric query value, or null when the caller sent something that is not a number. */
+function queryNumber(raw: string | undefined, fallback: number, min: number, max: number): number | null {
+  const value = toNumber(raw, fallback);
+  return Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : null;
+}
+
 interface QuakeRow {
   id: string;
   source: string;
@@ -818,12 +831,13 @@ interface AlertRow {
 
 app.get('/api/alerts', async (c) => {
   const activeOnly = c.req.query('activeOnly') === '1' || c.req.query('activeOnly') === 'true';
-  const limit = Math.min(100, Math.max(1, Number(c.req.query('limit') ?? 25)));
+  const limit = queryNumber(c.req.query('limit'), 25, 1, 100);
+  if (limit === null) return c.json({ error: 'limit must be a number' }, 400);
   const latRaw = c.req.query('lat');
   const lonRaw = c.req.query('lon');
   const hasSite = latRaw !== undefined && lonRaw !== undefined;
-  const userLat = hasSite ? Number(latRaw) : null;
-  const userLon = hasSite ? Number(lonRaw) : null;
+  const userLat = hasSite ? toNumber(latRaw) : null;
+  const userLon = hasSite ? toNumber(lonRaw) : null;
   if (hasSite) {
     const err = validateLatLon(userLat!, userLon!);
     if (err) return c.json({ error: err }, 400);
@@ -834,8 +848,8 @@ app.get('/api/alerts', async (c) => {
     ? 'SELECT * FROM alert_events WHERE expires_ms >= ? ORDER BY severity DESC, origin_ms DESC LIMIT ?'
     : 'SELECT * FROM alert_events ORDER BY created_ms DESC LIMIT ?';
   const rows = activeOnly
-    ? await c.env.DB.prepare(sql).bind(nowMs, limit).all<AlertRow>()
-    : await c.env.DB.prepare(sql).bind(limit).all<AlertRow>();
+    ? await c.env.DB.prepare(sql).bind(nowMs, Math.floor(limit)).all<AlertRow>()
+    : await c.env.DB.prepare(sql).bind(Math.floor(limit)).all<AlertRow>();
 
   const alerts = rows.results.map((r) => {
     const site = hasSite
@@ -1016,19 +1030,20 @@ app.get('/api/latency', async c => {
 });
 
 app.get('/api/mt/observations', async (c) => {
-  const limit = Math.min(200, Math.max(1, Number(c.req.query('limit') ?? 100)));
+  const limit = queryNumber(c.req.query('limit'), 100, 1, 200);
+  if (limit === null) return c.json({ error: 'limit must be a number' }, 400);
   const eventId = c.req.query('eventId');
   try {
     const rowsRes = eventId
       ? await c.env.DB.prepare(
           `SELECT * FROM mt_observations WHERE event_id = ? ORDER BY checked_at_ms DESC, id DESC LIMIT ?`
         )
-          .bind(eventId, limit)
+          .bind(eventId, Math.floor(limit))
           .all<Record<string, unknown>>()
       : await c.env.DB.prepare(
           `SELECT * FROM mt_observations ORDER BY checked_at_ms DESC, id DESC LIMIT ?`
         )
-          .bind(limit)
+          .bind(Math.floor(limit))
           .all<Record<string, unknown>>();
     const rows = rowsRes.results ?? [];
 
@@ -1128,13 +1143,13 @@ app.post('/api/iot/motion', async (c) => {
 });
 
 app.post('/api/iot/ack', async (c) => {
-  const configuredToken = (c.env as Env & { IOT_DEVICE_TOKEN?: string }).IOT_DEVICE_TOKEN;
-  if (configuredToken && configuredToken.length > 0) {
-    const auth = c.req.header('Authorization') ?? '';
-    const match = auth.startsWith('Bearer ') ? auth.slice(7).trim() : '';
-    if (!match || !timingSafeEqualStr(match, configuredToken)) {
-      return c.json({ error: 'Unauthorized device token' }, 401);
-    }
+  // ACK timings feed the downstream latency used in alert decisions, so only a known device may write them.
+  const env = c.env as MotionEnv;
+  const tokens = [env.IOT_DEVICE_TOKEN, env.MOTION_DEVICE_TOKEN].filter((token): token is string => Boolean(token));
+  if (!tokens.length) return c.json({ error: 'Device acknowledgements disabled' }, 503);
+  const auth = c.req.header('Authorization') ?? '';
+  if (!tokens.some((token) => timingSafeEqualStr(auth, `Bearer ${token}`))) {
+    return c.json({ error: 'Unauthorized device token' }, 401);
   }
 
   const body = await c.req.json().catch(() => null);
@@ -1182,7 +1197,7 @@ app.post('/api/iot/ack', async (c) => {
     ackStatus,
     deliveryLagMs,
     deduplicated,
-    authenticated: Boolean(configuredToken && configuredToken.length > 0),
+    authenticated: true,
     serverReceivedMs,
   });
 });
@@ -1231,7 +1246,19 @@ app.get('/api/health', async (c) => {
   });
 });
 
+const MANUAL_SYNC_INTERVAL_MS = 60_000;
+const lastManualSyncByDb = new WeakMap<object, number>();
+
 app.post('/api/sync', async (c) => {
+  // Public endpoint: a run less than a minute old (cron or manual) is already the newest data worth fetching.
+  const nowMs = Date.now();
+  const last = await getLastIngestionRun(c.env.DB);
+  const lastMs = Math.max(last?.ran_at_ms ?? 0, lastManualSyncByDb.get(c.env.DB) ?? 0);
+  const waitMs = lastMs + MANUAL_SYNC_INTERVAL_MS - nowMs;
+  if (waitMs > 0) {
+    return c.json({ status: 'ok', throttled: true, retryAfterSec: Math.ceil(waitMs / 1000), lastSyncedMs: last?.ran_at_ms ?? null });
+  }
+  lastManualSyncByDb.set(c.env.DB, nowMs);
   try {
     const result = await runIngestionCycle(c.env, { force: true });
     return c.json({ status: 'ok', ...result });
@@ -1241,16 +1268,22 @@ app.post('/api/sync', async (c) => {
   }
 });
 
+/** Enough for a full week of regional M2+ events (about 40 a day). */
+const MAX_QUAKES = 1000;
+
 app.get('/api/quakes', async (c) => {
-  const hours = Math.min(720, Math.max(1, Number(c.req.query('hours') ?? 168)));
-  const minMag = Math.max(0, Number(c.req.query('minMag') ?? 2.0));
-  const limit = Math.min(300, Math.max(1, Number(c.req.query('limit') ?? 120)));
+  const hours = queryNumber(c.req.query('hours'), 168, 1, 720);
+  const minMag = queryNumber(c.req.query('minMag'), 2.0, 0, 10);
+  const limit = queryNumber(c.req.query('limit'), MAX_QUAKES, 1, MAX_QUAKES);
+  if (hours === null || minMag === null || limit === null) {
+    return c.json({ error: 'hours, minMag and limit must be numbers' }, 400);
+  }
   const sinceMs = Date.now() - hours * 3_600_000;
 
   let rows = await c.env.DB.prepare(
     'SELECT * FROM earthquakes WHERE time_ms >= ? AND mag >= ? ORDER BY time_ms DESC LIMIT ?'
   )
-    .bind(sinceMs, minMag, limit)
+    .bind(sinceMs, minMag, Math.floor(limit))
     .all<QuakeRow>();
 
   // If D1 is completely empty on first startup, trigger a safe live fetch once
@@ -1262,7 +1295,7 @@ app.get('/api/quakes', async (c) => {
         rows = await c.env.DB.prepare(
           'SELECT * FROM earthquakes WHERE time_ms >= ? AND mag >= ? ORDER BY time_ms DESC LIMIT ?'
         )
-          .bind(sinceMs, minMag, limit)
+          .bind(sinceMs, minMag, Math.floor(limit))
           .all<QuakeRow>();
       } catch (err) {
         logJson('error', { message: 'bootstrap_sync_failed', error: String(err) });
@@ -1348,8 +1381,8 @@ async function liveForecast(
 
 app.get('/api/aftershock/:id', async (c) => {
   const id = c.req.param('id');
-  const userLat = Number(c.req.query('userLat') ?? 13.7563);
-  const userLon = Number(c.req.query('userLon') ?? 100.5018);
+  const userLat = toNumber(c.req.query('userLat'), 13.7563);
+  const userLon = toNumber(c.req.query('userLon'), 100.5018);
   const latLonErr = validateLatLon(userLat, userLon);
   if (latLonErr) return c.json({ error: latLonErr }, 400);
 
@@ -1377,14 +1410,14 @@ app.post('/api/predict', async (c) => {
     return c.json({ error: 'Invalid JSON request body' }, 400);
   }
 
-  const mag = Number(body.mag);
-  const lat = Number(body.lat);
-  const lon = Number(body.lon);
-  const depth = Number(body.depth ?? 10);
-  const userLat = Number(body.userLat ?? 13.7563);
-  const userLon = Number(body.userLon ?? 100.5018);
-  const vp = body.vpKmPerSec !== undefined ? Number(body.vpKmPerSec) : undefined;
-  const vs = body.vsKmPerSec !== undefined ? Number(body.vsKmPerSec) : undefined;
+  const mag = toNumber(body.mag);
+  const lat = toNumber(body.lat);
+  const lon = toNumber(body.lon);
+  const depth = toNumber(body.depth, 10);
+  const userLat = toNumber(body.userLat, 13.7563);
+  const userLon = toNumber(body.userLon, 100.5018);
+  const vp = body.vpKmPerSec !== undefined ? toNumber(body.vpKmPerSec) : undefined;
+  const vs = body.vsKmPerSec !== undefined ? toNumber(body.vsKmPerSec) : undefined;
 
   if (!Number.isFinite(mag) || mag < 1.0 || mag > 9.5) {
     return c.json({ error: 'Magnitude must be between 1.0 and 9.5' }, 400);
@@ -1400,6 +1433,11 @@ app.post('/api/predict', async (c) => {
     if (vp === undefined || vs === undefined || !Number.isFinite(vp) || !Number.isFinite(vs) || vs <= 0 || vp <= vs) {
       return c.json({ error: 'Wave velocities must satisfy Vp > Vs > 0' }, 400);
     }
+  }
+
+  const systemLatencySec = toNumber(body.systemLatencySec, 5.0);
+  if (!Number.isFinite(systemLatencySec) || systemLatencySec < 0) {
+    return c.json({ error: 'System latency must be non-negative' }, 400);
   }
 
   const nowMs = Date.now();
@@ -1434,26 +1472,28 @@ app.post('/api/predict', async (c) => {
     userLon,
     vpKmPerSec: vp,
     vsKmPerSec: vs,
-    systemLatencySec: body.systemLatencySec !== undefined ? Number(body.systemLatencySec) : 5.0,
+    systemLatencySec,
   });
 
   return c.json(prediction);
 });
+
+const MAX_INJECTED_AFTERSHOCKS = 500;
 
 app.post('/api/simulate', async (c) => {
   const body = await c.req.json().catch(() => null);
   if (!body || typeof body !== 'object') {
     return c.json({ error: 'Invalid JSON request body' }, 400);
   }
-  const mag = Number(body.mag);
-  const lat = Number(body.lat);
-  const lon = Number(body.lon);
-  const depth = Number(body.depth ?? 10);
-  const userLat = Number(body.userLat ?? 13.7563);
-  const userLon = Number(body.userLon ?? 100.5018);
-  const vp = body.vpKmPerSec !== undefined ? Number(body.vpKmPerSec) : undefined;
-  const vs = body.vsKmPerSec !== undefined ? Number(body.vsKmPerSec) : undefined;
-  const systemLatencySec = body.systemLatencySec !== undefined ? Number(body.systemLatencySec) : 5.0;
+  const mag = toNumber(body.mag);
+  const lat = toNumber(body.lat);
+  const lon = toNumber(body.lon);
+  const depth = toNumber(body.depth, 10);
+  const userLat = toNumber(body.userLat, 13.7563);
+  const userLon = toNumber(body.userLon, 100.5018);
+  const vp = body.vpKmPerSec !== undefined ? toNumber(body.vpKmPerSec) : undefined;
+  const vs = body.vsKmPerSec !== undefined ? toNumber(body.vsKmPerSec) : undefined;
+  const systemLatencySec = toNumber(body.systemLatencySec, 5.0);
 
   if (!Number.isFinite(mag) || mag < 2.0 || mag > 9.5) {
     return c.json({ error: 'Magnitude must be between 2.0 and 9.5' }, 400);
@@ -1474,11 +1514,14 @@ app.post('/api/simulate', async (c) => {
     return c.json({ error: 'System latency must be non-negative' }, 400);
   }
 
-  const obsHours = Number(body.observationHours ?? 6);
-  const simElapsedSec = Number(body.elapsedSec ?? 8);
+  const obsHours = toNumber(body.observationHours, 6);
+  const simElapsedSec = toNumber(body.elapsedSec, 8);
   if (!Number.isFinite(obsHours) || obsHours < 0 || obsHours > 720 ||
       !Number.isFinite(simElapsedSec) || simElapsedSec < 0) {
     return c.json({ error: 'Invalid observation or elapsed time' }, 400);
+  }
+  if (Array.isArray(body.injectedAftershocks) && body.injectedAftershocks.length > MAX_INJECTED_AFTERSHOCKS) {
+    return c.json({ error: `At most ${MAX_INJECTED_AFTERSHOCKS} simulated aftershocks are allowed` }, 400);
   }
   const injected: number[] = Array.isArray(body.injectedAftershocks)
     ? body.injectedAftershocks.map(Number) : [];
@@ -1542,8 +1585,8 @@ app.post('/api/simulate', async (c) => {
 });
 
 app.get('/api/iot/status', async (c) => {
-  const lat = Number(c.req.query('lat') ?? 13.7563);
-  const lon = Number(c.req.query('lon') ?? 100.5018);
+  const lat = toNumber(c.req.query('lat'), 13.7563);
+  const lon = toNumber(c.req.query('lon'), 100.5018);
   const latLonErr = validateLatLon(lat, lon);
   if (latLonErr) return c.json({ error: latLonErr }, 400);
 
@@ -1671,13 +1714,14 @@ app.get('/api/iot/status', async (c) => {
       : effectiveLvl === 'WATCH'
         ? 'WATCH'
         : 'NORMAL';
+  // Red means danger at this device. A high aftershock chance too far away to alert on is only a watch.
   const led = ml.stale
     ? null
-    : alertTier === 'ELEVATED' || site.alertLevel >= 3
+    : site.alertLevel >= 3 || (alertTier === 'ELEVATED' && decision.shouldAlert)
       ? 'RED'
       : site.alertLevel === 2
         ? 'ORANGE'
-        : alertTier === 'WATCH' || site.alertLevel === 1
+        : alertTier !== 'NORMAL' || site.alertLevel === 1
           ? 'YELLOW'
           : 'GREEN';
   return c.json({
