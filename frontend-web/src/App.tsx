@@ -19,6 +19,7 @@ import {
   Play,
   Plus,
   RefreshCw,
+  SlidersHorizontal,
   Sun,
   TrendingUp,
   X,
@@ -1303,10 +1304,11 @@ export default function App() {
         {/* 3. SIMULATION SUB-PAGE — ZERO-SCROLL ON BOTH DESKTOP & MOBILE */}
         {activeTab === 'monitor' && mode === 'simulation' && (
           <div className="ios-view-enter flex-1 min-h-0 flex flex-col gap-2 p-2.5 lg:p-3.5 pb-20 lg:pb-3.5 overflow-hidden">
-            {/* Persistent Simulation Mode Banner + Clean 3-Tab Panel Switcher (compact single row on mobile) */}
-            <div className="flex items-center justify-between gap-1.5 shrink-0 overflow-x-auto no-scrollbar">
+            {/* Persistent Simulation Mode Banner + Clean 3-Tab Panel Switcher (Desktop only; merged into bottom map bar on mobile) */}
+            <div className="hidden lg:flex items-center justify-between gap-1.5 shrink-0">
               <SimulationBanner onExitSimulation={() => toggleMode('live')} />
-              <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
+              {/* Desktop: full 3-tab panel switcher */}
+              <div className="flex items-center gap-1.5 shrink-0">
                 {(
                   [
                     { key: 'params' as const, label: pick('ปรับค่า', 'Settings', '参数'), Icon: FlaskConical },
@@ -1351,7 +1353,36 @@ export default function App() {
             >
               {/* Left: Wide Simulation Map + Wave Playback (100% full-height on mobile, zero scroll!) */}
               <div className="min-w-0 min-h-0 h-full relative">
+                {/* Mobile SimulationBanner badge: tucked neatly beneath the horizontal zoom controls */}
+                <div className="lg:hidden absolute left-2.5 top-[102px] z-20 shadow-sm rounded-full">
+                  <SimulationBanner onExitSimulation={() => toggleMode('live')} />
+                </div>
                 <SeismicMap
+                  toolbarExtra={
+                    <button
+                      type="button"
+                      aria-expanded={simPanelOpen}
+                      onClick={() => {
+                        setSimPanelOpen((prev) => !prev);
+                        window.setTimeout(() => window.dispatchEvent(new Event('resize')), 60);
+                      }}
+                      className={`lg:hidden ios-press shrink-0 ml-auto rounded-full px-2.5 py-1.5 text-[11px] font-bold shadow-sm inline-flex items-center gap-1 cursor-pointer border whitespace-nowrap ${
+                        simPanelOpen
+                          ? 'bg-[#FF2D20] text-white border-[#FF2D20]'
+                          : 'bg-base-100 text-base-content border-base-300/80 hover:bg-base-200'
+                      }`}
+                    >
+                      <SlidersHorizontal className="w-3.5 h-3.5" />
+                      <span>
+                        {simInspectorTab === 'params'
+                          ? pick('ปรับค่า', 'Settings', '参数')
+                          : simInspectorTab === 'timeline'
+                            ? pick('ไทม์ไลน์', 'Timeline', '时间轴')
+                            : pick('ผลประเมิน', 'Verdict', '评估')}
+                      </span>
+                      <ChevronDown className={`w-3.5 h-3.5 transition-transform ${simPanelOpen ? 'rotate-180' : ''}`} />
+                    </button>
+                  }
                   quakes={quakesData?.events ?? []}
                   selectedQuakeId={selectedQuake?.id ?? null}
                   prediction={prediction}

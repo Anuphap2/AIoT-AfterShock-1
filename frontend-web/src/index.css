@@ -564,6 +564,8 @@ body,
   color: #98989f !important;
 }
 .leaflet-control-zoom {
+  display: flex !important;
+  flex-direction: row !important;
   border: 0.5px solid var(--ios-hairline) !important;
   border-radius: 12px !important;
   overflow: hidden;
@@ -572,10 +574,15 @@ body,
 .leaflet-control-zoom a {
   background-color: var(--ios-surface) !important;
   color: var(--color-base-content) !important;
-  border-color: var(--ios-hairline) !important;
+  border-bottom: none !important;
+  border-right: 0.5px solid var(--ios-hairline) !important;
+  border-radius: 0 !important;
   width: 34px !important;
   height: 34px !important;
   line-height: 34px !important;
+}
+.leaflet-control-zoom a:last-child {
+  border-right: none !important;
 }
 .custom-user-pin,
 .custom-epicenter-pin { background: transparent; border: none; }

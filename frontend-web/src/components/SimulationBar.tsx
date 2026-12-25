@@ -42,11 +42,10 @@ export function SimulationBanner({ onExitSimulation }: { onExitSimulation: () =>
       <button
         type="button"
         onClick={onExitSimulation}
-        className="ios-press inline-flex items-center gap-1 rounded-full bg-base-100/90 hover:bg-base-100 text-base-content px-2 py-0.5 text-[11px] font-semibold border border-base-300/70 cursor-pointer whitespace-nowrap"
+        className="hidden sm:inline-flex ios-press items-center gap-1 rounded-full bg-base-100/90 hover:bg-base-100 text-base-content px-2 py-0.5 text-[11px] font-semibold border border-base-300/70 cursor-pointer whitespace-nowrap"
       >
         <ArrowLeft className="w-3 h-3" />
-        <span className="sm:hidden">{pick('จริง', 'Live', '实时')}</span>
-        <span className="hidden sm:inline">{pick('กลับข้อมูลจริง', 'Live data', '返回实时')}</span>
+        <span>{pick('กลับข้อมูลจริง', 'Live data', '返回实时')}</span>
       </button>
     </div>
   );

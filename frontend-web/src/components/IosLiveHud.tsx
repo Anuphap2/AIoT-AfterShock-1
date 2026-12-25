@@ -40,6 +40,9 @@ export function IosLiveHud({
             onClick={onChangeLocation}
             className="inline-flex items-center gap-1.5 text-[11.5px] sm:text-xs font-semibold text-base-content hover:text-secondary transition-colors cursor-pointer min-w-0"
           >
+            <span className="text-[10.5px] font-medium text-secondary-ink shrink-0">
+              {pick('คุณอยู่ที่:', 'You:', '您位于:')}
+            </span>
             <CountryFlag code="TH" className="w-4 h-3 sm:w-5 sm:h-3.5" />
             <MapPin className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-primary shrink-0" />
             <span className="truncate">{locationLabel}</span>
@@ -64,9 +67,12 @@ export function IosLiveHud({
         </div>
 
         {selectedQuake && region ? (
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3">
+          <div className="flex flex-row items-center justify-between gap-2 sm:gap-3">
             <div className="min-w-0 flex-1 space-y-0.5">
               <div className="flex items-center gap-1.5 min-w-0">
+                <span className="text-[10.5px] font-medium text-secondary-ink shrink-0">
+                  {pick('จุดเกิดเหตุ:', 'Epicenter:', '震中:')}
+                </span>
                 <CountryFlag code={region.code} className="w-4 h-3 sm:w-5 sm:h-3.5" />
                 <p className="text-[12.5px] sm:text-[13.5px] font-bold text-base-content truncate leading-snug">
                   {selectedQuake.place}

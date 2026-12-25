@@ -101,6 +101,7 @@ interface SeismicMapProps {
   onPickSimEpicenter?: (lat: number, lon: number, placeLabel?: string) => void;
   onUseGps?: () => void;
   onOpenLocationPicker?: () => void;
+  toolbarExtra?: React.ReactNode;
 }
 
 export function SeismicMap({
@@ -119,6 +120,7 @@ export function SeismicMap({
   onPickSimEpicenter,
   onUseGps,
   onOpenLocationPicker,
+  toolbarExtra,
 }: SeismicMapProps) {
   const { lang, pick } = useI18n();
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -919,6 +921,8 @@ export function SeismicMap({
             </button>
           )}
         </div>
+
+        {toolbarExtra}
 
         <button
           type="button"
