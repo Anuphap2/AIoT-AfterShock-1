@@ -6,8 +6,9 @@
 <title>AIoT Seismic &amp; Aftershock Monitor — Swiss Editorial Deck</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@500;600;700;800&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600;700&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" defer></script>
+<script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.5.0/model-viewer.min.js"></script>
 <style>
 /* ==========================================================================
    SWISS SEISMIC EDITION — Editorial Presentation Engine (1920×1080)
@@ -15,31 +16,31 @@
    ========================================================================== */
 :root,
 :root[data-theme="seismic-paper"] {
-  --bg: #f4f1ea;
-  --bg-frame: #e3dfd4;
-  --surface: #ffffff;
-  --surface-alt: #eae6dc;
-  --ink: #111317;
-  --ink-2: #373c45;
-  --ink-3: #636973;
-  --rule: rgba(17, 19, 23, 0.16);
-  --rule-strong: #111317;
-  --dark-bg: #111317;
-  --dark-surface: #1b1f26;
-  --dark-ink: #f4f1ea;
-  --dark-ink-2: #c4c9d1;
-  --dark-rule: rgba(244, 241, 234, 0.18);
-  --vermilion: #d9381e;
-  --vermilion-soft: rgba(217, 56, 30, 0.10);
-  --cobalt: #1445a8;
-  --cobalt-soft: rgba(20, 69, 168, 0.09);
-  --emerald: #0a7a56;
-  --emerald-soft: rgba(10, 122, 86, 0.10);
-  --ochre: #c26b09;
-  --ochre-soft: rgba(194, 107, 9, 0.11);
-  --grid-dot: rgba(17, 19, 23, 0.06);
-  --font-display: 'Anuphan', 'Noto Sans Thai', sans-serif;
-  --font-body: 'Noto Sans Thai', 'Anuphan', sans-serif;
+  --bg: #ffffff;
+  --bg-frame: #e5e5ea;
+  --surface: #f2f2f7;
+  --surface-alt: #f2f2f7;
+  --ink: #1c1c1e;
+  --ink-2: #3a3a3c;
+  --ink-3: #636366;
+  --rule: rgba(28, 28, 30, 0.14);
+  --rule-strong: #1c1c1e;
+  --dark-bg: #1c1c1e;
+  --dark-surface: #2c2c2e;
+  --dark-ink: #ffffff;
+  --dark-ink-2: #e5e5ea;
+  --dark-rule: rgba(28, 28, 30, 0.14);
+  --vermilion: #ff3b30;
+  --vermilion-soft: rgba(255, 59, 48, 0.10);
+  --cobalt: #007aff;
+  --cobalt-soft: rgba(0, 122, 255, 0.09);
+  --emerald: #1e8e3e;
+  --emerald-soft: rgba(52, 199, 89, 0.12);
+  --ochre: #e07b00;
+  --ochre-soft: rgba(255, 149, 0, 0.12);
+  --grid-dot: rgba(28, 28, 30, 0.05);
+  --font-display: 'Anuphan', 'Sarabun', sans-serif;
+  --font-body: 'Sarabun', 'Anuphan', sans-serif;
   --font-serif: 'Instrument Serif', Georgia, serif;
   --font-mono: 'JetBrains Mono', Consolas, monospace;
 }
@@ -114,11 +115,11 @@ code, .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums;
   opacity: 1; pointer-events: auto; transform: translateY(0); z-index: 2;
 }
 .slide.is-dark {
-  background: #f7f5f0;
-  color: #0b0d12;
+  background: #f2f2f7;
+  color: #1c1c1e;
   background-image:
-    linear-gradient(to right, rgba(17, 19, 23, 0.035) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(17, 19, 23, 0.035) 1px, transparent 1px);
+    linear-gradient(to right, rgba(28, 28, 30, 0.03) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(28, 28, 30, 0.03) 1px, transparent 1px);
   background-size: 64px 64px;
 }
 .slide.is-dark .eyebrow { color: var(--vermilion); }
@@ -126,8 +127,8 @@ code, .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums;
 .slide.is-dark .meta-foot .snum { color: var(--ink); }
 .slide.is-dark .top-strip { border-bottom-color: var(--rule-strong); color: var(--ink-2); }
 .slide.is-flush { padding: 0; }
-.split-half.is-obsidian { background: #f2efe8 !important; color: #0b0d12 !important; }
-.split-half.is-light { background: #ffffff !important; color: #0b0d12 !important; }
+.split-half.is-obsidian { background: #f2f2f7 !important; color: #1c1c1e !important; }
+.split-half.is-light { background: #ffffff !important; color: #1c1c1e !important; }
 /* Force dark readable ink on light-converted former dark panels */
 .slide.is-dark h1,
 .slide.is-dark h2,
@@ -229,8 +230,8 @@ code, .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums;
   font-family: var(--font-serif);
   font-weight: 400; font-style: italic;
 }
-.t-body { font-size: 33px; line-height: 1.42; color: var(--ink-2); margin: 0; font-weight: 600; }
-.t-small { font-size: 27px; line-height: 1.4; color: var(--ink-2); margin: 0; font-weight: 600; }
+.t-body { font-size: 36px; line-height: 1.4; color: var(--ink-2); margin: 0; font-weight: 600; }
+.t-small { font-size: 30px; line-height: 1.38; color: var(--ink-2); margin: 0; font-weight: 600; }
 .c-vermilion { color: var(--vermilion); }
 .c-cobalt { color: var(--cobalt); }
 .c-emerald { color: var(--emerald); }
@@ -246,15 +247,15 @@ code, .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums;
 
 .editorial-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 26px; }
 .editorial-list li {
-  display: grid; grid-template-columns: 42px 1fr; gap: 14px; align-items: start;
-  font-size: 32px; line-height: 1.38; color: var(--ink-2); font-weight: 600;
+  display: grid; grid-template-columns: 44px 1fr; gap: 14px; align-items: start;
+  font-size: 35px; line-height: 1.36; color: var(--ink-2); font-weight: 600;
 }
 .editorial-list li .idx {
   font-family: var(--font-mono); font-size: 22px; font-weight: 700; color: var(--vermilion); padding-top: 6px;
 }
 .editorial-list li strong { color: var(--ink); font-weight: 800; }
 
-.swiss-table { width: 100%; border-collapse: collapse; font-size: 30px; font-weight: 600; }
+.swiss-table { width: 100%; border-collapse: collapse; font-size: 32px; font-weight: 600; }
 .swiss-table th {
   text-align: left; font-family: var(--font-mono); font-size: 22px;
   text-transform: uppercase; letter-spacing: 0.05em;
@@ -300,26 +301,82 @@ code, .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums;
   100% { transform: scale(2.1); opacity: 0; }
 }
 
+/* ================= SLIDE 04 ARCHITECTURAL COLLAPSE ANIMATIONS ================= */
+@keyframes bldgShake {
+  0%, 100% { transform: translateX(0) rotate(0deg); }
+  15% { transform: translateX(-3px) rotate(-0.6deg); }
+  30% { transform: translateX(3px) rotate(0.6deg); }
+  45% { transform: translateX(-2px) rotate(-0.3deg); }
+  60% { transform: translateX(2px) rotate(0.3deg); }
+  75% { transform: translateX(0) rotate(0deg); }
+}
+@keyframes waveRipple {
+  0% { opacity: 0.9; transform: translateX(0); }
+  100% { opacity: 0.12; transform: translateX(18px); }
+}
+@keyframes walkIn {
+  0%, 100% { transform: translateX(0); }
+  50% { transform: translateX(18px); }
+}
+@keyframes upperCollapse {
+  0%, 18% { transform: translate(0, 0) rotate(0deg); }
+  55%, 82% { transform: translate(8px, 22px) rotate(13deg); }
+  100% { transform: translate(0, 0) rotate(0deg); }
+}
+@keyframes dustPuff {
+  0%, 28% { opacity: 0; transform: scale(0.5); }
+  58% { opacity: 0.65; transform: scale(1.15); }
+  90%, 100% { opacity: 0; transform: scale(1.45); }
+}
+@keyframes debrisDrop {
+  0%, 22% { opacity: 0; transform: translateY(-10px) rotate(0deg); }
+  65% { opacity: 1; transform: translateY(34px) rotate(65deg); }
+  90%, 100% { opacity: 0; transform: translateY(48px) rotate(95deg); }
+}
+.anim-shake { transform-box: fill-box; transform-origin: bottom center; animation: bldgShake 2.6s ease-in-out infinite; }
+.anim-wave { animation: waveRipple 1.6s ease-out infinite; }
+.anim-walk { animation: walkIn 2.8s ease-in-out infinite; }
+.anim-collapse { transform-box: fill-box; transform-origin: 20% 80%; animation: upperCollapse 4.2s cubic-bezier(.34,1.2,.64,1) infinite; }
+.anim-dust { transform-box: fill-box; transform-origin: center; animation: dustPuff 4.2s ease-out infinite; }
+.anim-debris { transform-box: fill-box; transform-origin: center; animation: debrisDrop 4.2s ease-in infinite; }
+
+/* ================= EXTRA SLIDE MICRO-ANIMATIONS (05, 07, 10, 13) ================= */
+@keyframes bldgSway {
+  0%, 100% { transform: rotate(-4deg); }
+  50% { transform: rotate(6deg); }
+}
+@keyframes dashFlow {
+  from { stroke-dashoffset: 24; }
+  to { stroke-dashoffset: 0; }
+}
+@keyframes gaugeFill {
+  from { stroke-dashoffset: 440; }
+  to { stroke-dashoffset: 9.2; }
+}
+.anim-sway { transform-box: fill-box; transform-origin: 50% 100%; animation: bldgSway 2.4s ease-in-out infinite; }
+.anim-flow { stroke-dasharray: 6 6; animation: dashFlow 0.9s linear infinite; }
+.slide.is-active .anim-gauge { animation: gaugeFill 1.2s cubic-bezier(.22,1,.36,1) forwards; }
+
 /* ================= SLIDE-SPECIFIC EDITORIAL COMPOSITIONS ================= */
 /* S1 Cover */
 .cover-grid {
   display: grid; grid-template-columns: 1.38fr 0.62fr; height: 100%;
 }
 .cover-left {
-  padding: 76px 72px 140px 88px;
+  padding: 76px 72px 170px 88px;
   display: flex; flex-direction: column; justify-content: space-between;
   position: relative; z-index: 2;
 }
 .cover-right {
   border-left: 1px solid var(--dark-rule);
-  padding: 76px 72px 140px 56px;
+  padding: 76px 72px 170px 56px;
   display: flex; flex-direction: column; justify-content: space-between;
   background: rgba(255,255,255,0.02);
   position: relative; z-index: 2;
 }
 .cover-wave-bg {
-  position: absolute; left: 0; right: 0; bottom: 56px; height: 150px;
-  pointer-events: none; z-index: 1; opacity: 0.92;
+  position: absolute; left: 0; right: 0; bottom: 10px; height: 96px;
+  pointer-events: none; z-index: 1; opacity: 0.88;
 }
 
 /* S10 Poster KPIs */
@@ -358,13 +415,16 @@ code, .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums;
 .slide .triptych-collapse { background: #fff5f3 !important; color: #0b0d12 !important; }
 .slide .triptych-collapse h3, .slide .triptych-collapse .t-h3, .slide .triptych-collapse p { color: #0b0d12 !important; }
 
+/* Hide inline speaker notes from slide canvas (shown only in N drawer) */
+aside.notes, .notes, .speaker-notes { display: none !important; }
+
 /* ================= HUD / TOOLBAR / OVERVIEW / NOTES ================= */
 .progress-track {
   position: fixed; left: 0; right: 0; bottom: 0; height: 4px; z-index: 40;
-  background: rgba(17, 19, 23, 0.12);
+  background: rgba(28, 28, 30, 0.12);
 }
 .progress-track > span {
-  display: block; height: 100%; width: 0; background: var(--vermilion);
+  display: block; height: 100%; width: 0; background: #ff3b30;
   transition: width 0.3s cubic-bezier(.22, 1, .36, 1);
 }
 
@@ -464,7 +524,7 @@ code, .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums;
             ความเสี่ยงอาฟเตอร์ช็อก<br>
             <span style="color:#9ca3af;font-weight:500;font-size:56px">ด้วย Open Data</span>
           </h1>
-          <p style="font-size:26px;color:#c4c9d1;margin:28px 0 0;font-weight:400;max-width:860px;line-height:1.5">
+          <p style="font-size:31px;color:#2f3540;margin:28px 0 0;font-weight:600;max-width:920px;line-height:1.45">
             ติดตามเหตุอัตโนมัติ · ประเมินลูกหลง 48 ชม. · รัศมีพื้นที่เสี่ยง · โหมดจำลองทดสอบ
           </p>
         </div>
@@ -491,22 +551,20 @@ code, .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums;
 
         <div style="display:flex;flex-direction:column;gap:34px">
           <div style="border-top:1px solid var(--dark-rule);padding-top:18px">
-            <div class="mono" style="font-size:62px;font-weight:700;color:#f4f1ea;line-height:1">82.7<span style="font-size:32px;color:var(--vermilion)">%</span></div>
-            <div style="font-size:17px;color:#9ca3af;margin-top:6px">ความแม่นยำเตือนภัยสูง (Policy V8 · 2 ปี)</div>
+            <div class="mono" style="font-size:70px;font-weight:800;color:#0b0d12;line-height:1">82.7<span style="font-size:36px;color:var(--vermilion)">%</span></div>
+            <div style="font-size:22px;font-weight:600;color:#2f3540;margin-top:8px">ความแม่นยำเตือนภัยสูง (Policy V8 · 2 ปี)</div>
           </div>
           <div style="border-top:1px solid var(--dark-rule);padding-top:18px">
-            <div class="mono" style="font-size:62px;font-weight:700;color:#f4f1ea;line-height:1">5,158</div>
-            <div style="font-size:17px;color:#9ca3af;margin-top:6px">เหตุการณ์จริงทดสอบย้อนหลัง 10 ปี</div>
+            <div class="mono" style="font-size:70px;font-weight:800;color:#0b0d12;line-height:1">5,158</div>
+            <div style="font-size:22px;font-weight:600;color:#2f3540;margin-top:8px">เหตุการณ์จริงทดสอบย้อนหลัง 10 ปี</div>
           </div>
           <div style="border-top:1px solid var(--dark-rule);padding-top:18px">
-            <div class="mono" style="font-size:62px;font-weight:700;color:#2ec28b;line-height:1">10.7<span style="font-size:28px"> KB</span></div>
-            <div style="font-size:17px;color:#9ca3af;margin-top:6px">โมเดล LogReg-55 รันฟรีบน Edge $0/เดือน</div>
+            <div class="mono" style="font-size:70px;font-weight:800;color:#0a7a56;line-height:1">10.7<span style="font-size:32px"> KB</span></div>
+            <div style="font-size:22px;font-weight:600;color:#2f3540;margin-top:8px">โมเดล LogReg-55 รันฟรีบน Edge $0/เดือน</div>
           </div>
         </div>
 
-        <div class="mono" style="font-size:13px;color:#6b7280;letter-spacing:0.06em">
-          [S] PRESENTER · [N] NOTES · [O] OVERVIEW · [T] THEME
-        </div>
+        <div style="height:20px" aria-hidden="true"></div>
       </div>
     </div>
 
@@ -717,68 +775,130 @@ code, .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums;
     <h2 class="t-h2" style="margin-bottom:28px">ทำไม “อาฟเตอร์ช็อก” ถึงน่ากลัว และต้องจับมัน?</h2>
 
     <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:24px;flex:1;align-items:stretch;margin-bottom:28px">
-      <!-- Panel 01 -->
-      <div style="border-top:4px solid var(--ochre);background:var(--surface);padding:28px 30px;display:flex;flex-direction:column;justify-content:space-between">
+      <!-- Panel 01: Realistic Architectural Damage -->
+      <div style="border-top:4px solid var(--ochre);background:var(--surface);padding:26px 28px;border-radius:10px;box-shadow:0 6px 22px rgba(17,19,23,0.05);display:flex;flex-direction:column;justify-content:space-between">
         <div>
-          <div class="mono c-ochre" style="font-size:16px;font-weight:700">01 / DAMAGE</div>
-          <div class="t-h3" style="margin-top:8px">ตึกร้าวแล้ว แต่ยังยืนอยู่</div>
+          <div class="mono c-ochre" style="font-size:17px;font-weight:700">01 / DAMAGE</div>
+          <div class="t-h3" style="margin-top:6px">ตึกร้าวแล้ว แต่ยังยืนอยู่</div>
         </div>
         <svg viewBox="0 0 460 280" style="width:100%;height:auto">
-          <path d="M 70 110 Q 92 140 70 170 M 96 92 Q 126 140 96 188 M 122 76 Q 158 140 122 204" fill="none" stroke="var(--vermilion)" stroke-width="4" stroke-linecap="round"/>
-          <rect x="195" y="48" width="165" height="202" fill="#d4d8df" stroke="#111317" stroke-width="3"/>
-          <rect x="218" y="72" width="26" height="24" fill="#fff"/><rect x="265" y="72" width="26" height="24" fill="#fff"/><rect x="312" y="72" width="26" height="24" fill="#fff"/>
-          <rect x="218" y="116" width="26" height="24" fill="#fff"/><rect x="265" y="116" width="26" height="24" fill="#fff"/><rect x="312" y="116" width="26" height="24" fill="#fff"/>
-          <rect x="218" y="160" width="26" height="24" fill="#fff"/><rect x="265" y="160" width="26" height="24" fill="#fff"/><rect x="312" y="160" width="26" height="24" fill="#fff"/>
-          <rect x="256" y="206" width="44" height="44" fill="#111317"/>
-          <polyline class="draw-line" fill="none" stroke="var(--vermilion)" stroke-width="4.5" points="195,94 236,118 220,144 268,168 250,196"/>
-          <polyline class="draw-line" fill="none" stroke="var(--vermilion)" stroke-width="4.5" style="animation-delay:.3s" points="360,130 320,158 338,186 294,210"/>
-          <line x1="36" y1="250" x2="424" y2="250" stroke="#111317" stroke-width="3"/>
+          <defs>
+            <linearGradient id="bldgGrad1" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#e5e7eb"/><stop offset="72%" stop-color="#cbd5e1"/><stop offset="100%" stop-color="#94a3b8"/>
+            </linearGradient>
+            <linearGradient id="soilGrad1" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#475569"/><stop offset="100%" stop-color="#1e293b"/>
+            </linearGradient>
+          </defs>
+          <!-- Ground Strata -->
+          <rect x="20" y="242" width="420" height="24" rx="4" fill="url(#soilGrad1)"/>
+          <!-- Incoming Seismic Waves -->
+          <g class="anim-wave">
+            <path d="M 52 132 Q 72 162 52 192" fill="none" stroke="var(--vermilion)" stroke-width="3.5" stroke-linecap="round"/>
+            <path d="M 74 114 Q 102 162 74 210" fill="none" stroke="var(--vermilion)" stroke-width="3.5" stroke-linecap="round" opacity="0.7"/>
+            <path d="M 96 96 Q 134 162 96 228" fill="none" stroke="var(--vermilion)" stroke-width="3" stroke-linecap="round" opacity="0.45"/>
+          </g>
+          <!-- Realistic Shaking Building -->
+          <g class="anim-shake">
+            <rect x="190" y="34" width="174" height="208" fill="url(#bldgGrad1)" stroke="#334155" stroke-width="2.5"/>
+            <rect x="206" y="20" width="54" height="14" fill="#64748b"/>
+            <rect x="294" y="24" width="38" height="10" fill="#94a3b8"/>
+            <!-- Floor slabs & structural columns -->
+            <line x1="190" y1="74" x2="364" y2="74" stroke="#64748b" stroke-width="2"/>
+            <line x1="190" y1="114" x2="364" y2="114" stroke="#64748b" stroke-width="2"/>
+            <line x1="190" y1="154" x2="364" y2="154" stroke="#64748b" stroke-width="2"/>
+            <line x1="190" y1="194" x2="364" y2="194" stroke="#64748b" stroke-width="2"/>
+            <!-- Realistic tinted windows -->
+            <rect x="206" y="44" width="36" height="22" rx="2" fill="#475569" opacity="0.85"/><rect x="259" y="44" width="36" height="22" rx="2" fill="#334155" opacity="0.85"/><rect x="312" y="44" width="36" height="22" rx="2" fill="#475569" opacity="0.85"/>
+            <rect x="206" y="84" width="36" height="22" rx="2" fill="#334155" opacity="0.85"/><rect x="259" y="84" width="36" height="22" rx="2" fill="#475569" opacity="0.85"/><rect x="312" y="84" width="36" height="22" rx="2" fill="#334155" opacity="0.85"/>
+            <rect x="206" y="124" width="36" height="22" rx="2" fill="#475569" opacity="0.85"/><rect x="259" y="124" width="36" height="22" rx="2" fill="#334155" opacity="0.85"/><rect x="312" y="124" width="36" height="22" rx="2" fill="#475569" opacity="0.85"/>
+            <rect x="206" y="164" width="36" height="22" rx="2" fill="#334155" opacity="0.85"/><rect x="259" y="164" width="36" height="22" rx="2" fill="#475569" opacity="0.85"/><rect x="312" y="164" width="36" height="22" rx="2" fill="#334155" opacity="0.85"/>
+            <!-- Lobby Entrance -->
+            <rect x="252" y="202" width="50" height="40" fill="#0f172a"/>
+            <!-- Jagged Shear Cracks (animated draw) -->
+            <polyline class="draw-line" fill="none" stroke="#dc2626" stroke-width="4" stroke-linejoin="round" points="190,104 232,126 218,148 266,174 248,198"/>
+            <polyline class="draw-line" fill="none" stroke="#dc2626" stroke-width="4" stroke-linejoin="round" style="animation-delay:.3s" points="364,136 324,158 340,184 298,208"/>
+            <polyline class="draw-line" fill="none" stroke="#b91c1c" stroke-width="2.5" stroke-linejoin="round" style="animation-delay:.5s" points="232,126 254,116"/>
+          </g>
         </svg>
         <p class="t-small">โครงสร้างอ่อนแอ แต่ภายนอกดูเหมือนยังไหว</p>
       </div>
 
-      <!-- Panel 02 -->
-      <div style="border-top:4px solid var(--cobalt);background:var(--surface);padding:28px 30px;display:flex;flex-direction:column;justify-content:space-between">
+      <!-- Panel 02: False Calm & Moving Silhouettes -->
+      <div style="border-top:4px solid var(--cobalt);background:var(--surface);padding:26px 28px;border-radius:10px;box-shadow:0 6px 22px rgba(17,19,23,0.05);display:flex;flex-direction:column;justify-content:space-between">
         <div>
-          <div class="mono c-cobalt" style="font-size:16px;font-weight:700">02 / FALSE CALM</div>
-          <div class="t-h3" style="margin-top:8px">คิดว่าจบ → กลับเข้าตึก</div>
+          <div class="mono c-cobalt" style="font-size:17px;font-weight:700">02 / FALSE CALM</div>
+          <div class="t-h3" style="margin-top:6px">คิดว่าจบ → กลับเข้าตึก</div>
         </div>
         <svg viewBox="0 0 460 280" style="width:100%;height:auto">
-          <rect x="38" y="54" width="160" height="42" rx="21" fill="var(--cobalt-soft)" stroke="var(--cobalt)" stroke-width="2"/>
-          <text x="118" y="81" text-anchor="middle" fill="var(--cobalt)" font-size="18" font-weight="700">“หยุดสั่นแล้ว!”</text>
-          <circle cx="88" cy="160" r="14" fill="var(--cobalt)"/>
-          <path d="M88 176 V218 M88 188 L108 202 M88 188 L72 204 M88 218 L104 248 M88 218 L74 248" stroke="var(--cobalt)" stroke-width="6" stroke-linecap="round" fill="none"/>
-          <circle cx="152" cy="160" r="14" fill="var(--emerald)"/>
-          <path d="M152 176 V218 M152 188 L172 198 M152 188 L136 202 M152 218 L168 248 M152 218 L138 248" stroke="var(--emerald)" stroke-width="6" stroke-linecap="round" fill="none"/>
-          <line x1="184" y1="205" x2="222" y2="205" stroke="#111317" stroke-width="3.5"/>
-          <polygon points="232,205 218,197 218,213" fill="#111317"/>
-          <rect x="248" y="48" width="165" height="202" fill="#d4d8df" stroke="#111317" stroke-width="3"/>
-          <rect x="271" y="72" width="26" height="24" fill="#fff"/><rect x="318" y="72" width="26" height="24" fill="#fff"/><rect x="365" y="72" width="26" height="24" fill="#fff"/>
-          <rect x="271" y="116" width="26" height="24" fill="#fff"/><rect x="318" y="116" width="26" height="24" fill="#fff"/><rect x="365" y="116" width="26" height="24" fill="#fff"/>
-          <rect x="308" y="206" width="44" height="44" fill="#111317"/>
-          <polyline fill="none" stroke="var(--vermilion)" stroke-width="4" points="248,94 288,118 272,144 320,168"/>
-          <line x1="36" y1="250" x2="424" y2="250" stroke="#111317" stroke-width="3"/>
+          <rect x="20" y="242" width="420" height="24" rx="4" fill="url(#soilGrad1)"/>
+          <!-- Speech callout -->
+          <rect x="26" y="42" width="164" height="44" rx="22" fill="#eff6ff" stroke="var(--cobalt)" stroke-width="2.2"/>
+          <text x="108" y="71" text-anchor="middle" fill="var(--cobalt)" font-size="19" font-weight="700">“หยุดสั่นแล้ว!”</text>
+          <!-- Animated walking silhouettes -->
+          <g class="anim-walk">
+            <!-- Civilian silhouette -->
+            <circle cx="70" cy="176" r="10" fill="#1d4ed8"/>
+            <path d="M58 212 L62 190 Q70 184 78 190 L82 212 L76 212 L76 242 L64 242 L64 212 Z" fill="#1d4ed8"/>
+            <!-- Rescuer silhouette (helmet + cross vest) -->
+            <circle cx="128" cy="176" r="10" fill="#047857"/>
+            <path d="M117 171 Q128 160 139 171 Z" fill="#f59e0b"/>
+            <path d="M116 212 L120 190 Q128 184 136 190 L140 212 L134 212 L134 242 L122 242 L122 212 Z" fill="#047857"/>
+            <rect x="125" y="196" width="6" height="2" fill="#fff"/><rect x="127" y="194" width="2" height="6" fill="#fff"/>
+          </g>
+          <!-- Direction arrow -->
+          <line x1="168" y1="208" x2="212" y2="208" stroke="#1e293b" stroke-width="3.5" stroke-linecap="round"/>
+          <polygon points="222,208 208,200 208,216" fill="#1e293b"/>
+          <!-- Damaged Building -->
+          <rect x="242" y="34" width="174" height="208" fill="url(#bldgGrad1)" stroke="#334155" stroke-width="2.5"/>
+          <line x1="242" y1="74" x2="416" y2="74" stroke="#64748b" stroke-width="2"/>
+          <line x1="242" y1="114" x2="416" y2="114" stroke="#64748b" stroke-width="2"/>
+          <line x1="242" y1="154" x2="416" y2="154" stroke="#64748b" stroke-width="2"/>
+          <line x1="242" y1="194" x2="416" y2="194" stroke="#64748b" stroke-width="2"/>
+          <rect x="258" y="44" width="36" height="22" rx="2" fill="#475569" opacity="0.85"/><rect x="311" y="44" width="36" height="22" rx="2" fill="#334155" opacity="0.85"/><rect x="364" y="44" width="36" height="22" rx="2" fill="#475569" opacity="0.85"/>
+          <rect x="258" y="84" width="36" height="22" rx="2" fill="#334155" opacity="0.85"/><rect x="311" y="84" width="36" height="22" rx="2" fill="#475569" opacity="0.85"/><rect x="364" y="84" width="36" height="22" rx="2" fill="#334155" opacity="0.85"/>
+          <rect x="258" y="124" width="36" height="22" rx="2" fill="#475569" opacity="0.85"/><rect x="311" y="124" width="36" height="22" rx="2" fill="#334155" opacity="0.85"/><rect x="364" y="124" width="36" height="22" rx="2" fill="#475569" opacity="0.85"/>
+          <rect x="304" y="202" width="50" height="40" fill="#0f172a"/>
+          <polyline fill="none" stroke="#dc2626" stroke-width="4" stroke-linejoin="round" points="242,104 284,126 270,148 318,174"/>
+          <polyline fill="none" stroke="#dc2626" stroke-width="3.5" stroke-linejoin="round" points="416,136 376,158 392,184"/>
         </svg>
         <p class="t-small">คนกลับเข้าบ้าน · ทีมกู้ภัยกำลังช่วยข้างใน</p>
       </div>
 
-      <!-- Panel 03 (High Contrast Vermilion Accent on Light) -->
-      <div class="triptych-collapse" style="border-top:4px solid var(--vermilion);background:#fff5f3;color:#0b0d12;padding:28px 30px;display:flex;flex-direction:column;justify-content:space-between">
+      <!-- Panel 03: Animated Aftershock Collapse with Dust & Debris -->
+      <div class="triptych-collapse" style="border-top:4px solid var(--vermilion);background:#fff5f3;color:#0b0d12;padding:26px 28px;border-radius:10px;box-shadow:0 6px 22px rgba(217,56,30,0.10);display:flex;flex-direction:column;justify-content:space-between">
         <div>
-          <div class="mono c-vermilion" style="font-size:18px;font-weight:800">03 / COLLAPSE</div>
-          <div class="t-h3" style="margin-top:8px;color:#0b0d12">ลูกหลงซ้ำ → พังถล่ม!</div>
+          <div class="mono c-vermilion" style="font-size:17px;font-weight:800">03 / COLLAPSE</div>
+          <div class="t-h3" style="margin-top:6px;color:#0b0d12">ลูกหลงซ้ำ → พังถล่ม!</div>
         </div>
         <svg viewBox="0 0 460 280" style="width:100%;height:auto">
-          <polygon points="392,38 424,94 360,94" fill="var(--vermilion)"/>
-          <rect x="389" y="56" width="6" height="18" fill="#fff"/><circle cx="392" cy="83" r="4" fill="#fff"/>
-          <polygon points="150,250 150,180 202,194 244,174 316,192 316,250" fill="#6b7280" stroke="#f4f1ea" stroke-width="2.5"/>
-          <g transform="rotate(17 234 150)">
-            <polygon points="152,62 318,62 318,156 254,142 204,164 152,146" fill="#9ca3af" stroke="#f4f1ea" stroke-width="2.5"/>
-            <rect x="176" y="82" width="26" height="24" fill="#111317"/><rect x="222" y="82" width="26" height="24" fill="#111317"/><rect x="268" y="82" width="26" height="24" fill="#111317"/>
-            <polyline fill="none" stroke="var(--vermilion)" stroke-width="4.5" points="196,62 224,106 206,136 240,152"/>
+          <!-- Warning Beacon Pulse -->
+          <circle class="pulse-ring" cx="394" cy="68" r="24" fill="none" stroke="var(--vermilion)" stroke-width="3"/>
+          <polygon points="394,34 428,94 360,94" fill="var(--vermilion)"/>
+          <rect x="390" y="54" width="8" height="19" rx="2" fill="#fff"/><circle cx="394" cy="83" r="4.5" fill="#fff"/>
+          <!-- Dust Plume Clouds -->
+          <g class="anim-dust" fill="#cbd5e1">
+            <circle cx="154" cy="212" r="26"/><circle cx="192" cy="198" r="32"/><circle cx="298" cy="206" r="30"/><circle cx="332" cy="220" r="22"/>
           </g>
-          <polyline class="draw-line" fill="none" stroke="var(--vermilion)" stroke-width="4.5" points="28,250 64,250 82,226 102,270 120,226 138,250 328,250 346,226 364,270 382,226 400,250 432,250"/>
-          <text x="90" y="210" text-anchor="middle" fill="var(--vermilion)" font-family="var(--font-mono)" font-size="16" font-weight="700">M4–M5</text>
+          <!-- Broken Lower Stub -->
+          <polygon points="148,242 148,166 196,184 242,162 292,182 322,172 322,242" fill="#64748b" stroke="#1e293b" stroke-width="2.5"/>
+          <!-- Shearing & Falling Upper Building Half -->
+          <g class="anim-collapse">
+            <polygon points="148,40 322,40 322,150 264,132 214,158 148,136" fill="url(#bldgGrad1)" stroke="#1e293b" stroke-width="2.5"/>
+            <rect x="166" y="56" width="36" height="22" rx="2" fill="#334155"/><rect x="218" y="56" width="36" height="22" rx="2" fill="#475569"/><rect x="270" y="56" width="36" height="22" rx="2" fill="#334155"/>
+            <rect x="166" y="94" width="36" height="22" rx="2" fill="#475569"/><rect x="218" y="94" width="36" height="22" rx="2" fill="#334155"/><rect x="270" y="94" width="36" height="22" rx="2" fill="#475569"/>
+            <polyline fill="none" stroke="#dc2626" stroke-width="4.5" points="212,40 238,94 218,128 248,148"/>
+          </g>
+          <!-- Falling Concrete Debris -->
+          <g class="anim-debris" fill="#475569">
+            <rect x="122" y="148" width="18" height="14" rx="2"/>
+            <rect x="336" y="156" width="22" height="16" rx="2"/>
+            <rect x="352" y="182" width="14" height="12" rx="2" fill="#94a3b8"/>
+          </g>
+          <!-- Ground Seismic Shockwave -->
+          <rect x="20" y="242" width="420" height="24" rx="4" fill="#1e293b"/>
+          <polyline class="draw-line" fill="none" stroke="var(--vermilion)" stroke-width="4.5" stroke-linejoin="round" points="24,254 62,254 80,230 100,270 118,230 136,254 328,254 346,230 364,270 382,230 400,254 436,254"/>
+          <text x="86" y="218" text-anchor="middle" fill="var(--vermilion)" font-family="var(--font-mono)" font-size="16" font-weight="800">M4–M5</text>
         </svg>
         <p class="t-small" style="color:#b91c1c"><strong>เบากว่ารอบแรก ก็ทำตึกพังได้!</strong></p>
       </div>
@@ -846,8 +966,8 @@ code, .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums;
           <text x="195" y="286" text-anchor="middle" fill="var(--emerald)" font-size="22" font-weight="700">สั่นน้อยกว่า</text>
 
           <text x="605" y="42" text-anchor="middle" fill="var(--ochre)" font-size="24" font-weight="700">ดินอ่อน (กรุงเทพฯ)</text>
-          <g transform="rotate(5 605 196)">
-            <rect x="570" y="72" width="70" height="124" fill="var(--cobalt)"/>
+          <g class="anim-sway">
+            <rect x="570" y="72" width="70" height="124" rx="2" fill="var(--cobalt)"/>
             <rect x="584" y="88" width="14" height="14" fill="#fff"/><rect x="612" y="88" width="14" height="14" fill="#fff"/>
             <rect x="584" y="116" width="14" height="14" fill="#fff"/><rect x="612" y="116" width="14" height="14" fill="#fff"/>
             <rect x="584" y="144" width="14" height="14" fill="#fff"/><rect x="612" y="144" width="14" height="14" fill="#fff"/>
@@ -895,7 +1015,7 @@ code, .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums;
         <svg viewBox="0 0 1020 430" style="width:100%;height:auto">
           <text x="0" y="42" fill="var(--vermilion)" font-size="25" font-weight="700">01 · เตือนก่อนสั่นรอบแรก — Open Data ช้าเกินไป</text>
           <line x1="0" y1="110" x2="1000" y2="110" stroke="var(--rule)" stroke-width="2"/>
-          <rect class="bar-grow" x="0" y="80" width="220" height="60" fill="var(--vermilion)" style="transform-origin:left center"/>
+          <rect x="0" y="80" width="220" height="60" fill="var(--vermilion)"/>
           <text x="110" y="118" text-anchor="middle" fill="#fff" font-size="18" font-weight="700">คลื่น S ถึง (วิ–3 น.)</text>
           <rect x="290" y="80" width="460" height="60" fill="#cbd5e1"/>
           <text x="520" y="118" text-anchor="middle" fill="#111317" font-size="18" font-weight="700">USGS / EMSC / TMD ประกาศ (7–13 นาที)</text>
@@ -942,8 +1062,8 @@ code, .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums;
       </div>
 
       <div style="text-align:center">
-        <div class="mono" style="font-size:13px;color:#9ca3af;margin-bottom:8px">ทุก 1 นาที</div>
-        <svg viewBox="0 0 80 24"><line x1="4" y1="12" x2="66" y2="12" stroke="#5c91f5" stroke-width="3"/><polygon points="74,12 60,5 60,19" fill="#5c91f5"/></svg>
+        <div class="mono" style="font-size:15px;color:#1445a8;font-weight:700;margin-bottom:8px">ทุก 1 นาที</div>
+        <svg viewBox="0 0 80 24"><line class="anim-flow" x1="4" y1="12" x2="66" y2="12" stroke="#1445a8" stroke-width="4"/><polygon points="74,12 60,5 60,19" fill="#1445a8"/></svg>
       </div>
 
       <div style="border:2px solid #5c91f5;background:rgba(92,145,245,0.08);padding:38px 34px">
@@ -954,8 +1074,8 @@ code, .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums;
       </div>
 
       <div style="text-align:center">
-        <div class="mono" style="font-size:13px;color:#2ec28b;margin-bottom:8px">~17 วิ</div>
-        <svg viewBox="0 0 80 24"><line x1="4" y1="12" x2="66" y2="12" stroke="#2ec28b" stroke-width="3"/><polygon points="74,12 60,5 60,19" fill="#2ec28b"/></svg>
+        <div class="mono" style="font-size:15px;color:#0a7a56;font-weight:700;margin-bottom:8px">~17 วิ</div>
+        <svg viewBox="0 0 80 24"><line class="anim-flow" x1="4" y1="12" x2="66" y2="12" stroke="#0a7a56" stroke-width="4"/><polygon points="74,12 60,5 60,19" fill="#0a7a56"/></svg>
       </div>
 
       <div style="border:2px solid #2ec28b;background:rgba(46,194,139,0.08);padding:38px 34px">
@@ -998,53 +1118,75 @@ code, .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums;
       <span class="eyebrow">User Surface &amp; Hardware</span>
       <span>Web · Mobile · ESP32 Prototype</span>
     </div>
-    <h2 class="t-h2" style="margin-bottom:32px">เว็บภาษาไทย · มือถือ · กล่อง IoT จำลอง</h2>
+    <h2 class="t-h2" style="margin-bottom:20px">เว็บภาษาไทย · มือถือ · กล่อง IoT จำลอง</h2>
 
-    <div style="display:grid;grid-template-columns:1.18fr 0.82fr;gap:56px;align-items:start;flex:1">
+    <div style="display:grid;grid-template-columns:1.32fr 0.68fr;gap:40px;align-items:start;flex:1">
       <div>
-        <div style="background:#111317;padding:24px 28px;border-radius:10px;margin-bottom:24px">
-          <svg viewBox="0 0 740 206" style="width:100%;height:auto">
-            <rect x="16" y="14" width="490" height="178" rx="14" fill="#1c212b" stroke="#374151" stroke-width="2"/>
-            <rect x="38" y="34" width="286" height="138" rx="8" fill="#090c12" stroke="#4b5563" stroke-width="1.5"/>
-            <text x="58" y="62" fill="#5c91f5" font-family="var(--font-mono)" font-size="14" font-weight="700">ESP32 · AFTERSHOCK NODE</text>
-            <text x="58" y="104" fill="#f2583d" font-family="var(--font-mono)" font-size="31" font-weight="700">ELEVATED</text>
-            <text x="58" y="135" fill="#f4f1ea" font-size="18" font-weight="600">โอกาสลูกหลง 84% · 48 ชม.</text>
-            <text x="58" y="160" fill="#9ca3af" font-size="14">Buzzer: ดัง 1 ครั้งแล้ว</text>
-
-            <circle cx="366" cy="58" r="11" fill="#2ec28b" opacity=".28" stroke="#2ec28b" stroke-width="2"/>
-            <text x="390" y="64" fill="#9ca3af" font-size="17">ปกติ</text>
-            <circle cx="366" cy="103" r="11" fill="#f09e38" opacity=".28" stroke="#f09e38" stroke-width="2"/>
-            <text x="390" y="109" fill="#9ca3af" font-size="17">WATCH</text>
-            <circle class="pulse-ring" cx="366" cy="148" r="14" fill="#f2583d" opacity=".4"/>
-            <circle cx="366" cy="148" r="11" fill="#f2583d" stroke="#fff" stroke-width="2"/>
-            <text x="390" y="154" fill="#fca5a5" font-size="17" font-weight="700">ELEVATED</text>
-
-            <polygon points="546,84 570,84 596,60 596,128 570,104 546,104" fill="#f2583d"/>
-            <path d="M614 78 Q630 94 614 110 M632 64 Q656 94 632 124 M650 50 Q682 94 650 138" fill="none" stroke="#f2583d" stroke-width="4" stroke-linecap="round"/>
-            <text x="626" y="168" text-anchor="middle" fill="#f2583d" font-size="18" font-weight="700">ดังครั้งเดียว</text>
-            <text x="626" y="192" text-anchor="middle" fill="#c4c9d1" font-size="15">ไม่ปลุกซ้ำ</text>
-          </svg>
+        <div style="position:relative;background:radial-gradient(ellipse at center,#fafbfe,#e4e9f0);border:1.5px solid var(--rule);border-radius:14px;overflow:hidden;height:600px;margin-bottom:12px">
+          <model-viewer
+            id="slide-esp32-3d"
+            src="/models/esp32-assembled.glb"
+            poster="/models/esp32-assembled.webp"
+            alt="โมเดล 3 มิติ กล่องต้นแบบ ESP32"
+            auto-rotate
+            auto-rotate-delay="0"
+            rotation-per-second="28deg"
+            field-of-view="24deg"
+            camera-orbit="24deg 70deg 82%"
+            camera-controls
+            touch-action="pan-y"
+            shadow-intensity="0.85"
+            style="width:100%;height:100%;--poster-color:transparent;"
+          ></model-viewer>
+          <iframe
+            id="slide-wiring-frame"
+            src="/models/wiring.html"
+            title="ผังวงจรภายใน ESP32 และ ADXL345"
+            style="display:none;position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff;z-index:3"
+          ></iframe>
+          <div style="position:absolute;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:center;gap:6px;z-index:5;pointer-events:none">
+            <div style="display:flex;gap:4px;pointer-events:auto;background:rgba(255,255,255,0.92);padding:4px;border-radius:999px;border:1px solid rgba(17,19,23,0.14)">
+              <button type="button" data-mv-mode="assembled" style="padding:6px 14px;border-radius:999px;border:0;background:#111317;color:#fff;font-family:var(--font-body);font-size:17px;font-weight:700;cursor:pointer">ประกอบแล้ว</button>
+              <button type="button" data-mv-mode="wiring" style="padding:6px 14px;border-radius:999px;border:0;background:transparent;color:#111317;font-family:var(--font-body);font-size:17px;font-weight:700;cursor:pointer">วงจรภายใน</button>
+              <button type="button" data-mv-mode="exploded" style="padding:6px 14px;border-radius:999px;border:0;background:transparent;color:#111317;font-family:var(--font-body);font-size:17px;font-weight:700;cursor:pointer">แยกชิ้นส่วน</button>
+            </div>
+            <button type="button" id="mv-autotour" style="pointer-events:auto;padding:6px 14px;border-radius:999px;border:1px solid rgba(17,19,23,0.18);background:#0a7a56;color:#fff;font-family:var(--font-body);font-size:16px;font-weight:700;cursor:pointer">● หมุนอัตโนมัติ</button>
+          </div>
+          <div id="mv-caption" class="mono" style="position:absolute;left:14px;bottom:12px;font-size:15px;font-weight:700;color:#111317;pointer-events:none;background:rgba(255,255,255,0.9);padding:5px 14px;border-radius:999px;z-index:5;border:1px solid rgba(17,19,23,0.12)">
+            ประกอบแล้ว · ลากเพื่อหมุน 3 มิติ
+          </div>
         </div>
-
-        <table class="swiss-table">
-          <thead><tr><th>สถานะ</th><th>ไฟ LED</th><th>เสียง Buzzer</th></tr></thead>
-          <tbody>
-            <tr><td><strong>ปกติ</strong></td><td class="c-emerald">เขียว</td><td>เงียบ</td></tr>
-            <tr><td><strong>เฝ้าระวัง (WATCH)</strong></td><td class="c-ochre">เหลืองค้าง</td><td>เงียบ</td></tr>
-            <tr class="is-hi"><td><strong>เตือนสูง (ELEVATED)</strong></td><td class="c-vermilion">แดง</td><td class="c-vermilion">ดัง 1 ครั้ง</td></tr>
-            <tr><td><strong>เน็ตหลุด</strong></td><td class="c-ochre">เหลืองกะพริบ</td><td>เงียบ</td></tr>
-          </tbody>
-        </table>
+        <!-- 6-Layer Component Selector -->
+        <div id="mv-parts" style="display:grid;grid-template-columns:repeat(6,1fr);gap:6px">
+          <button type="button" data-part="1 · ฝาใสและสกรู" data-orbit="0deg 42deg 76%" style="padding:8px 4px;border-radius:10px;border:1.5px solid var(--rule);background:#fff;color:#111317;font-family:var(--font-body);font-size:14.5px;font-weight:700;cursor:pointer;text-align:center;white-space:nowrap">1 · ฝาใสและสกรู</button>
+          <button type="button" data-part="2 · กรอบบน" data-orbit="35deg 58deg 74%" style="padding:8px 4px;border-radius:10px;border:1.5px solid var(--rule);background:#fff;color:#111317;font-family:var(--font-body);font-size:14.5px;font-weight:700;cursor:pointer;text-align:center;white-space:nowrap">2 · กรอบบน</button>
+          <button type="button" data-part="3 · ไฟและเสียง" data-orbit="-25deg 72deg 70%" style="padding:8px 4px;border-radius:10px;border:1.5px solid var(--rule);background:#fff;color:#111317;font-family:var(--font-body);font-size:14.5px;font-weight:700;cursor:pointer;text-align:center;white-space:nowrap">3 · ไฟและเสียง</button>
+          <button type="button" data-part="4 · แผงวงจร" data-orbit="50deg 78deg 68%" style="padding:8px 4px;border-radius:10px;border:1.5px solid var(--rule);background:#fff;color:#111317;font-family:var(--font-body);font-size:14.5px;font-weight:700;cursor:pointer;text-align:center;white-space:nowrap">4 · แผงวงจร</button>
+          <button type="button" data-part="5 · ฐานกล่อง" data-orbit="18deg 112deg 74%" style="padding:8px 4px;border-radius:10px;border:1.5px solid var(--rule);background:#fff;color:#111317;font-family:var(--font-body);font-size:14.5px;font-weight:700;cursor:pointer;text-align:center;white-space:nowrap">5 · ฐานกล่อง</button>
+          <button type="button" data-part="ADXL345" data-orbit="-48deg 68deg 64%" style="padding:8px 4px;border-radius:10px;border:1.5px solid var(--rule);background:#fff;color:#111317;font-family:var(--font-body);font-size:14.5px;font-weight:700;cursor:pointer;text-align:center;white-space:nowrap">ADXL345</button>
+        </div>
       </div>
 
-      <div class="hairline-top c">
-        <div class="mono c-cobalt" style="font-size:15px;font-weight:700;margin-bottom:20px">USER CAPABILITIES</div>
-        <ul class="editorial-list">
-          <li><span class="idx">01</span><span><strong>แผนที่ + รัศมีพื้นที่เสี่ยง</strong> และ 16 รอยเลื่อนไทย</span></li>
-          <li><span class="idx">02</span><span><strong>โหมดจำลองเหตุการณ์ 48 ชม.</strong> ทดสอบระบบได้ทันที</span></li>
-          <li><span class="idx">03</span><span><strong>แจ้งเตือน Discord &amp; LINE</strong> เวลาไทยอัตโนมัติ</span></li>
-          <li><span class="idx">04</span><span><strong>โค้ด .ino พร้อมใช้</strong> (TLS Pinning + Watchdog)</span></li>
-        </ul>
+      <div class="hairline-top c" style="display:flex;flex-direction:column;gap:26px">
+        <div>
+          <div class="mono c-cobalt" style="font-size:16px;font-weight:700;margin-bottom:14px">USER CAPABILITIES</div>
+          <ul class="editorial-list" style="gap:14px">
+            <li style="font-size:25px"><span class="idx" style="font-size:17px">01</span><span><strong>แผนที่ + รัศมีเสี่ยง</strong> และ 16 รอยเลื่อนไทย</span></li>
+            <li style="font-size:25px"><span class="idx" style="font-size:17px">02</span><span><strong>โหมดจำลอง 48 ชม.</strong> ทดสอบได้ทันที</span></li>
+            <li style="font-size:25px"><span class="idx" style="font-size:17px">03</span><span><strong>แจ้งเตือน Discord &amp; LINE</strong> อัตโนมัติ</span></li>
+            <li style="font-size:25px"><span class="idx" style="font-size:17px">04</span><span><strong>โค้ด .ino พร้อมใช้</strong> (TLS + Watchdog)</span></li>
+          </ul>
+        </div>
+
+        <table class="swiss-table" style="font-size:23px">
+          <thead><tr><th style="font-size:16px;padding:8px 10px">สถานะ</th><th style="font-size:16px;padding:8px 10px">ไฟ LED</th><th style="font-size:16px;padding:8px 10px">เสียง</th></tr></thead>
+          <tbody>
+            <tr><td style="padding:10px"><strong>ปกติ</strong></td><td class="c-emerald" style="padding:10px">เขียว</td><td style="padding:10px">เงียบ</td></tr>
+            <tr><td style="padding:10px"><strong>WATCH</strong></td><td class="c-ochre" style="padding:10px">เหลืองค้าง</td><td style="padding:10px">เงียบ</td></tr>
+            <tr class="is-hi"><td style="padding:10px"><strong>ELEVATED</strong></td><td class="c-vermilion" style="padding:10px">แดง</td><td class="c-vermilion" style="padding:10px">ดัง 1 ครั้ง</td></tr>
+            <tr><td style="padding:10px"><strong>เน็ตหลุด</strong></td><td class="c-ochre" style="padding:10px">เหลืองกะพริบ</td><td style="padding:10px">เงียบ</td></tr>
+          </tbody>
+        </table>
       </div>
     </div>
 
@@ -1133,9 +1275,15 @@ code, .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums;
 
     <div class="poster-grid">
       <div style="border-right:1.5px solid var(--rule);padding-right:52px">
-        <div class="mono c-emerald" style="font-size:18px;font-weight:700;letter-spacing:0.1em">WATCH · จับเหตุที่มีลูกหลงจริง</div>
-        <div class="poster-hero c-emerald" style="margin:18px 0"><span class="counter" data-to="97.9">97.9</span>%</div>
-        <div style="font-size:28px;font-weight:700;color:var(--ink)">233 / 238 ครั้ง · พลาดแค่ 6 ลูก</div>
+        <div class="mono c-emerald" style="font-size:19px;font-weight:700;letter-spacing:0.08em">WATCH · จับเหตุที่มีลูกหลงจริง</div>
+        <div style="display:flex;align-items:center;gap:32px;margin:22px 0">
+          <svg viewBox="0 0 160 160" style="width:150px;height:150px;shrink:0;transform:rotate(-90deg)">
+            <circle cx="80" cy="80" r="70" fill="none" stroke="rgba(10,122,86,0.14)" stroke-width="16"/>
+            <circle class="anim-gauge" cx="80" cy="80" r="70" fill="none" stroke="var(--emerald)" stroke-width="16" stroke-linecap="round" stroke-dasharray="440" stroke-dashoffset="440"/>
+          </svg>
+          <div class="poster-hero c-emerald" style="margin:0"><span class="counter" data-to="97.9">97.9</span>%</div>
+        </div>
+        <div style="font-size:32px;font-weight:700;color:var(--ink)">233 / 238 ครั้ง · พลาดแค่ 6 ลูก</div>
       </div>
 
       <div style="display:flex;flex-direction:column;gap:38px">
@@ -1201,29 +1349,32 @@ code, .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums;
         <line x1="66" y1="84" x2="620" y2="84" stroke="var(--emerald)" stroke-width="2" stroke-dasharray="8 6"/>
         <line x1="66" y1="192" x2="620" y2="192" stroke="var(--rule)"/>
         <line x1="66" y1="300" x2="620" y2="300" stroke="var(--rule-strong)" stroke-width="2"/>
-        <text x="495" y="72" text-anchor="middle" fill="var(--emerald)" font-size="16" font-weight="700">เป้าหมาย ≥ 80%</text>
+        <rect x="366" y="54" width="144" height="24" fill="#ffffff"/>
+        <text x="438" y="72" text-anchor="middle" fill="var(--emerald)" font-size="16" font-weight="800">เป้าหมาย ≥ 80%</text>
         <text x="54" y="36" text-anchor="end" fill="var(--ink-3)" font-family="var(--font-mono)" font-size="15">100%</text>
         <text x="54" y="90" text-anchor="end" fill="var(--ink-3)" font-family="var(--font-mono)" font-size="15">80%</text>
         <text x="54" y="198" text-anchor="end" fill="var(--ink-3)" font-family="var(--font-mono)" font-size="15">40%</text>
         <text x="54" y="306" text-anchor="end" fill="var(--ink-3)" font-family="var(--font-mono)" font-size="15">0%</text>
 
         <rect class="bar-grow" x="92" y="107" width="48" height="193" fill="#9ca3af" opacity=".55"/>
-        <text x="116" y="98" text-anchor="middle" fill="var(--ink-2)" font-family="var(--font-mono)" font-size="15">71.4%</text>
+        <rect x="82" y="84" width="68" height="20" fill="#ffffff"/>
+        <text x="116" y="99" text-anchor="middle" fill="var(--ink)" font-family="var(--font-mono)" font-size="15" font-weight="700">71.4%</text>
         <rect class="bar-grow" x="146" y="81" width="48" height="219" fill="var(--cobalt)" style="animation-delay:.15s"/>
-        <text x="170" y="72" text-anchor="middle" fill="var(--cobalt)" font-family="var(--font-mono)" font-size="15" font-weight="700">81.2%</text>
-        <text x="143" y="330" text-anchor="middle" fill="var(--ink)" font-size="17" font-weight="700">แม่นปี 2024</text>
+        <text x="170" y="72" text-anchor="middle" fill="var(--cobalt)" font-family="var(--font-mono)" font-size="16" font-weight="800">81.2%</text>
+        <text x="143" y="330" text-anchor="middle" fill="var(--ink)" font-size="18" font-weight="700">แม่นปี 2024</text>
 
         <rect class="bar-grow" x="266" y="105" width="48" height="195" fill="#9ca3af" opacity=".55" style="animation-delay:.2s"/>
-        <text x="290" y="96" text-anchor="middle" fill="var(--ink-2)" font-family="var(--font-mono)" font-size="15">72.4%</text>
+        <rect x="256" y="82" width="68" height="20" fill="#ffffff"/>
+        <text x="290" y="97" text-anchor="middle" fill="var(--ink)" font-family="var(--font-mono)" font-size="15" font-weight="700">72.4%</text>
         <rect class="bar-grow" x="320" y="77" width="48" height="223" fill="var(--emerald)" style="animation-delay:.3s"/>
-        <text x="344" y="68" text-anchor="middle" fill="var(--emerald)" font-family="var(--font-mono)" font-size="15" font-weight="700">82.7%</text>
-        <text x="317" y="330" text-anchor="middle" fill="var(--ink)" font-size="17" font-weight="700">แม่นปี 2025–26</text>
+        <text x="344" y="68" text-anchor="middle" fill="var(--emerald)" font-family="var(--font-mono)" font-size="16" font-weight="800">82.7%</text>
+        <text x="317" y="330" text-anchor="middle" fill="var(--ink)" font-size="18" font-weight="700">แม่นปี 2025–26</text>
 
         <rect class="bar-grow" x="478" y="134" width="48" height="166" fill="#9ca3af" opacity=".55" style="animation-delay:.35s"/>
-        <text x="502" y="125" text-anchor="middle" fill="var(--ink-2)" font-family="var(--font-mono)" font-size="15">61.5%</text>
+        <text x="502" y="125" text-anchor="middle" fill="var(--ink)" font-family="var(--font-mono)" font-size="15" font-weight="700">61.5%</text>
         <rect class="bar-grow" x="532" y="72" width="48" height="228" fill="var(--emerald)" style="animation-delay:.45s"/>
-        <text x="556" y="63" text-anchor="middle" fill="var(--emerald)" font-family="var(--font-mono)" font-size="15" font-weight="700">84.6%</text>
-        <text x="529" y="330" text-anchor="middle" fill="var(--ink)" font-size="17" font-weight="700">จับ M5.8–6.0</text>
+        <text x="556" y="63" text-anchor="middle" fill="var(--emerald)" font-family="var(--font-mono)" font-size="16" font-weight="800">84.6%</text>
+        <text x="529" y="330" text-anchor="middle" fill="var(--ink)" font-size="18" font-weight="700">จับ M5.8–6.0</text>
 
         <rect x="170" y="362" width="14" height="14" fill="#9ca3af" opacity=".55"/>
         <text x="192" y="375" fill="var(--ink-2)" font-size="16">เดิม (Baseline)</text>
@@ -1408,20 +1559,20 @@ code, .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums;
       <h2 class="t-hero" style="color:#f4f1ea;font-size:68px">สรุป 3 ข้อ<br><span class="c-vermilion">ก่อนเปิดเว็บจริง</span></h2>
 
       <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:52px">
-        <div style="border-top:3px solid #2ec28b;padding-top:22px">
-          <div class="mono" style="font-size:16px;color:#2ec28b;font-weight:700">01</div>
-          <div style="font-size:38px;font-weight:700;color:#fff;margin-top:10px">แม่น 82.7%</div>
-          <p style="font-size:21px;color:#c4c9d1;margin:8px 0 0">ระดับเฝ้าระวังจับได้ 98% · ลดเตือนพลาดเกือบครึ่ง</p>
+        <div style="border-top:3px solid #0a7a56;padding-top:22px">
+          <div class="mono" style="font-size:18px;color:#0a7a56;font-weight:700">01</div>
+          <div style="font-size:44px;font-weight:800;color:#0b0d12;margin-top:10px">แม่น 82.7%</div>
+          <p style="font-size:25px;font-weight:600;color:#2f3540;margin:8px 0 0">ระดับเฝ้าระวังจับได้ 98% · ลดเตือนพลาดเกือบครึ่ง</p>
         </div>
-        <div style="border-top:3px solid #5c91f5;padding-top:22px">
-          <div class="mono" style="font-size:16px;color:#5c91f5;font-weight:700">02</div>
-          <div style="font-size:38px;font-weight:700;color:#fff;margin-top:10px">รันฟรี 24 ชม.</div>
-          <p style="font-size:21px;color:#c4c9d1;margin:8px 0 0">Open Data + ดินจริง USGS + โหมดจำลอง</p>
+        <div style="border-top:3px solid #1445a8;padding-top:22px">
+          <div class="mono" style="font-size:18px;color:#1445a8;font-weight:700">02</div>
+          <div style="font-size:44px;font-weight:800;color:#0b0d12;margin-top:10px">รันฟรี 24 ชม.</div>
+          <p style="font-size:25px;font-weight:600;color:#2f3540;margin:8px 0 0">Open Data + ดินจริง USGS + โหมดจำลอง</p>
         </div>
-        <div style="border-top:3px solid var(--dark-rule);padding-top:22px">
-          <div class="mono" style="font-size:16px;color:#9ca3af;font-weight:700">03</div>
-          <div style="font-size:38px;font-weight:700;color:#fff;margin-top:10px">พิสูจน์แล้ว 10 ปี</div>
-          <p style="font-size:21px;color:#c4c9d1;margin:8px 0 0">5,158 เหตุจริง · ไม่เคลมเกินขอบเขต</p>
+        <div style="border-top:3px solid #111317;padding-top:22px">
+          <div class="mono" style="font-size:18px;color:#373c45;font-weight:700">03</div>
+          <div style="font-size:44px;font-weight:800;color:#0b0d12;margin-top:10px">พิสูจน์แล้ว 10 ปี</div>
+          <p style="font-size:25px;font-weight:600;color:#2f3540;margin:8px 0 0">5,158 เหตุจริง · ไม่เคลมเกินขอบเขต</p>
         </div>
       </div>
 
@@ -1569,6 +1720,18 @@ code, .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums;
     }
   });
 
+  // Mouse navigation: Right-click = Next slide, Left-click = Previous slide
+  // (Ignores toolbar, buttons, notes drawer, overview grid, and interactive 3D viewer)
+  deck.addEventListener('click', (e) => {
+    if (e.target.closest('button, a, model-viewer, .toolbar, .notes-drawer, .overview-grid')) return;
+    go(idx - 1);
+  });
+  deck.addEventListener('contextmenu', (e) => {
+    if (e.target.closest('button, a, model-viewer, .toolbar, .notes-drawer, .overview-grid')) return;
+    e.preventDefault();
+    go(idx + 1);
+  });
+
   // Touch swipe support
   let tx = 0, ty = 0;
   document.addEventListener('touchstart', (e) => {
@@ -1586,6 +1749,84 @@ code, .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums;
   document.getElementById('b-notes').onclick = () => toggleNotes();
   document.getElementById('b-ov').onclick = () => toggleOverview();
   document.getElementById('b-fs').onclick = () => toggleFS();
+
+  // Interactive 3D ESP32 model switcher + 6-layer camera focus + auto-tour on Slide 08
+  const mv = document.getElementById('slide-esp32-3d');
+  const wireFrame = document.getElementById('slide-wiring-frame');
+  const mvCaption = document.getElementById('mv-caption');
+  const modeBtns = Array.from(document.querySelectorAll('[data-mv-mode]'));
+  const partBtns = Array.from(document.querySelectorAll('#mv-parts [data-part]'));
+  const autoTourBtn = document.getElementById('mv-autotour');
+  let tourTimer = null;
+  let tourOn = true;
+
+  if (mv && wireFrame) {
+    const setMode = (mode) => {
+      modeBtns.forEach((b) => {
+        const active = b.getAttribute('data-mv-mode') === mode;
+        b.style.background = active ? '#111317' : 'transparent';
+        b.style.color = active ? '#fff' : '#111317';
+      });
+      if (mode === 'wiring') {
+        mv.style.display = 'none';
+        wireFrame.style.display = 'block';
+        mvCaption.textContent = 'วงจรภายใน · ผังต่อสาย ESP32 และ ADXL345';
+      } else {
+        wireFrame.style.display = 'none';
+        mv.style.display = 'block';
+        const isAsm = mode === 'assembled';
+        mv.setAttribute('src', isAsm ? '/models/esp32-assembled.glb' : '/models/esp32.glb');
+        mv.setAttribute('poster', isAsm ? '/models/esp32-assembled.webp' : '/models/esp32.webp');
+        mvCaption.textContent = (isAsm ? 'ประกอบแล้ว' : 'แยกชิ้นส่วน') + ' · ลากเพื่อหมุน 3 มิติ';
+      }
+      partBtns.forEach((p) => { p.style.background = '#fff'; p.style.color = '#111317'; p.style.borderColor = 'var(--rule)'; });
+    };
+
+    const focusPart = (btn) => {
+      setMode('exploded');
+      partBtns.forEach((p) => {
+        const active = p === btn;
+        p.style.background = active ? '#1445a8' : '#fff';
+        p.style.color = active ? '#fff' : '#111317';
+        p.style.borderColor = active ? '#1445a8' : 'var(--rule)';
+      });
+      const orbit = btn.getAttribute('data-orbit');
+      if (orbit) mv.setAttribute('camera-orbit', orbit);
+      mvCaption.textContent = 'โฟกัสชิ้นส่วน: ' + btn.getAttribute('data-part');
+    };
+
+    modeBtns.forEach((b) => b.addEventListener('click', (e) => {
+      e.stopPropagation();
+      setMode(b.getAttribute('data-mv-mode'));
+    }));
+    partBtns.forEach((b) => b.addEventListener('click', (e) => {
+      e.stopPropagation();
+      focusPart(b);
+    }));
+
+    const startTour = () => {
+      if (tourTimer) clearInterval(tourTimer);
+      let step = 0;
+      tourTimer = setInterval(() => {
+        if (!tourOn || idx !== 7) return;
+        if (step === 0) setMode('assembled');
+        else if (step === 1) setMode('exploded');
+        else focusPart(partBtns[(step - 2) % partBtns.length]);
+        step = (step + 1) % (2 + partBtns.length);
+      }, 3600);
+    };
+    if (autoTourBtn) {
+      autoTourBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        tourOn = !tourOn;
+        autoTourBtn.textContent = tourOn ? '● หมุนอัตโนมัติ' : '○ หยุดหมุนอัตโนมัติ';
+        autoTourBtn.style.background = tourOn ? '#0a7a56' : '#374151';
+        if (tourOn) mv.setAttribute('auto-rotate', '');
+        else mv.removeAttribute('auto-rotate');
+      });
+    }
+    startTour();
+  }
 
   const m = /^#\/(\d+)/.exec(location.hash || '');
   go(m ? parseInt(m[1], 10) - 1 : 0);
