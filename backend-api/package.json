@@ -10,7 +10,9 @@
     "db:init:local": "wrangler d1 execute asean-aftershock-db --local --file=./schema.sql",
     "db:init:remote": "wrangler d1 execute asean-aftershock-db --remote --file=./schema.sql",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "line:check": "node scripts/line-setup.mjs --check",
+    "line:setup": "node scripts/line-setup.mjs"
   },
   "dependencies": {
     "hono": "^4.7.0"

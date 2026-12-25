@@ -19,6 +19,7 @@ import {
   getNotificationChannelStatus,
   type NotificationEnv,
 } from './services/notifier';
+import { handleLineEvents, lineConfigured, pushLineAlerts, verifyLineSignature, type LineEnv, type LineWebhookEvent } from './services/lineBot';
 import {
   MIN_P95_SAMPLES,
   classifyReceipt,
@@ -728,6 +729,20 @@ export async function runIngestionCycle(
     }
   }
 
+  // Per-user LINE messages, judged by shaking at each subscriber's own location.
+  let lineFailed = false;
+  try {
+    const line = await pushLineAlerts(
+      env.DB, existingRecent, alertsToDispatch.filter((a) => a.alertType === 'AFTERSHOCK_ELEVATED'),
+      env as unknown as LineEnv, vs30Grid, nowMs
+    );
+    lineFailed = line.failed > 0;
+    if (line.sent > 0 || lineFailed) logJson(lineFailed ? 'error' : 'info', { message: 'line_push', ...line });
+  } catch (err) {
+    lineFailed = true;
+    logJson('error', { message: 'line_push_failed', error: err instanceof Error ? err.message : String(err) });
+  }
+
   // Prospective append-only Moment Tensor availability logging (M >= 5.6; strictly observational).
   try {
     const mtRes = await recordProspectiveMtObservations(
@@ -755,7 +770,7 @@ export async function runIngestionCycle(
   ingestionCacheByDb.set(env.DB as unknown as object, {
     fingerprint,
     status,
-    lastFullRunMs: nowMs,
+    lastFullRunMs: lineFailed ? 0 : nowMs, // a failed push must be retried on the next cycle
   });
 
   logJson('info', {
@@ -855,6 +870,32 @@ app.get('/api/alerts', async (c) => {
   });
 
   return c.json({ alerts, activeCount: alerts.filter((a) => a.active).length, nowMs });
+});
+
+app.post('/api/line/webhook', async (c) => {
+  const env = c.env as unknown as LineEnv;
+  if (!lineConfigured(env)) return c.json({ error: 'LINE is not configured' }, 503);
+  const raw = await c.req.text();
+  if (!(await verifyLineSignature(raw, c.req.header('x-line-signature'), env.LINE_CHANNEL_SECRET!.trim()))) {
+    return c.json({ error: 'Invalid signature' }, 401);
+  }
+  let events: LineWebhookEvent[];
+  try {
+    const body = JSON.parse(raw) as { events?: LineWebhookEvent[] };
+    events = Array.isArray(body.events) ? body.events : [];
+  } catch {
+    return c.json({ error: 'Invalid JSON' }, 400);
+  }
+  const errors = await handleLineEvents(c.env.DB, events, env, vs30Grid, Date.now());
+  if (errors.length) logJson('error', { message: 'line_webhook_failed', errors });
+  return c.json({ ok: true });
+});
+
+/** Tells the website whether it can offer LINE, and which account to open. */
+app.get('/api/line/config', (c) => {
+  const env = c.env as unknown as LineEnv;
+  const id = env.LINE_OA_ID?.trim();
+  return c.json({ accountId: lineConfigured(env) && id ? `@${id.replace(/^@/, '')}` : null });
 });
 
 app.get('/api/latency', async c => {

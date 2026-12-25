@@ -69,3 +69,8 @@ export function fetchIoTStatus(lat: number, lon: number, id: string, signal?: Ab
 export function fetchBacktestMetrics(): Promise<BacktestMetrics> {
   return apiJson<BacktestMetrics>('/api/metrics/backtest');
 }
+
+/** accountId is null until the LINE Official Account is set up on the Worker. */
+export function fetchLineConfig(): Promise<{ accountId: string | null }> {
+  return apiJson('/api/line/config');
+}

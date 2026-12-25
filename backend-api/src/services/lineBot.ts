@@ -1,0 +1,343 @@
+import type { AlertEventRecord } from './alertEngine';
+import { inAseanBbox } from './fetcher';
+import { DEFAULT_WEB_URL, formatThaiBangkokTime } from './notifier';
+import { computeSiteImpact, haversineKm, type Vs30GridData } from './seismic';
+
+const API = 'https://api.line.me/v2/bot/message';
+const SEND_TIMEOUT_MS = 5000;
+const MULTICAST_MAX = 500;
+export const FRESH_QUAKE_MS = 30 * 60_000;
+/** Smaller events are outside what the intensity model can judge. */
+export const MIN_ALERT_MAG = 3.5;
+/** The bot writes first only for strong shaking, because every push uses the monthly quota. Checking in chat is free. */
+export const PUSH_MMI = 5;
+const DELIVERY_KEEP_MS = 7 * 86_400_000;
+
+export interface LineEnv {
+  LINE_CHANNEL_ACCESS_TOKEN?: string;
+  LINE_CHANNEL_SECRET?: string;
+  /** Basic ID of the Official Account, e.g. @123abcde */
+  LINE_OA_ID?: string;
+  PUBLIC_WEB_URL?: string;
+}
+
+type LineLevel = 3 | 4 | 5;
+
+export interface LineQuake {
+  id: string;
+  mag: number;
+  lat: number;
+  lon: number;
+  depth: number;
+  place: string;
+  timeMs: number;
+}
+
+interface Subscriber {
+  user_id: string;
+  lat: number | null;
+  lon: number | null;
+  active: number;
+}
+
+export interface LineWebhookEvent {
+  type: string;
+  replyToken?: string;
+  source?: { type?: string; userId?: string };
+  message?: { type?: string; text?: string; latitude?: number; longitude?: number };
+}
+
+type LineMessage = Record<string, unknown>;
+
+export function lineConfigured(env: LineEnv): boolean {
+  return Boolean(env.LINE_CHANNEL_ACCESS_TOKEN?.trim() && env.LINE_CHANNEL_SECRET?.trim());
+}
+
+/** Compares inside WebCrypto, so the check is constant-time. */
+export async function verifyLineSignature(body: string, signature: string | undefined, secret: string): Promise<boolean> {
+  if (!signature || !secret) return false;
+  let given: Uint8Array<ArrayBuffer>;
+  try {
+    given = Uint8Array.from(atob(signature), (c) => c.charCodeAt(0));
+  } catch {
+    return false;
+  }
+  const enc = new TextEncoder();
+  const key = await crypto.subtle.importKey('raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['verify']);
+  return crypto.subtle.verify('HMAC', key, given, enc.encode(body));
+}
+
+const LEVEL_TEXT: Record<LineLevel, string> = {
+  3: 'อาจรู้สึกสั่นเบา ๆ โดยเฉพาะบนตึกสูง',
+  4: 'อาจรู้สึกสั่นชัดเจน',
+  5: 'อาจสั่นแรง',
+};
+const STRONG_ACTION = 'หากยังสั่นอยู่ ให้หมอบ หาที่กำบังใต้โต๊ะแข็งแรง และอยู่ห่างกระจกหรือตู้สูงจนกว่าจะหยุดสั่น';
+
+function levelOf(mmi: number): LineLevel | null {
+  return mmi >= 5 ? 5 : mmi >= 4 ? 4 : mmi >= 3 ? 3 : null;
+}
+
+function webUrl(env: LineEnv): string {
+  return (env.PUBLIC_WEB_URL ?? DEFAULT_WEB_URL).replace(/\/$/, '');
+}
+
+function mmiAt(q: LineQuake, lat: number, lon: number, grid: Vs30GridData, nowMs: number): number {
+  return computeSiteImpact({
+    eventLat: q.lat, eventLon: q.lon, eventDepthKm: q.depth, eventMag: q.mag, eventTimeMs: q.timeMs,
+    nowMs, userLat: lat, userLon: lon, vs30Grid: grid,
+  }).estimatedMmi;
+}
+
+export function quakeAlertText(q: LineQuake, url: string): string {
+  return [
+    `แผ่นดินไหวขนาด ${q.mag.toFixed(1)}`,
+    `จุดที่คุณตั้งไว้${LEVEL_TEXT[5]}`,
+    '',
+    `ศูนย์กลาง: ${q.place}`,
+    `ลึก ${Math.round(q.depth)} กม. · ${formatThaiBangkokTime(q.timeMs)}`,
+    '',
+    STRONG_ACTION,
+    '',
+    'ข้อมูลเบื้องต้นหลังเกิดเหตุ แรงสั่นเป็นค่าประมาณจากโมเดล',
+    url,
+  ].join('\n');
+}
+
+export function aftershockAlertText(alert: AlertEventRecord, url: string): string {
+  return [
+    'เฝ้าระวังอาฟเตอร์ช็อกใกล้จุดที่คุณตั้งไว้',
+    alert.summary,
+    '',
+    'อยู่ห่างอาคารที่มีรอยร้าว และเตรียมทางออกให้โล่ง',
+    'เป็นการประเมินโอกาส ไม่ใช่การยืนยันว่าจะเกิด',
+    url,
+  ].join('\n');
+}
+
+// ---------- Chat ----------
+
+const say = (label: string, text = label) => ({ type: 'action', action: { type: 'message', label, text } });
+const shareLocation = { type: 'action', action: { type: 'location', label: 'ส่งตำแหน่ง' } };
+
+function reply(text: string, items: unknown[] = [say('เช็กตอนนี้'), shareLocation, say('ตัวอย่างแจ้งเตือน'), say('วิธีใช้')]): LineMessage[] {
+  return [{ type: 'text', text, quickReply: { items } }];
+}
+
+const WELCOME = [
+  'สวัสดีครับ บัญชีนี้จะทักเตือนเมื่อแผ่นดินไหวอาจทำให้จุดของคุณสั่นแรง (ระดับ 5 ขึ้นไป)',
+  'เหตุที่เบากว่านั้น กด "เช็กตอนนี้" ดูได้ตลอด',
+  '',
+  'เริ่มใช้งาน: กด "ส่งตำแหน่ง" แล้วเลือกจุดที่ต้องการรับแจ้งเตือน',
+  '',
+  'เราเก็บรหัสผู้ใช้ LINE และพิกัดแบบปัดเศษราว 1 กม. เพื่อส่งแจ้งเตือนเท่านั้น พิมพ์ "ลบข้อมูล" หรือบล็อกบัญชีนี้เพื่อลบได้ทุกเมื่อ',
+].join('\n');
+
+const HELP = [
+  'พิมพ์หรือกดปุ่มด้านล่าง',
+  '• เช็กตอนนี้: เหตุที่อาจกระทบจุดของคุณใน 24 ชม.',
+  '• ส่งตำแหน่ง: ตั้งหรือเปลี่ยนจุดรับแจ้งเตือน',
+  '• หยุดแจ้งเตือน / เปิดแจ้งเตือน',
+  '• ลบข้อมูล: ลบพิกัดและการตั้งค่าทั้งหมด',
+  '',
+  'บอตจะทักก่อนเฉพาะเมื่อจุดของคุณอาจสั่นแรง (ระดับ 5 ขึ้นไป)',
+  'ระบบแจ้งหลังตรวจพบเหตุ อาจช้ากว่าแรงสั่น โปรดติดตามประกาศทางการร่วมด้วย',
+].join('\n');
+
+const getSubscriber = (db: D1Database, id: string) =>
+  db.prepare('SELECT * FROM line_subscribers WHERE user_id = ?').bind(id).first<Subscriber>();
+
+async function removeSubscriber(db: D1Database, id: string): Promise<void> {
+  await db.batch([
+    db.prepare('DELETE FROM line_subscribers WHERE user_id = ?').bind(id),
+    db.prepare('DELETE FROM line_deliveries WHERE user_id = ?').bind(id),
+  ]);
+}
+
+async function saveLocation(db: D1Database, id: string, lat: number, lon: number, nowMs: number) {
+  if (!inAseanBbox(lat, lon)) return reply('ตำแหน่งนี้อยู่นอกพื้นที่ที่ระบบติดตาม (อาเซียนและใกล้เคียง) กรุณาเลือกจุดอื่น', [shareLocation]);
+  // About 1 km: enough for a shaking estimate without storing someone's exact address.
+  const round = (v: number) => Math.round(v * 100) / 100;
+  await db.prepare(
+    `INSERT INTO line_subscribers (user_id, lat, lon, active, created_ms, updated_ms) VALUES (?1, ?2, ?3, 1, ?4, ?4)
+     ON CONFLICT(user_id) DO UPDATE SET lat = ?2, lon = ?3, active = 1, updated_ms = ?4`
+  ).bind(id, round(lat), round(lon), nowMs).run();
+  return reply(`ตั้งจุดรับแจ้งเตือนแล้ว (${round(lat)}, ${round(lon)})\nจะทักเตือนเมื่อจุดนี้อาจสั่นแรง (ระดับ 5 ขึ้นไป) เหตุที่เบากว่านั้นกด "เช็กตอนนี้" ได้ตลอด`);
+}
+
+async function statusReply(db: D1Database, sub: Subscriber, env: LineEnv, grid: Vs30GridData, nowMs: number) {
+  const rows = await db.prepare(
+    'SELECT id, mag, lat, lon, depth, place, time_ms AS timeMs FROM earthquakes WHERE time_ms >= ? AND mag >= ? ORDER BY time_ms DESC LIMIT 300'
+  ).bind(nowMs - 86_400_000, MIN_ALERT_MAG).all<LineQuake>();
+  const run = await db.prepare(
+    "SELECT MAX(ran_at_ms) AS ms FROM ingestion_runs WHERE status IN ('ok', 'partial')"
+  ).first<{ ms: number | null }>();
+  // Never call an outage "no earthquakes".
+  if (!run?.ms || nowMs - run.ms > 15 * 60_000) {
+    return reply(`ข้อมูลยังไม่อัปเดต ตอนนี้จึงยืนยันสถานการณ์ไม่ได้ กรุณาติดตามกรมอุตุนิยมวิทยา\n${webUrl(env)}`);
+  }
+  const felt = rows.results
+    .map((q) => ({ q, mmi: mmiAt(q, sub.lat!, sub.lon!, grid, nowMs) }))
+    .filter((x) => x.mmi >= 3)
+    .sort((a, b) => b.mmi - a.mmi);
+  const footer = `อัปเดต ${formatThaiBangkokTime(run.ms)}\n${webUrl(env)}`;
+  const paused = sub.active ? '' : 'ตอนนี้คุณปิดการแจ้งเตือนอยู่\n\n';
+  if (!felt.length) return reply(`${paused}24 ชม. ที่ผ่านมา ไม่พบเหตุที่น่าจะรู้สึกได้ที่จุดของคุณ\n\n${footer}`);
+  const lines = felt.slice(0, 3).map(({ q, mmi }) =>
+    `• ขนาด ${q.mag.toFixed(1)} ${q.place}\n  ห่าง ${Math.round(haversineKm(q.lat, q.lon, sub.lat!, sub.lon!))} กม. ${LEVEL_TEXT[levelOf(mmi)!]}\n  ${formatThaiBangkokTime(q.timeMs)}`);
+  return reply(`${paused}24 ชม. ที่ผ่านมา มี ${felt.length} เหตุที่อาจรู้สึกได้ที่จุดของคุณ\n\n${lines.join('\n')}\n\n${footer}`);
+}
+
+/** Changes settings and returns the reply. Replies are free; only pushes use the monthly quota. */
+export async function answerLineEvent(
+  db: D1Database, ev: LineWebhookEvent, env: LineEnv, grid: Vs30GridData, nowMs: number
+): Promise<LineMessage[] | null> {
+  const id = ev.source?.userId;
+  if (!id || ev.source?.type !== 'user') return null;
+  if (ev.type === 'unfollow') {
+    await removeSubscriber(db, id);
+    return null;
+  }
+  if (ev.type === 'follow') return reply(WELCOME, [shareLocation, say('ตัวอย่างแจ้งเตือน'), say('วิธีใช้')]);
+  if (ev.type !== 'message') return null;
+
+  const { type, latitude, longitude } = ev.message ?? {};
+  if (type === 'location' && typeof latitude === 'number' && typeof longitude === 'number') {
+    return saveLocation(db, id, latitude, longitude, nowMs);
+  }
+  const text = type === 'text' ? (ev.message?.text ?? '').trim() : '';
+
+  // Sent by the website's "use this location" button.
+  const setup = /^ตั้งค่า\s+(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)$/.exec(text);
+  if (setup) {
+    return saveLocation(db, id, Number(setup[1]), Number(setup[2]), nowMs);
+  }
+  if (text === 'ลบข้อมูล') {
+    await removeSubscriber(db, id);
+    return reply('ลบพิกัดและการตั้งค่าแล้ว จะไม่มีการแจ้งเตือนจนกว่าคุณจะส่งตำแหน่งใหม่', [shareLocation]);
+  }
+  if (text === 'ตัวอย่างแจ้งเตือน') {
+    const sample = { id: 'sample', mag: 6.3, lat: 0, lon: 0, depth: 10, place: 'แม่ลาว เชียงราย (สมมติ)', timeMs: nowMs };
+    return reply(`[ตัวอย่าง ไม่ใช่เหตุจริง]\n\n${quakeAlertText(sample,  webUrl(env))}`);
+  }
+
+  if (!['เช็กตอนนี้', 'หยุดแจ้งเตือน', 'เปิดแจ้งเตือน'].includes(text)) return reply(HELP);
+  const sub = await getSubscriber(db, id);
+  if (!sub || sub.lat === null || sub.lon === null) return reply('ยังไม่ได้ตั้งจุดรับแจ้งเตือน กด "ส่งตำแหน่ง" ก่อนครับ', [shareLocation]);
+
+  if (text === 'หยุดแจ้งเตือน' || text === 'เปิดแจ้งเตือน') {
+    const on = text === 'เปิดแจ้งเตือน';
+    await db.prepare('UPDATE line_subscribers SET active = ?, updated_ms = ? WHERE user_id = ?').bind(on ? 1 : 0, nowMs, id).run();
+    return on ? reply('เปิดการแจ้งเตือนแล้ว') : reply('หยุดแจ้งเตือนแล้ว', [say('เปิดแจ้งเตือน'), say('ลบข้อมูล')]);
+  }
+  return statusReply(db, sub, env, grid, nowMs);
+}
+
+async function post(
+  path: 'reply' | 'multicast', body: unknown, env: LineEnv, fetchFn: typeof fetch, retryKey?: string
+): Promise<{ ok: boolean; error?: string }> {
+  try {
+    const resp = await fetchFn(`${API}/${path}`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${env.LINE_CHANNEL_ACCESS_TOKEN!.trim()}`,
+        ...(retryKey ? { 'X-Line-Retry-Key': retryKey } : {}),
+      },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
+    });
+    // 409: LINE already accepted this retry key, so an earlier attempt that looked failed went out.
+    if (resp.ok || (retryKey && resp.status === 409)) return { ok: true };
+    return { ok: false, error: `http_${resp.status} ${(await resp.text()).slice(0, 200)}` };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : String(err) };
+  }
+}
+
+export async function handleLineEvents(
+  db: D1Database, events: LineWebhookEvent[], env: LineEnv, grid: Vs30GridData, nowMs: number, fetchFn: typeof fetch = fetch
+): Promise<string[]> {
+  const errors: string[] = [];
+  for (const ev of events) {
+    try {
+      const messages = await answerLineEvent(db, ev, env, grid, nowMs);
+      if (!messages || !ev.replyToken) continue;
+      const sent = await post('reply', { replyToken: ev.replyToken, messages }, env, fetchFn);
+      if (!sent.ok) errors.push(sent.error!);
+    } catch (err) {
+      errors.push(err instanceof Error ? err.message : String(err));
+    }
+  }
+  return errors;
+}
+
+// ---------- Push ----------
+
+async function retryKeyFor(body: unknown): Promise<string> {
+  const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(body))));
+  const hex = [...hash.slice(0, 16)].map((b) => b.toString(16).padStart(2, '0')).join('');
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-8${hex.slice(17, 20)}-${hex.slice(20)}`;
+}
+
+/** Claim before sending so overlapping runs (cron and manual sync) cannot both message someone. */
+async function claim(db: D1Database, key: string, users: string[], nowMs: number): Promise<string[]> {
+  const res = await db.prepare(
+    `INSERT OR IGNORE INTO line_deliveries (alert_key, user_id, sent_ms)
+     SELECT ?1, value, ?2 FROM json_each(?3) RETURNING user_id`
+  ).bind(key, nowMs, JSON.stringify(users)).all<{ user_id: string }>();
+  return res.results.map((r) => r.user_id).sort();
+}
+
+export interface LinePushSummary { sent: number; failed: number; errors: string[] }
+
+/** Message each subscriber only when shaking at their own location may be strong. */
+export async function pushLineAlerts(
+  db: D1Database,
+  quakes: LineQuake[],
+  aftershocks: AlertEventRecord[],
+  env: LineEnv,
+  grid: Vs30GridData,
+  nowMs: number,
+  fetchFn: typeof fetch = fetch
+): Promise<LinePushSummary> {
+  const out: LinePushSummary = { sent: 0, failed: 0, errors: [] };
+  if (!lineConfigured(env)) return out;
+  const fresh = quakes.filter((q) => q.mag >= MIN_ALERT_MAG && nowMs - q.timeMs <= FRESH_QUAKE_MS && nowMs - q.timeMs >= -60_000);
+  if (!fresh.length && !aftershocks.length) return out;
+
+  const subs = (await db.prepare(
+    'SELECT * FROM line_subscribers WHERE active = 1 AND lat IS NOT NULL AND lon IS NOT NULL'
+  ).all<Subscriber>()).results;
+  if (!subs.length) return out;
+  const url = webUrl(env);
+
+  const send = async (key: string, users: string[], text: string) => {
+    for (let i = 0; i < users.length; i += MULTICAST_MAX) {
+      const to = await claim(db, key, users.slice(i, i + MULTICAST_MAX), nowMs);
+      if (!to.length) continue;
+      const body = { to, messages: [{ type: 'text', text }] };
+      const res = await post('multicast', body, env, fetchFn, await retryKeyFor(body));
+      if (res.ok) {
+        out.sent += to.length;
+        continue;
+      }
+      out.failed += to.length;
+      out.errors.push(res.error!);
+      await db.prepare(
+        'DELETE FROM line_deliveries WHERE alert_key = ? AND user_id IN (SELECT value FROM json_each(?))'
+      ).bind(key, JSON.stringify(to)).run();
+    }
+  };
+
+  const strongAt = (q: LineQuake) =>
+    subs.filter((s) => mmiAt(q, s.lat!, s.lon!, grid, nowMs) >= PUSH_MMI).map((s) => s.user_id);
+  for (const q of fresh) await send(`quake:${q.id}`, strongAt(q), quakeAlertText(q, url));
+  for (const a of aftershocks) {
+    const main = { id: a.eventId, mag: a.mag, lat: a.lat, lon: a.lon, depth: a.depth, place: a.place, timeMs: a.originMs };
+    await send(a.alertKey, strongAt(main), aftershockAlertText(a, url));
+  }
+
+  if (out.sent) await db.prepare('DELETE FROM line_deliveries WHERE sent_ms < ?').bind(nowMs - DELIVERY_KEEP_MS).run();
+  return out;
+}

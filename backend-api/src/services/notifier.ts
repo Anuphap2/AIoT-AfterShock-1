@@ -6,6 +6,7 @@ export interface NotificationEnv {
   DISCORD_WEBHOOK_URL?: string;
   LINE_CHANNEL_ACCESS_TOKEN?: string;
   LINE_TARGET_ID?: string;
+  LINE_CHANNEL_SECRET?: string;
   PUBLIC_WEB_URL?: string;
 }
 
@@ -40,7 +41,7 @@ export interface NotificationChannel {
   send(payload: ChannelPayload, fetchFn?: typeof fetch): Promise<ChannelSendResult>;
 }
 
-const DEFAULT_WEB_URL = 'https://asean-aftershock-web.syncspace-api.workers.dev';
+export const DEFAULT_WEB_URL = 'https://asean-aftershock-web.syncspace-api.workers.dev';
 const DISPATCH_TIMEOUT_MS = 5000;
 
 export function formatThaiBangkokTime(epochMs: number): string {
@@ -196,7 +197,10 @@ export function buildNotificationChannels(env: NotificationEnv): NotificationCha
     new DiscordWebhookChannel(env.DISCORD_WEBHOOK_URL),
     new LineMessagingChannel(env.LINE_CHANNEL_ACCESS_TOKEN, env.LINE_TARGET_ID),
   ];
-  return candidates.filter((ch) => ch.isConfigured());
+  // With the webhook set up, lineBot.ts messages each subscriber by location. Broadcasting too would
+  // send everyone every large ASEAN event twice and use up the monthly quota.
+  const perUserLine = Boolean(env.LINE_CHANNEL_SECRET?.trim()) && !env.LINE_TARGET_ID?.trim();
+  return candidates.filter((ch) => ch.isConfigured() && !(ch.name === 'line' && perUserLine));
 }
 
 export function getNotificationChannelStatus(env: NotificationEnv): Record<ChannelName, boolean> {
