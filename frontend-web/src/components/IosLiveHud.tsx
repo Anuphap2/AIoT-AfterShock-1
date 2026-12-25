@@ -1,4 +1,4 @@
-import { ChevronRight, MapPin, ShieldCheck, AlertTriangle } from 'lucide-react';
+import { MapPin, ShieldCheck, AlertTriangle } from 'lucide-react';
 import { CountryFlag, detectRegion } from '../lib/flags';
 import { describeShaking, primaryAftershockProb } from '../lib/humanize';
 import { useI18n } from '../lib/i18n';
@@ -86,30 +86,27 @@ export function IosLiveHud({
             </div>
 
             <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-              <div className="rounded-xl sm:rounded-2xl bg-base-200/90 px-2.5 py-1 sm:py-1.5 text-center min-w-[52px] sm:min-w-[56px]">
-                <div className="font-data text-sm sm:text-base font-bold leading-none text-base-content tabular-nums">
+              <div className="rounded-2xl bg-base-200/80 px-3 py-2 text-center min-w-[58px] sm:min-w-[64px]">
+                <div className="font-data text-base sm:text-lg font-extrabold leading-none text-base-content tabular-nums">
                   {selectedQuake.mag.toFixed(1)}
                 </div>
-                <div className="text-[9px] sm:text-[9.5px] text-secondary-ink mt-0.5">{pick('ขนาด', 'Mag', '震级')}</div>
+                <div className="text-[10px] font-medium text-secondary-ink mt-1">{pick('ขนาด', 'Mag', '震级')}</div>
               </div>
 
               {probPct !== null && (
                 <button
                   type="button"
                   onClick={onOpenForecast}
-                  className={`ios-press flex-1 sm:flex-none rounded-xl sm:rounded-2xl text-white hover:opacity-92 px-3 py-1.5 text-left cursor-pointer flex items-center justify-between sm:justify-start gap-1.5 ${
-                    probPct >= 45 ? 'bg-primary' : probPct >= 15 ? 'bg-[#D97706]' : 'bg-[#1E7E34]'
+                  className={`ios-press rounded-2xl text-white hover:opacity-92 px-3.5 py-2 text-center cursor-pointer flex flex-col items-center justify-center min-w-[104px] sm:min-w-[116px] ${
+                    probPct >= 45 ? 'bg-[#DC2626]' : probPct >= 15 ? 'bg-[#D97706]' : 'bg-[#15803D]'
                   }`}
                 >
-                  <div className="flex sm:block items-baseline gap-1.5">
-                    <div className="font-data text-xs sm:text-sm font-bold leading-none tabular-nums">
-                      ~{probPct}%
-                    </div>
-                    <div className="text-[10px] sm:text-[9.5px] text-white/85 sm:mt-0.5">
-                      {t('aftershockChance')} ({prediction?.mlComparison.watch ? '48h' : '24h'})
-                    </div>
+                  <div className="font-data text-base sm:text-lg font-extrabold leading-none tabular-nums">
+                    ~{probPct}%
                   </div>
-                  <ChevronRight className="w-3.5 h-3.5 text-white/85 shrink-0" />
+                  <div className="text-[10px] font-medium text-white/90 mt-1 whitespace-nowrap">
+                    {t('aftershockChance')} ({prediction?.mlComparison.watch ? '48h' : '24h'})
+                  </div>
                 </button>
               )}
             </div>
