@@ -72,10 +72,15 @@ export function IosLiveHud({
                   {selectedQuake.place}
                 </p>
               </div>
-              <p className="text-[11px] sm:text-[11.5px] text-secondary-ink truncate tabular-nums">
-                {region.countryTh} · {pick('ลึก', 'Depth', '深')} {Math.round(selectedQuake.depth)} {pick('กม.', 'km', 'km')}
+              <p className="text-[11px] sm:text-[11.5px] text-secondary-ink tabular-nums leading-snug">
+                {pick(region.countryTh, region.code, region.code)} · {pick('ลึก', 'Depth', '深')} {Math.round(selectedQuake.depth)} {pick('กม.', 'km', 'km')}
                 {prediction
-                  ? ` · ${pick('ห่าง', 'Dist', '距')} ${Math.round(prediction.siteImpact.epicentralDistKm).toLocaleString()} ${pick('กม.', 'km', 'km')}${shaking ? ` · ${shaking.shortLabel}` : ''}`
+                  ? (
+                    <>
+                      {' · '}{pick('ห่าง', 'Dist', '距')} {Math.round(prediction.siteImpact.epicentralDistKm).toLocaleString()} {pick('กม.', 'km', 'km')}
+                      {shaking ? <>{' · '}<span className="whitespace-nowrap">{shaking.shortLabel}</span></> : null}
+                    </>
+                  )
                   : ''}
               </p>
             </div>
@@ -92,7 +97,9 @@ export function IosLiveHud({
                 <button
                   type="button"
                   onClick={onOpenForecast}
-                  className="ios-press flex-1 sm:flex-none rounded-xl sm:rounded-2xl bg-primary text-white hover:opacity-92 px-3 py-1.5 text-left cursor-pointer flex items-center justify-between sm:justify-start gap-1.5"
+                  className={`ios-press flex-1 sm:flex-none rounded-xl sm:rounded-2xl text-white hover:opacity-92 px-3 py-1.5 text-left cursor-pointer flex items-center justify-between sm:justify-start gap-1.5 ${
+                    probPct >= 45 ? 'bg-primary' : probPct >= 15 ? 'bg-[#D97706]' : 'bg-[#1E7E34]'
+                  }`}
                 >
                   <div className="flex sm:block items-baseline gap-1.5">
                     <div className="font-data text-xs sm:text-sm font-bold leading-none tabular-nums">

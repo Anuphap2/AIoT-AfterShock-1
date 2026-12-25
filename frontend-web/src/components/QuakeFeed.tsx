@@ -18,7 +18,6 @@ import { useI18n } from '../lib/i18n';
 import {
   countActiveSecondaryFilters,
   countTodayEvents,
-  formatLocalTimeInput,
   type DateFilterMode,
   type DepthFilter,
   type QuakeFilterState,
@@ -49,16 +48,17 @@ interface NominatimHit {
   lon: string;
 }
 
-function formatThaiClock(ms: number): string {
+function formatThaiClock(ms: number, lang: 'th' | 'en' | 'zh' = 'th'): string {
   const d = new Date(ms);
   const now = new Date();
   const sameDay =
     d.getFullYear() === now.getFullYear() &&
     d.getMonth() === now.getMonth() &&
     d.getDate() === now.getDate();
-  const timeStr = d.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
-  if (sameDay) return `${timeStr} น.`;
-  const dateStr = d.toLocaleDateString('th-TH', { day: 'numeric', month: 'short' });
+  const locale = lang === 'en' ? 'en-US' : lang === 'zh' ? 'zh-CN' : 'th-TH';
+  const timeStr = d.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
+  if (sameDay) return lang === 'th' ? `${timeStr} น.` : timeStr;
+  const dateStr = d.toLocaleDateString(locale, { day: 'numeric', month: 'short' });
   return `${dateStr} ${timeStr}`;
 }
 
@@ -135,7 +135,12 @@ export function QuakeFeed({
   const refLon = filter.anchorPlace?.lon ?? userLon;
 
   const setDateMode = (dateMode: DateFilterMode) => {
-    onChangeFilter({ ...filter, dateMode });
+    onChangeFilter({
+      ...filter,
+      dateMode,
+      timeStart: dateMode === 'single' || dateMode === 'range' ? filter.timeStart : '00:00',
+      timeEnd: dateMode === 'single' || dateMode === 'range' ? filter.timeEnd : '23:59',
+    });
   };
 
   const isCalendarActive =
@@ -154,8 +159,21 @@ export function QuakeFeed({
               {t('latestQuakes')}
             </h2>
             {data && (
-              <span className="font-data text-[11px] font-semibold px-2 py-0.5 rounded-full bg-base-200 text-secondary-ink shrink-0">
-                {filteredEvents.length}/{totalEvents}
+              <span
+                title={
+                  filteredEvents.length < totalEvents
+                    ? pick(
+                        `แสดง ${filteredEvents.length} จาก ${totalEvents} เหตุตามช่วงเวลา/ตัวกรอง`,
+                        `Showing ${filteredEvents.length} of ${totalEvents} events after filters`,
+                        `已按时间/筛选显示 ${filteredEvents.length}/${totalEvents} 次`
+                      )
+                    : undefined
+                }
+                className="font-data text-[11px] font-semibold px-2 py-0.5 rounded-full bg-base-200 text-secondary-ink shrink-0"
+              >
+                {filteredEvents.length < totalEvents
+                  ? `${filteredEvents.length}/${totalEvents} · ${pick('กรองอยู่', 'filtered', '已筛选')}`
+                  : totalEvents}
               </span>
             )}
           </div>
@@ -231,7 +249,7 @@ export function QuakeFeed({
                       ...filter,
                       dateMode: 'today',
                       timeStart: '00:00',
-                      timeEnd: formatLocalTimeInput(new Date()),
+                      timeEnd: '23:59',
                     })
                   }
                   className="text-[11px] font-semibold text-secondary-ink hover:text-base-content inline-flex items-center gap-1 cursor-pointer"
@@ -529,7 +547,7 @@ export function QuakeFeed({
                     )}
                   </div>
                   <div className="text-[10.5px] text-secondary-ink tabular-nums flex items-center gap-1 truncate">
-                    <span>{formatThaiClock(ev.timeMs)}</span>
+                    <span>{formatThaiClock(ev.timeMs, lang)}</span>
                     <span aria-hidden="true">·</span>
                     <span>{distKm.toLocaleString()} {pick('กม.', 'km', 'km')}</span>
                     <span className="hidden xl:inline text-secondary-ink/70">

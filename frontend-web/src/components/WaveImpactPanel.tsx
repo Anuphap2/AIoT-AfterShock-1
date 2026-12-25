@@ -66,12 +66,18 @@ export function WaveImpactPanel({ prediction }: WaveImpactPanelProps) {
         </div>
 
         <div className="py-2 sm:py-0 sm:pl-4">
-          <div className="text-xs text-base-content/70">{pick('คลื่นแรงมาถึงใน (คลื่น S)', 'Strong Wave Arrival (S)', '强震波到达 (S波)')}</div>
-          <div className="font-data text-2xl font-bold text-error mt-0.5">
+          <div className="text-xs text-base-content/70">{pick('เวลาเดินทางโดยประมาณ (คลื่น S)', 'Est. S-Wave Travel Time', 'S波估算传播时间')}</div>
+          <div className="font-data text-2xl font-bold text-primary mt-0.5">
             {formatThaiDuration(siteImpact.sWaveSec)}
           </div>
+          {siteImpact.sWaveRangeSec && (
+            <div className="text-[11px] text-base-content/70 mt-1">
+              {pick('ช่วงที่เป็นไปได้', 'Likely range', '可能范围')}{' '}
+              {formatRangeThaiDuration(...siteImpact.sWaveRangeSec)}
+            </div>
+          )}
           <div className="text-[11px] text-base-content/70 mt-1">
-            {pick(`คลื่นแรกนำหน้า (P) ใช้เวลา ${formatThaiDuration(siteImpact.pWaveSec)}`, `First wave (P): ${formatThaiDuration(siteImpact.pWaveSec)}`, `初至波 (P波): ${formatThaiDuration(siteImpact.pWaveSec)}`)}
+            {pick(`ใช้เวลาเดินทางสมมติ · คลื่นแรก (P) ${formatThaiDuration(siteImpact.pWaveSec)}`, `Travel time estimate · P-wave ${formatThaiDuration(siteImpact.pWaveSec)}`, `传播耗时参考 · P波 ${formatThaiDuration(siteImpact.pWaveSec)}`)}
           </div>
         </div>
       </div>
@@ -103,7 +109,17 @@ export function WaveImpactPanel({ prediction }: WaveImpactPanelProps) {
         <div className="px-3 py-2.5 rounded-box bg-error/10 border border-error/40 text-xs text-error flex items-start gap-2">
           <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5" />
           <span>
-            {pick(
+            {siteImpact.physicallyBlind === false ? pick(
+              <>
+                <strong>ข้อมูลมาช้าเกินกว่าจะเตือนทัน:</strong> คลื่นสั่นหลักกำลังจะถึงคุณ หากรู้สึกสั่นให้หมอบ หาที่กำบัง และยึดจับทันที
+              </>,
+              <>
+                <strong>Data arrived too late to warn you:</strong> strong waves are about to reach you. If you feel shaking, drop, cover, and hold on immediately.
+              </>,
+              <>
+                <strong>数据到达过晚，来不及预警：</strong>强震波即将到达。若感到震动，请立即趴下、掩护并抓牢。
+              </>
+            ) : pick(
               <>
                 <strong>อยู่ใกล้ศูนย์กลางมาก:</strong> แรงสั่นอาจมาถึงก่อนการแจ้งเตือนออนไลน์ หากรู้สึกสั่นให้หมอบ หาที่กำบัง และยึดจับทันที
               </>,

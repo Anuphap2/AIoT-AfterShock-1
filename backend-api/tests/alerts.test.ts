@@ -178,6 +178,22 @@ describe('Core Level-1 Alert Engine policy', () => {
     });
   });
 
+  it('still sounds the aftershock alert right after a strong local mainshock has passed', () => {
+    const base = {
+      event: makeQuake({ id: 'near_m60', mag: 6.0, timeMs: NOW - 4 * 60_000 }),
+      estimatedMmi: 6.1, epicentralDistKm: 25, stale: false, nowMs: NOW,
+      remainingSSec: 0, blindZone: false,
+    };
+    expect(evaluateIoTAlert({ ...base, watchLevel: 'ELEVATED' })).toMatchObject({
+      shouldAlert: true, alertId: 'elevated:near_m60', deliveryPhase: 'SEQUENCE_FORECAST', mainshockPhase: 'PASSED',
+    });
+    expect(evaluateIoTAlert({ ...base, watchLevel: 'WATCH' })).toMatchObject({
+      shouldAlert: false, alertReason: 'SHAKE_POST_ARRIVAL',
+    });
+    // A usable countdown still wins over the sequence forecast.
+    expect(evaluateIoTAlert({ ...base, watchLevel: 'ELEVATED', remainingSSec: 60 }).deliveryPhase).toBe('PRE_ARRIVAL');
+  });
+
   it('keeps WATCH silent and honors 48h persisted ELEVATED latch even after dipping back to WATCH', () => {
     const active = makeQuake({ id: 'seq_1', mag: 5.6, timeMs: NOW - 2 * 3_600_000 });
 

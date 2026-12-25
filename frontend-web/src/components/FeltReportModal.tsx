@@ -1,4 +1,4 @@
-import { CheckCircle2, MapPin, X } from 'lucide-react';
+import { CheckCircle2, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useI18n } from '../lib/i18n';
 
@@ -156,6 +156,15 @@ export function FeltReportModal({
     }
   }, [open]);
 
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [open, onClose]);
+
   if (!open) return null;
 
   const handleSubmit = (level: FeltLevel) => {
@@ -180,7 +189,7 @@ export function FeltReportModal({
 
   return (
     <div
-      className="ios-backdrop-enter fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/35 backdrop-blur-[4px] p-0 sm:p-4"
+      className="ios-backdrop-enter fixed inset-0 z-[100] flex items-end sm:items-center justify-center bg-black/35 backdrop-blur-[4px] p-0 sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="felt-report-title"
@@ -200,13 +209,11 @@ export function FeltReportModal({
                 ? pick('ขอบคุณสำหรับการรายงาน', 'Thank you for reporting', '感谢您的上报')
                 : pick('เลือกระดับความรุนแรงที่รู้สึก', 'How strong was the shaking?', '请选择您感受到的震动强度')}
             </h2>
-            <p className="text-xs text-secondary-ink mt-1 flex items-center gap-1">
-              <MapPin className="w-3.5 h-3.5 text-primary shrink-0" />
-              <span>{locationLabel}</span>
-              {reportCount > 0 && (
-                <span className="ml-1 text-[11px] bg-base-200 px-2 py-0.5 rounded-full">
-                  {pick(`บันทึกในเครื่อง ${reportCount} ครั้ง`, `${reportCount} saved locally`, `本地已记录 ${reportCount} 次`)}
-                </span>
+            <p className="text-[11px] text-secondary-ink mt-1">
+              {pick(
+                'บันทึกไว้ดูย้อนหลังเฉพาะในเครื่องนี้เท่านั้น (ไม่ได้ส่งให้กรมอุตุฯ)',
+                'Saved locally on this device only (not sent to official agencies).',
+                '仅保存在本机供参考（不会发送至官方机构）。'
               )}
             </p>
           </div>
@@ -281,7 +288,7 @@ export function FeltReportModal({
                           : 'bg-base-200 text-base-content hover:bg-primary hover:text-white'
                       }`}
                     >
-                      {pick('ฉันรู้สึกแบบนี้', 'I Felt This', '我有此震感')}
+                      {pick('บันทึกระดับนี้', 'Save this level', '记录此震感')}
                     </button>
                   </div>
                   <BuildingIllustration
@@ -292,6 +299,13 @@ export function FeltReportModal({
                 </div>
               );
             })}
+            <p className="text-[11px] text-secondary-ink text-center pt-1">
+              {pick(
+                'หากรู้สึกสั่นแรงกว่านี้ ให้รีบหมอบใต้โต๊ะแข็งแรงและอยู่ห่างกระจกทันที',
+                'If shaking feels stronger than this, drop under a sturdy table away from glass immediately.',
+                '若震感更强，请立即趴在坚固桌下并远离玻璃。'
+              )}
+            </p>
           </div>
         )}
       </div>

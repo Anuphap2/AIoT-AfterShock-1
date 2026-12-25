@@ -10,7 +10,9 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@types/katex": "^0.16.8",
     "chart.js": "^4.4.8",
+    "katex": "^0.19.1",
     "leaflet": "^1.9.4",
     "lucide-react": "^0.475.0",
     "react": "^19.0.0",

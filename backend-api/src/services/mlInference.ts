@@ -24,10 +24,12 @@ import {
   seismicEnergyJoules,
 } from './seismic';
 import type { Vs30GridData } from './seismic';
+import { expectedM4Next24h, siteHazardAt } from './siteHazard';
+import siteAlertReport from '../model/site_alert.json';
 
 export const vs30Grid = vs30GridJson as Vs30GridData;
 export const modelParams = modelParamsJson;
-export const backtestMetrics = { ...backtestMetricsJson, watchReport, primaryReport };
+export const backtestMetrics = { ...backtestMetricsJson, watchReport, primaryReport, siteAlertReport };
 
 const LEGACY_BASINS: ReadonlyArray<readonly [number, number, number, number]> = [
   [13.76, 100.52, 0.55, 175.0],
@@ -221,6 +223,13 @@ export function runHybridPrediction(input: PredictInput): PredictionResult {
     systemLatencySec: input.systemLatencySec,
   });
 
+  const siteHazard = watch === null ? null : siteHazardAt(
+    expectedM4Next24h(
+      input.mag, obsDays, watch.probability, (input.parents ?? []).filter((p) => p.mag >= 4).length, priorParams
+    ),
+    input.mag, input.depth, siteImpact.epicentralDistKm, siteImpact.siteAmpMmi + siteImpact.basinOffsetMmi
+  );
+
   // Ground shaking radii around epicenter using regional site offset
   const radii = computeRiskRadii(input.mag, input.depth, epiSite.siteAmpMmi + epiSite.basinOffsetMmi);
   const aftershockTiming = computeAftershockTiming({
@@ -293,5 +302,6 @@ export function runHybridPrediction(input: PredictInput): PredictionResult {
     },
     radii,
     siteImpact,
+    siteHazard,
   };
 }

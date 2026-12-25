@@ -140,3 +140,15 @@ export const SIMULATION_PRESETS: Array<{
     },
   },
 ];
+
+/**
+ * Untouched preset velocities are placeholders. Leaving them out lets the API use its AK135
+ * travel-time table; one constant speed puts Myanmar -> Bangkok S waves almost 50 s late.
+ */
+export function simulationPayload(sim: SimulationFormValues) {
+  const { vpKmPerSec, vsKmPerSec, ...rest } = sim;
+  const untouched = SIMULATION_PRESETS.some(
+    ({ values: v }) => v.vpKmPerSec === vpKmPerSec && v.vsKmPerSec === vsKmPerSec
+  );
+  return untouched ? rest : sim;
+}

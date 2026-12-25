@@ -33,7 +33,8 @@ import {
   type MtObservationRecord,
 } from './services/momentTensorLog';
 import { primaryModelName } from './services/watch';
-import { catalogEnd, historyStart, HOUR, localHistory, observationWindow, type HistoryRow } from './services/forecastContext';
+import { catalogEnd, historyStart, HOUR, inTrainingCatalog, localHistory, observationWindow, type HistoryRow } from './services/forecastContext';
+import { feltInThailand, pushSites, recordSiteDecisions, siteAlertText, summarizeShadow, type ShadowRow } from './services/siteShadow';
 import { classifyRegime, haversineKm, computeSiteImpact } from './services/seismic';
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
@@ -268,6 +269,36 @@ function effectiveWatchLevel(
     return policy.tier === 'NORMAL' ? 'MONITOR' : policy.tier;
   }
   return prediction.mlComparison.watch?.level ?? null;
+}
+
+/** 'shadow' (default): V8 decides and the site policy is only recorded. 'active': site policy decides. */
+function sitePolicyActive(env: Env): boolean {
+  return (env.SITE_ALERT_MODE as string | undefined) === 'active';
+}
+
+function decideIoTAlert(
+  event: StoredQuake,
+  forecast: Awaited<ReturnType<typeof liveForecast>>,
+  latched: boolean, downstreamLatencySec: number, nowMs: number, active: boolean
+) {
+  const { siteImpact: site, siteHazard } = forecast;
+  const useSite = active && siteHazard !== null; // outside the forecast window V8 stays in charge
+  return evaluateIoTAlert({
+    event,
+    estimatedMmi: site.estimatedMmi,
+    epicentralDistKm: site.epicentralDistKm,
+    watchLevel: useSite
+      ? siteHazard.tier === 'SOUND' ? 'ELEVATED' : siteHazard.tier === 'WATCH' ? 'WATCH' : 'MONITOR'
+      : effectiveWatchLevel(forecast),
+    stale: forecast.mlComparison.stale,
+    nowMs,
+    remainingSSec: site.remainingSSec,
+    blindZone: site.blindZone,
+    downstreamLatencySec,
+    safetyMarginSec: DEFAULT_SAFETY_MARGIN_SEC,
+    elevatedLatched: useSite ? false : latched,
+    siteMmiOnly: useSite ? site.estimatedMmiUpper : undefined,
+  });
 }
 
 async function runLatchCheck(
@@ -628,10 +659,11 @@ export async function runIngestionCycle(
 
   let alertsCreated = 0;
   const alertsToDispatch: AlertEventRecord[] = [];
+  const active = sitePolicyActive(env);
   try {
     const newAlerts = buildIngestionAlerts(alertCandidates, nowMs);
     alertsCreated = await recordAlertEvents(env.DB, newAlerts);
-    alertsToDispatch.push(...newAlerts);
+    alertsToDispatch.push(...(active ? newAlerts.filter((a) => feltInThailand(a, vs30Grid, nowMs)) : newAlerts));
   } catch (err) {
     logJson('error', { message: 'alert_record_failed', error: err instanceof Error ? err.message : String(err) });
   }
@@ -654,7 +686,23 @@ export async function runIngestionCycle(
           activeUntilMs: latchState.activeUntilMs,
           reason: latchState.reason,
         });
-        if (elevated) {
+        let sites: Awaited<ReturnType<typeof recordSiteDecisions>> = null;
+        try {
+          sites = await recordSiteDecisions(env.DB, forecast, latchState.latched, vs30Grid, nowMs);
+        } catch (err) {
+          logJson('error', { message: 'site_shadow_failed', error: err instanceof Error ? err.message : String(err) });
+        }
+        if (active && sites !== null) {
+          // Thailand-only push: stay quiet unless a reference site crosses the sound threshold.
+          const loud = pushSites(sites);
+          const alert = loud.length > 0
+            ? buildElevatedAlert(forecast, nowMs, { latched: true, latchHours: 24 }) : null;
+          if (alert) {
+            Object.assign(alert, siteAlertText(alert, loud));
+            alertsCreated += await recordAlertEvents(env.DB, [alert]);
+            alertsToDispatch.push(alert);
+          }
+        } else if (elevated) {
           alertsCreated += await recordAlertEvents(env.DB, [elevated]);
           alertsToDispatch.push(elevated);
         }
@@ -1224,10 +1272,10 @@ async function liveForecast(
   const start = Math.max(catalogEnd, historyStart(quake.timeMs));
   const [observations, recent] = await Promise.all([
     db.prepare(
-      'SELECT mag, lat, lon, depth, time_ms FROM earthquakes WHERE time_ms > ? AND time_ms <= ? AND mag >= 3.5'
+      'SELECT mag, lat, lon, depth, time_ms, source, merged_sources FROM earthquakes WHERE time_ms > ? AND time_ms <= ? AND mag >= 3.5'
     ).bind(quake.timeMs, cutoff).all<HistoryRow>(),
     start < quake.timeMs ? db.prepare(
-      'SELECT mag, lat, lon, depth, time_ms FROM earthquakes WHERE time_ms >= ? AND time_ms < ? AND mag >= 4.0 AND lat BETWEEN ? AND ? AND lon BETWEEN ? AND ?'
+      'SELECT mag, lat, lon, depth, time_ms, source, merged_sources FROM earthquakes WHERE time_ms >= ? AND time_ms < ? AND mag >= 4.0 AND lat BETWEEN ? AND ? AND lon BETWEEN ? AND ?'
     ).bind(start, quake.timeMs, quake.lat - 3, quake.lat + 3, quake.lon - 3, quake.lon + 3)
       .all<HistoryRow>() : { results: [] },
   ]);
@@ -1235,7 +1283,7 @@ async function liveForecast(
   // LogReg-55 trains on the spatiotemporal Wells-Coppersmith disk (dt in (0, 48h], dist <= R_WC, mag >= 3.5)
   // WITHOUT filtering by provisional cluster_id or role. Filtering by mutable roles here would break parity.
   const radius = Math.max(15, 1.5 * 10 ** (-2.44 + 0.59 * quake.mag));
-  const early = observations.results.filter(row =>
+  const early = observations.results.filter(row => inTrainingCatalog(row) &&
     haversineKm(quake.lat, quake.lon, row.lat, row.lon) <= radius
   );
   return runHybridPrediction({
@@ -1524,19 +1572,8 @@ app.get('/api/iot/status', async (c) => {
   ]);
   let top = await liveForecast(c.env.DB, quake, lat, lon, lastRun);
   let latchState = await runLatchCheck(c.env.DB, top, nowMs);
-  let decision = evaluateIoTAlert({
-    event: quake,
-    estimatedMmi: top.siteImpact.estimatedMmi,
-    epicentralDistKm: top.siteImpact.epicentralDistKm,
-    watchLevel: effectiveWatchLevel(top),
-    stale: top.mlComparison.stale,
-    nowMs,
-    remainingSSec: top.siteImpact.remainingSSec,
-    blindZone: top.siteImpact.blindZone,
-    downstreamLatencySec: latencyInfo.downstreamLatencySec,
-    safetyMarginSec: DEFAULT_SAFETY_MARGIN_SEC,
-    elevatedLatched: latchState.latched,
-  });
+  const active = sitePolicyActive(c.env);
+  let decision = decideIoTAlert(quake, top, latchState.latched, latencyInfo.downstreamLatencySec, nowMs, active);
 
   // If the primary event isn't alerting, check up to 2 nearby active mainshocks so an
   // ELEVATED aftershock warning is never silenced by an unrelated distant historical event.
@@ -1545,19 +1582,9 @@ app.get('/api/iot/status', async (c) => {
       if (candidate.id === quake.id) continue;
       const candForecast = await liveForecast(c.env.DB, candidate, lat, lon, lastRun);
       const candLatch = await runLatchCheck(c.env.DB, candForecast, nowMs);
-      const candDecision = evaluateIoTAlert({
-        event: candidate,
-        estimatedMmi: candForecast.siteImpact.estimatedMmi,
-        epicentralDistKm: candForecast.siteImpact.epicentralDistKm,
-        watchLevel: effectiveWatchLevel(candForecast),
-        stale: candForecast.mlComparison.stale,
-        nowMs,
-        remainingSSec: candForecast.siteImpact.remainingSSec,
-        blindZone: candForecast.siteImpact.blindZone,
-        downstreamLatencySec: latencyInfo.downstreamLatencySec,
-        safetyMarginSec: DEFAULT_SAFETY_MARGIN_SEC,
-        elevatedLatched: candLatch.latched,
-      });
+      const candDecision = decideIoTAlert(
+        candidate, candForecast, candLatch.latched, latencyInfo.downstreamLatencySec, nowMs, active
+      );
       if (candDecision.shouldAlert) {
         quake = candidate;
         top = candForecast;
@@ -1568,8 +1595,10 @@ app.get('/api/iot/status', async (c) => {
     }
   }
 
-  const { mlComparison: ml, siteImpact: site } = top;
-  const elevatedAlert = buildElevatedAlert(top, nowMs, {
+  const { mlComparison: ml, siteImpact: site, siteHazard } = top;
+  const useSite = active && siteHazard !== null;
+  // The site policy speaks for this device only, so it never writes the shared alert feed here.
+  const elevatedAlert = useSite ? null : buildElevatedAlert(top, nowMs, {
     latched: latchState.latched,
     maxProbability: latchState.maxProbability ?? undefined,
     latchHours: latchState.latchHours ?? undefined,
@@ -1583,10 +1612,12 @@ app.get('/api/iot/status', async (c) => {
       // Non-fatal in mock/read-only DB contexts
     }
   }
-  const effectiveLvl = effectiveWatchLevel(top);
+  const siteLevel = siteHazard?.tier === 'SOUND' ? 'ELEVATED' : siteHazard?.tier === 'WATCH' ? 'WATCH' : 'MONITOR';
+  const effectiveLvl = useSite && !ml.stale ? siteLevel : effectiveWatchLevel(top);
+  const latched = !useSite && latchState.latched;
   const alertTier = ml.stale
     ? 'NORMAL'
-    : latchState.latched || effectiveLvl === 'ELEVATED'
+    : latched || effectiveLvl === 'ELEVATED'
       ? 'ELEVATED'
       : effectiveLvl === 'WATCH'
         ? 'WATCH'
@@ -1609,26 +1640,45 @@ app.get('/api/iot/status', async (c) => {
     shouldAlert: decision.shouldAlert,
     alertReason: decision.alertReason,
     deliveryPhase: decision.deliveryPhase,
+    mainshockPhase: decision.mainshockPhase,
     preArrivalWarning: decision.preArrivalWarning,
     remainingSSec: decision.remainingSSec,
     blindZone: decision.blindZone,
     downstreamLatencySec: latencyInfo.downstreamLatencySec,
-    elevatedLatched: latchState.latched,
-    ...(latchState.activeUntilMs !== null ? { elevatedUntilMs: latchState.activeUntilMs } : {}),
+    elevatedLatched: latched,
+    ...(!useSite && latchState.activeUntilMs !== null ? { elevatedUntilMs: latchState.activeUntilMs } : {}),
     fresh: decision.fresh,
     eventId: quake.id, eventTimeMs: quake.timeMs,
     place: Array.from(quake.place).slice(0, 32).join(''),
     mag: top.event.mag, magType: top.event.magType,
     distKm: site.epicentralDistKm, mmi: site.estimatedMmi,
-    watchLevel: latchState.latched ? 'ELEVATED' : effectiveLvl,
+    watchLevel: latched ? 'ELEVATED' : effectiveLvl,
     asProb48hM4: ml.stale || !ml.watch ? null : Number(ml.watch.probability.toFixed(4)),
     probWindowH: ml.watch ? 48 : 24,
     // Strictly 24h Bayesian RJ89 probability (never mirrors the 48h LogReg-55 model).
     asProb24hM4: ml.stale ? null : Number(ml.bayesianProb24hM4.toFixed(4)),
     ensembleProb24hM4: ml.watch?.ensemble != null ? Number(ml.watch.ensemble.toFixed(4)) : null,
+    ...(siteHazard && !ml.stale ? {
+      siteP3: Number(siteHazard.p3.toFixed(3)), siteP4: Number(siteHazard.p4.toFixed(3)), siteTier: siteHazard.tier,
+    } : {}),
     checkpointHours: ml.checkpointHours, stale: ml.stale,
     updatedMs: nowMs,
   });
+});
+
+// Site policy versus V8 at the reference sites, last 30 days, Thailand and all ASEAN separately.
+app.get('/api/site-alerts/shadow', async (c) => {
+  try {
+    const rows = await c.env.DB.prepare(
+      'SELECT * FROM site_alert_shadow WHERE origin_ms >= ? ORDER BY origin_ms DESC, checkpoint_min LIMIT 1000'
+    ).bind(Date.now() - 30 * 24 * HOUR).all<ShadowRow>();
+    return c.json({
+      mode: sitePolicyActive(c.env) ? 'active' : 'shadow', ...summarizeShadow(rows.results),
+      rows: rows.results.slice(0, 200).map(({ sites_json, ...row }) => ({ ...row, sites: JSON.parse(sites_json) })),
+    });
+  } catch {
+    return c.json({ error: 'Shadow log is not available until migration 0006 is applied' }, 503);
+  }
 });
 
 app.get('/api/metrics/backtest', (c) => {

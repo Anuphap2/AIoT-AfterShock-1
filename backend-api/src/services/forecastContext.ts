@@ -21,7 +21,21 @@ export function historyStart(origin: number): number {
   return date.getTime();
 }
 
-export type HistoryRow = { time_ms: number; lat: number; lon: number; mag: number; depth: number };
+export type HistoryRow = {
+  time_ms: number; lat: number; lon: number; mag: number; depth: number;
+  source?: string; merged_sources?: string;
+};
+
+/**
+ * LogReg-55 and the V8 sub-event gates were trained and tested on the USGS catalogue only.
+ * EMSC/TMD list many extra small events, which would inflate counts the model never saw.
+ * Keep USGS-confirmed rows, plus M>=4.5 (above USGS completeness) so that a slow USGS
+ * solution does not hide a clearly significant aftershock.
+ */
+export function inTrainingCatalog(row: HistoryRow): boolean {
+  if (row.mag >= 4.5 || row.source === 'USGS') return true;
+  return row.merged_sources?.includes('"USGS"') ?? false;
+}
 const cells: Record<string, number[][]> = context.cells;
 
 export function localHistory(lat: number, lon: number, origin: number, extra: HistoryRow[] = []) {
@@ -49,7 +63,7 @@ export function localHistory(lat: number, lon: number, origin: number, extra: Hi
     }
   }
   for (const row of extra) {
-    if (row.time_ms >= catalogEnd) add(row.time_ms, row.lat, row.lon, row.mag, row.depth);
+    if (row.time_ms >= catalogEnd && inTrainingCatalog(row)) add(row.time_ms, row.lat, row.lon, row.mag, row.depth);
   }
   return { prior, prior250, count, maxMag, startMs: start, endMs: origin, available: start >= context.startMs };
 }

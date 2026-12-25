@@ -117,7 +117,7 @@ export function SimulationGuideModal({ open, onClose }: SimulationGuideModalProp
       step: 1 as const,
       title: pick('ปักจุด & ปรับขนาด', 'Pin Epicenter & Set Magnitude', '设置震中与震级'),
       desc: pick(
-        'เลือกจุดบนแผนที่ หรือปรับขนาด ความลึก และรอยเลื่อนได้ในแท็บ "ปรับค่า"',
+        'เลือกจุดบนแผนที่ หรือปรับความแรง ความลึก และรอยเลื่อนในแท็บ "ปรับค่า"',
         'Search or tap on the map, or tune strength, depth, and fault type in Settings',
         '搜索或点击地图定位震中，在“参数”标签统一调整震级、深度与断层类型'
       ),
@@ -154,7 +154,7 @@ export function SimulationGuideModal({ open, onClose }: SimulationGuideModalProp
 
   return (
     <div
-      className="ios-backdrop-enter fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/40 backdrop-blur-[4px] p-0 sm:p-4"
+      className="ios-backdrop-enter fixed inset-0 z-[100] flex items-end sm:items-center justify-center bg-black/40 backdrop-blur-[4px] p-0 sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="sim-guide-title"

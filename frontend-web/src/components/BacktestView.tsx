@@ -1,3 +1,4 @@
+import { SiteAlertResults } from './SiteAlertResults';
 import { WatchResults } from './WatchResults';
 import type { BacktestMetrics } from '../types';
 
@@ -21,7 +22,12 @@ export function BacktestView({ metrics }: BacktestViewProps) {
   }
 
   if (metrics.primaryReport) {
-    return <WatchResults report={metrics.primaryReport} legacyMetrics={metrics} />;
+    return (
+      <div className="space-y-4">
+        <WatchResults report={metrics.primaryReport} legacyMetrics={metrics} />
+        {metrics.siteAlertReport && <SiteAlertResults report={metrics.siteAlertReport} />}
+      </div>
+    );
   }
 
   return (

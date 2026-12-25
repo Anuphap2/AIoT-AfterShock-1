@@ -1,0 +1,1764 @@
+{
+  "reference": "Modelled median MMI (Allen et al. 2012) of catalogued M>=4 aftershocks; not measured shaking",
+  "selection": {
+    "n": 2538,
+    "years": 5.0,
+    "delayMinutes": 8,
+    "calibration": {
+      "rj_mc35": {
+        "3": {
+          "predicted": 704.9549301130143,
+          "observed": 487,
+          "brier": 0.008340950590653269,
+          "logLoss": 0.03995939000542188
+        },
+        "4": {
+          "predicted": 186.16359991968596,
+          "observed": 143,
+          "brier": 0.0025828226350378077,
+          "logLoss": 0.014299374066807006
+        }
+      },
+      "rj_mc40": {
+        "3": {
+          "predicted": 902.7624945793285,
+          "observed": 487,
+          "brier": 0.008818374990852074,
+          "logLoss": 0.04212052775295363
+        },
+        "4": {
+          "predicted": 253.28928976445707,
+          "observed": 143,
+          "brier": 0.00260000247277636,
+          "logLoss": 0.014868053338091193
+        }
+      },
+      "rj_mc45": {
+        "3": {
+          "predicted": 1026.8936725326548,
+          "observed": 487,
+          "brier": 0.009680075496467003,
+          "logLoss": 0.04490438149838512
+        },
+        "4": {
+          "predicted": 310.109814083026,
+          "observed": 143,
+          "brier": 0.0028028961629295215,
+          "logLoss": 0.016031299593561737
+        }
+      },
+      "logreg": {
+        "3": {
+          "predicted": 491.34458046894866,
+          "observed": 487,
+          "brier": 0.008147987076688944,
+          "logLoss": 0.03523710733594286
+        },
+        "4": {
+          "predicted": 126.79287232637887,
+          "observed": 143,
+          "brier": 0.0026172955152808236,
+          "logLoss": 0.012955274221124163
+        }
+      },
+      "max_logreg_rj40": {
+        "3": {
+          "predicted": 1016.5726252444397,
+          "observed": 487,
+          "brier": 0.008548050927432379,
+          "logLoss": 0.03935822967449466
+        },
+        "4": {
+          "predicted": 282.5739649564896,
+          "observed": 143,
+          "brier": 0.002533337366693274,
+          "logLoss": 0.013652809355326019
+        }
+      },
+      "mean_logreg_rj40": {
+        "3": {
+          "predicted": 722.0634831553192,
+          "observed": 487,
+          "brier": 0.007916247756937507,
+          "logLoss": 0.03604053577411229
+        },
+        "4": {
+          "predicted": 195.0280411089331,
+          "observed": 143,
+          "brier": 0.0024909386777958544,
+          "logLoss": 0.01290984189416676
+        }
+      }
+    },
+    "bestReachable": {
+      "alarms": 156674,
+      "alarmsPerSiteYear": 505.193,
+      "feltSequences": 50,
+      "alarmsFollowedByMmi3": 95,
+      "eventsMmi3": 150,
+      "missedMmi3": 6,
+      "alarmsFollowedByMmi4": 26,
+      "eventsMmi4": 22,
+      "missedMmi4": 2
+    },
+    "soundFrontier": [
+      {
+        "threshold": 0.0005,
+        "alarms": 6662,
+        "alarmsPerSiteYear": 21.482,
+        "feltSequences": 50,
+        "alarmsFollowedByMmi3": 91,
+        "eventsMmi3": 150,
+        "missedMmi3": 10,
+        "alarmsFollowedByMmi4": 25,
+        "eventsMmi4": 22,
+        "missedMmi4": 3
+      },
+      {
+        "threshold": 0.0006,
+        "alarms": 5844,
+        "alarmsPerSiteYear": 18.844,
+        "feltSequences": 50,
+        "alarmsFollowedByMmi3": 91,
+        "eventsMmi3": 150,
+        "missedMmi3": 10,
+        "alarmsFollowedByMmi4": 25,
+        "eventsMmi4": 22,
+        "missedMmi4": 3
+      },
+      {
+        "threshold": 0.0007,
+        "alarms": 5264,
+        "alarmsPerSiteYear": 16.974,
+        "feltSequences": 50,
+        "alarmsFollowedByMmi3": 89,
+        "eventsMmi3": 150,
+        "missedMmi3": 12,
+        "alarmsFollowedByMmi4": 25,
+        "eventsMmi4": 22,
+        "missedMmi4": 3
+      },
+      {
+        "threshold": 0.0008,
+        "alarms": 4732,
+        "alarmsPerSiteYear": 15.258,
+        "feltSequences": 50,
+        "alarmsFollowedByMmi3": 89,
+        "eventsMmi3": 150,
+        "missedMmi3": 12,
+        "alarmsFollowedByMmi4": 25,
+        "eventsMmi4": 22,
+        "missedMmi4": 3
+      },
+      {
+        "threshold": 0.0009,
+        "alarms": 4319,
+        "alarmsPerSiteYear": 13.927,
+        "feltSequences": 50,
+        "alarmsFollowedByMmi3": 87,
+        "eventsMmi3": 150,
+        "missedMmi3": 14,
+        "alarmsFollowedByMmi4": 25,
+        "eventsMmi4": 22,
+        "missedMmi4": 3
+      },
+      {
+        "threshold": 0.001,
+        "alarms": 3992,
+        "alarmsPerSiteYear": 12.872,
+        "feltSequences": 50,
+        "alarmsFollowedByMmi3": 87,
+        "eventsMmi3": 150,
+        "missedMmi3": 14,
+        "alarmsFollowedByMmi4": 25,
+        "eventsMmi4": 22,
+        "missedMmi4": 3
+      },
+      {
+        "threshold": 0.0011,
+        "alarms": 3714,
+        "alarmsPerSiteYear": 11.976,
+        "feltSequences": 50,
+        "alarmsFollowedByMmi3": 87,
+        "eventsMmi3": 150,
+        "missedMmi3": 14,
+        "alarmsFollowedByMmi4": 25,
+        "eventsMmi4": 22,
+        "missedMmi4": 3
+      },
+      {
+        "threshold": 0.0012,
+        "alarms": 3467,
+        "alarmsPerSiteYear": 11.179,
+        "feltSequences": 50,
+        "alarmsFollowedByMmi3": 87,
+        "eventsMmi3": 150,
+        "missedMmi3": 14,
+        "alarmsFollowedByMmi4": 25,
+        "eventsMmi4": 22,
+        "missedMmi4": 3
+      },
+      {
+        "threshold": 0.0013,
+        "alarms": 3276,
+        "alarmsPerSiteYear": 10.563,
+        "feltSequences": 50,
+        "alarmsFollowedByMmi3": 86,
+        "eventsMmi3": 150,
+        "missedMmi3": 15,
+        "alarmsFollowedByMmi4": 25,
+        "eventsMmi4": 22,
+        "missedMmi4": 3
+      },
+      {
+        "threshold": 0.0014,
+        "alarms": 3081,
+        "alarmsPerSiteYear": 9.935,
+        "feltSequences": 50,
+        "alarmsFollowedByMmi3": 85,
+        "eventsMmi3": 150,
+        "missedMmi3": 15,
+        "alarmsFollowedByMmi4": 25,
+        "eventsMmi4": 22,
+        "missedMmi4": 3
+      },
+      {
+        "threshold": 0.0015,
+        "alarms": 2925,
+        "alarmsPerSiteYear": 9.432,
+        "feltSequences": 50,
+        "alarmsFollowedByMmi3": 84,
+        "eventsMmi3": 150,
+        "missedMmi3": 16,
+        "alarmsFollowedByMmi4": 25,
+        "eventsMmi4": 22,
+        "missedMmi4": 3
+      },
+      {
+        "threshold": 0.0017,
+        "alarms": 2649,
+        "alarmsPerSiteYear": 8.542,
+        "feltSequences": 50,
+        "alarmsFollowedByMmi3": 84,
+        "eventsMmi3": 150,
+        "missedMmi3": 16,
+        "alarmsFollowedByMmi4": 25,
+        "eventsMmi4": 22,
+        "missedMmi4": 3
+      },
+      {
+        "threshold": 0.0018,
+        "alarms": 2544,
+        "alarmsPerSiteYear": 8.203,
+        "feltSequences": 50,
+        "alarmsFollowedByMmi3": 82,
+        "eventsMmi3": 150,
+        "missedMmi3": 17,
+        "alarmsFollowedByMmi4": 25,
+        "eventsMmi4": 22,
+        "missedMmi4": 3
+      },
+      {
+        "threshold": 0.0019,
+        "alarms": 2415,
+        "alarmsPerSiteYear": 7.787,
+        "feltSequences": 50,
+        "alarmsFollowedByMmi3": 82,
+        "eventsMmi3": 150,
+        "missedMmi3": 17,
+        "alarmsFollowedByMmi4": 25,
+        "eventsMmi4": 22,
+        "missedMmi4": 3
+      },
+      {
+        "threshold": 0.0021,
+        "alarms": 2223,
+        "alarmsPerSiteYear": 7.168,
+        "feltSequences": 50,
+        "alarmsFollowedByMmi3": 82,
+        "eventsMmi3": 150,
+        "missedMmi3": 17,
+        "alarmsFollowedByMmi4": 25,
+        "eventsMmi4": 22,
+        "missedMmi4": 3
+      },
+      {
+        "threshold": 0.0023,
+        "alarms": 2066,
+        "alarmsPerSiteYear": 6.662,
+        "feltSequences": 50,
+        "alarmsFollowedByMmi3": 81,
+        "eventsMmi3": 150,
+        "missedMmi3": 18,
+        "alarmsFollowedByMmi4": 25,
+        "eventsMmi4": 22,
+        "missedMmi4": 3
+      },
+      {
+        "threshold": 0.0025,
+        "alarms": 1922,
+        "alarmsPerSiteYear": 6.197,
+        "feltSequences": 50,
+        "alarmsFollowedByMmi3": 81,
+        "eventsMmi3": 150,
+        "missedMmi3": 18,
+        "alarmsFollowedByMmi4": 25,
+        "eventsMmi4": 22,
+        "missedMmi4": 3
+      },
+      {
+        "threshold": 0.0027,
+        "alarms": 1799,
+        "alarmsPerSiteYear": 5.801,
+        "feltSequences": 50,
+        "alarmsFollowedByMmi3": 79,
+        "eventsMmi3": 150,
+        "missedMmi3": 19,
+        "alarmsFollowedByMmi4": 25,
+        "eventsMmi4": 22,
+        "missedMmi4": 3
+      },
+      {
+        "threshold": 0.0029,
+        "alarms": 1699,
+        "alarmsPerSiteYear": 5.478,
+        "feltSequences": 50,
+        "alarmsFollowedByMmi3": 78,
+        "eventsMmi3": 150,
+        "missedMmi3": 20,
+        "alarmsFollowedByMmi4": 25,
+        "eventsMmi4": 22,
+        "missedMmi4": 3
+      },
+      {
+        "threshold": 0.0031,
+        "alarms": 1619,
+        "alarmsPerSiteYear": 5.22,
+        "feltSequences": 50,
+        "alarmsFollowedByMmi3": 77,
+        "eventsMmi3": 150,
+        "missedMmi3": 20,
+        "alarmsFollowedByMmi4": 25,
+        "eventsMmi4": 22,
+        "missedMmi4": 3
+      },
+      {
+        "threshold": 0.0034,
+        "alarms": 1515,
+        "alarmsPerSiteYear": 4.885,
+        "feltSequences": 50,
+        "alarmsFollowedByMmi3": 76,
+        "eventsMmi3": 150,
+        "missedMmi3": 21,
+        "alarmsFollowedByMmi4": 24,
+        "eventsMmi4": 22,
+        "missedMmi4": 4
+      },
+      {
+        "threshold": 0.0037,
+        "alarms": 1426,
+        "alarmsPerSiteYear": 4.598,
+        "feltSequences": 50,
+        "alarmsFollowedByMmi3": 75,
+        "eventsMmi3": 150,
+        "missedMmi3": 22,
+        "alarmsFollowedByMmi4": 24,
+        "eventsMmi4": 22,
+        "missedMmi4": 4
+      },
+      {
+        "threshold": 0.004,
+        "alarms": 1332,
+        "alarmsPerSiteYear": 4.295,
+        "feltSequences": 50,
+        "alarmsFollowedByMmi3": 75,
+        "eventsMmi3": 150,
+        "missedMmi3": 22,
+        "alarmsFollowedByMmi4": 24,
+        "eventsMmi4": 22,
+        "missedMmi4": 4
+      },
+      {
+        "threshold": 0.0043,
+        "alarms": 1251,
+        "alarmsPerSiteYear": 4.034,
+        "feltSequences": 50,
+        "alarmsFollowedByMmi3": 74,
+        "eventsMmi3": 150,
+        "missedMmi3": 22,
+        "alarmsFollowedByMmi4": 24,
+        "eventsMmi4": 22,
+        "missedMmi4": 4
+      },
+      {
+        "threshold": 0.0047,
+        "alarms": 1144,
+        "alarmsPerSiteYear": 3.689,
+        "feltSequences": 50,
+        "alarmsFollowedByMmi3": 73,
+        "eventsMmi3": 150,
+        "missedMmi3": 22,
+        "alarmsFollowedByMmi4": 24,
+        "eventsMmi4": 22,
+        "missedMmi4": 4
+      },
+      {
+        "threshold": 0.005,
+        "alarms": 1074,
+        "alarmsPerSiteYear": 3.463,
+        "feltSequences": 50,
+        "alarmsFollowedByMmi3": 72,
+        "eventsMmi3": 150,
+        "missedMmi3": 22,
+        "alarmsFollowedByMmi4": 23,
+        "eventsMmi4": 22,
+        "missedMmi4": 4
+      },
+      {
+        "threshold": 0.0055,
+        "alarms": 988,
+        "alarmsPerSiteYear": 3.186,
+        "feltSequences": 50,
+        "alarmsFollowedByMmi3": 72,
+        "eventsMmi3": 150,
+        "missedMmi3": 22,
+        "alarmsFollowedByMmi4": 23,
+        "eventsMmi4": 22,
+        "missedMmi4": 4
+      },
+      {
+        "threshold": 0.0059,
+        "alarms": 925,
+        "alarmsPerSiteYear": 2.983,
+        "feltSequences": 50,
+        "alarmsFollowedByMmi3": 66,
+        "eventsMmi3": 150,
+        "missedMmi3": 27,
+        "alarmsFollowedByMmi4": 21,
+        "eventsMmi4": 22,
+        "missedMmi4": 5
+      },
+      {
+        "threshold": 0.0064,
+        "alarms": 856,
+        "alarmsPerSiteYear": 2.76,
+        "feltSequences": 50,
+        "alarmsFollowedByMmi3": 65,
+        "eventsMmi3": 150,
+        "missedMmi3": 28,
+        "alarmsFollowedByMmi4": 21,
+        "eventsMmi4": 22,
+        "missedMmi4": 5
+      },
+      {
+        "threshold": 0.0069,
+        "alarms": 810,
+        "alarmsPerSiteYear": 2.612,
+        "feltSequences": 50,
+        "alarmsFollowedByMmi3": 65,
+        "eventsMmi3": 150,
+        "missedMmi3": 28,
+        "alarmsFollowedByMmi4": 21,
+        "eventsMmi4": 22,
+        "missedMmi4": 5
+      },
+      {
+        "threshold": 0.0075,
+        "alarms": 750,
+        "alarmsPerSiteYear": 2.418,
+        "feltSequences": 50,
+        "alarmsFollowedByMmi3": 63,
+        "eventsMmi3": 150,
+        "missedMmi3": 29,
+        "alarmsFollowedByMmi4": 20,
+        "eventsMmi4": 22,
+        "missedMmi4": 5
+      },
+      {
+        "threshold": 0.0081,
+        "alarms": 690,
+        "alarmsPerSiteYear": 2.225,
+        "feltSequences": 50,
+        "alarmsFollowedByMmi3": 60,
+        "eventsMmi3": 150,
+        "missedMmi3": 31,
+        "alarmsFollowedByMmi4": 20,
+        "eventsMmi4": 22,
+        "missedMmi4": 5
+      },
+      {
+        "threshold": 0.0088,
+        "alarms": 633,
+        "alarmsPerSiteYear": 2.041,
+        "feltSequences": 50,
+        "alarmsFollowedByMmi3": 59,
+        "eventsMmi3": 150,
+        "missedMmi3": 32,
+        "alarmsFollowedByMmi4": 20,
+        "eventsMmi4": 22,
+        "missedMmi4": 5
+      },
+      {
+        "threshold": 0.0095,
+        "alarms": 584,
+        "alarmsPerSiteYear": 1.883,
+        "feltSequences": 50,
+        "alarmsFollowedByMmi3": 55,
+        "eventsMmi3": 150,
+        "missedMmi3": 35,
+        "alarmsFollowedByMmi4": 19,
+        "eventsMmi4": 22,
+        "missedMmi4": 6
+      },
+      {
+        "threshold": 0.0103,
+        "alarms": 550,
+        "alarmsPerSiteYear": 1.773,
+        "feltSequences": 50,
+        "alarmsFollowedByMmi3": 54,
+        "eventsMmi3": 150,
+        "missedMmi3": 35,
+        "alarmsFollowedByMmi4": 18,
+        "eventsMmi4": 22,
+        "missedMmi4": 6
+      },
+      {
+        "threshold": 0.0112,
+        "alarms": 505,
+        "alarmsPerSiteYear": 1.628,
+        "feltSequences": 50,
+        "alarmsFollowedByMmi3": 52,
+        "eventsMmi3": 150,
+        "missedMmi3": 37,
+        "alarmsFollowedByMmi4": 18,
+        "eventsMmi4": 22,
+        "missedMmi4": 6
+      },
+      {
+        "threshold": 0.0121,
+        "alarms": 462,
+        "alarmsPerSiteYear": 1.49,
+        "feltSequences": 50,
+        "alarmsFollowedByMmi3": 50,
+        "eventsMmi3": 150,
+        "missedMmi3": 38,
+        "alarmsFollowedByMmi4": 18,
+        "eventsMmi4": 22,
+        "missedMmi4": 6
+      },
+      {
+        "threshold": 0.0131,
+        "alarms": 423,
+        "alarmsPerSiteYear": 1.364,
+        "feltSequences": 50,
+        "alarmsFollowedByMmi3": 50,
+        "eventsMmi3": 150,
+        "missedMmi3": 38,
+        "alarmsFollowedByMmi4": 18,
+        "eventsMmi4": 22,
+        "missedMmi4": 6
+      },
+      {
+        "threshold": 0.0142,
+        "alarms": 386,
+        "alarmsPerSiteYear": 1.245,
+        "feltSequences": 50,
+        "alarmsFollowedByMmi3": 47,
+        "eventsMmi3": 150,
+        "missedMmi3": 41,
+        "alarmsFollowedByMmi4": 15,
+        "eventsMmi4": 22,
+        "missedMmi4": 9
+      },
+      {
+        "threshold": 0.0154,
+        "alarms": 351,
+        "alarmsPerSiteYear": 1.132,
+        "feltSequences": 50,
+        "alarmsFollowedByMmi3": 47,
+        "eventsMmi3": 150,
+        "missedMmi3": 41,
+        "alarmsFollowedByMmi4": 15,
+        "eventsMmi4": 22,
+        "missedMmi4": 9
+      },
+      {
+        "threshold": 0.0166,
+        "alarms": 325,
+        "alarmsPerSiteYear": 1.048,
+        "feltSequences": 50,
+        "alarmsFollowedByMmi3": 47,
+        "eventsMmi3": 150,
+        "missedMmi3": 42,
+        "alarmsFollowedByMmi4": 15,
+        "eventsMmi4": 22,
+        "missedMmi4": 9
+      },
+      {
+        "threshold": 0.018,
+        "alarms": 307,
+        "alarmsPerSiteYear": 0.99,
+        "feltSequences": 50,
+        "alarmsFollowedByMmi3": 46,
+        "eventsMmi3": 150,
+        "missedMmi3": 44,
+        "alarmsFollowedByMmi4": 15,
+        "eventsMmi4": 22,
+        "missedMmi4": 9
+      },
+      {
+        "threshold": 0.0195,
+        "alarms": 291,
+        "alarmsPerSiteYear": 0.938,
+        "feltSequences": 50,
+        "alarmsFollowedByMmi3": 45,
+        "eventsMmi3": 150,
+        "missedMmi3": 45,
+        "alarmsFollowedByMmi4": 15,
+        "eventsMmi4": 22,
+        "missedMmi4": 9
+      },
+      {
+        "threshold": 0.0211,
+        "alarms": 265,
+        "alarmsPerSiteYear": 0.854,
+        "feltSequences": 50,
+        "alarmsFollowedByMmi3": 45,
+        "eventsMmi3": 150,
+        "missedMmi3": 45,
+        "alarmsFollowedByMmi4": 15,
+        "eventsMmi4": 22,
+        "missedMmi4": 9
+      },
+      {
+        "threshold": 0.0229,
+        "alarms": 238,
+        "alarmsPerSiteYear": 0.767,
+        "feltSequences": 50,
+        "alarmsFollowedByMmi3": 43,
+        "eventsMmi3": 150,
+        "missedMmi3": 45,
+        "alarmsFollowedByMmi4": 15,
+        "eventsMmi4": 22,
+        "missedMmi4": 9
+      },
+      {
+        "threshold": 0.0248,
+        "alarms": 218,
+        "alarmsPerSiteYear": 0.703,
+        "feltSequences": 50,
+        "alarmsFollowedByMmi3": 41,
+        "eventsMmi3": 150,
+        "missedMmi3": 46,
+        "alarmsFollowedByMmi4": 14,
+        "eventsMmi4": 22,
+        "missedMmi4": 9
+      },
+      {
+        "threshold": 0.0268,
+        "alarms": 201,
+        "alarmsPerSiteYear": 0.648,
+        "feltSequences": 50,
+        "alarmsFollowedByMmi3": 40,
+        "eventsMmi3": 150,
+        "missedMmi3": 47,
+        "alarmsFollowedByMmi4": 14,
+        "eventsMmi4": 22,
+        "missedMmi4": 9
+      },
+      {
+        "threshold": 0.0291,
+        "alarms": 184,
+        "alarmsPerSiteYear": 0.593,
+        "feltSequences": 50,
+        "alarmsFollowedByMmi3": 38,
+        "eventsMmi3": 150,
+        "missedMmi3": 49,
+        "alarmsFollowedByMmi4": 14,
+        "eventsMmi4": 22,
+        "missedMmi4": 9
+      },
+      {
+        "threshold": 0.0315,
+        "alarms": 174,
+        "alarmsPerSiteYear": 0.561,
+        "feltSequences": 50,
+        "alarmsFollowedByMmi3": 38,
+        "eventsMmi3": 150,
+        "missedMmi3": 49,
+        "alarmsFollowedByMmi4": 14,
+        "eventsMmi4": 22,
+        "missedMmi4": 9
+      },
+      {
+        "threshold": 0.0341,
+        "alarms": 161,
+        "alarmsPerSiteYear": 0.519,
+        "feltSequences": 50,
+        "alarmsFollowedByMmi3": 36,
+        "eventsMmi3": 150,
+        "missedMmi3": 50,
+        "alarmsFollowedByMmi4": 14,
+        "eventsMmi4": 22,
+        "missedMmi4": 9
+      },
+      {
+        "threshold": 0.0369,
+        "alarms": 151,
+        "alarmsPerSiteYear": 0.487,
+        "feltSequences": 50,
+        "alarmsFollowedByMmi3": 36,
+        "eventsMmi3": 150,
+        "missedMmi3": 50,
+        "alarmsFollowedByMmi4": 14,
+        "eventsMmi4": 22,
+        "missedMmi4": 9
+      },
+      {
+        "threshold": 0.04,
+        "alarms": 140,
+        "alarmsPerSiteYear": 0.451,
+        "feltSequences": 50,
+        "alarmsFollowedByMmi3": 36,
+        "eventsMmi3": 150,
+        "missedMmi3": 50,
+        "alarmsFollowedByMmi4": 14,
+        "eventsMmi4": 22,
+        "missedMmi4": 9
+      },
+      {
+        "threshold": 0.0433,
+        "alarms": 127,
+        "alarmsPerSiteYear": 0.41,
+        "feltSequences": 50,
+        "alarmsFollowedByMmi3": 33,
+        "eventsMmi3": 150,
+        "missedMmi3": 54,
+        "alarmsFollowedByMmi4": 12,
+        "eventsMmi4": 22,
+        "missedMmi4": 11
+      },
+      {
+        "threshold": 0.0469,
+        "alarms": 116,
+        "alarmsPerSiteYear": 0.374,
+        "feltSequences": 50,
+        "alarmsFollowedByMmi3": 33,
+        "eventsMmi3": 150,
+        "missedMmi3": 54,
+        "alarmsFollowedByMmi4": 12,
+        "eventsMmi4": 22,
+        "missedMmi4": 11
+      },
+      {
+        "threshold": 0.0508,
+        "alarms": 113,
+        "alarmsPerSiteYear": 0.364,
+        "feltSequences": 50,
+        "alarmsFollowedByMmi3": 33,
+        "eventsMmi3": 150,
+        "missedMmi3": 54,
+        "alarmsFollowedByMmi4": 12,
+        "eventsMmi4": 22,
+        "missedMmi4": 11
+      },
+      {
+        "threshold": 0.055,
+        "alarms": 103,
+        "alarmsPerSiteYear": 0.332,
+        "feltSequences": 50,
+        "alarmsFollowedByMmi3": 33,
+        "eventsMmi3": 150,
+        "missedMmi3": 54,
+        "alarmsFollowedByMmi4": 12,
+        "eventsMmi4": 22,
+        "missedMmi4": 11
+      },
+      {
+        "threshold": 0.0595,
+        "alarms": 93,
+        "alarmsPerSiteYear": 0.3,
+        "feltSequences": 50,
+        "alarmsFollowedByMmi3": 33,
+        "eventsMmi3": 150,
+        "missedMmi3": 54,
+        "alarmsFollowedByMmi4": 12,
+        "eventsMmi4": 22,
+        "missedMmi4": 11
+      },
+      {
+        "threshold": 0.0645,
+        "alarms": 84,
+        "alarmsPerSiteYear": 0.271,
+        "feltSequences": 50,
+        "alarmsFollowedByMmi3": 31,
+        "eventsMmi3": 150,
+        "missedMmi3": 55,
+        "alarmsFollowedByMmi4": 12,
+        "eventsMmi4": 22,
+        "missedMmi4": 11
+      },
+      {
+        "threshold": 0.0698,
+        "alarms": 76,
+        "alarmsPerSiteYear": 0.245,
+        "feltSequences": 50,
+        "alarmsFollowedByMmi3": 30,
+        "eventsMmi3": 150,
+        "missedMmi3": 55,
+        "alarmsFollowedByMmi4": 11,
+        "eventsMmi4": 22,
+        "missedMmi4": 11
+      },
+      {
+        "threshold": 0.0756,
+        "alarms": 70,
+        "alarmsPerSiteYear": 0.226,
+        "feltSequences": 50,
+        "alarmsFollowedByMmi3": 29,
+        "eventsMmi3": 150,
+        "missedMmi3": 55,
+        "alarmsFollowedByMmi4": 11,
+        "eventsMmi4": 22,
+        "missedMmi4": 11
+      },
+      {
+        "threshold": 0.0819,
+        "alarms": 63,
+        "alarmsPerSiteYear": 0.203,
+        "feltSequences": 50,
+        "alarmsFollowedByMmi3": 26,
+        "eventsMmi3": 150,
+        "missedMmi3": 58,
+        "alarmsFollowedByMmi4": 11,
+        "eventsMmi4": 22,
+        "missedMmi4": 11
+      },
+      {
+        "threshold": 0.0887,
+        "alarms": 55,
+        "alarmsPerSiteYear": 0.177,
+        "feltSequences": 50,
+        "alarmsFollowedByMmi3": 25,
+        "eventsMmi3": 150,
+        "missedMmi3": 59,
+        "alarmsFollowedByMmi4": 11,
+        "eventsMmi4": 22,
+        "missedMmi4": 11
+      },
+      {
+        "threshold": 0.096,
+        "alarms": 51,
+        "alarmsPerSiteYear": 0.164,
+        "feltSequences": 50,
+        "alarmsFollowedByMmi3": 25,
+        "eventsMmi3": 150,
+        "missedMmi3": 59,
+        "alarmsFollowedByMmi4": 11,
+        "eventsMmi4": 22,
+        "missedMmi4": 11
+      },
+      {
+        "threshold": 0.104,
+        "alarms": 45,
+        "alarmsPerSiteYear": 0.145,
+        "feltSequences": 50,
+        "alarmsFollowedByMmi3": 23,
+        "eventsMmi3": 150,
+        "missedMmi3": 60,
+        "alarmsFollowedByMmi4": 11,
+        "eventsMmi4": 22,
+        "missedMmi4": 11
+      },
+      {
+        "threshold": 0.1126,
+        "alarms": 41,
+        "alarmsPerSiteYear": 0.132,
+        "feltSequences": 50,
+        "alarmsFollowedByMmi3": 21,
+        "eventsMmi3": 150,
+        "missedMmi3": 61,
+        "alarmsFollowedByMmi4": 11,
+        "eventsMmi4": 22,
+        "missedMmi4": 11
+      },
+      {
+        "threshold": 0.122,
+        "alarms": 40,
+        "alarmsPerSiteYear": 0.129,
+        "feltSequences": 50,
+        "alarmsFollowedByMmi3": 20,
+        "eventsMmi3": 150,
+        "missedMmi3": 62,
+        "alarmsFollowedByMmi4": 11,
+        "eventsMmi4": 22,
+        "missedMmi4": 11
+      },
+      {
+        "threshold": 0.1321,
+        "alarms": 36,
+        "alarmsPerSiteYear": 0.116,
+        "feltSequences": 50,
+        "alarmsFollowedByMmi3": 18,
+        "eventsMmi3": 150,
+        "missedMmi3": 63,
+        "alarmsFollowedByMmi4": 11,
+        "eventsMmi4": 22,
+        "missedMmi4": 11
+      },
+      {
+        "threshold": 0.143,
+        "alarms": 31,
+        "alarmsPerSiteYear": 0.1,
+        "feltSequences": 50,
+        "alarmsFollowedByMmi3": 17,
+        "eventsMmi3": 150,
+        "missedMmi3": 66,
+        "alarmsFollowedByMmi4": 11,
+        "eventsMmi4": 22,
+        "missedMmi4": 11
+      },
+      {
+        "threshold": 0.1549,
+        "alarms": 26,
+        "alarmsPerSiteYear": 0.084,
+        "feltSequences": 50,
+        "alarmsFollowedByMmi3": 16,
+        "eventsMmi3": 150,
+        "missedMmi3": 68,
+        "alarmsFollowedByMmi4": 10,
+        "eventsMmi4": 22,
+        "missedMmi4": 11
+      },
+      {
+        "threshold": 0.1677,
+        "alarms": 22,
+        "alarmsPerSiteYear": 0.071,
+        "feltSequences": 50,
+        "alarmsFollowedByMmi3": 15,
+        "eventsMmi3": 150,
+        "missedMmi3": 71,
+        "alarmsFollowedByMmi4": 10,
+        "eventsMmi4": 22,
+        "missedMmi4": 11
+      },
+      {
+        "threshold": 0.1816,
+        "alarms": 20,
+        "alarmsPerSiteYear": 0.064,
+        "feltSequences": 50,
+        "alarmsFollowedByMmi3": 14,
+        "eventsMmi3": 150,
+        "missedMmi3": 73,
+        "alarmsFollowedByMmi4": 9,
+        "eventsMmi4": 22,
+        "missedMmi4": 12
+      },
+      {
+        "threshold": 0.1967,
+        "alarms": 18,
+        "alarmsPerSiteYear": 0.058,
+        "feltSequences": 50,
+        "alarmsFollowedByMmi3": 12,
+        "eventsMmi3": 150,
+        "missedMmi3": 77,
+        "alarmsFollowedByMmi4": 7,
+        "eventsMmi4": 22,
+        "missedMmi4": 14
+      },
+      {
+        "threshold": 0.213,
+        "alarms": 18,
+        "alarmsPerSiteYear": 0.058,
+        "feltSequences": 50,
+        "alarmsFollowedByMmi3": 12,
+        "eventsMmi3": 150,
+        "missedMmi3": 77,
+        "alarmsFollowedByMmi4": 7,
+        "eventsMmi4": 22,
+        "missedMmi4": 14
+      },
+      {
+        "threshold": 0.2307,
+        "alarms": 17,
+        "alarmsPerSiteYear": 0.055,
+        "feltSequences": 50,
+        "alarmsFollowedByMmi3": 11,
+        "eventsMmi3": 150,
+        "missedMmi3": 78,
+        "alarmsFollowedByMmi4": 7,
+        "eventsMmi4": 22,
+        "missedMmi4": 14
+      },
+      {
+        "threshold": 0.2498,
+        "alarms": 14,
+        "alarmsPerSiteYear": 0.045,
+        "feltSequences": 50,
+        "alarmsFollowedByMmi3": 11,
+        "eventsMmi3": 150,
+        "missedMmi3": 78,
+        "alarmsFollowedByMmi4": 7,
+        "eventsMmi4": 22,
+        "missedMmi4": 14
+      },
+      {
+        "threshold": 0.2705,
+        "alarms": 13,
+        "alarmsPerSiteYear": 0.042,
+        "feltSequences": 50,
+        "alarmsFollowedByMmi3": 10,
+        "eventsMmi3": 150,
+        "missedMmi3": 78,
+        "alarmsFollowedByMmi4": 6,
+        "eventsMmi4": 22,
+        "missedMmi4": 14
+      },
+      {
+        "threshold": 0.2929,
+        "alarms": 10,
+        "alarmsPerSiteYear": 0.032,
+        "feltSequences": 50,
+        "alarmsFollowedByMmi3": 9,
+        "eventsMmi3": 150,
+        "missedMmi3": 79,
+        "alarmsFollowedByMmi4": 5,
+        "eventsMmi4": 22,
+        "missedMmi4": 14
+      },
+      {
+        "threshold": 0.3172,
+        "alarms": 9,
+        "alarmsPerSiteYear": 0.029,
+        "feltSequences": 50,
+        "alarmsFollowedByMmi3": 8,
+        "eventsMmi3": 150,
+        "missedMmi3": 80,
+        "alarmsFollowedByMmi4": 5,
+        "eventsMmi4": 22,
+        "missedMmi4": 14
+      },
+      {
+        "threshold": 0.3435,
+        "alarms": 7,
+        "alarmsPerSiteYear": 0.023,
+        "feltSequences": 50,
+        "alarmsFollowedByMmi3": 7,
+        "eventsMmi3": 150,
+        "missedMmi3": 80,
+        "alarmsFollowedByMmi4": 5,
+        "eventsMmi4": 22,
+        "missedMmi4": 14
+      },
+      {
+        "threshold": 0.372,
+        "alarms": 7,
+        "alarmsPerSiteYear": 0.023,
+        "feltSequences": 50,
+        "alarmsFollowedByMmi3": 7,
+        "eventsMmi3": 150,
+        "missedMmi3": 83,
+        "alarmsFollowedByMmi4": 5,
+        "eventsMmi4": 22,
+        "missedMmi4": 14
+      },
+      {
+        "threshold": 0.4029,
+        "alarms": 7,
+        "alarmsPerSiteYear": 0.023,
+        "feltSequences": 50,
+        "alarmsFollowedByMmi3": 7,
+        "eventsMmi3": 150,
+        "missedMmi3": 83,
+        "alarmsFollowedByMmi4": 5,
+        "eventsMmi4": 22,
+        "missedMmi4": 14
+      },
+      {
+        "threshold": 0.4363,
+        "alarms": 6,
+        "alarmsPerSiteYear": 0.019,
+        "feltSequences": 50,
+        "alarmsFollowedByMmi3": 6,
+        "eventsMmi3": 150,
+        "missedMmi3": 90,
+        "alarmsFollowedByMmi4": 4,
+        "eventsMmi4": 22,
+        "missedMmi4": 17
+      },
+      {
+        "threshold": 0.4725,
+        "alarms": 6,
+        "alarmsPerSiteYear": 0.019,
+        "feltSequences": 50,
+        "alarmsFollowedByMmi3": 6,
+        "eventsMmi3": 150,
+        "missedMmi3": 90,
+        "alarmsFollowedByMmi4": 4,
+        "eventsMmi4": 22,
+        "missedMmi4": 17
+      },
+      {
+        "threshold": 0.5116,
+        "alarms": 6,
+        "alarmsPerSiteYear": 0.019,
+        "feltSequences": 50,
+        "alarmsFollowedByMmi3": 6,
+        "eventsMmi3": 150,
+        "missedMmi3": 90,
+        "alarmsFollowedByMmi4": 4,
+        "eventsMmi4": 22,
+        "missedMmi4": 17
+      },
+      {
+        "threshold": 0.5541,
+        "alarms": 5,
+        "alarmsPerSiteYear": 0.016,
+        "feltSequences": 50,
+        "alarmsFollowedByMmi3": 5,
+        "eventsMmi3": 150,
+        "missedMmi3": 97,
+        "alarmsFollowedByMmi4": 3,
+        "eventsMmi4": 22,
+        "missedMmi4": 19
+      },
+      {
+        "threshold": 0.6,
+        "alarms": 4,
+        "alarmsPerSiteYear": 0.013,
+        "feltSequences": 50,
+        "alarmsFollowedByMmi3": 4,
+        "eventsMmi3": 150,
+        "missedMmi3": 103,
+        "alarmsFollowedByMmi4": 2,
+        "eventsMmi4": 22,
+        "missedMmi4": 19
+      }
+    ],
+    "result": {
+      "asean": {
+        "alarmRatio95": [
+          0.246,
+          0.354
+        ],
+        "delays": {
+          "0": {
+            "v8": {
+              "alarms": 473,
+              "alarmsPerSiteYear": 1.525,
+              "feltSequences": 50,
+              "alarmsFollowedByMmi3": 46,
+              "eventsMmi3": 150,
+              "missedMmi3": 44,
+              "alarmsFollowedByMmi4": 15,
+              "eventsMmi4": 22,
+              "missedMmi4": 8
+            },
+            "site": {
+              "alarms": 141,
+              "alarmsPerSiteYear": 0.455,
+              "feltSequences": 50,
+              "alarmsFollowedByMmi3": 38,
+              "eventsMmi3": 150,
+              "missedMmi3": 48,
+              "alarmsFollowedByMmi4": 15,
+              "eventsMmi4": 22,
+              "missedMmi4": 8
+            },
+            "watch": {
+              "alarms": 1546,
+              "alarmsPerSiteYear": 4.985,
+              "feltSequences": 50,
+              "alarmsFollowedByMmi3": 82,
+              "eventsMmi3": 150,
+              "missedMmi3": 15,
+              "alarmsFollowedByMmi4": 26,
+              "eventsMmi4": 22,
+              "missedMmi4": 2
+            }
+          },
+          "3": {
+            "v8": {
+              "alarms": 473,
+              "alarmsPerSiteYear": 1.525,
+              "feltSequences": 50,
+              "alarmsFollowedByMmi3": 46,
+              "eventsMmi3": 150,
+              "missedMmi3": 44,
+              "alarmsFollowedByMmi4": 15,
+              "eventsMmi4": 22,
+              "missedMmi4": 8
+            },
+            "site": {
+              "alarms": 141,
+              "alarmsPerSiteYear": 0.455,
+              "feltSequences": 50,
+              "alarmsFollowedByMmi3": 38,
+              "eventsMmi3": 150,
+              "missedMmi3": 48,
+              "alarmsFollowedByMmi4": 15,
+              "eventsMmi4": 22,
+              "missedMmi4": 8
+            },
+            "watch": {
+              "alarms": 1544,
+              "alarmsPerSiteYear": 4.979,
+              "feltSequences": 50,
+              "alarmsFollowedByMmi3": 82,
+              "eventsMmi3": 150,
+              "missedMmi3": 15,
+              "alarmsFollowedByMmi4": 26,
+              "eventsMmi4": 22,
+              "missedMmi4": 2
+            }
+          },
+          "8": {
+            "v8": {
+              "alarms": 469,
+              "alarmsPerSiteYear": 1.512,
+              "feltSequences": 50,
+              "alarmsFollowedByMmi3": 41,
+              "eventsMmi3": 150,
+              "missedMmi3": 49,
+              "alarmsFollowedByMmi4": 14,
+              "eventsMmi4": 22,
+              "missedMmi4": 9
+            },
+            "site": {
+              "alarms": 140,
+              "alarmsPerSiteYear": 0.451,
+              "feltSequences": 50,
+              "alarmsFollowedByMmi3": 36,
+              "eventsMmi3": 150,
+              "missedMmi3": 50,
+              "alarmsFollowedByMmi4": 14,
+              "eventsMmi4": 22,
+              "missedMmi4": 9
+            },
+            "watch": {
+              "alarms": 1532,
+              "alarmsPerSiteYear": 4.94,
+              "feltSequences": 50,
+              "alarmsFollowedByMmi3": 77,
+              "eventsMmi3": 150,
+              "missedMmi3": 20,
+              "alarmsFollowedByMmi4": 25,
+              "eventsMmi4": 22,
+              "missedMmi4": 3
+            }
+          },
+          "15": {
+            "v8": {
+              "alarms": 469,
+              "alarmsPerSiteYear": 1.512,
+              "feltSequences": 50,
+              "alarmsFollowedByMmi3": 41,
+              "eventsMmi3": 150,
+              "missedMmi3": 50,
+              "alarmsFollowedByMmi4": 14,
+              "eventsMmi4": 22,
+              "missedMmi4": 9
+            },
+            "site": {
+              "alarms": 140,
+              "alarmsPerSiteYear": 0.451,
+              "feltSequences": 50,
+              "alarmsFollowedByMmi3": 36,
+              "eventsMmi3": 150,
+              "missedMmi3": 51,
+              "alarmsFollowedByMmi4": 14,
+              "eventsMmi4": 22,
+              "missedMmi4": 9
+            },
+            "watch": {
+              "alarms": 1531,
+              "alarmsPerSiteYear": 4.937,
+              "feltSequences": 50,
+              "alarmsFollowedByMmi3": 77,
+              "eventsMmi3": 150,
+              "missedMmi3": 21,
+              "alarmsFollowedByMmi4": 25,
+              "eventsMmi4": 22,
+              "missedMmi4": 3
+            }
+          }
+        }
+      },
+      "thailand": {
+        "alarmRatio95": [
+          0.0,
+          2.0
+        ],
+        "delays": {
+          "0": {
+            "v8": {
+              "alarms": 9,
+              "alarmsPerSiteYear": 0.072,
+              "feltSequences": 2,
+              "alarmsFollowedByMmi3": 0,
+              "eventsMmi3": 5,
+              "missedMmi3": 5,
+              "alarmsFollowedByMmi4": 0,
+              "eventsMmi4": 0,
+              "missedMmi4": 0
+            },
+            "site": {
+              "alarms": 2,
+              "alarmsPerSiteYear": 0.016,
+              "feltSequences": 2,
+              "alarmsFollowedByMmi3": 0,
+              "eventsMmi3": 5,
+              "missedMmi3": 5,
+              "alarmsFollowedByMmi4": 0,
+              "eventsMmi4": 0,
+              "missedMmi4": 0
+            },
+            "watch": {
+              "alarms": 100,
+              "alarmsPerSiteYear": 0.8,
+              "feltSequences": 2,
+              "alarmsFollowedByMmi3": 2,
+              "eventsMmi3": 5,
+              "missedMmi3": 3,
+              "alarmsFollowedByMmi4": 0,
+              "eventsMmi4": 0,
+              "missedMmi4": 0
+            }
+          },
+          "3": {
+            "v8": {
+              "alarms": 9,
+              "alarmsPerSiteYear": 0.072,
+              "feltSequences": 2,
+              "alarmsFollowedByMmi3": 0,
+              "eventsMmi3": 5,
+              "missedMmi3": 5,
+              "alarmsFollowedByMmi4": 0,
+              "eventsMmi4": 0,
+              "missedMmi4": 0
+            },
+            "site": {
+              "alarms": 2,
+              "alarmsPerSiteYear": 0.016,
+              "feltSequences": 2,
+              "alarmsFollowedByMmi3": 0,
+              "eventsMmi3": 5,
+              "missedMmi3": 5,
+              "alarmsFollowedByMmi4": 0,
+              "eventsMmi4": 0,
+              "missedMmi4": 0
+            },
+            "watch": {
+              "alarms": 100,
+              "alarmsPerSiteYear": 0.8,
+              "feltSequences": 2,
+              "alarmsFollowedByMmi3": 2,
+              "eventsMmi3": 5,
+              "missedMmi3": 3,
+              "alarmsFollowedByMmi4": 0,
+              "eventsMmi4": 0,
+              "missedMmi4": 0
+            }
+          },
+          "8": {
+            "v8": {
+              "alarms": 9,
+              "alarmsPerSiteYear": 0.072,
+              "feltSequences": 2,
+              "alarmsFollowedByMmi3": 0,
+              "eventsMmi3": 5,
+              "missedMmi3": 5,
+              "alarmsFollowedByMmi4": 0,
+              "eventsMmi4": 0,
+              "missedMmi4": 0
+            },
+            "site": {
+              "alarms": 2,
+              "alarmsPerSiteYear": 0.016,
+              "feltSequences": 2,
+              "alarmsFollowedByMmi3": 0,
+              "eventsMmi3": 5,
+              "missedMmi3": 5,
+              "alarmsFollowedByMmi4": 0,
+              "eventsMmi4": 0,
+              "missedMmi4": 0
+            },
+            "watch": {
+              "alarms": 97,
+              "alarmsPerSiteYear": 0.776,
+              "feltSequences": 2,
+              "alarmsFollowedByMmi3": 2,
+              "eventsMmi3": 5,
+              "missedMmi3": 3,
+              "alarmsFollowedByMmi4": 0,
+              "eventsMmi4": 0,
+              "missedMmi4": 0
+            }
+          },
+          "15": {
+            "v8": {
+              "alarms": 9,
+              "alarmsPerSiteYear": 0.072,
+              "feltSequences": 2,
+              "alarmsFollowedByMmi3": 0,
+              "eventsMmi3": 5,
+              "missedMmi3": 5,
+              "alarmsFollowedByMmi4": 0,
+              "eventsMmi4": 0,
+              "missedMmi4": 0
+            },
+            "site": {
+              "alarms": 2,
+              "alarmsPerSiteYear": 0.016,
+              "feltSequences": 2,
+              "alarmsFollowedByMmi3": 0,
+              "eventsMmi3": 5,
+              "missedMmi3": 5,
+              "alarmsFollowedByMmi4": 0,
+              "eventsMmi4": 0,
+              "missedMmi4": 0
+            },
+            "watch": {
+              "alarms": 97,
+              "alarmsPerSiteYear": 0.776,
+              "feltSequences": 2,
+              "alarmsFollowedByMmi3": 2,
+              "eventsMmi3": 5,
+              "missedMmi3": 3,
+              "alarmsFollowedByMmi4": 0,
+              "eventsMmi4": 0,
+              "missedMmi4": 0
+            }
+          }
+        }
+      }
+    }
+  },
+  "chosen": {
+    "countModel": "mean_logreg_rj40",
+    "soundP4": 0.04,
+    "watchP3": 0.0166,
+    "bValue": 1.0,
+    "magMax": 8.5
+  },
+  "test": {
+    "n": 1120,
+    "years": 1.99,
+    "calibration": {
+      "3": {
+        "predicted": 486.1080533360366,
+        "observed": 356,
+        "brier": 0.0094641135560131,
+        "logLoss": 0.03775691528414327
+      },
+      "4": {
+        "predicted": 153.73051894262636,
+        "observed": 81,
+        "brier": 0.0024871693416732236,
+        "logLoss": 0.01100242868448462
+      }
+    },
+    "result": {
+      "asean": {
+        "alarmRatio95": [
+          0.328,
+          0.482
+        ],
+        "delays": {
+          "0": {
+            "v8": {
+              "alarms": 311,
+              "alarmsPerSiteYear": 2.517,
+              "feltSequences": 37,
+              "alarmsFollowedByMmi3": 55,
+              "eventsMmi3": 122,
+              "missedMmi3": 12,
+              "alarmsFollowedByMmi4": 12,
+              "eventsMmi4": 20,
+              "missedMmi4": 2
+            },
+            "site": {
+              "alarms": 124,
+              "alarmsPerSiteYear": 1.003,
+              "feltSequences": 37,
+              "alarmsFollowedByMmi3": 50,
+              "eventsMmi3": 122,
+              "missedMmi3": 16,
+              "alarmsFollowedByMmi4": 13,
+              "eventsMmi4": 20,
+              "missedMmi4": 1
+            },
+            "watch": {
+              "alarms": 817,
+              "alarmsPerSiteYear": 6.611,
+              "feltSequences": 37,
+              "alarmsFollowedByMmi3": 68,
+              "eventsMmi3": 122,
+              "missedMmi3": 0,
+              "alarmsFollowedByMmi4": 14,
+              "eventsMmi4": 20,
+              "missedMmi4": 0
+            }
+          },
+          "3": {
+            "v8": {
+              "alarms": 311,
+              "alarmsPerSiteYear": 2.517,
+              "feltSequences": 37,
+              "alarmsFollowedByMmi3": 54,
+              "eventsMmi3": 122,
+              "missedMmi3": 13,
+              "alarmsFollowedByMmi4": 11,
+              "eventsMmi4": 20,
+              "missedMmi4": 3
+            },
+            "site": {
+              "alarms": 124,
+              "alarmsPerSiteYear": 1.003,
+              "feltSequences": 37,
+              "alarmsFollowedByMmi3": 49,
+              "eventsMmi3": 122,
+              "missedMmi3": 17,
+              "alarmsFollowedByMmi4": 12,
+              "eventsMmi4": 20,
+              "missedMmi4": 2
+            },
+            "watch": {
+              "alarms": 817,
+              "alarmsPerSiteYear": 6.611,
+              "feltSequences": 37,
+              "alarmsFollowedByMmi3": 66,
+              "eventsMmi3": 122,
+              "missedMmi3": 2,
+              "alarmsFollowedByMmi4": 13,
+              "eventsMmi4": 20,
+              "missedMmi4": 1
+            }
+          },
+          "8": {
+            "v8": {
+              "alarms": 311,
+              "alarmsPerSiteYear": 2.517,
+              "feltSequences": 37,
+              "alarmsFollowedByMmi3": 54,
+              "eventsMmi3": 122,
+              "missedMmi3": 17,
+              "alarmsFollowedByMmi4": 11,
+              "eventsMmi4": 20,
+              "missedMmi4": 3
+            },
+            "site": {
+              "alarms": 123,
+              "alarmsPerSiteYear": 0.995,
+              "feltSequences": 37,
+              "alarmsFollowedByMmi3": 48,
+              "eventsMmi3": 122,
+              "missedMmi3": 21,
+              "alarmsFollowedByMmi4": 12,
+              "eventsMmi4": 20,
+              "missedMmi4": 2
+            },
+            "watch": {
+              "alarms": 813,
+              "alarmsPerSiteYear": 6.579,
+              "feltSequences": 37,
+              "alarmsFollowedByMmi3": 64,
+              "eventsMmi3": 122,
+              "missedMmi3": 6,
+              "alarmsFollowedByMmi4": 13,
+              "eventsMmi4": 20,
+              "missedMmi4": 1
+            }
+          },
+          "15": {
+            "v8": {
+              "alarms": 311,
+              "alarmsPerSiteYear": 2.517,
+              "feltSequences": 37,
+              "alarmsFollowedByMmi3": 40,
+              "eventsMmi3": 122,
+              "missedMmi3": 42,
+              "alarmsFollowedByMmi4": 10,
+              "eventsMmi4": 20,
+              "missedMmi4": 8
+            },
+            "site": {
+              "alarms": 123,
+              "alarmsPerSiteYear": 0.995,
+              "feltSequences": 37,
+              "alarmsFollowedByMmi3": 34,
+              "eventsMmi3": 122,
+              "missedMmi3": 46,
+              "alarmsFollowedByMmi4": 11,
+              "eventsMmi4": 20,
+              "missedMmi4": 7
+            },
+            "watch": {
+              "alarms": 813,
+              "alarmsPerSiteYear": 6.579,
+              "feltSequences": 37,
+              "alarmsFollowedByMmi3": 50,
+              "eventsMmi3": 122,
+              "missedMmi3": 32,
+              "alarmsFollowedByMmi4": 11,
+              "eventsMmi4": 20,
+              "missedMmi4": 7
+            }
+          }
+        }
+      },
+      "thailand": {
+        "alarmRatio95": [
+          0.0,
+          0.4
+        ],
+        "delays": {
+          "0": {
+            "v8": {
+              "alarms": 29,
+              "alarmsPerSiteYear": 0.582,
+              "feltSequences": 1,
+              "alarmsFollowedByMmi3": 10,
+              "eventsMmi3": 10,
+              "missedMmi3": 0,
+              "alarmsFollowedByMmi4": 0,
+              "eventsMmi4": 0,
+              "missedMmi4": 0
+            },
+            "site": {
+              "alarms": 10,
+              "alarmsPerSiteYear": 0.201,
+              "feltSequences": 1,
+              "alarmsFollowedByMmi3": 10,
+              "eventsMmi3": 10,
+              "missedMmi3": 0,
+              "alarmsFollowedByMmi4": 0,
+              "eventsMmi4": 0,
+              "missedMmi4": 0
+            },
+            "watch": {
+              "alarms": 45,
+              "alarmsPerSiteYear": 0.903,
+              "feltSequences": 1,
+              "alarmsFollowedByMmi3": 10,
+              "eventsMmi3": 10,
+              "missedMmi3": 0,
+              "alarmsFollowedByMmi4": 0,
+              "eventsMmi4": 0,
+              "missedMmi4": 0
+            }
+          },
+          "3": {
+            "v8": {
+              "alarms": 29,
+              "alarmsPerSiteYear": 0.582,
+              "feltSequences": 1,
+              "alarmsFollowedByMmi3": 10,
+              "eventsMmi3": 10,
+              "missedMmi3": 0,
+              "alarmsFollowedByMmi4": 0,
+              "eventsMmi4": 0,
+              "missedMmi4": 0
+            },
+            "site": {
+              "alarms": 10,
+              "alarmsPerSiteYear": 0.201,
+              "feltSequences": 1,
+              "alarmsFollowedByMmi3": 10,
+              "eventsMmi3": 10,
+              "missedMmi3": 0,
+              "alarmsFollowedByMmi4": 0,
+              "eventsMmi4": 0,
+              "missedMmi4": 0
+            },
+            "watch": {
+              "alarms": 45,
+              "alarmsPerSiteYear": 0.903,
+              "feltSequences": 1,
+              "alarmsFollowedByMmi3": 10,
+              "eventsMmi3": 10,
+              "missedMmi3": 0,
+              "alarmsFollowedByMmi4": 0,
+              "eventsMmi4": 0,
+              "missedMmi4": 0
+            }
+          },
+          "8": {
+            "v8": {
+              "alarms": 29,
+              "alarmsPerSiteYear": 0.582,
+              "feltSequences": 1,
+              "alarmsFollowedByMmi3": 10,
+              "eventsMmi3": 10,
+              "missedMmi3": 0,
+              "alarmsFollowedByMmi4": 0,
+              "eventsMmi4": 0,
+              "missedMmi4": 0
+            },
+            "site": {
+              "alarms": 10,
+              "alarmsPerSiteYear": 0.201,
+              "feltSequences": 1,
+              "alarmsFollowedByMmi3": 10,
+              "eventsMmi3": 10,
+              "missedMmi3": 0,
+              "alarmsFollowedByMmi4": 0,
+              "eventsMmi4": 0,
+              "missedMmi4": 0
+            },
+            "watch": {
+              "alarms": 45,
+              "alarmsPerSiteYear": 0.903,
+              "feltSequences": 1,
+              "alarmsFollowedByMmi3": 10,
+              "eventsMmi3": 10,
+              "missedMmi3": 0,
+              "alarmsFollowedByMmi4": 0,
+              "eventsMmi4": 0,
+              "missedMmi4": 0
+            }
+          },
+          "15": {
+            "v8": {
+              "alarms": 29,
+              "alarmsPerSiteYear": 0.582,
+              "feltSequences": 1,
+              "alarmsFollowedByMmi3": 0,
+              "eventsMmi3": 10,
+              "missedMmi3": 10,
+              "alarmsFollowedByMmi4": 0,
+              "eventsMmi4": 0,
+              "missedMmi4": 0
+            },
+            "site": {
+              "alarms": 10,
+              "alarmsPerSiteYear": 0.201,
+              "feltSequences": 1,
+              "alarmsFollowedByMmi3": 0,
+              "eventsMmi3": 10,
+              "missedMmi3": 10,
+              "alarmsFollowedByMmi4": 0,
+              "eventsMmi4": 0,
+              "missedMmi4": 0
+            },
+            "watch": {
+              "alarms": 45,
+              "alarmsPerSiteYear": 0.903,
+              "feltSequences": 1,
+              "alarmsFollowedByMmi3": 0,
+              "eventsMmi3": 10,
+              "missedMmi3": 10,
+              "alarmsFollowedByMmi4": 0,
+              "eventsMmi4": 0,
+              "missedMmi4": 0
+            }
+          }
+        }
+      }
+    }
+  },
+  "sites": {
+    "thailand": 25,
+    "asean": 37
+  }
+}

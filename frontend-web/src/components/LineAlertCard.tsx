@@ -84,13 +84,15 @@ export function LineAlertCard({ locationLabel, prediction }: LineAlertCardProps)
                 {pick('ตัวอย่าง · ยังไม่เปิดส่งจริง', 'Preview · Not live yet', '界面预览 · 暂未接入')}
               </span>
             </div>
-            <p className="text-xs text-secondary-ink mt-0.5">
-              {pick(
-                `รับข้อความเตือนด่วนเข้าแชต LINE เมื่อมีแรงสั่นกระทบพื้นที่ ${locationLabel}`,
-                `Receive instant LINE alerts when shaking affects ${locationLabel}`,
-                `当震感影响 ${locationLabel} 时通过 LINE 接收预警`
-              )}
-            </p>
+            {pref.enabled && (
+              <p className="text-[11px] font-semibold text-warning mt-1">
+                {pick(
+                  'ยังไม่ได้เชื่อมต่อ LINE จริง (การเปิดสวิตช์นี้เป็นเพียงการทดลองหน้าตา)',
+                  'LINE is not connected yet — this toggle only previews the UI.',
+                  '尚未接入真实 LINE 发送，此开关仅用于界面预览。'
+                )}
+              </p>
+            )}
           </div>
         </div>
 

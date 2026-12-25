@@ -11,6 +11,13 @@ import type {
 
 const EARTH_RADIUS_KM = 6371.0;
 
+/** Assumed preliminary-solution errors used only to show an honest arrival-time range. */
+const LOCATION_ERROR_KM = 15;
+const DEPTH_ERROR_KM = 10;
+const VELOCITY_ERROR = 0.03;
+/** Above this magnitude a point source understates shaking for sites near the rupture. */
+export const EXTENDED_SOURCE_MAG = 6.5;
+
 export const DEFAULT_RJ_PARAMS: Record<TectonicRegime, RJParams> = {
   crustal: { a: -1.67, b: 0.91, p: 1.08, c: 0.05, sigma_a: 0.45 },
   subduction: { a: -2.15, b: 1.0, p: 0.81, c: 0.018, sigma_a: 0.45 },
@@ -271,18 +278,18 @@ export function computeAftershockTiming(args: {
   let maxSSec: number;
   if (travelTimeModel === 'ak135-1d') {
     const nearTt = lookupAk135TravelTime(minEpiDistKm, depthKm);
-    const centerTt = lookupAk135TravelTime(epicentralDistKm, depthKm);
+    const farTt = lookupAk135TravelTime(maxEpiDistKm, depthKm);
     minPSec = nearTt.pWaveSec;
-    maxPSec = centerTt.pWaveSec;
+    maxPSec = farTt.pWaveSec;
     minSSec = nearTt.sWaveSec;
-    maxSSec = centerTt.sWaveSec;
+    maxSSec = farTt.sWaveSec;
   } else {
     const minHyp = hypocentralKm(minEpiDistKm, depthKm);
-    const centerHyp = hypocentralKm(epicentralDistKm, depthKm);
+    const farHyp = hypocentralKm(maxEpiDistKm, depthKm);
     minPSec = minHyp / vpKmPerSec;
-    maxPSec = centerHyp / vpKmPerSec;
+    maxPSec = farHyp / vpKmPerSec;
     minSSec = minHyp / vsKmPerSec;
-    maxSSec = centerHyp / vsKmPerSec;
+    maxSSec = farHyp / vsKmPerSec;
   }
 
   return {
@@ -549,9 +556,7 @@ export function computeSiteImpact(args: {
   const totalOffset = site.siteAmpMmi + site.basinOffsetMmi;
   const estimatedMmi = Number(allen2012Mmi(args.eventMag, hypocentralDistKm, totalOffset).toFixed(2));
   const mmiLow = mmiToRoman(Math.max(1, estimatedMmi - 0.5));
-  const mmiHigh = mmiToRoman(Math.min(12, estimatedMmi + 0.5));
   const mmiRoman = mmiToRoman(estimatedMmi);
-  const mmiRangeLabel = mmiLow === mmiHigh ? `MMI ${mmiRoman}` : `MMI ${mmiLow}–${mmiHigh}`;
 
   let rawP: number;
   let rawS: number;
@@ -578,7 +583,34 @@ export function computeSiteImpact(args: {
   const sMinusPSec = Number(Math.max(0, sWaveSec - pWaveSec).toFixed(1));
   const elapsedSec = Number(Math.max(0, (args.nowMs - args.eventTimeMs) / 1000).toFixed(1));
   const remainingSSec = Number(Math.max(0, sWaveSec - elapsedSec).toFixed(1));
-  const blindZone = sWaveSec <= latency + pWaveSec * 0.25;
+  const arrivalStatus: SiteImpact['arrivalStatus'] =
+    remainingSSec <= 0 ? 'PASSED' : remainingSSec <= latency ? 'TOO_LATE' : 'INCOMING';
+  // Still travelling, but it lands before a message can get through.
+  const blindZone = arrivalStatus === 'TOO_LATE';
+  const physicallyBlind = sWaveSec <= latency;
+
+  const sAt = (distKm: number, depthKm: number): number =>
+    useCustomVel ? hypocentralKm(distKm, depthKm) / vs : lookupAk135TravelTime(distKm, depthKm).sWaveSec;
+  const nearDist = Math.max(0, epicentralDistKm - LOCATION_ERROR_KM);
+  const farDist = epicentralDistKm + LOCATION_ERROR_KM;
+  const depths = [Math.max(0, args.eventDepthKm - DEPTH_ERROR_KM), args.eventDepthKm, args.eventDepthKm + DEPTH_ERROR_KM];
+  const sWaveRangeSec: [number, number] = [
+    Number((Math.min(...depths.map((z) => sAt(nearDist, z))) * (1 - VELOCITY_ERROR)).toFixed(1)),
+    Number((Math.max(...depths.map((z) => sAt(farDist, z))) * (1 + VELOCITY_ERROR)).toFixed(1)),
+  ];
+
+  // Upper bound for a large event: the rupture may have run its full length towards the site.
+  const nearRuptureMmi = args.eventMag >= EXTENDED_SOURCE_MAG
+    ? allen2012Mmi(
+        args.eventMag,
+        hypocentralKm(Math.max(0, epicentralDistKm - wellsCoppersmithRadii(args.eventMag).ruptureLengthKm), args.eventDepthKm),
+        totalOffset
+      )
+    : estimatedMmi;
+  const estimatedMmiUpper = Number(Math.max(estimatedMmi, nearRuptureMmi).toFixed(2));
+
+  const mmiHigh = mmiToRoman(Math.min(12, estimatedMmiUpper + 0.5));
+  const mmiRangeLabel = mmiLow === mmiHigh ? `MMI ${mmiRoman}` : `MMI ${mmiLow}–${mmiHigh}`;
 
   let alertLevel: 0 | 1 | 2 | 3 = 0;
   let alertLabel: SiteImpact['alertLabel'] = 'NORMAL';
@@ -614,6 +646,10 @@ export function computeSiteImpact(args: {
     travelTimeModel,
     elapsedSec,
     remainingSSec,
+    sWaveRangeSec,
+    arrivalStatus,
+    physicallyBlind,
+    estimatedMmiUpper,
     blindZone,
     alertLevel,
     alertLabel,

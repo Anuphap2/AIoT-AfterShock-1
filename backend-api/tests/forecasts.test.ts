@@ -4,7 +4,7 @@ import samples from '../../ml-pipeline/output/primary_samples.json';
 import scorecard from '../src/model/primary_report.json';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { app } from '../src/index';
-import { catalogEnd, historyStart, HOUR, localHistory, observationWindow } from '../src/services/forecastContext';
+import { catalogEnd, historyStart, HOUR, inTrainingCatalog, localHistory, observationWindow } from '../src/services/forecastContext';
 import type { PredictionResult } from '../src/types';
 
 afterEach(() => vi.useRealTimers());
@@ -18,7 +18,7 @@ describe('Forecast clocks and local history', () => {
   it('uses two calendar years and keeps D1 updates separate from the seed catalog', () => {
     expect(historyStart(Date.UTC(2024, 1, 29, 12))).toBe(Date.UTC(2022, 1, 28, 12));
     const origin = catalogEnd + HOUR;
-    const row = { time_ms: catalogEnd, lat: 19, lon: 100, mag: 4.5, depth: 10 };
+    const row = { time_ms: catalogEnd, lat: 19, lon: 100, mag: 4.5, depth: 10, source: 'USGS' };
     const base = localHistory(19, 100, origin);
     const withLive = localHistory(19, 100, origin, [
       row, { ...row, time_ms: origin }, { ...row, time_ms: catalogEnd - 1 },
@@ -26,6 +26,14 @@ describe('Forecast clocks and local history', () => {
     ]);
     expect(withLive.count).toBe(base.count + 1);
     expect(withLive.maxMag).toBe(Math.max(4.5, base.maxMag));
+  });
+
+  it('counts only events the training catalogue would have listed', () => {
+    const row = { time_ms: 0, lat: 0, lon: 0, depth: 10 };
+    expect(inTrainingCatalog({ ...row, mag: 3.7, source: 'EMSC', merged_sources: '["EMSC"]' })).toBe(false);
+    expect(inTrainingCatalog({ ...row, mag: 3.7, source: 'TMD', merged_sources: '["TMD","USGS"]' })).toBe(true);
+    expect(inTrainingCatalog({ ...row, mag: 3.7, source: 'USGS' })).toBe(true);
+    expect(inTrainingCatalog({ ...row, mag: 4.6, source: 'EMSC', merged_sources: '["EMSC"]' })).toBe(true);
   });
 
   it.each([[0.5/60, null, 0], [1/60, 1/60, 0], [3/60, 3/60, 0], [5/60, 5/60, 0], [.25, .25, 0], [0.5, .5, 0], [1, 1, 1], [5, 1, 1], [6, 6, 2], [12, 12, 3], [24, 24, 4], [48, null, 4]])(
@@ -87,7 +95,7 @@ describe('Selected earthquake on the virtual ESP32', () => {
     for (let n = 0; n < 2; n++) {
       const response = await app.request('/api/iot/status?eventId=demo&lat=19.75&lon=99.72', {}, { DB });
       const body = await response.text();
-      expect(new TextEncoder().encode(body).length).toBeLessThan(600);
+      expect(new TextEncoder().encode(body).length).toBeLessThan(720); // firmware reads into a growable String; this is a budget, not a buffer
       const isElevated = !stale && prediction.mlComparison.watch?.level === 'ELEVATED';
       expect(JSON.parse(body)).toMatchObject({
         eventId: 'demo',

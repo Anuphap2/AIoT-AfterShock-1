@@ -551,7 +551,8 @@ body,
 .leaflet-container {
   font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Noto Sans Thai", system-ui, sans-serif;
   background: #e9eff4;
-  z-index: 10;
+  z-index: 0;
+  isolation: isolate;
 }
 [data-theme="observatory-dark"] .leaflet-container { background: #12161c; }
 .leaflet-container img.leaflet-tile { max-width: none !important; max-height: none !important; }
