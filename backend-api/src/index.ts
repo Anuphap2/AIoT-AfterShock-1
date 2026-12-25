@@ -19,7 +19,7 @@ import {
   getNotificationChannelStatus,
   type NotificationEnv,
 } from './services/notifier';
-import { handleLineEvents, lineConfigured, pushLineAlerts, verifyLineSignature, type LineEnv, type LineWebhookEvent } from './services/lineBot';
+import { DELIVERY_KEEP_MS, handleLineEvents, lineConfigured, pushLineAlerts, verifyLineSignature, type LineEnv, type LineWebhookEvent } from './services/lineBot';
 import {
   MIN_P95_SAMPLES,
   classifyReceipt,
@@ -405,8 +405,16 @@ async function writeIngestionRunHeartbeat(
     )
     .run();
 
-  // Keep ingestion_runs bounded (30-day retention) once daily at 03:00 UTC.
   const nowUtc = new Date(nowMs);
+  // The privacy notice promises LINE delivery history is kept 7 days, so check every hour.
+  if (nowUtc.getUTCMinutes() === 0) {
+    try {
+      await db.prepare('DELETE FROM line_deliveries WHERE sent_ms < ?').bind(nowMs - DELIVERY_KEEP_MS).run();
+    } catch (err) {
+      logJson('error', { message: 'line_deliveries_prune_failed', error: err instanceof Error ? err.message : String(err) });
+    }
+  }
+  // Keep ingestion_runs bounded (30-day retention) once daily at 03:00 UTC.
   if (nowUtc.getUTCHours() === 3 && nowUtc.getUTCMinutes() === 0) {
     try {
       await db

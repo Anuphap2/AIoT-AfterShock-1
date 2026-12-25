@@ -11,7 +11,9 @@ export const FRESH_QUAKE_MS = 30 * 60_000;
 export const MIN_ALERT_MAG = 3.5;
 /** The bot writes first only for strong shaking, because every push uses the monthly quota. Checking in chat is free. */
 export const PUSH_MMI = 5;
-const DELIVERY_KEEP_MS = 7 * 86_400_000;
+/** Raise this when the privacy notice changes in a way people must agree to again. */
+export const CONSENT_VERSION = 1;
+export const DELIVERY_KEEP_MS = 7 * 86_400_000;
 
 export interface LineEnv {
   LINE_CHANNEL_ACCESS_TOKEN?: string;
@@ -38,12 +40,14 @@ interface Subscriber {
   lat: number | null;
   lon: number | null;
   active: number;
+  consented_ms: number | null;
 }
 
 export interface LineWebhookEvent {
   type: string;
   replyToken?: string;
   source?: { type?: string; userId?: string };
+  postback?: { data?: string };
   message?: { type?: string; text?: string; latitude?: number; longitude?: number };
 }
 
@@ -100,11 +104,13 @@ interface Card {
   body?: string[];
   note?: string;
   url: string;
+  /** Footer buttons; the live map link when left out. */
+  buttons?: object[];
   /** Notification text, and what clients that cannot draw the card show. */
   alt: string;
 }
 
-function card({ tone, title, lead, facts = [], body = [], note, url, alt }: Card): LineMessage {
+function card({ tone, title, lead, facts = [], body = [], note, url, buttons, alt }: Card): LineMessage {
   const text = (value: string, style: object = {}) => ({ type: 'text', text: value, wrap: true, size: 'sm', color: '#1C1C1E', ...style });
   const contents = [
     ...(lead ? [text(lead, { size: 'lg', weight: 'bold' })] : []),
@@ -126,8 +132,8 @@ function card({ tone, title, lead, facts = [], body = [], note, url, alt }: Card
       },
       body: { type: 'box', layout: 'vertical', spacing: 'md', contents },
       footer: {
-        type: 'box', layout: 'vertical',
-        contents: [{ type: 'button', style: 'secondary', height: 'sm', action: { type: 'uri', label: 'ดูแผนที่สด', uri: url } }],
+        type: 'box', layout: 'vertical', spacing: 'sm',
+        contents: buttons ?? [{ type: 'button', style: 'secondary', height: 'sm', action: { type: 'uri', label: 'ดูแผนที่สด', uri: url } }],
       },
     },
   };
@@ -181,7 +187,7 @@ const WELCOME = [
   '',
   'เริ่มใช้งาน: กด "ส่งตำแหน่ง" แล้วเลือกจุดที่ต้องการรับแจ้งเตือน',
   '',
-  'เราเก็บรหัสผู้ใช้ LINE และพิกัดแบบปัดเศษราว 1 กม. เพื่อส่งแจ้งเตือนเท่านั้น พิมพ์ "ลบข้อมูล" หรือบล็อกบัญชีนี้เพื่อลบได้ทุกเมื่อ',
+  'บอตจะขอความยินยอมก่อนเก็บตำแหน่งของคุณ และลบได้ทุกเมื่อ',
 ].join('\n');
 
 const HELP = [
@@ -189,31 +195,73 @@ const HELP = [
   '• เช็กตอนนี้: เหตุที่อาจกระทบจุดของคุณใน 24 ชม.',
   '• ส่งตำแหน่ง: ตั้งหรือเปลี่ยนจุดรับแจ้งเตือน',
   '• หยุดแจ้งเตือน / เปิดแจ้งเตือน',
-  '• ลบข้อมูล: ลบพิกัดและการตั้งค่าทั้งหมด',
+  '• ข้อมูลของฉัน: ดูข้อมูลที่เราเก็บเกี่ยวกับคุณ',
+  '• ลบข้อมูล: ถอนความยินยอมและลบข้อมูลทั้งหมด',
   '',
   'บอตจะทักก่อนเฉพาะเมื่อจุดของคุณอาจสั่นแรง (ระดับ 5 ขึ้นไป)',
   'ระบบแจ้งหลังตรวจพบเหตุ อาจช้ากว่าแรงสั่น โปรดติดตามประกาศทางการร่วมด้วย',
 ].join('\n');
 
 const getSubscriber = (db: D1Database, id: string) =>
-  db.prepare('SELECT * FROM line_subscribers WHERE user_id = ?').bind(id).first<Subscriber>();
+  db.prepare(
+    `SELECT s.*, c.consented_ms FROM line_subscribers s
+     LEFT JOIN line_consents c ON c.user_id = s.user_id AND c.version = ?2 WHERE s.user_id = ?1`
+  ).bind(id, CONSENT_VERSION).first<Subscriber>();
+
+const hasConsent = async (db: D1Database, id: string) =>
+  Boolean(await db.prepare('SELECT 1 AS ok FROM line_consents WHERE user_id = ? AND version = ?').bind(id, CONSENT_VERSION).first());
+
+/** The location waits inside the button, so nothing is stored unless the person agrees. */
+function consentCard(env: LineEnv, lat: number, lon: number): LineMessage[] {
+  const button = (style: string, action: object) => ({ type: 'button', style, height: 'sm', action });
+  return withButtons(card({
+    tone: 'muted',
+    title: 'ขอความยินยอมเก็บข้อมูล',
+    lead: 'ให้เราเก็บตำแหน่งนี้เพื่อเตือนแผ่นดินไหวไหม?',
+    facts: [
+      ['สิ่งที่เก็บ', `รหัสผู้ใช้ LINE และพิกัดปัดเศษราว 1 กม. (${lat}, ${lon})`],
+      ['ใช้เพื่อ', 'ประเมินแรงสั่นและส่งแจ้งเตือนให้คุณเท่านั้น'],
+      ['เก็บถึง', 'คุณพิมพ์ "ลบข้อมูล" หรือบล็อกบัญชีนี้'],
+    ],
+    body: ['ถ้าไม่ยินยอม เราจะไม่เก็บตำแหน่ง และจะส่งเตือนตามจุดของคุณไม่ได้'],
+    url: webUrl(env),
+    buttons: [
+      button('primary', { type: 'postback', label: 'ยินยอม', data: `consent:yes:${lat},${lon}`, displayText: 'ยินยอม' }),
+      button('secondary', { type: 'postback', label: 'ไม่ยินยอม', data: 'consent:no', displayText: 'ไม่ยินยอม' }),
+      button('link', { type: 'uri', label: 'อ่านนโยบายความเป็นส่วนตัว', uri: `${webUrl(env)}/privacy.html` }),
+    ],
+    alt: 'ขอความยินยอมเก็บตำแหน่งเพื่อเตือนแผ่นดินไหว',
+  }), [say('ตัวอย่างแจ้งเตือน'), say('วิธีใช้')]);
+}
 
 async function removeSubscriber(db: D1Database, id: string): Promise<void> {
   await db.batch([
     db.prepare('DELETE FROM line_subscribers WHERE user_id = ?').bind(id),
     db.prepare('DELETE FROM line_deliveries WHERE user_id = ?').bind(id),
+    db.prepare('DELETE FROM line_consents WHERE user_id = ?').bind(id),
   ]);
 }
 
-async function saveLocation(db: D1Database, id: string, lat: number, lon: number, nowMs: number) {
-  if (!inAseanBbox(lat, lon)) return reply('ตำแหน่งนี้อยู่นอกพื้นที่ที่ระบบติดตาม (อาเซียนและใกล้เคียง) กรุณาเลือกจุดอื่น', [shareLocation]);
+async function saveLocation(
+  db: D1Database, id: string, rawLat: number, rawLon: number, env: LineEnv, nowMs: number, agreed = false
+): Promise<LineMessage[]> {
+  if (!inAseanBbox(rawLat, rawLon)) return reply('ตำแหน่งนี้อยู่นอกพื้นที่ที่ระบบติดตาม (อาเซียนและใกล้เคียง) กรุณาเลือกจุดอื่น', [shareLocation]);
   // About 1 km: enough for a shaking estimate without storing someone's exact address.
-  const round = (v: number) => Math.round(v * 100) / 100;
+  const lat = Math.round(rawLat * 100) / 100;
+  const lon = Math.round(rawLon * 100) / 100;
+  if (agreed) {
+    await db.prepare(
+      `INSERT INTO line_consents (user_id, version, consented_ms) VALUES (?1, ?2, ?3)
+       ON CONFLICT(user_id) DO UPDATE SET version = ?2, consented_ms = ?3`
+    ).bind(id, CONSENT_VERSION, nowMs).run();
+  } else if (!(await hasConsent(db, id))) {
+    return consentCard(env, lat, lon);
+  }
   await db.prepare(
     `INSERT INTO line_subscribers (user_id, lat, lon, active, created_ms, updated_ms) VALUES (?1, ?2, ?3, 1, ?4, ?4)
      ON CONFLICT(user_id) DO UPDATE SET lat = ?2, lon = ?3, active = 1, updated_ms = ?4`
-  ).bind(id, round(lat), round(lon), nowMs).run();
-  return reply(`ตั้งจุดรับแจ้งเตือนแล้ว (${round(lat)}, ${round(lon)})\nจะทักเตือนเมื่อจุดนี้อาจสั่นแรง (ระดับ 5 ขึ้นไป) เหตุที่เบากว่านั้นกด "เช็กตอนนี้" ได้ตลอด`);
+  ).bind(id, lat, lon, nowMs).run();
+  return reply(`ตั้งจุดรับแจ้งเตือนแล้ว (${lat}, ${lon})\nจะทักเตือนเมื่อจุดนี้อาจสั่นแรง (ระดับ 5 ขึ้นไป) เหตุที่เบากว่านั้นกด "เช็กตอนนี้" ได้ตลอด`);
 }
 
 async function statusReply(db: D1Database, sub: Subscriber, env: LineEnv, grid: Vs30GridData, nowMs: number) {
@@ -255,31 +303,56 @@ export async function answerLineEvent(
     return null;
   }
   if (ev.type === 'follow') return reply(WELCOME, [shareLocation, say('ตัวอย่างแจ้งเตือน'), say('วิธีใช้')]);
+  if (ev.type === 'postback') {
+    const data = ev.postback?.data ?? '';
+    const yes = /^consent:yes:(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)$/.exec(data);
+    if (yes) return saveLocation(db, id, Number(yes[1]), Number(yes[2]), env, nowMs, true);
+    if (data !== 'consent:no') return null;
+    await removeSubscriber(db, id);
+    return reply('รับทราบครับ เราไม่ได้เก็บตำแหน่งของคุณ เปลี่ยนใจได้โดยส่งตำแหน่งอีกครั้ง หรือดูแผนที่บนเว็บได้โดยไม่ต้องลงทะเบียน', [shareLocation, say('วิธีใช้')]);
+  }
   if (ev.type !== 'message') return null;
 
   const { type, latitude, longitude } = ev.message ?? {};
   if (type === 'location' && typeof latitude === 'number' && typeof longitude === 'number') {
-    return saveLocation(db, id, latitude, longitude, nowMs);
+    return saveLocation(db, id, latitude, longitude, env, nowMs);
   }
   const text = type === 'text' ? (ev.message?.text ?? '').trim() : '';
 
   // Sent by the website's "use this location" button.
   const setup = /^ตั้งค่า\s+(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)$/.exec(text);
   if (setup) {
-    return saveLocation(db, id, Number(setup[1]), Number(setup[2]), nowMs);
+    return saveLocation(db, id, Number(setup[1]), Number(setup[2]), env, nowMs);
   }
   if (text === 'ลบข้อมูล') {
     await removeSubscriber(db, id);
-    return reply('ลบพิกัดและการตั้งค่าแล้ว จะไม่มีการแจ้งเตือนจนกว่าคุณจะส่งตำแหน่งใหม่', [shareLocation]);
+    return reply('ถอนความยินยอมและลบข้อมูลของคุณแล้ว จะไม่มีการแจ้งเตือนจนกว่าคุณจะส่งตำแหน่งใหม่', [shareLocation]);
   }
   if (text === 'ตัวอย่างแจ้งเตือน') {
     const sample = { id: 'sample', mag: 6.3, lat: 0, lon: 0, depth: 10, place: 'แม่ลาว เชียงราย (สมมติ)', timeMs: nowMs };
     return withButtons(quakeAlertCard(sample, webUrl(env), true));
   }
 
-  if (!['เช็กตอนนี้', 'การแจ้งเตือน', 'หยุดแจ้งเตือน', 'เปิดแจ้งเตือน'].includes(text)) return reply(HELP);
+  if (!['เช็กตอนนี้', 'ข้อมูลของฉัน', 'การแจ้งเตือน', 'หยุดแจ้งเตือน', 'เปิดแจ้งเตือน'].includes(text)) return reply(HELP);
   const sub = await getSubscriber(db, id);
-  if (!sub || sub.lat === null || sub.lon === null) return reply('ยังไม่ได้ตั้งจุดรับแจ้งเตือน กด "ส่งตำแหน่ง" ก่อนครับ', [shareLocation]);
+  if (sub && sub.lat !== null && sub.lon !== null && !sub.consented_ms) return consentCard(env, sub.lat, sub.lon);
+  if (!sub || sub.lat === null || sub.lon === null) {
+    if (text === 'ข้อมูลของฉัน') return reply('เราไม่มีข้อมูลตำแหน่งของคุณเก็บไว้', [shareLocation, say('วิธีใช้')]);
+    return reply('ยังไม่ได้ตั้งจุดรับแจ้งเตือน กด "ส่งตำแหน่ง" ก่อนครับ', [shareLocation]);
+  }
+
+  if (text === 'ข้อมูลของฉัน') {
+    return reply([
+      'ข้อมูลที่เราเก็บเกี่ยวกับคุณ',
+      '• รหัสผู้ใช้ LINE ของคุณ',
+      `• พิกัด: ${sub.lat}, ${sub.lon} (ปัดเศษราว 1 กม.)`,
+      `• การแจ้งเตือน: ${sub.active ? 'เปิด' : 'ปิด'}`,
+      `• ให้ความยินยอมเมื่อ: ${formatThaiBangkokTime(sub.consented_ms!)}`,
+      '• ประวัติการส่งเตือนไม่เกิน 7 วัน',
+      '',
+      `นโยบาย: ${webUrl(env)}/privacy.html`,
+    ].join('\n'), [shareLocation, say('ลบข้อมูล')]);
+  }
 
   if (text === 'การแจ้งเตือน') {
     return sub.active
@@ -368,8 +441,9 @@ export async function pushLineAlerts(
   if (!fresh.length && !aftershocks.length) return out;
 
   const subs = (await db.prepare(
-    'SELECT * FROM line_subscribers WHERE active = 1 AND lat IS NOT NULL AND lon IS NOT NULL'
-  ).all<Subscriber>()).results;
+    `SELECT s.* FROM line_subscribers s JOIN line_consents c ON c.user_id = s.user_id AND c.version = ?
+     WHERE s.active = 1 AND s.lat IS NOT NULL AND s.lon IS NOT NULL`
+  ).bind(CONSENT_VERSION).all<Subscriber>()).results;
   if (!subs.length) return out;
   const url = webUrl(env);
 
@@ -399,6 +473,5 @@ export async function pushLineAlerts(
     await send(a.alertKey, strongAt(main), aftershockAlertCard(a, url));
   }
 
-  if (out.sent) await db.prepare('DELETE FROM line_deliveries WHERE sent_ms < ?').bind(nowMs - DELIVERY_KEEP_MS).run();
   return out;
 }

@@ -5,7 +5,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { app } from '../src/index';
 import type { AlertEventRecord } from '../src/services/alertEngine';
-import { pushLineAlerts, type LineQuake } from '../src/services/lineBot';
+import { CONSENT_VERSION, pushLineAlerts, type LineQuake } from '../src/services/lineBot';
 import { vs30Grid } from '../src/services/mlInference';
 import { dispatchAlertNotifications } from '../src/services/notifier';
 
@@ -34,8 +34,9 @@ let db: D1Database;
 let sqlite: DatabaseSync;
 beforeEach(() => ({ db, sqlite } = makeDb()));
 
-function addUser(id: string, [lat, lon]: readonly [number, number], active = 1) {
+function addUser(id: string, [lat, lon]: readonly [number, number], active = 1, consent = true) {
   sqlite.prepare('INSERT INTO line_subscribers VALUES (?, ?, ?, ?, 0, 0)').run(id, lat, lon, active);
+  if (consent) sqlite.prepare('INSERT INTO line_consents VALUES (?, ?, 1)').run(id, CONSENT_VERSION);
 }
 
 function fakeLine(status = 200) {
@@ -56,6 +57,7 @@ describe('LINE per-user alerts', () => {
     addUser('near', CHIANG_RAI);
     addUser('far', BANGKOK);
     addUser('paused', CHIANG_RAI, 0);
+    addUser('no-consent', CHIANG_RAI, 1, false);
     const line = fakeLine();
     expect(await push([QUAKE], line)).toMatchObject({ sent: 1, failed: 0 });
     expect(line.calls).toHaveLength(1);
@@ -146,9 +148,33 @@ describe('LINE webhook', () => {
     expect((await hook([])).status).toBe(200);
   });
 
+  const count = (table: string) => (sqlite.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get() as any).n;
+  const tap = (data: string) => hook([{ type: 'postback', replyToken: 'r', source: user, postback: { data } }]);
+
+  it('stores nothing until the person agrees, and forgets everything on refusal', async () => {
+    const asked = await chat('ตั้งค่า 18.7883,98.9853');
+    expect(asked).toContain('consent:yes:18.79,98.99');
+    expect(asked).toContain('/privacy.html');
+    expect([count('line_subscribers'), count('line_consents')]).toEqual([0, 0]);
+    await tap('consent:yes:18.79,98.99');
+    expect(row()).toMatchObject({ lat: 18.79, lon: 98.99 });
+    expect(await chat('ข้อมูลของฉัน')).toContain('18.79, 98.99');
+    await tap('consent:no');
+    expect([count('line_subscribers'), count('line_consents')]).toEqual([0, 0]);
+    expect(await chat('ข้อมูลของฉัน')).toContain('ไม่มีข้อมูล');
+  });
+
+  it('asks people registered before consent existed, using the location they already chose', async () => {
+    addUser('U1', CHIANG_RAI, 1, false);
+    expect(await chat('เช็กตอนนี้')).toContain('consent:yes:19.91,99.84');
+  });
+
+  const agree = () => sqlite.prepare("INSERT INTO line_consents VALUES ('U1', ?, 1)").run(CONSENT_VERSION);
+
   it('stores a rounded location and deletes everything on unfollow', async () => {
     const at = (latitude: number, longitude: number) =>
       hook([{ type: 'message', replyToken: 'r', source: user, message: { type: 'location', latitude, longitude } }]);
+    agree();
     await at(19.91234, 99.84567);
     expect(row()).toMatchObject({ user_id: 'U1', lat: 19.91, lon: 99.85, active: 1 });
     await at(13.7563, 100.5018);
@@ -157,10 +183,12 @@ describe('LINE webhook', () => {
     expect(row()).toMatchObject({ lat: 13.76 });
     await hook([{ type: 'unfollow', source: user }]);
     expect(row()).toBeUndefined();
+    expect(count('line_consents')).toBe(0);
   });
 
   it('accepts the website setup text, pause, resume and delete', async () => {
     expect(await chat('เช็กตอนนี้')).toContain('ยังไม่ได้ตั้งจุด');
+    agree();
     await chat('ตั้งค่า 18.7883,98.9853');
     expect(row()).toMatchObject({ lat: 18.79, lon: 98.99 });
     expect(await chat('การแจ้งเตือน')).toContain('เปิดการแจ้งเตือนอยู่');

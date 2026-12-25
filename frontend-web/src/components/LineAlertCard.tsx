@@ -124,6 +124,12 @@ export function LineAlertCard({ locationLabel, lat, lon, prediction }: LineAlert
                   : pick('2. ส่งข้อความนี้ในแชตเพื่อใช้จุดปัจจุบัน:', '2. Send this in the chat to use the current location:', '2. 在聊天中发送以下内容以使用当前位置：')}
                 {!ON_PHONE && <code className="font-data font-semibold text-base-content select-all ml-1">{setupText}</code>}
               </p>
+              <p className="text-[11px] text-secondary-ink leading-snug">
+                {pick('บอตจะขอความยินยอมก่อนเก็บตำแหน่ง', 'The bot asks for consent before storing your location.', '机器人会在保存位置前征求您的同意。')}{' '}
+                <a href="/privacy.html" target="_blank" rel="noreferrer" className="underline underline-offset-2 text-base-content">
+                  {pick('นโยบายความเป็นส่วนตัว', 'Privacy policy', '隐私政策')}
+                </a>
+              </p>
             </div>
           )}
         </div>

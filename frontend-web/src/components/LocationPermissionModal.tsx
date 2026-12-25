@@ -63,6 +63,16 @@ export function LocationPermissionModal({
               '自动在地图上标记您的位置，精准计算震中距、预估烈度 (MMI) 与地震波到达时间。'
             )}
           </p>
+          <p className="text-[11px] text-secondary-ink leading-relaxed">
+            {pick(
+              'ตำแหน่งละเอียดอยู่ในเครื่องของคุณ ระบบรับเฉพาะพิกัดปัดเศษราว 1 กม. เพื่อคำนวณ ไม่บันทึกลงฐานข้อมูล',
+              'Your exact position stays on this device. We receive it rounded to about 1 km for the calculation and do not save it to our database.',
+              '精确位置仅保留在您的设备上。系统只接收约 1 公里精度的坐标用于计算，不会存入数据库。'
+            )}{' '}
+            <a href="/privacy.html" target="_blank" rel="noreferrer" className="underline underline-offset-2 text-base-content">
+              {pick('นโยบายความเป็นส่วนตัว', 'Privacy policy', '隐私政策')}
+            </a>
+          </p>
         </div>
 
         {errorMsg && (

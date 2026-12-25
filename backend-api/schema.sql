@@ -187,3 +187,10 @@ CREATE TABLE IF NOT EXISTS line_deliveries (
 );
 CREATE INDEX IF NOT EXISTS idx_line_deliveries_user ON line_deliveries (user_id);
 CREATE INDEX IF NOT EXISTS idx_line_deliveries_sent ON line_deliveries (sent_ms);
+
+-- Consent to store a location (PDPA). No row, or an older version, means the bot must ask and never messages first.
+CREATE TABLE IF NOT EXISTS line_consents (
+  user_id TEXT PRIMARY KEY,
+  version INTEGER NOT NULL,
+  consented_ms INTEGER NOT NULL
+);
