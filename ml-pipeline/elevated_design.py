@@ -17,17 +17,8 @@ def load():
     return df, f, w.sequences(df, f)
 
 
-def build():
-    df, f, seq = load()
-    OUT.mkdir(exist_ok=True)
-    # Estimate all ETAS nuisance parameters strictly before the earliest stacking fold.
-    train = np.flatnonzero((f.origin < META - GAP) &
-                           (f.origin >= META - GAP - pd.DateOffset(years=10)))
-    print("ETAS training", len(train), flush=True)
-    temporal = w.fit_etas([seq[i] for i in train])
-    loc = sp.geometry(df, f, seq)
-    kernel = sp.fit(seq, loc, train, temporal)
-    print("Kernel", kernel, flush=True)
+def design(df, f, seq, loc, temporal, kernel):
+    """The 27 as-of features and 24 h labels for any set of origins."""
     history = p.local_history(df, f).to_numpy()
     near = audit.spatial_history(df, f)
     early = w.sequences(df, f, min_mag=3.5)
@@ -51,6 +42,21 @@ def build():
                       *w.etas_features(seq[i], minute, temporal), *d, *near[i], *spatial[j]]
     x[:,:,w.LOG_FEATURES] = np.log1p(x[:,:,w.LOG_FEATURES])
     assert np.isfinite(x).all()
+    return x, y
+
+
+def build():
+    df, f, seq = load()
+    OUT.mkdir(exist_ok=True)
+    # Estimate all ETAS nuisance parameters strictly before the earliest stacking fold.
+    train = np.flatnonzero((f.origin < META - GAP) &
+                           (f.origin >= META - GAP - pd.DateOffset(years=10)))
+    print("ETAS training", len(train), flush=True)
+    temporal = w.fit_etas([seq[i] for i in train])
+    loc = sp.geometry(df, f, seq)
+    kernel = sp.fit(seq, loc, train, temporal)
+    print("Kernel", kernel, flush=True)
+    x, y = design(df, f, seq, loc, temporal, kernel)
     np.testing.assert_array_equal(y[:,2], f.y_aftershock_m4_24h)
     np.testing.assert_allclose(x[:,2,6], np.log1p(f.early_as_count))
     np.savez_compressed(DATA / "elevated_design.npz", x=x, y=y, ids=f.event_id.to_numpy(str))

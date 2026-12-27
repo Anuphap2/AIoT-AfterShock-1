@@ -7,7 +7,13 @@ For each annual test fold [a, b) across 10 years:
   - Test year [a, b) is scored by a model trained strictly on up to 10 years before a - 48h
     (starting from 2009-01-03, giving 7-10 years of strictly past training data per fold).
 
-Zero future leakage. Writes `ml-pipeline/output/ten_year_backtest_report.json`.
+ETAS parameters are refit here on sequences that end before the first validation year.
+The shared `elevated_design.npz` uses ETAS fitted through 2019-12, which overlaps the first
+test folds, so its six ETAS columns are replaced in memory. The file and the production
+model are left untouched.
+
+The V8 rules themselves were designed on 2023-12..2026-12 data, so the last folds are not
+an independent test of the policy. Writes `ml-pipeline/output/ten_year_backtest_report.json`.
 """
 from __future__ import annotations
 
@@ -17,11 +23,40 @@ import numpy as np
 import pandas as pd
 
 import export_primary as ep
+import spatial_etas as sp
 import train_watch as w
 from elevated_data import DATA, END, GAP, MINUTES
 from elevated_design import load
 from elevated_fit import TEN, get_ids
 from eval_policy_upgrade import apply_dynamic_latch, count_sub_events_at_checkpoints, mag_breakdown, summarize
+
+
+TEMPORAL_COLS = slice(12, 14)
+SPATIAL_COLS = slice(23, 27)
+
+
+def etas_cutoff(ten_start: pd.Timestamp) -> pd.Timestamp:
+    """Origins before this have complete 48h windows before the first validation year."""
+    return ten_start - GAP - pd.DateOffset(years=1) - GAP
+
+
+def fit_etas_before(df, f, series, cutoff: pd.Timestamp):
+    """Fit temporal and spatial ETAS only on origins strictly before `cutoff`."""
+    train = np.flatnonzero(f.origin < cutoff)
+    temporal = w.fit_etas([series[i] for i in train])
+    locations = sp.geometry(df, f, series)
+    return temporal, sp.fit(series, locations, train, temporal), locations, train
+
+
+def replace_etas(x: np.ndarray, series, locations, temporal: dict, kernel: dict) -> np.ndarray:
+    """Copy the 27-column design with its ETAS columns recomputed, scaled as in elevated_design."""
+    out = x.copy()
+    for i, seq in enumerate(series):
+        out[i, :, TEMPORAL_COLS] = np.log1p(
+            np.array([w.etas_features(seq, minute, temporal) for minute in MINUTES])
+        )
+        out[i, :, SPATIAL_COLS] = sp.features(seq, locations[i], temporal, kernel, MINUTES)
+    return out
 
 
 def main() -> None:
@@ -30,11 +65,15 @@ def main() -> None:
     design = np.load(DATA / "elevated_design.npz")
     np.testing.assert_array_equal(design["ids"], f.event_id.to_numpy(str))
 
-    x_all = ep.build_x55(df, f, early_series, design["x"])
+    ten_start = END - pd.DateOffset(years=10)
+    cutoff = etas_cutoff(ten_start)
+    temporal, kernel, locations, etas_train = fit_etas_before(df, f, series, cutoff)
+    print(f"ETAS fit on {len(etas_train)} sequences before {cutoff.date()}", flush=True)
+    x_27 = replace_etas(design["x"], series, locations, temporal, kernel)
+    x_all = ep.build_x55(df, f, early_series, x_27)
     y_all = ep.build_y48(series)
     place_map = df.set_index("id")["place"].to_dict()
 
-    ten_start = END - pd.DateOffset(years=10)
     origin_min = f.origin.min()
 
     all_te_ids: list[np.ndarray] = []
@@ -190,6 +229,13 @@ def main() -> None:
         "endExclusive": str(END.date()),
         "years": 10,
         "n": int(len(cat_ids)),
+        "etas": {
+            "trainStart": str(f.origin.iloc[etas_train].min().date()),
+            "trainEndExclusive": str(cutoff.date()),
+            "trainN": int(len(etas_train)),
+            "temporal": {k: float(v) for k, v in temporal.items()},
+            "kernel": kernel,
+        },
         "ecePooled": round(ece_10y, 4),
         "baseline10y": sum_base_10y,
         "policyV8_10y": sum_v8_10y,

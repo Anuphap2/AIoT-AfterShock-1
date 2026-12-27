@@ -1,0 +1,634 @@
+{
+  "plainFit": {
+    "g": -0.582,
+    "events": 138,
+    "cells": 834,
+    "current": {
+      "bias": -0.091,
+      "rms": 1.153,
+      "mae": 0.912,
+      "within1": 0.613,
+      "brierMmi4": 0.2081,
+      "brierMmi5": 0.1889
+    },
+    "no_soil": {
+      "bias": 0.061,
+      "rms": 1.127,
+      "mae": 0.874,
+      "within1": 0.651,
+      "brierMmi4": 0.1967,
+      "brierMmi5": 0.178
+    },
+    "no_soil_far": {
+      "bias": 0.374,
+      "rms": 1.197,
+      "mae": 0.925,
+      "within1": 0.626,
+      "brierMmi4": 0.2163,
+      "brierMmi5": 0.1867
+    },
+    "mseChange95": {
+      "no_soil - current": [
+        -0.125,
+        -0.06,
+        0.004
+      ],
+      "no_soil_far - current": [
+        -0.032,
+        0.103,
+        0.241
+      ],
+      "no_soil_far - no_soil": [
+        0.058,
+        0.163,
+        0.278
+      ]
+    }
+  },
+  "soilOnAllEvents": [
+    -0.137,
+    -0.088,
+    -0.04
+  ],
+  "farTerm": {
+    "g": -0.728,
+    "g95": [
+      -1.249,
+      -0.102
+    ],
+    "events": 60,
+    "gOnLaterEvents": -0.866
+  },
+  "fitPeriod": {
+    "events": 60,
+    "cells": 409,
+    "current": {
+      "bias": -0.619,
+      "rms": 1.069,
+      "mae": 0.871,
+      "within1": 0.642,
+      "brierMmi4": 0.2498,
+      "brierMmi5": 0.1788
+    },
+    "no_soil": {
+      "bias": -0.497,
+      "rms": 0.996,
+      "mae": 0.797,
+      "within1": 0.667,
+      "brierMmi4": 0.2321,
+      "brierMmi5": 0.1557
+    },
+    "no_soil_far": {
+      "bias": -0.153,
+      "rms": 0.92,
+      "mae": 0.707,
+      "within1": 0.711,
+      "brierMmi4": 0.1946,
+      "brierMmi5": 0.1433
+    },
+    "mseChange95": {
+      "no_soil - current": [
+        -0.203,
+        -0.151,
+        -0.102
+      ],
+      "no_soil_far - current": [
+        -0.447,
+        -0.296,
+        -0.151
+      ],
+      "no_soil_far - no_soil": [
+        -0.262,
+        -0.144,
+        -0.037
+      ]
+    }
+  },
+  "decision": {
+    "events": 138,
+    "cells": 834,
+    "current": {
+      "bias": -0.091,
+      "rms": 1.153,
+      "mae": 0.912,
+      "within1": 0.613,
+      "brierMmi4": 0.2081,
+      "brierMmi5": 0.1889
+    },
+    "no_soil": {
+      "bias": 0.061,
+      "rms": 1.127,
+      "mae": 0.874,
+      "within1": 0.651,
+      "brierMmi4": 0.1967,
+      "brierMmi5": 0.178
+    },
+    "no_soil_far": {
+      "bias": 0.452,
+      "rms": 1.241,
+      "mae": 0.965,
+      "within1": 0.597,
+      "brierMmi4": 0.2293,
+      "brierMmi5": 0.1914
+    },
+    "mseChange95": {
+      "no_soil - current": [
+        -0.125,
+        -0.06,
+        0.004
+      ],
+      "no_soil_far - current": [
+        0.043,
+        0.209,
+        0.382
+      ],
+      "no_soil_far - no_soil": [
+        0.133,
+        0.269,
+        0.422
+      ]
+    }
+  },
+  "checks": {
+    "cellsChosenByCurrent": {
+      "events": 155,
+      "cells": 915,
+      "current": {
+        "bias": -0.165,
+        "rms": 1.081,
+        "mae": 0.871,
+        "within1": 0.633,
+        "brierMmi4": 0.2204,
+        "brierMmi5": 0.1709
+      },
+      "no_soil": {
+        "bias": 0.003,
+        "rms": 1.048,
+        "mae": 0.818,
+        "within1": 0.675,
+        "brierMmi4": 0.2009,
+        "brierMmi5": 0.1614
+      },
+      "no_soil_far": {
+        "bias": 0.411,
+        "rms": 1.162,
+        "mae": 0.908,
+        "within1": 0.627,
+        "brierMmi4": 0.224,
+        "brierMmi5": 0.1732
+      },
+      "mseChange95": {
+        "no_soil - current": [
+          -0.13,
+          -0.071,
+          -0.011
+        ],
+        "no_soil_far - current": [
+          0.024,
+          0.179,
+          0.345
+        ],
+        "no_soil_far - no_soil": [
+          0.124,
+          0.248,
+          0.383
+        ]
+      }
+    },
+    "atLeast10Reports": {
+      "events": 48,
+      "cells": 170,
+      "current": {
+        "bias": -0.248,
+        "rms": 0.834,
+        "mae": 0.694,
+        "within1": 0.788,
+        "brierMmi4": 0.1938,
+        "brierMmi5": 0.1558
+      },
+      "no_soil": {
+        "bias": -0.092,
+        "rms": 0.774,
+        "mae": 0.631,
+        "within1": 0.837,
+        "brierMmi4": 0.1739,
+        "brierMmi5": 0.1348
+      },
+      "no_soil_far": {
+        "bias": 0.512,
+        "rms": 1.006,
+        "mae": 0.791,
+        "within1": 0.654,
+        "brierMmi4": 0.2434,
+        "brierMmi5": 0.146
+      },
+      "mseChange95": {
+        "no_soil - current": [
+          -0.175,
+          -0.097,
+          -0.025
+        ],
+        "no_soil_far - current": [
+          0.004,
+          0.309,
+          0.654
+        ],
+        "no_soil_far - no_soil": [
+          0.143,
+          0.407,
+          0.71
+        ]
+      }
+    },
+    "withoutM7": {
+      "events": 124,
+      "cells": 501,
+      "current": {
+        "bias": -0.107,
+        "rms": 1.15,
+        "mae": 0.914,
+        "within1": 0.606,
+        "brierMmi4": 0.22,
+        "brierMmi5": 0.1934
+      },
+      "no_soil": {
+        "bias": 0.051,
+        "rms": 1.123,
+        "mae": 0.876,
+        "within1": 0.647,
+        "brierMmi4": 0.2077,
+        "brierMmi5": 0.1825
+      },
+      "no_soil_far": {
+        "bias": 0.373,
+        "rms": 1.196,
+        "mae": 0.932,
+        "within1": 0.612,
+        "brierMmi4": 0.2254,
+        "brierMmi5": 0.1911
+      },
+      "mseChange95": {
+        "no_soil - current": [
+          -0.135,
+          -0.062,
+          0.01
+        ],
+        "no_soil_far - current": [
+          -0.044,
+          0.105,
+          0.266
+        ],
+        "no_soil_far - no_soil": [
+          0.049,
+          0.167,
+          0.295
+        ]
+      }
+    },
+    "shallow": {
+      "events": 96,
+      "cells": 481,
+      "current": {
+        "bias": -0.228,
+        "rms": 1.179,
+        "mae": 0.958,
+        "within1": 0.585,
+        "brierMmi4": 0.2234,
+        "brierMmi5": 0.17
+      },
+      "no_soil": {
+        "bias": -0.059,
+        "rms": 1.144,
+        "mae": 0.904,
+        "within1": 0.637,
+        "brierMmi4": 0.2078,
+        "brierMmi5": 0.1542
+      },
+      "no_soil_far": {
+        "bias": 0.227,
+        "rms": 1.188,
+        "mae": 0.921,
+        "within1": 0.612,
+        "brierMmi4": 0.2106,
+        "brierMmi5": 0.1563
+      },
+      "mseChange95": {
+        "no_soil - current": [
+          -0.166,
+          -0.081,
+          0.005
+        ],
+        "no_soil_far - current": [
+          -0.149,
+          0.019,
+          0.218
+        ],
+        "no_soil_far - no_soil": [
+          -0.034,
+          0.099,
+          0.265
+        ]
+      }
+    },
+    "laterFirstHalf": {
+      "events": 71,
+      "cells": 413,
+      "current": {
+        "bias": -0.034,
+        "rms": 1.11,
+        "mae": 0.886,
+        "within1": 0.619,
+        "brierMmi4": 0.2156,
+        "brierMmi5": 0.1607
+      },
+      "no_soil": {
+        "bias": 0.109,
+        "rms": 1.098,
+        "mae": 0.855,
+        "within1": 0.65,
+        "brierMmi4": 0.2025,
+        "brierMmi5": 0.1533
+      },
+      "no_soil_far": {
+        "bias": 0.564,
+        "rms": 1.204,
+        "mae": 0.941,
+        "within1": 0.589,
+        "brierMmi4": 0.2379,
+        "brierMmi5": 0.1599
+      },
+      "mseChange95": {
+        "no_soil - current": [
+          -0.102,
+          -0.026,
+          0.057
+        ],
+        "no_soil_far - current": [
+          0.002,
+          0.218,
+          0.466
+        ],
+        "no_soil_far - no_soil": [
+          0.05,
+          0.241,
+          0.477
+        ]
+      }
+    },
+    "laterSecondHalf": {
+      "events": 67,
+      "cells": 421,
+      "current": {
+        "bias": -0.151,
+        "rms": 1.198,
+        "mae": 0.938,
+        "within1": 0.606,
+        "brierMmi4": 0.2001,
+        "brierMmi5": 0.2189
+      },
+      "no_soil": {
+        "bias": 0.011,
+        "rms": 1.156,
+        "mae": 0.895,
+        "within1": 0.651,
+        "brierMmi4": 0.1905,
+        "brierMmi5": 0.2043
+      },
+      "no_soil_far": {
+        "bias": 0.334,
+        "rms": 1.278,
+        "mae": 0.989,
+        "within1": 0.606,
+        "brierMmi4": 0.2202,
+        "brierMmi5": 0.2248
+      },
+      "mseChange95": {
+        "no_soil - current": [
+          -0.201,
+          -0.097,
+          0.01
+        ],
+        "no_soil_far - current": [
+          -0.034,
+          0.196,
+          0.459
+        ],
+        "no_soil_far - no_soil": [
+          0.107,
+          0.293,
+          0.512
+        ]
+      }
+    }
+  },
+  "byDistanceKm": {
+    "0-50": {
+      "events": 82,
+      "cells": 160,
+      "current": {
+        "bias": 0.188,
+        "rms": 1.359,
+        "mae": 1.083,
+        "within1": 0.52,
+        "brierMmi4": 0.1385,
+        "brierMmi5": 0.1853
+      },
+      "no_soil": {
+        "bias": 0.349,
+        "rms": 1.342,
+        "mae": 1.064,
+        "within1": 0.525,
+        "brierMmi4": 0.129,
+        "brierMmi5": 0.174
+      },
+      "no_soil_far": {
+        "bias": 0.404,
+        "rms": 1.368,
+        "mae": 1.094,
+        "within1": 0.513,
+        "brierMmi4": 0.1393,
+        "brierMmi5": 0.1755
+      },
+      "mseChange95": {
+        "no_soil - current": [
+          -0.148,
+          -0.047,
+          0.056
+        ],
+        "no_soil_far - current": [
+          -0.104,
+          0.026,
+          0.154
+        ],
+        "no_soil_far - no_soil": [
+          0.001,
+          0.068,
+          0.169
+        ]
+      }
+    },
+    "50-100": {
+      "events": 68,
+      "cells": 234,
+      "current": {
+        "bias": 0.019,
+        "rms": 1.018,
+        "mae": 0.81,
+        "within1": 0.708,
+        "brierMmi4": 0.1775,
+        "brierMmi5": 0.16
+      },
+      "no_soil": {
+        "bias": 0.151,
+        "rms": 1.024,
+        "mae": 0.808,
+        "within1": 0.747,
+        "brierMmi4": 0.1703,
+        "brierMmi5": 0.1591
+      },
+      "no_soil_far": {
+        "bias": 0.518,
+        "rms": 1.142,
+        "mae": 0.883,
+        "within1": 0.624,
+        "brierMmi4": 0.17,
+        "brierMmi5": 0.1845
+      },
+      "mseChange95": {
+        "no_soil - current": [
+          -0.061,
+          0.009,
+          0.092
+        ],
+        "no_soil_far - current": [
+          0.04,
+          0.265,
+          0.492
+        ],
+        "no_soil_far - no_soil": [
+          0.076,
+          0.254,
+          0.441
+        ]
+      }
+    },
+    "100-200": {
+      "events": 52,
+      "cells": 265,
+      "current": {
+        "bias": -0.236,
+        "rms": 0.909,
+        "mae": 0.738,
+        "within1": 0.708,
+        "brierMmi4": 0.2241,
+        "brierMmi5": 0.1799
+      },
+      "no_soil": {
+        "bias": -0.094,
+        "rms": 0.855,
+        "mae": 0.688,
+        "within1": 0.74,
+        "brierMmi4": 0.2129,
+        "brierMmi5": 0.161
+      },
+      "no_soil_far": {
+        "bias": 0.676,
+        "rms": 1.081,
+        "mae": 0.854,
+        "within1": 0.681,
+        "brierMmi4": 0.278,
+        "brierMmi5": 0.1813
+      },
+      "mseChange95": {
+        "no_soil - current": [
+          -0.177,
+          -0.094,
+          -0.013
+        ],
+        "no_soil_far - current": [
+          -0.014,
+          0.346,
+          0.708
+        ],
+        "no_soil_far - no_soil": [
+          0.154,
+          0.439,
+          0.731
+        ]
+      }
+    },
+    "200-800": {
+      "events": 23,
+      "cells": 175,
+      "current": {
+        "bias": -0.493,
+        "rms": 1.085,
+        "mae": 0.831,
+        "within1": 0.655,
+        "brierMmi4": 0.2342,
+        "brierMmi5": 0.1386
+      },
+      "no_soil": {
+        "bias": -0.384,
+        "rms": 1.029,
+        "mae": 0.763,
+        "within1": 0.715,
+        "brierMmi4": 0.2268,
+        "brierMmi5": 0.1204
+      },
+      "no_soil_far": {
+        "bias": 0.873,
+        "rms": 1.286,
+        "mae": 0.967,
+        "within1": 0.611,
+        "brierMmi4": 0.356,
+        "brierMmi5": 0.1068
+      },
+      "mseChange95": {
+        "no_soil - current": [
+          -0.189,
+          -0.118,
+          -0.044
+        ],
+        "no_soil_far - current": [
+          -0.306,
+          0.466,
+          1.276
+        ],
+        "no_soil_far - no_soil": [
+          -0.14,
+          0.579,
+          1.357
+        ]
+      }
+    }
+  },
+  "maxSoilTerm": 0.35,
+  "thaiSites": {
+    "Bangkok": 0.6,
+    "Chiang Mai": -0.03,
+    "Chiang Rai": 0.24,
+    "Mae Hong Son": 0.07,
+    "Lampang": 0.26,
+    "Phayao": 0.29,
+    "Nan": 0.16,
+    "Phrae": 0.27,
+    "Uttaradit": 0.32,
+    "Tak": 0.23,
+    "Mae Sot": 0.26,
+    "Phitsanulok": 0.33,
+    "Kanchanaburi": 0.19,
+    "Nakhon Sawan": 0.29,
+    "Loei": 0.1,
+    "Udon Thani": 0.3,
+    "Khon Kaen": 0.2,
+    "Nakhon Ratchasima": 0.19,
+    "Ubon Ratchathani": 0.27,
+    "Rayong": 0.29,
+    "Prachuap": 0.25,
+    "Ranong": 0.27,
+    "Phuket": 0.19,
+    "Krabi": 0.26,
+    "Hat Yai": 0.29
+  }
+}

@@ -1,0 +1,189 @@
+{
+  "method": "What the notification is worth inside ASEAN. Writes output/asean_use_report.json.\n\nwhere       USGS M>=5 events of one year by country named in the location, and which source covers them\nfelt        city-events of one year where the formula gives median MMI >= 3 or 4 (62 cities, no soil term)\naftershocks share of M>=4 aftershocks in 48 h, mainshock M>=5, that come after a notice sent at minute t\n",
+  "where": {
+    "Indonesia": {
+      "m5": 270,
+      "bmkgNotice": {
+        "found": 19,
+        "of": 26,
+        "pct": 73.1,
+        "low": 53.9,
+        "high": 86.3
+      },
+      "geofonCreated": {
+        "n": 253,
+        "median": 4.14,
+        "p90": 5.58,
+        "p95": 6.06,
+        "max": 67.89
+      }
+    },
+    "Laos": {
+      "m5": 1,
+      "bmkgNotice": {
+        "found": 0,
+        "of": 1,
+        "pct": 0.0,
+        "low": 0.0,
+        "high": 79.3
+      },
+      "geofonCreated": {
+        "n": 1,
+        "median": 6.31,
+        "p90": 6.31,
+        "p95": 6.31,
+        "max": 6.31
+      }
+    },
+    "Malaysia": {
+      "m5": 2,
+      "bmkgNotice": null,
+      "geofonCreated": {
+        "n": 2,
+        "median": 4.11,
+        "p90": 4.35,
+        "p95": 4.38,
+        "max": 4.41
+      }
+    },
+    "Myanmar": {
+      "m5": 6,
+      "bmkgNotice": null,
+      "geofonCreated": {
+        "n": 6,
+        "median": 3.5,
+        "p90": 3.85,
+        "p95": 3.94,
+        "max": 4.04
+      }
+    },
+    "Philippines": {
+      "m5": 147,
+      "bmkgNotice": {
+        "found": 3,
+        "of": 3,
+        "pct": 100.0,
+        "low": 43.8,
+        "high": 100.0
+      },
+      "geofonCreated": {
+        "n": 139,
+        "median": 5.09,
+        "p90": 6.2,
+        "p95": 7.94,
+        "max": 184.46
+      }
+    },
+    "Timor Leste": {
+      "m5": 19,
+      "bmkgNotice": {
+        "found": 2,
+        "of": 2,
+        "pct": 100.0,
+        "low": 34.2,
+        "high": 100.0
+      },
+      "geofonCreated": {
+        "n": 19,
+        "median": 3.01,
+        "p90": 4.31,
+        "p95": 4.33,
+        "max": 4.38
+      }
+    },
+    "outside ASEAN": {
+      "m5": 59,
+      "bmkgNotice": {
+        "found": 0,
+        "of": 3,
+        "pct": 0.0,
+        "low": 0.0,
+        "high": 56.2
+      },
+      "geofonCreated": {
+        "n": 57,
+        "median": 3.23,
+        "p90": 5.88,
+        "p95": 6.3,
+        "max": 7.19
+      }
+    }
+  },
+  "felt": {
+    "asean": {
+      "mmi3": {
+        "cityEvents": 183,
+        "earthquakes": 115
+      },
+      "mmi4": {
+        "cityEvents": 34,
+        "earthquakes": 25
+      }
+    },
+    "thailand": {
+      "mmi3": {
+        "cityEvents": 3,
+        "earthquakes": 1
+      },
+      "mmi4": {
+        "cityEvents": 0,
+        "earthquakes": 0
+      }
+    },
+    "earthquakesByCountry": {
+      "mmi3": {
+        "Philippines": 56,
+        "Indonesia": 52,
+        "Myanmar": 5,
+        "Malaysia": 1,
+        "Timor Leste": 1
+      },
+      "mmi4": {
+        "Philippines": 13,
+        "Indonesia": 11,
+        "Myanmar": 1
+      }
+    }
+  },
+  "aftershocks": {
+    "mainshocks": 2541,
+    "aftershocks": 5107,
+    "pct": {
+      "3": {
+        "value": 99.4,
+        "ci95": [
+          99.1,
+          99.6
+        ]
+      },
+      "5": {
+        "value": 98.7,
+        "ci95": [
+          98.2,
+          99.1
+        ]
+      },
+      "11": {
+        "value": 96.6,
+        "ci95": [
+          95.7,
+          97.3
+        ]
+      },
+      "17": {
+        "value": 94.5,
+        "ci95": [
+          93.3,
+          95.5
+        ]
+      },
+      "30": {
+        "value": 90.7,
+        "ci95": [
+          88.8,
+          92.1
+        ]
+      }
+    }
+  }
+}
