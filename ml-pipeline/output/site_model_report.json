@@ -1,0 +1,481 @@
+{
+  "reference": "Shaking formula: Allen et al. (2012) without the soil term; Bangkok keeps its full current offset.\nEvery model is refitted walk-forward (10-year windows, 48 h gap). ETAS parameters end 2019-12-05,\nbefore the first scored origin.\n  select  2019-12 .. 2024-12, five folds. The first only feeds calibration; folds 2-5 are scored.\n  test    2024-12 .. 2026-12, scored for the chosen model and the current one only.\nRule fixed in advance: lowest expected log loss for MMI >= 4 on folds 2-5. Keep the current model\nunless the paired 95% interval of the gain excludes zero.\nThe reference is the same formula applied to catalogued aftershocks, scatter included. It is not\nmeasured shaking. Writes output/site_model_report.json and nothing for the Worker.",
+  "diagnosis": {
+    "countForecastOverObserved": {
+      "mean_logreg_rj40": 0.64,
+      "logreg": 0.37,
+      "rj_mc40": 0.9,
+      "etas": 0.4,
+      "poisson": 0.93
+    },
+    "observedCount": 14012,
+    "withTrueCounts": {
+      "mmi3": 0.81,
+      "mmi4": 0.88
+    }
+  },
+  "selection": {
+    "current": {
+      "mmi3": {
+        "logLoss": 0.06548,
+        "changePct95": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "forecastOverReference": 0.77
+      },
+      "mmi4": {
+        "logLoss": 0.02256,
+        "changePct95": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "forecastOverReference": 0.71
+      }
+    },
+    "current+cal": {
+      "mmi3": {
+        "logLoss": 0.06589,
+        "changePct95": [
+          -0.2,
+          0.6,
+          1.5
+        ],
+        "forecastOverReference": 0.78
+      },
+      "mmi4": {
+        "logLoss": 0.02293,
+        "changePct95": [
+          -0.4,
+          1.6,
+          3.8
+        ],
+        "forecastOverReference": 0.72
+      }
+    },
+    "no_soil": {
+      "mmi3": {
+        "logLoss": 0.06673,
+        "changePct95": [
+          0.5,
+          1.9,
+          3.6
+        ],
+        "forecastOverReference": 0.63
+      },
+      "mmi4": {
+        "logLoss": 0.02298,
+        "changePct95": [
+          -0.3,
+          1.8,
+          4.6
+        ],
+        "forecastOverReference": 0.56
+      }
+    },
+    "no_soil+cal": {
+      "mmi3": {
+        "logLoss": 0.06584,
+        "changePct95": [
+          -0.3,
+          0.5,
+          1.5
+        ],
+        "forecastOverReference": 0.77
+      },
+      "mmi4": {
+        "logLoss": 0.02286,
+        "changePct95": [
+          -0.5,
+          1.3,
+          3.4
+        ],
+        "forecastOverReference": 0.71
+      }
+    },
+    "rj": {
+      "mmi3": {
+        "logLoss": 0.07171,
+        "changePct95": [
+          4.7,
+          9.3,
+          15.7
+        ],
+        "forecastOverReference": 0.8
+      },
+      "mmi4": {
+        "logLoss": 0.02403,
+        "changePct95": [
+          0.4,
+          6.1,
+          15.5
+        ],
+        "forecastOverReference": 0.75
+      }
+    },
+    "rj+cal": {
+      "mmi3": {
+        "logLoss": 0.07185,
+        "changePct95": [
+          5.3,
+          9.5,
+          15.2
+        ],
+        "forecastOverReference": 0.78
+      },
+      "mmi4": {
+        "logLoss": 0.02433,
+        "changePct95": [
+          1.5,
+          7.4,
+          17.1
+        ],
+        "forecastOverReference": 0.8
+      }
+    },
+    "etas": {
+      "mmi3": {
+        "logLoss": 0.07254,
+        "changePct95": [
+          5.6,
+          10.5,
+          16.6
+        ],
+        "forecastOverReference": 0.44
+      },
+      "mmi4": {
+        "logLoss": 0.02479,
+        "changePct95": [
+          1.6,
+          9.1,
+          21.4
+        ],
+        "forecastOverReference": 0.37
+      }
+    },
+    "etas+cal": {
+      "mmi3": {
+        "logLoss": 0.06813,
+        "changePct95": [
+          1.2,
+          4.0,
+          6.8
+        ],
+        "forecastOverReference": 0.74
+      },
+      "mmi4": {
+        "logLoss": 0.02349,
+        "changePct95": [
+          -0.5,
+          4.1,
+          8.8
+        ],
+        "forecastOverReference": 0.69
+      }
+    },
+    "poisson": {
+      "mmi3": {
+        "logLoss": 0.06332,
+        "changePct95": [
+          -7.2,
+          -3.2,
+          -0.1
+        ],
+        "forecastOverReference": 0.81
+      },
+      "mmi4": {
+        "logLoss": 0.02175,
+        "changePct95": [
+          -11.7,
+          -3.2,
+          1.8
+        ],
+        "forecastOverReference": 0.79
+      }
+    },
+    "poisson+cal": {
+      "mmi3": {
+        "logLoss": 0.06379,
+        "changePct95": [
+          -6.3,
+          -2.5,
+          0.5
+        ],
+        "forecastOverReference": 0.79
+      },
+      "mmi4": {
+        "logLoss": 0.02222,
+        "changePct95": [
+          -10.0,
+          -1.1,
+          4.1
+        ],
+        "forecastOverReference": 0.75
+      }
+    },
+    "now_etas": {
+      "mmi3": {
+        "logLoss": 0.0683,
+        "changePct95": [
+          1.7,
+          4.2,
+          7.2
+        ],
+        "forecastOverReference": 0.54
+      },
+      "mmi4": {
+        "logLoss": 0.02348,
+        "changePct95": [
+          -0.2,
+          3.7,
+          9.7
+        ],
+        "forecastOverReference": 0.47
+      }
+    },
+    "now_etas+cal": {
+      "mmi3": {
+        "logLoss": 0.06606,
+        "changePct95": [
+          -0.4,
+          0.9,
+          2.2
+        ],
+        "forecastOverReference": 0.75
+      },
+      "mmi4": {
+        "logLoss": 0.02283,
+        "changePct95": [
+          -1.1,
+          1.2,
+          3.7
+        ],
+        "forecastOverReference": 0.69
+      }
+    },
+    "now_poisson": {
+      "mmi3": {
+        "logLoss": 0.06361,
+        "changePct95": [
+          -6.0,
+          -2.7,
+          -0.5
+        ],
+        "forecastOverReference": 0.74
+      },
+      "mmi4": {
+        "logLoss": 0.02179,
+        "changePct95": [
+          -10.0,
+          -3.2,
+          0.7
+        ],
+        "forecastOverReference": 0.68
+      }
+    },
+    "now_poisson+cal": {
+      "mmi3": {
+        "logLoss": 0.06373,
+        "changePct95": [
+          -5.9,
+          -2.5,
+          -0.1
+        ],
+        "forecastOverReference": 0.79
+      },
+      "mmi4": {
+        "logLoss": 0.02201,
+        "changePct95": [
+          -10.3,
+          -2.0,
+          2.7
+        ],
+        "forecastOverReference": 0.73
+      }
+    }
+  },
+  "best": "poisson",
+  "clearGain": false,
+  "calibration": null,
+  "alarmThresholds": {
+    "current": {
+      "threshold": 0.04,
+      "alarms": 117,
+      "expectedFollowedMmi3": 41.7,
+      "expectedFollowedMmi4": 15.4,
+      "totalMmi4": 51.2
+    },
+    "best": {
+      "threshold": 0.0515,
+      "alarms": 120,
+      "expectedFollowedMmi3": 45.3,
+      "expectedFollowedMmi4": 15.5,
+      "totalMmi4": 51.2
+    }
+  },
+  "testNote": "This period was already used to pick V8; the shadow log is the clean confirmation.",
+  "test": {
+    "current": {
+      "mmi3": {
+        "logLoss": 0.06056,
+        "changePct95": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "forecastOverReference": 0.88
+      },
+      "mmi4": {
+        "logLoss": 0.02131,
+        "changePct95": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "forecastOverReference": 0.87
+      }
+    },
+    "best": {
+      "mmi3": {
+        "logLoss": 0.05728,
+        "changePct95": [
+          -9.5,
+          -5.4,
+          -1.6
+        ],
+        "forecastOverReference": 1.02
+      },
+      "mmi4": {
+        "logLoss": 0.02038,
+        "changePct95": [
+          -11.5,
+          -4.3,
+          1.5
+        ],
+        "forecastOverReference": 1.07
+      }
+    },
+    "alarms": {
+      "asean": {
+        "0": {
+          "v8": {
+            "alarms": 295,
+            "expectedFollowedMmi3": 79.8,
+            "expectedFollowedMmi4": 25.7
+          },
+          "current": {
+            "alarms": 124,
+            "expectedFollowedMmi3": 57.3,
+            "expectedFollowedMmi4": 24.7,
+            "totalMmi4": 32.9
+          },
+          "best": {
+            "alarms": 124,
+            "expectedFollowedMmi3": 58.1,
+            "expectedFollowedMmi4": 24.2,
+            "totalMmi4": 32.9
+          }
+        },
+        "8": {
+          "v8": {
+            "alarms": 295,
+            "expectedFollowedMmi3": 78.1,
+            "expectedFollowedMmi4": 25.1
+          },
+          "current": {
+            "alarms": 123,
+            "expectedFollowedMmi3": 55.8,
+            "expectedFollowedMmi4": 23.8,
+            "totalMmi4": 32.9
+          },
+          "best": {
+            "alarms": 123,
+            "expectedFollowedMmi3": 56.6,
+            "expectedFollowedMmi4": 23.3,
+            "totalMmi4": 32.9
+          }
+        },
+        "15": {
+          "v8": {
+            "alarms": 295,
+            "expectedFollowedMmi3": 64.2,
+            "expectedFollowedMmi4": 21.4
+          },
+          "current": {
+            "alarms": 123,
+            "expectedFollowedMmi3": 46.5,
+            "expectedFollowedMmi4": 20.6,
+            "totalMmi4": 32.9
+          },
+          "best": {
+            "alarms": 123,
+            "expectedFollowedMmi3": 51.0,
+            "expectedFollowedMmi4": 20.9,
+            "totalMmi4": 32.9
+          }
+        }
+      },
+      "thailand": {
+        "0": {
+          "v8": {
+            "alarms": 27,
+            "expectedFollowedMmi3": 7.9,
+            "expectedFollowedMmi4": 1.7
+          },
+          "current": {
+            "alarms": 10,
+            "expectedFollowedMmi3": 5.3,
+            "expectedFollowedMmi4": 1.4,
+            "totalMmi4": 1.7
+          },
+          "best": {
+            "alarms": 3,
+            "expectedFollowedMmi3": 2.0,
+            "expectedFollowedMmi4": 0.7,
+            "totalMmi4": 1.7
+          }
+        },
+        "8": {
+          "v8": {
+            "alarms": 27,
+            "expectedFollowedMmi3": 7.9,
+            "expectedFollowedMmi4": 1.7
+          },
+          "current": {
+            "alarms": 10,
+            "expectedFollowedMmi3": 5.3,
+            "expectedFollowedMmi4": 1.4,
+            "totalMmi4": 1.7
+          },
+          "best": {
+            "alarms": 3,
+            "expectedFollowedMmi3": 2.0,
+            "expectedFollowedMmi4": 0.7,
+            "totalMmi4": 1.7
+          }
+        },
+        "15": {
+          "v8": {
+            "alarms": 27,
+            "expectedFollowedMmi3": 0.0,
+            "expectedFollowedMmi4": 0.0
+          },
+          "current": {
+            "alarms": 10,
+            "expectedFollowedMmi3": 0.0,
+            "expectedFollowedMmi4": 0.0,
+            "totalMmi4": 1.7
+          },
+          "best": {
+            "alarms": 3,
+            "expectedFollowedMmi3": 0.0,
+            "expectedFollowedMmi4": 0.0,
+            "totalMmi4": 1.7
+          }
+        }
+      }
+    }
+  }
+}

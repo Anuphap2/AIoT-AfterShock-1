@@ -44,7 +44,6 @@ describe('Core Level-1 Alert Engine policy', () => {
     const staleRes = evaluateIoTAlert({
       event: makeQuake(),
       estimatedMmi: 6.2,
-      epicentralDistKm: 20,
       watchLevel: 'ELEVATED',
       stale: true,
       nowMs: NOW,
@@ -59,7 +58,6 @@ describe('Core Level-1 Alert Engine policy', () => {
     const emptyRes = evaluateIoTAlert({
       event: null,
       estimatedMmi: 0,
-      epicentralDistKm: 0,
       watchLevel: null,
       stale: false,
       nowMs: NOW,
@@ -73,7 +71,6 @@ describe('Core Level-1 Alert Engine policy', () => {
     const res = evaluateIoTAlert({
       event: oldQuake,
       estimatedMmi: 6.5,
-      epicentralDistKm: 50,
       watchLevel: 'MONITOR',
       stale: false,
       nowMs: NOW,
@@ -92,7 +89,6 @@ describe('Core Level-1 Alert Engine policy', () => {
     const crit = evaluateIoTAlert({
       event: fresh,
       estimatedMmi: 5.4,
-      epicentralDistKm: 40,
       watchLevel: null,
       stale: false,
       nowMs: NOW,
@@ -114,7 +110,6 @@ describe('Core Level-1 Alert Engine policy', () => {
     const alert = evaluateIoTAlert({
       event: fresh,
       estimatedMmi: 4.2,
-      epicentralDistKm: 120,
       watchLevel: 'WATCH',
       stale: false,
       nowMs: NOW,
@@ -133,11 +128,10 @@ describe('Core Level-1 Alert Engine policy', () => {
     });
     expect(crit.alertId).not.toBe(alert.alertId);
 
-    // Post-arrival (S-wave passed or insufficient margin) must NOT fire pre-arrival buzzer
+    // Too late to warn: a clearly felt M5+ still sounds once, but never as a pre-arrival warning
     const late = evaluateIoTAlert({
       event: fresh,
       estimatedMmi: 5.4,
-      epicentralDistKm: 40,
       watchLevel: null,
       stale: false,
       nowMs: NOW,
@@ -147,20 +141,19 @@ describe('Core Level-1 Alert Engine policy', () => {
       safetyMarginSec: 5,
     });
     expect(late).toMatchObject({
-      alertId: 'impact:fresh_m62:s3',
-      shouldAlert: false,
-      buzzer: 0,
+      alertId: crit.alertId, // same id, so a device that already warned stays quiet
+      shouldAlert: true,
+      buzzer: 3,
       alertReason: 'SHAKE_POST_ARRIVAL',
       deliveryPhase: 'POST_ARRIVAL',
       preArrivalWarning: false,
       fresh: true,
     });
 
-    // Blind zone must NOT fire pre-arrival buzzer
+    // Blind zone: the same
     const blind = evaluateIoTAlert({
       event: fresh,
       estimatedMmi: 5.8,
-      epicentralDistKm: 15,
       watchLevel: null,
       stale: false,
       nowMs: NOW,
@@ -170,25 +163,39 @@ describe('Core Level-1 Alert Engine policy', () => {
       safetyMarginSec: 5,
     });
     expect(blind).toMatchObject({
-      shouldAlert: false,
-      buzzer: 0,
+      shouldAlert: true,
+      buzzer: 3,
       alertReason: 'SHAKE_POST_ARRIVAL',
       deliveryPhase: 'POST_ARRIVAL',
       preArrivalWarning: false,
     });
   });
 
+  it('sounds a mainshock only where it is clearly felt, and after the shaking only from M5', () => {
+    const at = (mag: number, estimatedMmi: number, remainingSSec = 0) => evaluateIoTAlert({
+      event: makeQuake({ id: 'q', mag, timeMs: NOW - 4 * 60_000 }),
+      estimatedMmi, watchLevel: 'MONITOR', stale: false, nowMs: NOW, remainingSSec, blindZone: false,
+    });
+    expect(at(5.0, 4.0)).toMatchObject({ shouldAlert: true, buzzer: 2, alertId: 'shake:q:s2', preArrivalWarning: false });
+    expect(at(5.0, 3.9)).toMatchObject({ shouldAlert: false, buzzer: 0, alertReason: 'NORMAL' });
+    expect(at(4.9, 4.4)).toMatchObject({ shouldAlert: false, buzzer: 0, alertId: 'impact:q:s2' });
+    // Size and distance alone used to sound here: M5.5+ within 300 km, M6.5+ within 500 km.
+    expect(at(5.6, 2.9, 60)).toMatchObject({ shouldAlert: false, buzzer: 0 });
+    expect(at(6.6, 3.8, 90)).toMatchObject({ shouldAlert: false, buzzer: 0 });
+    expect(at(7.7, 4.2, 90)).toMatchObject({ shouldAlert: true, buzzer: 2, preArrivalWarning: true });
+  });
+
   it('still sounds the aftershock alert right after a strong local mainshock has passed', () => {
     const base = {
       event: makeQuake({ id: 'near_m60', mag: 6.0, timeMs: NOW - 4 * 60_000 }),
-      estimatedMmi: 6.1, epicentralDistKm: 25, stale: false, nowMs: NOW,
+      estimatedMmi: 6.1, stale: false, nowMs: NOW,
       remainingSSec: 0, blindZone: false,
     };
     expect(evaluateIoTAlert({ ...base, watchLevel: 'ELEVATED' })).toMatchObject({
       shouldAlert: true, alertId: 'elevated:near_m60', deliveryPhase: 'SEQUENCE_FORECAST', mainshockPhase: 'PASSED',
     });
     expect(evaluateIoTAlert({ ...base, watchLevel: 'WATCH' })).toMatchObject({
-      shouldAlert: false, alertReason: 'SHAKE_POST_ARRIVAL',
+      shouldAlert: true, alertReason: 'SHAKE_POST_ARRIVAL',
     });
     // A usable countdown still wins over the sequence forecast.
     expect(evaluateIoTAlert({ ...base, watchLevel: 'ELEVATED', remainingSSec: 60 }).deliveryPhase).toBe('PRE_ARRIVAL');
@@ -200,7 +207,6 @@ describe('Core Level-1 Alert Engine policy', () => {
     const watchOnly = evaluateIoTAlert({
       event: active,
       estimatedMmi: 2.5,
-      epicentralDistKm: 80,
       watchLevel: 'WATCH',
       stale: false,
       nowMs: NOW,
@@ -209,8 +215,7 @@ describe('Core Level-1 Alert Engine policy', () => {
 
     const elevNear = evaluateIoTAlert({
       event: active,
-      estimatedMmi: 2.8,
-      epicentralDistKm: 150,
+      estimatedMmi: 4.1,
       watchLevel: 'ELEVATED',
       stale: false,
       nowMs: NOW,
@@ -225,8 +230,7 @@ describe('Core Level-1 Alert Engine policy', () => {
 
     const dippedButLatched = evaluateIoTAlert({
       event: active,
-      estimatedMmi: 2.8,
-      epicentralDistKm: 150,
+      estimatedMmi: 4.1,
       watchLevel: 'WATCH',
       elevatedLatched: true,
       stale: false,
@@ -240,10 +244,10 @@ describe('Core Level-1 Alert Engine policy', () => {
       latched: true,
     });
 
+    // Within 300 km used to be enough; now the mainshock must have been clearly felt.
     const elevFar = evaluateIoTAlert({
       event: active,
-      estimatedMmi: 1.2,
-      epicentralDistKm: 950,
+      estimatedMmi: 3.9,
       watchLevel: 'ELEVATED',
       stale: false,
       nowMs: NOW,
@@ -390,24 +394,18 @@ describe('Core Level-1 Alert Engine policy', () => {
 
   it('prioritizes fresh actionable shaking alerts over older higher-MMI events when selecting IoT event', () => {
     const freshAlertRank = rankIoTCandidate({
-      mag: 5.7,
       timeMs: NOW - 4 * 60_000,
       estimatedMmi: 4.1,
-      epicentralDistKm: 180,
       nowMs: NOW,
     });
     const oldStrongerRank = rankIoTCandidate({
-      mag: 7.2,
       timeMs: NOW - 24 * 3_600_000,
       estimatedMmi: 4.8,
-      epicentralDistKm: 400,
       nowMs: NOW,
     });
     const freshCritRank = rankIoTCandidate({
-      mag: 6.6,
       timeMs: NOW - 2 * 60_000,
       estimatedMmi: 5.2,
-      epicentralDistKm: 120,
       nowMs: NOW,
     });
 
@@ -496,8 +494,9 @@ describe('Core Level-1 Alert Engine policy', () => {
     expect(body.alertReason).toBe('SHAKE_POST_ARRIVAL');
     expect(body.deliveryPhase).toBe('POST_ARRIVAL');
     expect(body.preArrivalWarning).toBe(false);
-    expect(body.shouldAlert).toBe(false);
-    expect(body.buzzer).toBe(0);
+    // M5.2 about 10 km away is clearly felt, so the device sounds even though the shaking came first.
+    expect(body.shouldAlert).toBe(true);
+    expect(body.buzzer).toBeGreaterThan(0);
   });
 
   it('runIngestionCycle updates preliminary event fields and emits alert when authoritative revision crosses M5.5', async () => {

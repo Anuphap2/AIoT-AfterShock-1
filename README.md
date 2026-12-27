@@ -17,7 +17,7 @@
 | หมวดความสามารถ | สถานะ | ขอบเขตและข้อจำกัดที่ตรวจพบ |
 | :--- | :--- | :--- |
 | **Earthquake Monitoring** | มีแล้ว (Prototype) | `USGS / EMSC / TMD` ผ่าน Cron ทุก 60 วินาที (เสถียร ~99% ใน 811 รอบแรก); ตัวอย่างสด `EMSC` (`n=7`) เป็น **observed live-ingestion latency เบื้องต้น** (`p50=489.4s`, `p95=807.6s` — ยังไม่ถือเป็น SLA ถาวร), `TMD` (`n=1`, `insufficient_sample`), `USGS` (`n=0`, `no_data`) |
-| **Aftershock Forecasting** | ต้นแบบที่มีหลักฐานสนับสนุน | `LogReg-55 + Spatial ETAS + b-positive` + **Policy `V8`** (3-Tier + Two-Stage + Dynamic Latch): `WATCH` เงียบ `97.9%` (`233/238`), `ELEVATED` **`124/26/114`** (**Precision `82.7%`**, Recall `52.1%`, ลด FP `48 → 26` / `−45.8%`) — ไม่ใช่ระบบเตือนภัยชีวิต 80%/80% ทุกขนาด |
+| **Aftershock Forecasting** | ต้นแบบที่มีหลักฐานสนับสนุน | `LogReg-55 + Spatial ETAS + b-positive` + **Policy `V8`** (3-Tier + Two-Stage + Dynamic Latch): `WATCH` เงียบ `97.9%` (`233/238`, 2 ปีล่าสุด), `ELEVATED` 10 ปี (`5,158` เหตุ) **Precision `75.0%`**, Recall `47.5%`; 2 ปีล่าสุด (`1,120` เหตุ) `124/26/114` Precision `82.7%`, Recall `52.1%` — ไม่ใช่ระบบเตือนภัยชีวิต 80%/80% ทุกขนาด |
 | **Seismic Impact Estimation** | มีแล้ว (1D Uncalibrated) | `Allen (2012)` MMI + `Vs30` + กรอบแอ่งดินอ่อนกรุงเทพฯ + ตาราง `AK135` 1D (`VALIDATED` เทียบ TauP ในโดเมน แต่ยังไม่เทียบสถานีตรวจวัดจริงในไทย/อาเซียน) |
 | **True EEW** | **ยังไม่มี / ยังไม่ผ่านการพิสูจน์** | ข้อมูล Catalog สาธารณะช้ากว่าคลื่น S ระดับนาที จึงไม่สามารถอ้างเป็นการเตือนก่อนคลื่น S ในเหตุจริงได้ |
 
@@ -79,7 +79,27 @@ AIoT-AfterShock-1/
 - **Bayesian Update:** ใช้ `bayesMc = 3.5` ในการอัปเดตค่า `a` เพื่อคงความตรงกันกับโมเดล ML และรายงานค่า `catalogMcEstimated = 4.5` ควบคู่กันเพื่อความโปร่งใส
 - **Model Registry (`/api/health`):** แยกชื่อโมเดลตามหน้าที่ชัดเจน (`aftershockWatch: LogReg-55 + Spatial ETAS + b-positive`, `legacyMlComparison: RandomForest-12`, `physicsModel: RJ89-Bayesian`, `spatialModel: Spatial-ETAS`, `travelTimeModel: AK135-1D (0-6000km, depth 0-700km)`) โดยคีย์ `walk.rf` ใน `primary_report.json` ยังคงชื่อเดิมไว้เพื่อความเข้ากันได้กับหน้าเว็บเก่า
 
-## ผลทดสอบย้อนหลัง (Out-of-Time, 1,120 เหตุ)
+## ผลหลัก: ทดสอบย้อนหลัง 10 ปี (5,158 เหตุ)
+
+ช่วง `2016-12-14` ถึง `2026-12-14` เทรนใหม่ทุกปีด้วยข้อมูลก่อนหน้าเท่านั้น คำถามคือ จะมีอาฟเตอร์ช็อก `M ≥ 4` ใน 48 ชม. หรือไม่ (`eval_ten_year_backtest.py` → `output/ten_year_backtest_report.json`)
+
+| ระดับ | เตือนถูก (`TP`) | เตือนผิด (`FP`) | พลาด (`FN`) | เงียบถูก (`TN`) | Precision | Recall | F1 |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **`ELEVATED` (Policy `V8`, ใช้อยู่จริง)** | **475** | **158** | **526** | **3,999** | **75.0%** | **47.5%** | **0.581** |
+| `WATCH` (ไฟเหลือง ไม่มีเสียง) | 944 | 2,933 | 57 | 1,224 | 24.3% | 94.3% | 0.387 |
+
+| ขนาดเหตุหลัก (`ELEVATED`) | จับได้ | Recall | Precision |
+| :--- | :---: | :---: | :---: |
+| `M4.8–5.2` | 124 / 511 | 24% | 89% |
+| `M5.3–5.7` | 141 / 263 | 54% | 69% |
+| `M5.8` ขึ้นไป | 210 / 227 | 93% | 72% |
+
+- ฟิต ETAS ใหม่จากข้อมูลที่จบก่อนช่วงทดสอบ ตัวเลขชุดเก่าก่อนแก้ข้อมูลรั่วคือ `477 / 164 / 524 / 3,993`
+- กฎ `V8` ออกแบบจากข้อมูล `2023-12` ถึง `2026-12` ปีท้ายๆ จึงไม่ใช่การทดสอบกฎที่อิสระเต็มที่
+- ถือว่าข้อมูลมาถึงทันที ของจริงข้อมูลเปิดมาช้าราว 7–13 นาที
+- Precision `82.7%` และ `M6.1+` ครบ `24/24` เป็นผลของ 2 ปีล่าสุด (`1,120` เหตุ) เท่านั้น ใน 10 ปี `M6.1+` จับได้ `125/135`
+
+## ผลทดสอบ 2 ปีล่าสุด (Out-of-Time, 1,120 เหตุ)
 
 ช่วงทดสอบ: **`2024-12-14` ถึง `2026-12-14`** (`n = 1,120`, เหตุหลักที่มีอาฟเตอร์ช็อกตามจริง `238` ลำดับ, เหตุที่ไม่มี `882` ลำดับ, ลูกหลง `M ≥ 4` รวม `1,098` เหตุ) เลือกเกณฑ์ `low` / `high` จากปี Validation (`2023-12-12..2024-12-12`, `ELEVATED_MIN_PREC = 0.70`) เท่านั้น
 
@@ -166,8 +186,9 @@ AIoT-AfterShock-1/
   - **Overlapping Sequence Ranking (`assignClusterAndRole`):** ประเมิน active sequences ที่ครอบคลุมเหตุการณ์ใหม่ **ทั้งหมด** แล้วจัดอันดับด้วย `distKm / aftershockZoneKm` → `distKm` → `updatedMs` → `mainMag` (ไม่เลือกแค่เหตุที่ขนาดใหญ่กว่า)
   - **S-wave Pre-Arrival Gate (Type A vs Type B):**
     - **Type A (`PRE_ARRIVAL`):** ยิง Buzzer (`SHAKE_CRITICAL` = 3 / `SHAKE_ALERT` = 2, `alertId = shake:{id}:s{severity}`) **เฉพาะเมื่อ** `!blindZone && remainingSSec > downstreamLatencySec + 5s` โดย `downstreamLatencySec` วัดเฉพาะช่วงปลายทาง **Worker → ESP32 (`p95` จาก `alert_acks`)** หรือ fallback `20s` (poll 15s + margin 5s) — **ไม่นำ `origin → Worker receipt` มานับซ้ำ** เพราะ `remainingSSec` หักเวลาตั้งแต่เกิดเหตุไปแล้ว
-    - **Type B (`POST_ARRIVAL`):** หากคลื่น S มาถึงแล้วหรืออยู่ใน Blind Zone จะรายงาน `alertReason: 'SHAKE_POST_ARRIVAL'`, `preArrivalWarning: false`, `buzzer: 0` (แสดงผลกระทบเหตุการณ์ตรงไปตรงมา ไม่อ้างว่าเตือนก่อนคลื่นถึง)
-  - **Persisted 48h `ELEVATED` Latch (`elevated_latches`):** เมื่อเหตุหลักเข้า `ELEVATED` ครั้งแรกภายใน 48 ชม. จะบันทึกค้างไว้ใน D1 จนถึง **`originMs + 48 ชม.`** (หน้าต่างเดียวกับ `y48`) และเก็บ `max_probability` แม้รอบถัดไปคะแนนลดลงมาที่ `WATCH` ก็ไม่ลบสถานะเดิม (`AFTERSHOCK_ELEVATED`, `buzzer: 2` ในรัศมี 300 กม. หรือ `MMI ≥ 3.0`)
+    - **Type B (`POST_ARRIVAL`):** หากคลื่น S มาถึงแล้วหรืออยู่ใน Blind Zone จะรายงาน `alertReason: 'SHAKE_POST_ARRIVAL'`, `preArrivalWarning: false` และส่งเสียงหนึ่งครั้งเมื่อจุดนั้นสั่นชัดและเหตุ **M ≥ 5.0** (ใช้ `alertId` เดียวกับ Type A จึงไม่ดังซ้ำ) ส่วนเหตุเล็กกว่านั้น `buzzer: 0` (ไม่อ้างว่าเตือนก่อนคลื่นถึง)
+    - **เสียงทุกแบบดังเฉพาะจุดที่คำนวณแล้วสั่นชัด (`MMI ≥ 4.0`)** ไม่ดูขนาดหรือระยะอย่างเดียวอีกต่อไป
+  - **Persisted 48h `ELEVATED` Latch (`elevated_latches`):** เมื่อเหตุหลักเข้า `ELEVATED` ครั้งแรกภายใน 48 ชม. จะบันทึกค้างไว้ใน D1 จนถึง **`originMs + 48 ชม.`** (หน้าต่างเดียวกับ `y48`) และเก็บ `max_probability` แม้รอบถัดไปคะแนนลดลงมาที่ `WATCH` ก็ไม่ลบสถานะเดิม (`AFTERSHOCK_ELEVATED`, `buzzer: 2` เฉพาะจุดที่เหตุหลักสั่นชัด `MMI ≥ 4.0`)
   - **Event Revision Upsert (`alert_events`):** ใช้ `ON CONFLICT(alert_key) DO UPDATE` แทน `INSERT OR IGNORE` โดยเพิ่ม `revision` เมื่อ `severity`, `|Δmag| ≥ 0.05`, `|Δdepth| ≥ 1 กม.`, `|Δlat| ≥ 0.01°`, `|Δlon| ≥ 0.01°` หรือ `place` เปลี่ยน และใส่ `s{severity}` ใน `alertId` ของการสั่นเพื่อให้อุปกรณ์แจ้งเตือนซ้ำได้เฉพาะตอนยกระดับความรุนแรง (เช่น `2 → 3`)
   - `WATCH` และเหตุเก่า/ข้อมูลค้าง (`stale`) **ไม่ส่งเสียงเตือน**
 - **Latency & Device Ack (`GET /api/latency`, `POST /api/iot/ack`):**

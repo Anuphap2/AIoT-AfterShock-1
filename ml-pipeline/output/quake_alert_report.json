@@ -1,0 +1,599 @@
+{
+  "method": "How complete, how late and how accurate is the earthquake notification itself?\n\nRun fetch_quake_alerts.py first. Reads files only; writes output/quake_alert_report.json.\n  live   what the deployed Worker stored and when, since receipts began on 2026-12-19\n  year   what the sources published over one year, using USGS product history\nGEOFON is the only catalogue here that the Worker does not read, so it is the independent check.\nA USGS event counts as published when the earliest retained origin from USGS itself (\"us\") appeared;\ntsunami-centre origins are left out because some carry a wrong clock. If that is over a day after the\nearthquake, the first version was not kept or the event was added late, so its delay is unknown.\n",
+  "counts": {
+    "usgs": 4156,
+    "emsc": 4438,
+    "geofon": 1616
+  },
+  "live": {
+    "window": [
+      "2026-12-19 17:41:46.469000",
+      "2026-12-26 14:23:06.478000"
+    ],
+    "storedShareOf": {
+      "usgs": {
+        "M4.0+": {
+          "found": 20,
+          "of": 20,
+          "pct": 100.0,
+          "low": 83.9,
+          "high": 100.0
+        },
+        "M4.5+": {
+          "found": 10,
+          "of": 10,
+          "pct": 100.0,
+          "low": 72.2,
+          "high": 100.0
+        },
+        "M5.0+": {
+          "found": 4,
+          "of": 4,
+          "pct": 100.0,
+          "low": 51.0,
+          "high": 100.0
+        }
+      },
+      "emsc": {
+        "M4.0+": {
+          "found": 44,
+          "of": 44,
+          "pct": 100.0,
+          "low": 92.0,
+          "high": 100.0
+        },
+        "M4.5+": {
+          "found": 16,
+          "of": 16,
+          "pct": 100.0,
+          "low": 80.6,
+          "high": 100.0
+        },
+        "M5.0+": {
+          "found": 4,
+          "of": 4,
+          "pct": 100.0,
+          "low": 51.0,
+          "high": 100.0
+        }
+      },
+      "geofon": {
+        "M4.0+": {
+          "found": 12,
+          "of": 12,
+          "pct": 100.0,
+          "low": 75.7,
+          "high": 100.0
+        },
+        "M4.5+": {
+          "found": 8,
+          "of": 8,
+          "pct": 100.0,
+          "low": 67.6,
+          "high": 100.0
+        },
+        "M5.0+": {
+          "found": 4,
+          "of": 4,
+          "pct": 100.0,
+          "low": 51.0,
+          "high": 100.0
+        }
+      }
+    },
+    "workerSummary7Days": [
+      {
+        "source": "USGS",
+        "sampleCount": 17,
+        "p50Sec": 1540.3,
+        "p95Sec": 6621.7,
+        "maxSec": 6621.7
+      },
+      {
+        "source": "TMD",
+        "sampleCount": 26,
+        "p50Sec": 610.4,
+        "p95Sec": 3114.4,
+        "maxSec": 3951.9
+      },
+      {
+        "source": "EMSC",
+        "sampleCount": 264,
+        "p50Sec": 617.7,
+        "p95Sec": 2374.3,
+        "maxSec": 6940.4
+      }
+    ],
+    "recentReceipts": {
+      "EMSC": {
+        "minutes": {
+          "n": 80,
+          "median": 9.9,
+          "p90": 26.55,
+          "p95": 53.4,
+          "max": 115.67
+        },
+        "withinFresh": {
+          "found": 73,
+          "of": 80,
+          "pct": 91.2,
+          "low": 83.0,
+          "high": 95.7
+        }
+      },
+      "TMD": {
+        "minutes": {
+          "n": 8,
+          "median": 10.86,
+          "p90": 18.31,
+          "p95": 22.48,
+          "max": 26.66
+        },
+        "withinFresh": {
+          "found": 8,
+          "of": 8,
+          "pct": 100.0,
+          "low": 67.6,
+          "high": 100.0
+        }
+      },
+      "USGS": {
+        "minutes": {
+          "n": 8,
+          "median": 17.33,
+          "p90": 43.44,
+          "p95": 45.07,
+          "max": 46.69
+        },
+        "withinFresh": {
+          "found": 5,
+          "of": 8,
+          "pct": 62.5,
+          "low": 30.6,
+          "high": 86.3
+        }
+      }
+    },
+    "secondsFromSourceUpdateToReceipt": {
+      "EMSC": {
+        "n": 80,
+        "median": 27.89,
+        "p90": 35.48,
+        "p95": 54.61,
+        "max": 64.97
+      },
+      "USGS": {
+        "n": 8,
+        "median": 66.75,
+        "p90": 90.1,
+        "p95": 101.17,
+        "max": 112.23
+      }
+    },
+    "storedEvents": 546,
+    "storedTwice": [
+      {
+        "ids": [
+          "usgs_us7000u8l8",
+          "emsc_20261226_0000035"
+        ],
+        "mag": [
+          4.1,
+          4.1
+        ],
+        "km": 59,
+        "seconds": 5.8
+      },
+      {
+        "ids": [
+          "usgs_us7000u890",
+          "emsc_20261224_0000032"
+        ],
+        "mag": [
+          4.6,
+          4.6
+        ],
+        "km": 104,
+        "seconds": 15.9
+      },
+      {
+        "ids": [
+          "emsc_20261222_0000211",
+          "usgs_us7000u7vv"
+        ],
+        "mag": [
+          3.9,
+          4.4
+        ],
+        "km": 74,
+        "seconds": 0.7
+      },
+      {
+        "ids": [
+          "emsc_20261217_0000275",
+          "usgs_us7000u6uf"
+        ],
+        "mag": [
+          4.5,
+          4.5
+        ],
+        "km": 4,
+        "seconds": 0.4
+      },
+      {
+        "ids": [
+          "usgs_us7000u6iq",
+          "emsc_20261216_0000129"
+        ],
+        "mag": [
+          4.9,
+          4.9
+        ],
+        "km": 17,
+        "seconds": 0.2
+      }
+    ],
+    "firstSourceM4": [
+      {
+        "mag": 4.5,
+        "minutes": 17.9,
+        "source": "USGS"
+      },
+      {
+        "mag": 4.2,
+        "minutes": 10.8,
+        "source": "EMSC"
+      },
+      {
+        "mag": 5.4,
+        "minutes": 10.6,
+        "source": "EMSC"
+      },
+      {
+        "mag": 4.0,
+        "minutes": 12.0,
+        "source": "EMSC"
+      },
+      {
+        "mag": 5.1,
+        "minutes": 11.3,
+        "source": "EMSC"
+      },
+      {
+        "mag": 4.2,
+        "minutes": 9.8,
+        "source": "EMSC"
+      },
+      {
+        "mag": 4.5,
+        "minutes": 8.4,
+        "source": "EMSC"
+      },
+      {
+        "mag": 5.5,
+        "minutes": 7.3,
+        "source": "EMSC"
+      },
+      {
+        "mag": 4.0,
+        "minutes": 4.6,
+        "source": "EMSC"
+      },
+      {
+        "mag": 4.0,
+        "minutes": 17.2,
+        "source": "EMSC"
+      },
+      {
+        "mag": 4.2,
+        "minutes": 42.0,
+        "source": "USGS"
+      },
+      {
+        "mag": 4.3,
+        "minutes": 12.1,
+        "source": "EMSC"
+      },
+      {
+        "mag": 4.1,
+        "minutes": 9.8,
+        "source": "EMSC"
+      },
+      {
+        "mag": 4.1,
+        "minutes": 9.8,
+        "source": "EMSC"
+      },
+      {
+        "mag": 5.5,
+        "minutes": 8.5,
+        "source": "EMSC"
+      },
+      {
+        "mag": 4.3,
+        "minutes": 39.6,
+        "source": "USGS"
+      },
+      {
+        "mag": 4.8,
+        "minutes": 57.7,
+        "source": "EMSC"
+      }
+    ],
+    "strongShakingVersusFastestAlert": {
+      "M6.0": {
+        "km": 120.0,
+        "sWaveMinutes": 0.5,
+        "afterShaking": true
+      },
+      "M7.0": {
+        "km": 350.0,
+        "sWaveMinutes": 1.5,
+        "afterShaking": true
+      },
+      "M7.8": {
+        "km": 840.0,
+        "sWaveMinutes": 3.5,
+        "afterShaking": true
+      }
+    },
+    "majorAlerts": {
+      "2026-12-26 21:08 190 km SSE of Baubau, Indonesia": {
+        "alertMag": 5.5,
+        "minutes": 7.3,
+        "usgs": 5.5,
+        "emsc": 5.5,
+        "geofon": 5.49
+      },
+      "2026-12-25 21:52 199 km N of Palu, Indonesia": {
+        "alertMag": 5.5,
+        "minutes": 8.5,
+        "usgs": 5.5,
+        "emsc": 5.5,
+        "geofon": 5.41
+      },
+      "2026-12-24 14:37 MINDANAO, PHILIPPINES": {
+        "alertMag": 5.6,
+        "minutes": 6.7,
+        "usgs": 5.3,
+        "emsc": 5.3,
+        "geofon": 5.26
+      },
+      "2026-12-22 09:30 SOUTHERN SUMATRA, INDONESIA": {
+        "alertMag": 5.5,
+        "minutes": 16.6,
+        "usgs": 5.0,
+        "emsc": 5.0,
+        "geofon": 5.0
+      }
+    },
+    "majorEventsWithoutAlert": []
+  },
+  "year": {
+    "matchedByChance": {
+      "found": 49,
+      "of": 502,
+      "pct": 9.8,
+      "low": 7.5,
+      "high": 12.7
+    },
+    "coverageOfGeofon": {
+      "usgs": {
+        "M5.0+": {
+          "found": 502,
+          "of": 502,
+          "pct": 100.0,
+          "low": 99.2,
+          "high": 100.0
+        },
+        "M5.5+": {
+          "found": 93,
+          "of": 93,
+          "pct": 100.0,
+          "low": 96.0,
+          "high": 100.0
+        },
+        "M6.0+": {
+          "found": 29,
+          "of": 29,
+          "pct": 100.0,
+          "low": 88.3,
+          "high": 100.0
+        }
+      },
+      "emsc": {
+        "M5.0+": {
+          "found": 502,
+          "of": 502,
+          "pct": 100.0,
+          "low": 99.2,
+          "high": 100.0
+        },
+        "M5.5+": {
+          "found": 93,
+          "of": 93,
+          "pct": 100.0,
+          "low": 96.0,
+          "high": 100.0
+        },
+        "M6.0+": {
+          "found": 29,
+          "of": 29,
+          "pct": 100.0,
+          "low": 88.3,
+          "high": 100.0
+        }
+      },
+      "either": {
+        "M5.0+": {
+          "found": 502,
+          "of": 502,
+          "pct": 100.0,
+          "low": 99.2,
+          "high": 100.0
+        },
+        "M5.5+": {
+          "found": 93,
+          "of": 93,
+          "pct": 100.0,
+          "low": 96.0,
+          "high": 100.0
+        },
+        "M6.0+": {
+          "found": 29,
+          "of": 29,
+          "pct": 100.0,
+          "low": 88.3,
+          "high": 100.0
+        }
+      }
+    },
+    "usgsFirstPublished": {
+      "M5.0+": {
+        "minutes": {
+          "n": 475,
+          "median": 17.4,
+          "p90": 24.59,
+          "p95": 38.35,
+          "max": 1145.46
+        },
+        "laterThanFresh": {
+          "found": 35,
+          "of": 475,
+          "pct": 7.4,
+          "low": 5.3,
+          "high": 10.1
+        },
+        "unknown": 29
+      },
+      "M5.5+": {
+        "minutes": {
+          "n": 101,
+          "median": 16.64,
+          "p90": 19.85,
+          "p95": 21.92,
+          "max": 58.58
+        },
+        "laterThanFresh": {
+          "found": 3,
+          "of": 101,
+          "pct": 3.0,
+          "low": 1.0,
+          "high": 8.4
+        },
+        "unknown": 6
+      },
+      "M6.0+": {
+        "minutes": {
+          "n": 30,
+          "median": 15.86,
+          "p90": 19.52,
+          "p95": 39.44,
+          "max": 58.58
+        },
+        "laterThanFresh": {
+          "found": 2,
+          "of": 30,
+          "pct": 6.7,
+          "low": 1.8,
+          "high": 21.3
+        },
+        "unknown": 1
+      }
+    },
+    "eventsWithSeveralVersions": {
+      "found": 461,
+      "of": 504,
+      "pct": 91.5,
+      "low": 88.7,
+      "high": 93.6
+    },
+    "firstVersusLatest": {
+      "magnitude": {
+        "n": 461,
+        "median": 0.0,
+        "p90": 0.2,
+        "p95": 0.2,
+        "max": 0.5
+      },
+      "epicentreKm": {
+        "n": 461,
+        "median": 6.84,
+        "p90": 15.88,
+        "p95": 20.19,
+        "max": 49.06
+      },
+      "depthKm": {
+        "n": 461,
+        "median": 1.13,
+        "p90": 23.27,
+        "p95": 29.02,
+        "max": 56.08
+      }
+    },
+    "majorThreshold": {
+      "startedBelow": {
+        "found": 4,
+        "of": 97,
+        "pct": 4.1,
+        "low": 1.6,
+        "high": 10.1
+      },
+      "endedBelow": {
+        "found": 17,
+        "of": 110,
+        "pct": 15.5,
+        "low": 9.9,
+        "high": 23.4
+      }
+    },
+    "usgsVersusEmsc": {
+      "M4+": {
+        "magnitude": {
+          "n": 3353,
+          "median": 0.0,
+          "p90": 0.3,
+          "p95": 0.4,
+          "max": 1.0
+        },
+        "epicentreKm": {
+          "n": 3353,
+          "median": 7.5,
+          "p90": 30.7,
+          "p95": 44.05,
+          "max": 192.43
+        },
+        "notMergedByWorker": {
+          "found": 138,
+          "of": 3353,
+          "pct": 4.1,
+          "low": 3.5,
+          "high": 4.8
+        }
+      },
+      "M5+": {
+        "magnitude": {
+          "n": 502,
+          "median": 0.0,
+          "p90": 0.1,
+          "p95": 0.2,
+          "max": 0.5
+        },
+        "epicentreKm": {
+          "n": 502,
+          "median": 7.51,
+          "p90": 16.33,
+          "p95": 20.01,
+          "max": 49.06
+        },
+        "notMergedByWorker": {
+          "found": 0,
+          "of": 502,
+          "pct": 0.0,
+          "low": 0.0,
+          "high": 0.8
+        }
+      }
+    }
+  }
+}

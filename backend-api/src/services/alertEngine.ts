@@ -12,6 +12,11 @@ export const TWO_STAGE_MIN_SUBEVENTS = 2;
 export const WATCH_QUIET_ADVISORY_HOURS = 3;
 export const MAJOR_MAINSHOCK_MAG = 5.5;
 export const CRITICAL_MAINSHOCK_MAG = 6.5;
+/** Clearly felt at the site. Distance alone never sounds the buzzer. */
+export const FELT_MMI = 4;
+export const STRONG_MMI = 5;
+/** From this size a clearly felt quake sounds even when the news arrives after the shaking. */
+export const POST_ARRIVAL_SOUND_MAG = 5;
 export const DEFAULT_SAFETY_MARGIN_SEC = 5;
 /**
  * Conservative downstream delivery fallback (15s ESP32 poll interval + 5s network/TLS margin).
@@ -193,7 +198,9 @@ export function evaluateAlertTier(ctx: AlertTierContext): AlertTierDecision {
 /**
  * Pure, deterministic IoT alerting policy.
  * - Never triggers buzzer when feed is stale or missing.
- * - Never triggers mainshock pre-arrival buzzer after S-wave arrival or inside the blind zone.
+ * - Mainshock and aftershock alerts sound only where the mainshock should be clearly felt (MMI >= FELT_MMI).
+ * - Never claims a pre-arrival warning after S-wave arrival or inside the blind zone. A clearly felt M5+
+ *   still sounds once then, as news of what happened, under the same alertId as a warning would have had.
  * - Distinguishes PRE_ARRIVAL warning from POST_ARRIVAL detected impact honestly.
  * - After the S-wave has passed, falls through to the aftershock decision: the first minutes
  *   carry the highest aftershock rate and must not be masked by the finished mainshock.
@@ -203,7 +210,6 @@ export function evaluateAlertTier(ctx: AlertTierContext): AlertTierDecision {
 export function evaluateIoTAlert(params: {
   event: Pick<StoredQuake, 'id' | 'mag' | 'timeMs'> | null;
   estimatedMmi: number;
-  epicentralDistKm: number;
   watchLevel: 'MONITOR' | 'WATCH' | 'ELEVATED' | null;
   stale: boolean;
   nowMs: number;
@@ -215,13 +221,12 @@ export function evaluateIoTAlert(params: {
   systemLatencySec?: number;
   safetyMarginSec?: number;
   elevatedLatched?: boolean;
-  /** Site policy only: judge the event by shaking at the site, without V8's distance rules. */
+  /** Site policy only: judge the event by this shaking value instead of the median estimate. */
   siteMmiOnly?: number;
 }): IoTAlertDecision {
   const {
     event,
     estimatedMmi,
-    epicentralDistKm,
     watchLevel,
     stale,
     nowMs,
@@ -266,13 +271,13 @@ export function evaluateIoTAlert(params: {
   const v8 = siteMmiOnly === undefined;
   const shakeMmi = siteMmiOnly ?? estimatedMmi;
   const isCriticalShake =
-    freshMainshock && (shakeMmi >= 5.0 || (v8 && event.mag >= CRITICAL_MAINSHOCK_MAG && epicentralDistKm <= 500));
+    freshMainshock && shakeMmi >= STRONG_MMI;
   const isAlertShake =
-    freshMainshock && (shakeMmi >= 4.0 || (v8 && event.mag >= MAJOR_MAINSHOCK_MAG && epicentralDistKm <= 300));
+    freshMainshock && shakeMmi >= FELT_MMI;
 
   const effectiveElevated = watchLevel === 'ELEVATED' || elevatedLatched;
   const aftershockAlert =
-    freshSequence && effectiveElevated && (!v8 || epicentralDistKm <= 300 || estimatedMmi >= 3.0);
+    freshSequence && effectiveElevated && (!v8 || estimatedMmi >= FELT_MMI);
 
   const mainshockPhase: MainshockPhase = !(isCriticalShake || isAlertShake)
     ? 'NONE'
@@ -300,10 +305,11 @@ export function evaluateIoTAlert(params: {
         alertAgeSec: ageSec,
       };
     }
+    const sounds = event.mag >= POST_ARRIVAL_SOUND_MAG;
     return {
-      alertId: `impact:${event.id}:s${severity}`,
-      shouldAlert: false,
-      buzzer: 0,
+      alertId: `${sounds ? 'shake' : 'impact'}:${event.id}:s${severity}`,
+      shouldAlert: sounds,
+      buzzer: sounds ? severity : 0,
       alertReason: 'SHAKE_POST_ARRIVAL',
       deliveryPhase: 'POST_ARRIVAL',
       mainshockPhase,
@@ -395,20 +401,18 @@ export interface IoTCandidateRank {
  * Ensures a fresh actionable shaking alert is never masked by an older higher-MMI event.
  */
 export function rankIoTCandidate(params: {
-  mag: number;
   timeMs: number;
   estimatedMmi: number;
-  epicentralDistKm: number;
   nowMs: number;
 }): IoTCandidateRank {
-  const { mag, timeMs, estimatedMmi, epicentralDistKm, nowMs } = params;
+  const { timeMs, estimatedMmi, nowMs } = params;
   const ageMs = nowMs - timeMs;
   const freshMainshock = ageMs >= -60_000 && ageMs <= MAINSHOCK_FRESH_MS;
 
   let tier: 0 | 1 | 2 | 3 = 0;
-  if (freshMainshock && (estimatedMmi >= 5.0 || (mag >= CRITICAL_MAINSHOCK_MAG && epicentralDistKm <= 500))) {
+  if (freshMainshock && estimatedMmi >= STRONG_MMI) {
     tier = 3;
-  } else if (freshMainshock && (estimatedMmi >= 4.0 || (mag >= MAJOR_MAINSHOCK_MAG && epicentralDistKm <= 300))) {
+  } else if (freshMainshock && estimatedMmi >= FELT_MMI) {
     tier = 2;
   } else if (freshMainshock && estimatedMmi >= 2.5) {
     tier = 1;

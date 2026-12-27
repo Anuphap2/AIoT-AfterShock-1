@@ -27,18 +27,19 @@ describe('Site hazard', () => {
     }
   });
 
-  it('sounds beside a dangerous sequence but stays silent 280 km away, where V8 still buzzes', () => {
+  it('sounds beside a dangerous sequence but stays silent 280 km away under both policies', () => {
     const near = predict(19.75);
     const far = predict(19.75 - 280 / 111.2);
     expect(near.siteHazard!.tier).toBe('SOUND');
     expect(far.siteImpact.epicentralDistKm).toBeGreaterThan(275);
     expect(far.siteHazard!.p4).toBeLessThan(SITE_SOUND_P4);
-    const ask = (site: boolean) => evaluateIoTAlert({
+    const ask = (site: boolean, at = far) => evaluateIoTAlert({
       event: { id: 'm63', mag: 6.3, timeMs: 0 }, nowMs: 7 * HOUR, stale: false,
-      estimatedMmi: far.siteImpact.estimatedMmi, epicentralDistKm: far.siteImpact.epicentralDistKm,
-      watchLevel: site ? 'WATCH' : 'ELEVATED', siteMmiOnly: site ? far.siteImpact.estimatedMmiUpper : undefined,
+      estimatedMmi: at.siteImpact.estimatedMmi,
+      watchLevel: site ? 'WATCH' : 'ELEVATED', siteMmiOnly: site ? at.siteImpact.estimatedMmiUpper : undefined,
     });
-    expect(ask(false).shouldAlert).toBe(true);
+    expect(ask(false, near).shouldAlert).toBe(true);
+    expect(ask(false).shouldAlert).toBe(false);
     expect(ask(true)).toMatchObject({ shouldAlert: false, buzzer: 0 });
   });
 
@@ -126,7 +127,9 @@ describe('Site hazard', () => {
     const get = async (mode: string, lat: number) => (await app.request(
       `/api/iot/status?eventId=m63&lat=${lat}&lon=99.72`, {}, { DB, SITE_ALERT_MODE: mode })).json() as Promise<Record<string, unknown>>;
     const farLat = 19.75 - 280 / 111.2;
-    expect(await get('shadow', farLat)).toMatchObject({ shouldAlert: true, tier: 'ELEVATED', siteTier: expect.any(String) });
+    // Not clearly felt 280 km away, so silent there; the sequence itself is still ELEVATED.
+    expect(await get('shadow', farLat)).toMatchObject({ shouldAlert: false, buzzer: 0, tier: 'ELEVATED', siteTier: expect.any(String) });
+    expect(await get('shadow', 19.75)).toMatchObject({ shouldAlert: true, buzzer: 2, alertReason: 'AFTERSHOCK_ELEVATED' });
     const far = await get('active', farLat);
     expect(far).toMatchObject({ shouldAlert: false, buzzer: 0, elevatedLatched: false });
     expect(far.tier).not.toBe('ELEVATED');

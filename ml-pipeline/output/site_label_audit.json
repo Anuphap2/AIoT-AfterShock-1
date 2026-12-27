@@ -1,0 +1,76 @@
+{
+  "countModel": "mean_logreg_rj40",
+  "unit": "site x sequence x checkpoint within 500 km, next 24 h",
+  "select": {
+    "mmi3": {
+      "forecast": 722.1,
+      "medianReference": 487,
+      "consistentReference": 1039.6,
+      "ratioBefore": 1.48,
+      "ratioAfter": 0.69,
+      "rjOnly": {
+        "forecast": 902.8,
+        "ratioAfter": 0.87
+      },
+      "thailandRjOnly": {
+        "predicted": 26.39524,
+        "expected": 27.15176,
+        "brier": 0.01599,
+        "logLoss": 0.07938
+      }
+    },
+    "mmi4": {
+      "forecast": 195.0,
+      "medianReference": 143,
+      "consistentReference": 316.2,
+      "ratioBefore": 1.36,
+      "ratioAfter": 0.62,
+      "rjOnly": {
+        "forecast": 253.3,
+        "ratioAfter": 0.8
+      },
+      "thailandRjOnly": {
+        "predicted": 5.61628,
+        "expected": 5.29645,
+        "brier": 0.00317,
+        "logLoss": 0.01992
+      }
+    }
+  },
+  "test": {
+    "mmi3": {
+      "forecast": 486.1,
+      "medianReference": 356,
+      "consistentReference": 625.6,
+      "ratioBefore": 1.37,
+      "ratioAfter": 0.78,
+      "rjOnly": {
+        "forecast": 537.7,
+        "ratioAfter": 0.86
+      },
+      "thailandRjOnly": {
+        "predicted": 12.87858,
+        "expected": 6.72685,
+        "brier": 0.00277,
+        "logLoss": 0.01416
+      }
+    },
+    "mmi4": {
+      "forecast": 153.7,
+      "medianReference": 81,
+      "consistentReference": 209.2,
+      "ratioBefore": 1.9,
+      "ratioAfter": 0.73,
+      "rjOnly": {
+        "forecast": 178.9,
+        "ratioAfter": 0.85
+      },
+      "thailandRjOnly": {
+        "predicted": 2.81086,
+        "expected": 2.41954,
+        "brier": 0.00164,
+        "logLoss": 0.00652
+      }
+    }
+  }
+}

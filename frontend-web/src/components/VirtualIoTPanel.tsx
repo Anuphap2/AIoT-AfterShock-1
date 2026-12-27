@@ -33,7 +33,8 @@ interface VirtualIoTPanelProps {
 const ALERT_REASON: Record<string, [th: string, en: string, zh: string]> = {
   SHAKE_CRITICAL: ['แรงสั่นระดับวิกฤตกำลังมาถึงคุณ ส่งเสียงเตือน', 'Severe shaking is on its way to you. Buzzer on.', '强震即将到达您所在位置，蜂鸣器鸣响。'],
   SHAKE_ALERT: ['แรงสั่นชัดเจนกำลังมาถึงคุณ ส่งเสียงเตือน', 'Noticeable shaking is on its way to you. Buzzer on.', '明显震动即将到达您所在位置，蜂鸣器鸣响。'],
-  SHAKE_POST_ARRIVAL: ['คลื่นแรงผ่านจุดของคุณไปแล้ว จึงไม่ส่งเสียงเตือน', 'Strong waves have already passed your location, so the buzzer stays off.', '强震波已通过您所在位置，因此不再鸣响。'],
+  SHAKE_POST_ARRIVAL: ['แรงสั่นมาถึงก่อนข้อมูล และเหตุเล็กกว่า M5 จึงไม่ส่งเสียงเตือน', 'The shaking came before the data and the event is below M5, so the buzzer stays off.', '震动早于数据到达，且震级低于 M5，因此不鸣响。'],
+  SHAKE_POST_ARRIVAL_SOUND: ['เกิดแผ่นดินไหวแล้ว จุดของคุณน่าจะสั่นชัด ส่งเสียงเตือนให้ระวังอาฟเตอร์ช็อก', 'An earthquake has happened and was likely clearly felt here. Buzzer on: watch for aftershocks.', '地震已发生，您所在位置应有明显震感。蜂鸣器鸣响，请注意余震。'],
   AFTERSHOCK_ELEVATED: ['โอกาสอาฟเตอร์ช็อกสูงใกล้พิกัด เปิดไฟแดงและส่งเสียงเตือน', 'High aftershock chance near you. Red light and buzzer on.', '附近余震概率高，亮红灯并鸣响。'],
   WATCH_SILENT: ['ระดับเฝ้าระวัง เปิดไฟแสดงสถานะแต่ยังไม่ส่งเสียงดัง', 'Watch level. The light is on and the buzzer stays off.', '关注级别，仅亮灯，不鸣响。'],
   HISTORICAL_SILENT: ['เหตุผ่านมานานกว่า 30 นาทีแล้ว ปิดเสียงอัตโนมัติเพื่อไม่ให้เตือนซ้ำ', 'The event is over 30 minutes old, so the buzzer stays off.', '地震已过去 30 分钟以上，不再重复鸣响。'],
@@ -221,7 +222,7 @@ export function VirtualIoTPanel({
                         {pick('สถานะการเตือนของอุปกรณ์', 'Device Alert Status', '设备预警状态')}
                       </div>
                       <p className="text-sm font-bold text-base-content">
-                        {pick(...(ALERT_REASON[effectivePayload.alertReason ?? 'NORMAL'] ?? ALERT_REASON.NORMAL))}
+                        {pick(...(ALERT_REASON[effectivePayload.alertReason === 'SHAKE_POST_ARRIVAL' && effectivePayload.buzzer > 0 ? 'SHAKE_POST_ARRIVAL_SOUND' : effectivePayload.alertReason ?? 'NORMAL'] ?? ALERT_REASON.NORMAL))}
                       </p>
                     </div>
                   </div>

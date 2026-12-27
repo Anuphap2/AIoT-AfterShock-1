@@ -10,10 +10,10 @@ const SAFETY_MARGIN_SEC = 5;
 export function simulatedDevice(prediction: PredictionResult): IoTStatusPayload {
   const { event, siteImpact: site, mlComparison: ml } = prediction;
   const watchLevel = ml.watch?.level ?? null;
-  const critical = site.estimatedMmi >= 5 || (event.mag >= 6.5 && site.epicentralDistKm <= 500);
-  const strong = critical || site.estimatedMmi >= 4 || (event.mag >= 5.5 && site.epicentralDistKm <= 300);
+  const critical = site.estimatedMmi >= 5;
+  const strong = site.estimatedMmi >= 4;
   const inTime = !site.blindZone && site.remainingSSec > SAFETY_MARGIN_SEC;
-  const aftershock = watchLevel === 'ELEVATED' && (site.epicentralDistKm <= 300 || site.estimatedMmi >= 3);
+  const aftershock = watchLevel === 'ELEVATED' && strong;
 
   const [alertReason, buzzer] =
     strong && inTime
@@ -21,7 +21,7 @@ export function simulatedDevice(prediction: PredictionResult): IoTStatusPayload 
       : aftershock
         ? ['AFTERSHOCK_ELEVATED', 2] as const
         : strong
-          ? ['SHAKE_POST_ARRIVAL', 0] as const
+          ? ['SHAKE_POST_ARRIVAL', event.mag < 5 ? 0 : critical ? 3 : 2] as const
           : watchLevel === 'WATCH' || watchLevel === 'ELEVATED'
             ? ['WATCH_SILENT', 0] as const
             : ['NORMAL', 0] as const;

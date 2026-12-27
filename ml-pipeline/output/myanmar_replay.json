@@ -1,0 +1,4443 @@
+{
+ "stations and delays of today": {
+  "stations": 12,
+  "timeline": [
+   {
+    "after": 143,
+    "used": 4,
+    "errorKm": 57,
+    "mag": 5.7,
+    "bangkokMmi": 1.4
+   },
+   {
+    "after": 144,
+    "used": 4,
+    "errorKm": 57,
+    "mag": 5.8,
+    "bangkokMmi": 1.6
+   },
+   {
+    "after": 145,
+    "used": 4,
+    "errorKm": 57,
+    "mag": 6.2,
+    "bangkokMmi": 2.1
+   },
+   {
+    "after": 146,
+    "used": 4,
+    "errorKm": 57,
+    "mag": 6.6,
+    "bangkokMmi": 2.7
+   },
+   {
+    "after": 147,
+    "used": 4,
+    "errorKm": 57,
+    "mag": 6.7,
+    "bangkokMmi": 2.8
+   },
+   {
+    "after": 148,
+    "used": 4,
+    "errorKm": 57,
+    "mag": 6.7,
+    "bangkokMmi": 2.9
+   },
+   {
+    "after": 149,
+    "used": 4,
+    "errorKm": 57,
+    "mag": 6.7,
+    "bangkokMmi": 2.9
+   },
+   {
+    "after": 150,
+    "used": 4,
+    "errorKm": 57,
+    "mag": 6.7,
+    "bangkokMmi": 2.9
+   },
+   {
+    "after": 151,
+    "used": 4,
+    "errorKm": 57,
+    "mag": 6.7,
+    "bangkokMmi": 2.9
+   },
+   {
+    "after": 152,
+    "used": 4,
+    "errorKm": 57,
+    "mag": 6.8,
+    "bangkokMmi": 2.9
+   },
+   {
+    "after": 153,
+    "used": 4,
+    "errorKm": 57,
+    "mag": 6.8,
+    "bangkokMmi": 2.9
+   },
+   {
+    "after": 154,
+    "used": 4,
+    "errorKm": 57,
+    "mag": 6.8,
+    "bangkokMmi": 2.9
+   },
+   {
+    "after": 155,
+    "used": 4,
+    "errorKm": 57,
+    "mag": 6.8,
+    "bangkokMmi": 2.9
+   },
+   {
+    "after": 156,
+    "used": 4,
+    "errorKm": 57,
+    "mag": 6.8,
+    "bangkokMmi": 2.9
+   },
+   {
+    "after": 157,
+    "used": 4,
+    "errorKm": 57,
+    "mag": 6.8,
+    "bangkokMmi": 2.9
+   },
+   {
+    "after": 158,
+    "used": 4,
+    "errorKm": 57,
+    "mag": 6.8,
+    "bangkokMmi": 2.9
+   },
+   {
+    "after": 159,
+    "used": 4,
+    "errorKm": 57,
+    "mag": 6.8,
+    "bangkokMmi": 2.9
+   },
+   {
+    "after": 160,
+    "used": 4,
+    "errorKm": 57,
+    "mag": 6.9,
+    "bangkokMmi": 3.0
+   },
+   {
+    "after": 161,
+    "used": 4,
+    "errorKm": 57,
+    "mag": 6.9,
+    "bangkokMmi": 3.2
+   },
+   {
+    "after": 162,
+    "used": 4,
+    "errorKm": 57,
+    "mag": 6.9,
+    "bangkokMmi": 3.2
+   },
+   {
+    "after": 163,
+    "used": 4,
+    "errorKm": 57,
+    "mag": 7.0,
+    "bangkokMmi": 3.3
+   },
+   {
+    "after": 164,
+    "used": 4,
+    "errorKm": 57,
+    "mag": 7.0,
+    "bangkokMmi": 3.3
+   },
+   {
+    "after": 165,
+    "used": 4,
+    "errorKm": 57,
+    "mag": 7.0,
+    "bangkokMmi": 3.3
+   },
+   {
+    "after": 166,
+    "used": 4,
+    "errorKm": 57,
+    "mag": 7.0,
+    "bangkokMmi": 3.3
+   },
+   {
+    "after": 167,
+    "used": 4,
+    "errorKm": 57,
+    "mag": 7.1,
+    "bangkokMmi": 3.5
+   },
+   {
+    "after": 168,
+    "used": 4,
+    "errorKm": 57,
+    "mag": 7.2,
+    "bangkokMmi": 3.5
+   },
+   {
+    "after": 169,
+    "used": 4,
+    "errorKm": 57,
+    "mag": 7.2,
+    "bangkokMmi": 3.5
+   },
+   {
+    "after": 170,
+    "used": 4,
+    "errorKm": 57,
+    "mag": 7.2,
+    "bangkokMmi": 3.5
+   },
+   {
+    "after": 171,
+    "used": 4,
+    "errorKm": 57,
+    "mag": 7.2,
+    "bangkokMmi": 3.5
+   },
+   {
+    "after": 172,
+    "used": 4,
+    "errorKm": 57,
+    "mag": 7.2,
+    "bangkokMmi": 3.5
+   },
+   {
+    "after": 173,
+    "used": 4,
+    "errorKm": 57,
+    "mag": 7.2,
+    "bangkokMmi": 3.5
+   },
+   {
+    "after": 174,
+    "used": 4,
+    "errorKm": 57,
+    "mag": 7.2,
+    "bangkokMmi": 3.5
+   },
+   {
+    "after": 175,
+    "used": 4,
+    "errorKm": 57,
+    "mag": 7.2,
+    "bangkokMmi": 3.5
+   },
+   {
+    "after": 176,
+    "used": 4,
+    "errorKm": 57,
+    "mag": 7.2,
+    "bangkokMmi": 3.5
+   },
+   {
+    "after": 177,
+    "used": 4,
+    "errorKm": 57,
+    "mag": 7.2,
+    "bangkokMmi": 3.5
+   },
+   {
+    "after": 178,
+    "used": 4,
+    "errorKm": 57,
+    "mag": 7.2,
+    "bangkokMmi": 3.5
+   },
+   {
+    "after": 179,
+    "used": 4,
+    "errorKm": 57,
+    "mag": 7.2,
+    "bangkokMmi": 3.5
+   },
+   {
+    "after": 180,
+    "used": 4,
+    "errorKm": 57,
+    "mag": 7.2,
+    "bangkokMmi": 3.5
+   },
+   {
+    "after": 181,
+    "used": 4,
+    "errorKm": 57,
+    "mag": 7.2,
+    "bangkokMmi": 3.5
+   },
+   {
+    "after": 182,
+    "used": 4,
+    "errorKm": 57,
+    "mag": 7.2,
+    "bangkokMmi": 3.5
+   },
+   {
+    "after": 183,
+    "used": 4,
+    "errorKm": 57,
+    "mag": 7.2,
+    "bangkokMmi": 3.6
+   },
+   {
+    "after": 184,
+    "used": 4,
+    "errorKm": 57,
+    "mag": 7.2,
+    "bangkokMmi": 3.6
+   },
+   {
+    "after": 185,
+    "used": 4,
+    "errorKm": 57,
+    "mag": 7.2,
+    "bangkokMmi": 3.6
+   },
+   {
+    "after": 186,
+    "used": 4,
+    "errorKm": 57,
+    "mag": 7.2,
+    "bangkokMmi": 3.6
+   },
+   {
+    "after": 187,
+    "used": 4,
+    "errorKm": 57,
+    "mag": 7.2,
+    "bangkokMmi": 3.6
+   },
+   {
+    "after": 188,
+    "used": 4,
+    "errorKm": 57,
+    "mag": 7.2,
+    "bangkokMmi": 3.6
+   },
+   {
+    "after": 189,
+    "used": 4,
+    "errorKm": 57,
+    "mag": 7.2,
+    "bangkokMmi": 3.6
+   },
+   {
+    "after": 190,
+    "used": 4,
+    "errorKm": 57,
+    "mag": 7.2,
+    "bangkokMmi": 3.6
+   },
+   {
+    "after": 191,
+    "used": 4,
+    "errorKm": 57,
+    "mag": 7.2,
+    "bangkokMmi": 3.6
+   },
+   {
+    "after": 192,
+    "used": 4,
+    "errorKm": 57,
+    "mag": 7.2,
+    "bangkokMmi": 3.6
+   },
+   {
+    "after": 193,
+    "used": 4,
+    "errorKm": 57,
+    "mag": 7.2,
+    "bangkokMmi": 3.6
+   },
+   {
+    "after": 194,
+    "used": 4,
+    "errorKm": 57,
+    "mag": 7.2,
+    "bangkokMmi": 3.6
+   },
+   {
+    "after": 195,
+    "used": 4,
+    "errorKm": 57,
+    "mag": 7.2,
+    "bangkokMmi": 3.6
+   },
+   {
+    "after": 196,
+    "used": 4,
+    "errorKm": 57,
+    "mag": 7.2,
+    "bangkokMmi": 3.6
+   },
+   {
+    "after": 197,
+    "used": 4,
+    "errorKm": 57,
+    "mag": 7.2,
+    "bangkokMmi": 3.6
+   },
+   {
+    "after": 198,
+    "used": 4,
+    "errorKm": 57,
+    "mag": 7.2,
+    "bangkokMmi": 3.6
+   },
+   {
+    "after": 199,
+    "used": 4,
+    "errorKm": 57,
+    "mag": 7.2,
+    "bangkokMmi": 3.6
+   },
+   {
+    "after": 200,
+    "used": 4,
+    "errorKm": 57,
+    "mag": 7.2,
+    "bangkokMmi": 3.6
+   },
+   {
+    "after": 201,
+    "used": 4,
+    "errorKm": 57,
+    "mag": 7.2,
+    "bangkokMmi": 3.6
+   },
+   {
+    "after": 202,
+    "used": 4,
+    "errorKm": 57,
+    "mag": 7.2,
+    "bangkokMmi": 3.6
+   },
+   {
+    "after": 203,
+    "used": 4,
+    "errorKm": 57,
+    "mag": 7.2,
+    "bangkokMmi": 3.6
+   },
+   {
+    "after": 204,
+    "used": 4,
+    "errorKm": 57,
+    "mag": 7.2,
+    "bangkokMmi": 3.6
+   },
+   {
+    "after": 205,
+    "used": 4,
+    "errorKm": 57,
+    "mag": 7.2,
+    "bangkokMmi": 3.6
+   },
+   {
+    "after": 206,
+    "used": 4,
+    "errorKm": 57,
+    "mag": 7.2,
+    "bangkokMmi": 3.6
+   },
+   {
+    "after": 207,
+    "used": 4,
+    "errorKm": 57,
+    "mag": 7.2,
+    "bangkokMmi": 3.6
+   },
+   {
+    "after": 208,
+    "used": 4,
+    "errorKm": 57,
+    "mag": 7.2,
+    "bangkokMmi": 3.6
+   },
+   {
+    "after": 209,
+    "used": 5,
+    "errorKm": 57,
+    "mag": 7.2,
+    "bangkokMmi": 3.5
+   },
+   {
+    "after": 210,
+    "used": 5,
+    "errorKm": 57,
+    "mag": 7.2,
+    "bangkokMmi": 3.5
+   },
+   {
+    "after": 211,
+    "used": 5,
+    "errorKm": 57,
+    "mag": 7.2,
+    "bangkokMmi": 3.5
+   },
+   {
+    "after": 212,
+    "used": 5,
+    "errorKm": 57,
+    "mag": 7.2,
+    "bangkokMmi": 3.5
+   },
+   {
+    "after": 213,
+    "used": 5,
+    "errorKm": 57,
+    "mag": 7.2,
+    "bangkokMmi": 3.5
+   },
+   {
+    "after": 214,
+    "used": 5,
+    "errorKm": 57,
+    "mag": 7.2,
+    "bangkokMmi": 3.5
+   },
+   {
+    "after": 215,
+    "used": 5,
+    "errorKm": 57,
+    "mag": 7.2,
+    "bangkokMmi": 3.5
+   },
+   {
+    "after": 216,
+    "used": 5,
+    "errorKm": 57,
+    "mag": 7.2,
+    "bangkokMmi": 3.5
+   },
+   {
+    "after": 217,
+    "used": 5,
+    "errorKm": 57,
+    "mag": 7.2,
+    "bangkokMmi": 3.5
+   },
+   {
+    "after": 218,
+    "used": 5,
+    "errorKm": 57,
+    "mag": 7.2,
+    "bangkokMmi": 3.5
+   },
+   {
+    "after": 219,
+    "used": 5,
+    "errorKm": 57,
+    "mag": 7.2,
+    "bangkokMmi": 3.5
+   },
+   {
+    "after": 220,
+    "used": 5,
+    "errorKm": 57,
+    "mag": 7.2,
+    "bangkokMmi": 3.5
+   },
+   {
+    "after": 221,
+    "used": 5,
+    "errorKm": 57,
+    "mag": 7.2,
+    "bangkokMmi": 3.5
+   },
+   {
+    "after": 222,
+    "used": 5,
+    "errorKm": 57,
+    "mag": 7.2,
+    "bangkokMmi": 3.5
+   },
+   {
+    "after": 223,
+    "used": 5,
+    "errorKm": 57,
+    "mag": 7.2,
+    "bangkokMmi": 3.5
+   },
+   {
+    "after": 224,
+    "used": 5,
+    "errorKm": 57,
+    "mag": 7.2,
+    "bangkokMmi": 3.5
+   },
+   {
+    "after": 225,
+    "used": 5,
+    "errorKm": 57,
+    "mag": 7.2,
+    "bangkokMmi": 3.5
+   },
+   {
+    "after": 226,
+    "used": 5,
+    "errorKm": 57,
+    "mag": 7.2,
+    "bangkokMmi": 3.5
+   },
+   {
+    "after": 227,
+    "used": 5,
+    "errorKm": 57,
+    "mag": 7.2,
+    "bangkokMmi": 3.5
+   },
+   {
+    "after": 228,
+    "used": 5,
+    "errorKm": 57,
+    "mag": 7.2,
+    "bangkokMmi": 3.5
+   },
+   {
+    "after": 229,
+    "used": 5,
+    "errorKm": 57,
+    "mag": 7.2,
+    "bangkokMmi": 3.5
+   },
+   {
+    "after": 230,
+    "used": 5,
+    "errorKm": 57,
+    "mag": 7.2,
+    "bangkokMmi": 3.5
+   },
+   {
+    "after": 231,
+    "used": 5,
+    "errorKm": 57,
+    "mag": 7.2,
+    "bangkokMmi": 3.5
+   },
+   {
+    "after": 232,
+    "used": 5,
+    "errorKm": 57,
+    "mag": 7.2,
+    "bangkokMmi": 3.5
+   },
+   {
+    "after": 233,
+    "used": 5,
+    "errorKm": 57,
+    "mag": 7.2,
+    "bangkokMmi": 3.5
+   },
+   {
+    "after": 234,
+    "used": 5,
+    "errorKm": 57,
+    "mag": 7.2,
+    "bangkokMmi": 3.5
+   },
+   {
+    "after": 235,
+    "used": 5,
+    "errorKm": 57,
+    "mag": 7.2,
+    "bangkokMmi": 3.5
+   },
+   {
+    "after": 236,
+    "used": 5,
+    "errorKm": 57,
+    "mag": 7.2,
+    "bangkokMmi": 3.5
+   },
+   {
+    "after": 237,
+    "used": 5,
+    "errorKm": 57,
+    "mag": 7.2,
+    "bangkokMmi": 3.5
+   },
+   {
+    "after": 238,
+    "used": 5,
+    "errorKm": 57,
+    "mag": 7.2,
+    "bangkokMmi": 3.5
+   },
+   {
+    "after": 239,
+    "used": 5,
+    "errorKm": 57,
+    "mag": 7.2,
+    "bangkokMmi": 3.5
+   },
+   {
+    "after": 240,
+    "used": 5,
+    "errorKm": 57,
+    "mag": 7.2,
+    "bangkokMmi": 3.5
+   },
+   {
+    "after": 241,
+    "used": 5,
+    "errorKm": 57,
+    "mag": 7.2,
+    "bangkokMmi": 3.5
+   },
+   {
+    "after": 242,
+    "used": 5,
+    "errorKm": 57,
+    "mag": 7.2,
+    "bangkokMmi": 3.5
+   },
+   {
+    "after": 243,
+    "used": 5,
+    "errorKm": 57,
+    "mag": 7.2,
+    "bangkokMmi": 3.5
+   },
+   {
+    "after": 244,
+    "used": 5,
+    "errorKm": 57,
+    "mag": 7.2,
+    "bangkokMmi": 3.5
+   },
+   {
+    "after": 245,
+    "used": 5,
+    "errorKm": 57,
+    "mag": 7.2,
+    "bangkokMmi": 3.5
+   },
+   {
+    "after": 246,
+    "used": 5,
+    "errorKm": 57,
+    "mag": 7.2,
+    "bangkokMmi": 3.5
+   },
+   {
+    "after": 247,
+    "used": 5,
+    "errorKm": 57,
+    "mag": 7.2,
+    "bangkokMmi": 3.5
+   },
+   {
+    "after": 248,
+    "used": 5,
+    "errorKm": 57,
+    "mag": 7.2,
+    "bangkokMmi": 3.5
+   },
+   {
+    "after": 249,
+    "used": 5,
+    "errorKm": 57,
+    "mag": 7.2,
+    "bangkokMmi": 3.5
+   },
+   {
+    "after": 250,
+    "used": 5,
+    "errorKm": 57,
+    "mag": 7.2,
+    "bangkokMmi": 3.5
+   },
+   {
+    "after": 251,
+    "used": 5,
+    "errorKm": 57,
+    "mag": 7.2,
+    "bangkokMmi": 3.5
+   },
+   {
+    "after": 252,
+    "used": 5,
+    "errorKm": 57,
+    "mag": 7.2,
+    "bangkokMmi": 3.5
+   },
+   {
+    "after": 253,
+    "used": 5,
+    "errorKm": 57,
+    "mag": 7.2,
+    "bangkokMmi": 3.5
+   },
+   {
+    "after": 254,
+    "used": 5,
+    "errorKm": 57,
+    "mag": 7.2,
+    "bangkokMmi": 3.5
+   },
+   {
+    "after": 255,
+    "used": 5,
+    "errorKm": 57,
+    "mag": 7.2,
+    "bangkokMmi": 3.5
+   },
+   {
+    "after": 256,
+    "used": 5,
+    "errorKm": 57,
+    "mag": 7.2,
+    "bangkokMmi": 3.5
+   },
+   {
+    "after": 257,
+    "used": 5,
+    "errorKm": 57,
+    "mag": 7.2,
+    "bangkokMmi": 3.5
+   },
+   {
+    "after": 258,
+    "used": 5,
+    "errorKm": 57,
+    "mag": 7.2,
+    "bangkokMmi": 3.5
+   },
+   {
+    "after": 259,
+    "used": 5,
+    "errorKm": 57,
+    "mag": 7.2,
+    "bangkokMmi": 3.5
+   },
+   {
+    "after": 260,
+    "used": 5,
+    "errorKm": 57,
+    "mag": 7.2,
+    "bangkokMmi": 3.5
+   },
+   {
+    "after": 261,
+    "used": 5,
+    "errorKm": 57,
+    "mag": 7.2,
+    "bangkokMmi": 3.5
+   },
+   {
+    "after": 262,
+    "used": 5,
+    "errorKm": 57,
+    "mag": 7.2,
+    "bangkokMmi": 3.5
+   },
+   {
+    "after": 263,
+    "used": 5,
+    "errorKm": 57,
+    "mag": 7.2,
+    "bangkokMmi": 3.5
+   },
+   {
+    "after": 264,
+    "used": 5,
+    "errorKm": 57,
+    "mag": 7.2,
+    "bangkokMmi": 3.5
+   },
+   {
+    "after": 265,
+    "used": 6,
+    "errorKm": 57,
+    "mag": 7.2,
+    "bangkokMmi": 3.5
+   },
+   {
+    "after": 266,
+    "used": 5,
+    "errorKm": 60,
+    "mag": 7.2,
+    "bangkokMmi": 3.5
+   },
+   {
+    "after": 267,
+    "used": 5,
+    "errorKm": 60,
+    "mag": 7.2,
+    "bangkokMmi": 3.5
+   },
+   {
+    "after": 268,
+    "used": 5,
+    "errorKm": 60,
+    "mag": 7.2,
+    "bangkokMmi": 3.5
+   },
+   {
+    "after": 269,
+    "used": 5,
+    "errorKm": 60,
+    "mag": 7.2,
+    "bangkokMmi": 3.5
+   },
+   {
+    "after": 270,
+    "used": 5,
+    "errorKm": 370,
+    "mag": 6.2,
+    "bangkokMmi": 2.3
+   },
+   {
+    "after": 271,
+    "used": 6,
+    "errorKm": 272,
+    "mag": 6.0,
+    "bangkokMmi": 2.1
+   },
+   {
+    "after": 272,
+    "used": 6,
+    "errorKm": 272,
+    "mag": 6.0,
+    "bangkokMmi": 2.2
+   },
+   {
+    "after": 273,
+    "used": 6,
+    "errorKm": 272,
+    "mag": 6.1,
+    "bangkokMmi": 2.3
+   },
+   {
+    "after": 274,
+    "used": 6,
+    "errorKm": 272,
+    "mag": 6.1,
+    "bangkokMmi": 2.3
+   },
+   {
+    "after": 275,
+    "used": 6,
+    "errorKm": 272,
+    "mag": 6.1,
+    "bangkokMmi": 2.3
+   },
+   {
+    "after": 276,
+    "used": 6,
+    "errorKm": 272,
+    "mag": 6.1,
+    "bangkokMmi": 2.3
+   },
+   {
+    "after": 277,
+    "used": 6,
+    "errorKm": 272,
+    "mag": 6.1,
+    "bangkokMmi": 2.3
+   },
+   {
+    "after": 278,
+    "used": 6,
+    "errorKm": 272,
+    "mag": 6.1,
+    "bangkokMmi": 2.3
+   },
+   {
+    "after": 279,
+    "used": 6,
+    "errorKm": 272,
+    "mag": 6.1,
+    "bangkokMmi": 2.3
+   },
+   {
+    "after": 280,
+    "used": 6,
+    "errorKm": 272,
+    "mag": 6.1,
+    "bangkokMmi": 2.3
+   },
+   {
+    "after": 281,
+    "used": 6,
+    "errorKm": 272,
+    "mag": 6.1,
+    "bangkokMmi": 2.3
+   },
+   {
+    "after": 282,
+    "used": 6,
+    "errorKm": 272,
+    "mag": 6.2,
+    "bangkokMmi": 2.4
+   },
+   {
+    "after": 283,
+    "used": 6,
+    "errorKm": 272,
+    "mag": 6.2,
+    "bangkokMmi": 2.4
+   },
+   {
+    "after": 284,
+    "used": 6,
+    "errorKm": 272,
+    "mag": 6.2,
+    "bangkokMmi": 2.4
+   },
+   {
+    "after": 285,
+    "used": 6,
+    "errorKm": 272,
+    "mag": 6.2,
+    "bangkokMmi": 2.4
+   },
+   {
+    "after": 286,
+    "used": 6,
+    "errorKm": 272,
+    "mag": 6.2,
+    "bangkokMmi": 2.4
+   },
+   {
+    "after": 287,
+    "used": 6,
+    "errorKm": 272,
+    "mag": 6.2,
+    "bangkokMmi": 2.4
+   },
+   {
+    "after": 288,
+    "used": 6,
+    "errorKm": 272,
+    "mag": 6.2,
+    "bangkokMmi": 2.4
+   },
+   {
+    "after": 289,
+    "used": 6,
+    "errorKm": 272,
+    "mag": 6.2,
+    "bangkokMmi": 2.4
+   },
+   {
+    "after": 290,
+    "used": 7,
+    "errorKm": 272,
+    "mag": 6.6,
+    "bangkokMmi": 3.0
+   },
+   {
+    "after": 291,
+    "used": 7,
+    "errorKm": 272,
+    "mag": 6.6,
+    "bangkokMmi": 3.1
+   },
+   {
+    "after": 292,
+    "used": 7,
+    "errorKm": 272,
+    "mag": 6.6,
+    "bangkokMmi": 3.1
+   },
+   {
+    "after": 293,
+    "used": 6,
+    "errorKm": 205,
+    "mag": 7.6,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 294,
+    "used": 6,
+    "errorKm": 205,
+    "mag": 7.6,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 295,
+    "used": 6,
+    "errorKm": 205,
+    "mag": 7.6,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 296,
+    "used": 6,
+    "errorKm": 205,
+    "mag": 7.6,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 297,
+    "used": 6,
+    "errorKm": 205,
+    "mag": 7.6,
+    "bangkokMmi": 3.9
+   },
+   {
+    "after": 298,
+    "used": 6,
+    "errorKm": 205,
+    "mag": 7.7,
+    "bangkokMmi": 3.9
+   },
+   {
+    "after": 299,
+    "used": 6,
+    "errorKm": 205,
+    "mag": 7.7,
+    "bangkokMmi": 3.9
+   },
+   {
+    "after": 300,
+    "used": 6,
+    "errorKm": 205,
+    "mag": 7.7,
+    "bangkokMmi": 3.9
+   },
+   {
+    "after": 301,
+    "used": 6,
+    "errorKm": 205,
+    "mag": 7.7,
+    "bangkokMmi": 3.9
+   },
+   {
+    "after": 302,
+    "used": 6,
+    "errorKm": 205,
+    "mag": 7.7,
+    "bangkokMmi": 3.9
+   },
+   {
+    "after": 303,
+    "used": 6,
+    "errorKm": 205,
+    "mag": 7.7,
+    "bangkokMmi": 4.0
+   },
+   {
+    "after": 304,
+    "used": 6,
+    "errorKm": 205,
+    "mag": 7.7,
+    "bangkokMmi": 4.0
+   },
+   {
+    "after": 305,
+    "used": 6,
+    "errorKm": 205,
+    "mag": 7.7,
+    "bangkokMmi": 4.0
+   },
+   {
+    "after": 306,
+    "used": 6,
+    "errorKm": 205,
+    "mag": 7.7,
+    "bangkokMmi": 4.0
+   },
+   {
+    "after": 307,
+    "used": 6,
+    "errorKm": 205,
+    "mag": 7.7,
+    "bangkokMmi": 4.0
+   },
+   {
+    "after": 308,
+    "used": 6,
+    "errorKm": 205,
+    "mag": 7.7,
+    "bangkokMmi": 4.0
+   },
+   {
+    "after": 309,
+    "used": 6,
+    "errorKm": 205,
+    "mag": 7.7,
+    "bangkokMmi": 4.0
+   },
+   {
+    "after": 310,
+    "used": 6,
+    "errorKm": 205,
+    "mag": 7.7,
+    "bangkokMmi": 4.0
+   },
+   {
+    "after": 311,
+    "used": 6,
+    "errorKm": 205,
+    "mag": 7.7,
+    "bangkokMmi": 4.0
+   },
+   {
+    "after": 312,
+    "used": 6,
+    "errorKm": 205,
+    "mag": 7.7,
+    "bangkokMmi": 4.0
+   },
+   {
+    "after": 313,
+    "used": 6,
+    "errorKm": 598,
+    "mag": 7.1,
+    "bangkokMmi": 4.3
+   },
+   {
+    "after": 314,
+    "used": 6,
+    "errorKm": 598,
+    "mag": 7.1,
+    "bangkokMmi": 4.3
+   },
+   {
+    "after": 315,
+    "used": 6,
+    "errorKm": 598,
+    "mag": 7.1,
+    "bangkokMmi": 4.3
+   },
+   {
+    "after": 316,
+    "used": 6,
+    "errorKm": 598,
+    "mag": 7.1,
+    "bangkokMmi": 4.3
+   },
+   {
+    "after": 317,
+    "used": 6,
+    "errorKm": 598,
+    "mag": 7.1,
+    "bangkokMmi": 4.3
+   },
+   {
+    "after": 318,
+    "used": 6,
+    "errorKm": 598,
+    "mag": 7.1,
+    "bangkokMmi": 4.3
+   },
+   {
+    "after": 319,
+    "used": 6,
+    "errorKm": 598,
+    "mag": 7.1,
+    "bangkokMmi": 4.3
+   },
+   {
+    "after": 320,
+    "used": 6,
+    "errorKm": 598,
+    "mag": 7.1,
+    "bangkokMmi": 4.3
+   },
+   {
+    "after": 321,
+    "used": 6,
+    "errorKm": 598,
+    "mag": 7.1,
+    "bangkokMmi": 4.3
+   },
+   {
+    "after": 322,
+    "used": 6,
+    "errorKm": 598,
+    "mag": 7.1,
+    "bangkokMmi": 4.3
+   },
+   {
+    "after": 323,
+    "used": 6,
+    "errorKm": 598,
+    "mag": 7.1,
+    "bangkokMmi": 4.3
+   },
+   {
+    "after": 324,
+    "used": 6,
+    "errorKm": 598,
+    "mag": 7.1,
+    "bangkokMmi": 4.3
+   },
+   {
+    "after": 325,
+    "used": 6,
+    "errorKm": 598,
+    "mag": 7.1,
+    "bangkokMmi": 4.3
+   },
+   {
+    "after": 326,
+    "used": 6,
+    "errorKm": 598,
+    "mag": 7.1,
+    "bangkokMmi": 4.3
+   },
+   {
+    "after": 327,
+    "used": 6,
+    "errorKm": 598,
+    "mag": 7.1,
+    "bangkokMmi": 4.3
+   },
+   {
+    "after": 328,
+    "used": 6,
+    "errorKm": 598,
+    "mag": 7.1,
+    "bangkokMmi": 4.3
+   },
+   {
+    "after": 329,
+    "used": 6,
+    "errorKm": 598,
+    "mag": 7.1,
+    "bangkokMmi": 4.3
+   },
+   {
+    "after": 330,
+    "used": 6,
+    "errorKm": 598,
+    "mag": 7.1,
+    "bangkokMmi": 4.3
+   },
+   {
+    "after": 331,
+    "used": 6,
+    "errorKm": 598,
+    "mag": 7.1,
+    "bangkokMmi": 4.3
+   },
+   {
+    "after": 332,
+    "used": 6,
+    "errorKm": 598,
+    "mag": 7.1,
+    "bangkokMmi": 4.3
+   },
+   {
+    "after": 333,
+    "used": 6,
+    "errorKm": 598,
+    "mag": 7.1,
+    "bangkokMmi": 4.3
+   },
+   {
+    "after": 334,
+    "used": 6,
+    "errorKm": 598,
+    "mag": 7.1,
+    "bangkokMmi": 4.3
+   },
+   {
+    "after": 335,
+    "used": 6,
+    "errorKm": 598,
+    "mag": 7.1,
+    "bangkokMmi": 4.3
+   },
+   {
+    "after": 336,
+    "used": 6,
+    "errorKm": 598,
+    "mag": 7.1,
+    "bangkokMmi": 4.3
+   },
+   {
+    "after": 337,
+    "used": 6,
+    "errorKm": 598,
+    "mag": 7.1,
+    "bangkokMmi": 4.3
+   },
+   {
+    "after": 338,
+    "used": 6,
+    "errorKm": 598,
+    "mag": 7.1,
+    "bangkokMmi": 4.3
+   },
+   {
+    "after": 339,
+    "used": 6,
+    "errorKm": 598,
+    "mag": 7.1,
+    "bangkokMmi": 4.3
+   },
+   {
+    "after": 340,
+    "used": 6,
+    "errorKm": 598,
+    "mag": 7.1,
+    "bangkokMmi": 4.3
+   },
+   {
+    "after": 341,
+    "used": 6,
+    "errorKm": 598,
+    "mag": 7.1,
+    "bangkokMmi": 4.3
+   },
+   {
+    "after": 342,
+    "used": 6,
+    "errorKm": 598,
+    "mag": 7.1,
+    "bangkokMmi": 4.3
+   },
+   {
+    "after": 343,
+    "used": 5,
+    "errorKm": 228,
+    "mag": 7.7,
+    "bangkokMmi": 4.0
+   },
+   {
+    "after": 344,
+    "used": 5,
+    "errorKm": 228,
+    "mag": 7.7,
+    "bangkokMmi": 4.0
+   },
+   {
+    "after": 345,
+    "used": 5,
+    "errorKm": 228,
+    "mag": 7.7,
+    "bangkokMmi": 4.0
+   },
+   {
+    "after": 346,
+    "used": 5,
+    "errorKm": 228,
+    "mag": 7.7,
+    "bangkokMmi": 4.0
+   },
+   {
+    "after": 347,
+    "used": 5,
+    "errorKm": 228,
+    "mag": 7.7,
+    "bangkokMmi": 4.0
+   },
+   {
+    "after": 348,
+    "used": 5,
+    "errorKm": 228,
+    "mag": 7.7,
+    "bangkokMmi": 4.0
+   },
+   {
+    "after": 349,
+    "used": 5,
+    "errorKm": 228,
+    "mag": 7.7,
+    "bangkokMmi": 4.0
+   },
+   {
+    "after": 350,
+    "used": 5,
+    "errorKm": 228,
+    "mag": 7.7,
+    "bangkokMmi": 4.0
+   },
+   {
+    "after": 351,
+    "used": 5,
+    "errorKm": 228,
+    "mag": 7.7,
+    "bangkokMmi": 4.0
+   },
+   {
+    "after": 352,
+    "used": 5,
+    "errorKm": 228,
+    "mag": 7.7,
+    "bangkokMmi": 4.0
+   },
+   {
+    "after": 353,
+    "used": 5,
+    "errorKm": 228,
+    "mag": 7.7,
+    "bangkokMmi": 4.0
+   },
+   {
+    "after": 354,
+    "used": 5,
+    "errorKm": 228,
+    "mag": 7.7,
+    "bangkokMmi": 4.0
+   },
+   {
+    "after": 355,
+    "used": 5,
+    "errorKm": 228,
+    "mag": 7.7,
+    "bangkokMmi": 4.0
+   },
+   {
+    "after": 356,
+    "used": 5,
+    "errorKm": 228,
+    "mag": 7.7,
+    "bangkokMmi": 4.0
+   },
+   {
+    "after": 357,
+    "used": 5,
+    "errorKm": 228,
+    "mag": 7.7,
+    "bangkokMmi": 4.0
+   },
+   {
+    "after": 358,
+    "used": 5,
+    "errorKm": 228,
+    "mag": 7.7,
+    "bangkokMmi": 4.0
+   },
+   {
+    "after": 359,
+    "used": 5,
+    "errorKm": 228,
+    "mag": 7.7,
+    "bangkokMmi": 4.0
+   },
+   {
+    "after": 360,
+    "used": 4,
+    "errorKm": 252,
+    "mag": 7.8,
+    "bangkokMmi": 4.0
+   },
+   {
+    "after": 361,
+    "used": 4,
+    "errorKm": 252,
+    "mag": 7.8,
+    "bangkokMmi": 4.0
+   },
+   {
+    "after": 362,
+    "used": 4,
+    "errorKm": 252,
+    "mag": 7.8,
+    "bangkokMmi": 4.0
+   },
+   {
+    "after": 363,
+    "used": 4,
+    "errorKm": 252,
+    "mag": 7.8,
+    "bangkokMmi": 4.0
+   },
+   {
+    "after": 364,
+    "used": 4,
+    "errorKm": 252,
+    "mag": 7.8,
+    "bangkokMmi": 4.0
+   },
+   {
+    "after": 365,
+    "used": 4,
+    "errorKm": 252,
+    "mag": 7.8,
+    "bangkokMmi": 4.0
+   },
+   {
+    "after": 366,
+    "used": 4,
+    "errorKm": 252,
+    "mag": 7.8,
+    "bangkokMmi": 4.0
+   },
+   {
+    "after": 367,
+    "used": 4,
+    "errorKm": 252,
+    "mag": 7.8,
+    "bangkokMmi": 4.0
+   },
+   {
+    "after": 368,
+    "used": 4,
+    "errorKm": 252,
+    "mag": 7.8,
+    "bangkokMmi": 4.0
+   },
+   {
+    "after": 369,
+    "used": 4,
+    "errorKm": 252,
+    "mag": 7.8,
+    "bangkokMmi": 4.0
+   },
+   {
+    "after": 370,
+    "used": 4,
+    "errorKm": 252,
+    "mag": 7.8,
+    "bangkokMmi": 4.0
+   },
+   {
+    "after": 371,
+    "used": 4,
+    "errorKm": 252,
+    "mag": 7.8,
+    "bangkokMmi": 4.0
+   },
+   {
+    "after": 372,
+    "used": 4,
+    "errorKm": 252,
+    "mag": 7.8,
+    "bangkokMmi": 4.0
+   },
+   {
+    "after": 373,
+    "used": 4,
+    "errorKm": 252,
+    "mag": 7.8,
+    "bangkokMmi": 4.0
+   },
+   {
+    "after": 374,
+    "used": 4,
+    "errorKm": 252,
+    "mag": 7.8,
+    "bangkokMmi": 4.0
+   },
+   {
+    "after": 375,
+    "used": 4,
+    "errorKm": 252,
+    "mag": 7.8,
+    "bangkokMmi": 4.0
+   },
+   {
+    "after": 376,
+    "used": 4,
+    "errorKm": 252,
+    "mag": 7.8,
+    "bangkokMmi": 4.0
+   },
+   {
+    "after": 377,
+    "used": 4,
+    "errorKm": 252,
+    "mag": 7.8,
+    "bangkokMmi": 4.0
+   },
+   {
+    "after": 378,
+    "used": 4,
+    "errorKm": 252,
+    "mag": 7.8,
+    "bangkokMmi": 4.0
+   },
+   {
+    "after": 379,
+    "used": 4,
+    "errorKm": 252,
+    "mag": 7.8,
+    "bangkokMmi": 4.0
+   },
+   {
+    "after": 380,
+    "used": 4,
+    "errorKm": 252,
+    "mag": 7.8,
+    "bangkokMmi": 4.0
+   },
+   {
+    "after": 381,
+    "used": 4,
+    "errorKm": 1279,
+    "mag": 7.5,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 382,
+    "used": 4,
+    "errorKm": 1279,
+    "mag": 7.5,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 383,
+    "used": 4,
+    "errorKm": 1279,
+    "mag": 7.5,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 384,
+    "used": 4,
+    "errorKm": 1279,
+    "mag": 7.5,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 385,
+    "used": 4,
+    "errorKm": 1279,
+    "mag": 7.5,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 386,
+    "used": 4,
+    "errorKm": 1279,
+    "mag": 7.5,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 387,
+    "used": 4,
+    "errorKm": 1279,
+    "mag": 7.5,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 388,
+    "used": 4,
+    "errorKm": 1279,
+    "mag": 7.5,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 389,
+    "used": 4,
+    "errorKm": 1279,
+    "mag": 7.5,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 390,
+    "used": 4,
+    "errorKm": 1279,
+    "mag": 7.5,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 391,
+    "used": 4,
+    "errorKm": 1279,
+    "mag": 7.5,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 392,
+    "used": 4,
+    "errorKm": 1279,
+    "mag": 7.5,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 393,
+    "used": 4,
+    "errorKm": 1279,
+    "mag": 7.5,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 394,
+    "used": 4,
+    "errorKm": 1279,
+    "mag": 7.5,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 395,
+    "used": 4,
+    "errorKm": 1279,
+    "mag": 7.5,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 396,
+    "used": 4,
+    "errorKm": 1279,
+    "mag": 7.5,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 397,
+    "used": 4,
+    "errorKm": 1279,
+    "mag": 7.5,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 398,
+    "used": 4,
+    "errorKm": 1279,
+    "mag": 7.5,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 399,
+    "used": 4,
+    "errorKm": 1279,
+    "mag": 7.5,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 400,
+    "used": 4,
+    "errorKm": 1279,
+    "mag": 7.5,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 401,
+    "used": 4,
+    "errorKm": 1279,
+    "mag": 7.5,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 402,
+    "used": 4,
+    "errorKm": 1279,
+    "mag": 7.5,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 403,
+    "used": 4,
+    "errorKm": 1279,
+    "mag": 7.5,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 404,
+    "used": 4,
+    "errorKm": 1279,
+    "mag": 7.5,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 405,
+    "used": 4,
+    "errorKm": 1279,
+    "mag": 7.5,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 406,
+    "used": 4,
+    "errorKm": 1279,
+    "mag": 7.5,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 407,
+    "used": 4,
+    "errorKm": 1279,
+    "mag": 7.5,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 408,
+    "used": 4,
+    "errorKm": 1279,
+    "mag": 7.5,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 409,
+    "used": 4,
+    "errorKm": 1279,
+    "mag": 7.5,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 410,
+    "used": 4,
+    "errorKm": 1279,
+    "mag": 7.5,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 411,
+    "used": 4,
+    "errorKm": 1279,
+    "mag": 7.5,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 412,
+    "used": 4,
+    "errorKm": 1279,
+    "mag": 7.5,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 413,
+    "used": 4,
+    "errorKm": 1279,
+    "mag": 7.5,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 414,
+    "used": 4,
+    "errorKm": 1279,
+    "mag": 7.5,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 415,
+    "used": 4,
+    "errorKm": 1279,
+    "mag": 7.5,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 416,
+    "used": 4,
+    "errorKm": 1279,
+    "mag": 7.5,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 417,
+    "used": 4,
+    "errorKm": 1279,
+    "mag": 7.5,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 418,
+    "used": 4,
+    "errorKm": 1279,
+    "mag": 7.5,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 419,
+    "used": 4,
+    "errorKm": 1279,
+    "mag": 7.5,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 420,
+    "used": 4,
+    "errorKm": 1279,
+    "mag": 7.5,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 421,
+    "used": 4,
+    "errorKm": 1279,
+    "mag": 7.5,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 422,
+    "used": 4,
+    "errorKm": 1279,
+    "mag": 7.5,
+    "bangkokMmi": 3.8
+   }
+  ]
+ },
+ "all 2025 stations, 10 s delay": {
+  "stations": 23,
+  "timeline": [
+   {
+    "after": 70,
+    "used": 4,
+    "errorKm": 57,
+    "mag": 5.1,
+    "bangkokMmi": 0.5
+   },
+   {
+    "after": 71,
+    "used": 4,
+    "errorKm": 57,
+    "mag": 5.1,
+    "bangkokMmi": 0.5
+   },
+   {
+    "after": 72,
+    "used": 4,
+    "errorKm": 57,
+    "mag": 5.2,
+    "bangkokMmi": 0.7
+   },
+   {
+    "after": 73,
+    "used": 4,
+    "errorKm": 57,
+    "mag": 5.5,
+    "bangkokMmi": 1.2
+   },
+   {
+    "after": 74,
+    "used": 4,
+    "errorKm": 57,
+    "mag": 5.7,
+    "bangkokMmi": 1.4
+   },
+   {
+    "after": 75,
+    "used": 4,
+    "errorKm": 57,
+    "mag": 5.7,
+    "bangkokMmi": 1.4
+   },
+   {
+    "after": 76,
+    "used": 4,
+    "errorKm": 57,
+    "mag": 5.9,
+    "bangkokMmi": 1.7
+   },
+   {
+    "after": 77,
+    "used": 6,
+    "errorKm": 57,
+    "mag": 4.8,
+    "bangkokMmi": 0.1
+   },
+   {
+    "after": 78,
+    "used": 6,
+    "errorKm": 57,
+    "mag": 4.8,
+    "bangkokMmi": 0.1
+   },
+   {
+    "after": 79,
+    "used": 6,
+    "errorKm": 57,
+    "mag": 5.2,
+    "bangkokMmi": 0.7
+   },
+   {
+    "after": 80,
+    "used": 6,
+    "errorKm": 57,
+    "mag": 5.5,
+    "bangkokMmi": 1.2
+   },
+   {
+    "after": 81,
+    "used": 6,
+    "errorKm": 57,
+    "mag": 5.7,
+    "bangkokMmi": 1.4
+   },
+   {
+    "after": 82,
+    "used": 6,
+    "errorKm": 57,
+    "mag": 5.7,
+    "bangkokMmi": 1.4
+   },
+   {
+    "after": 83,
+    "used": 6,
+    "errorKm": 57,
+    "mag": 6.2,
+    "bangkokMmi": 2.1
+   },
+   {
+    "after": 84,
+    "used": 7,
+    "errorKm": 57,
+    "mag": 6.3,
+    "bangkokMmi": 2.2
+   },
+   {
+    "after": 85,
+    "used": 7,
+    "errorKm": 57,
+    "mag": 6.3,
+    "bangkokMmi": 2.2
+   },
+   {
+    "after": 86,
+    "used": 7,
+    "errorKm": 57,
+    "mag": 6.4,
+    "bangkokMmi": 2.4
+   },
+   {
+    "after": 87,
+    "used": 7,
+    "errorKm": 57,
+    "mag": 6.6,
+    "bangkokMmi": 2.6
+   },
+   {
+    "after": 88,
+    "used": 7,
+    "errorKm": 57,
+    "mag": 6.7,
+    "bangkokMmi": 2.8
+   },
+   {
+    "after": 89,
+    "used": 7,
+    "errorKm": 57,
+    "mag": 6.7,
+    "bangkokMmi": 2.8
+   },
+   {
+    "after": 90,
+    "used": 7,
+    "errorKm": 57,
+    "mag": 6.7,
+    "bangkokMmi": 2.8
+   },
+   {
+    "after": 91,
+    "used": 7,
+    "errorKm": 57,
+    "mag": 6.7,
+    "bangkokMmi": 2.8
+   },
+   {
+    "after": 92,
+    "used": 8,
+    "errorKm": 57,
+    "mag": 6.7,
+    "bangkokMmi": 2.8
+   },
+   {
+    "after": 93,
+    "used": 8,
+    "errorKm": 57,
+    "mag": 6.7,
+    "bangkokMmi": 2.8
+   },
+   {
+    "after": 94,
+    "used": 8,
+    "errorKm": 57,
+    "mag": 6.7,
+    "bangkokMmi": 2.8
+   },
+   {
+    "after": 95,
+    "used": 8,
+    "errorKm": 57,
+    "mag": 6.9,
+    "bangkokMmi": 3.1
+   },
+   {
+    "after": 96,
+    "used": 8,
+    "errorKm": 57,
+    "mag": 6.9,
+    "bangkokMmi": 3.1
+   },
+   {
+    "after": 97,
+    "used": 8,
+    "errorKm": 57,
+    "mag": 6.9,
+    "bangkokMmi": 3.1
+   },
+   {
+    "after": 98,
+    "used": 8,
+    "errorKm": 57,
+    "mag": 7.0,
+    "bangkokMmi": 3.3
+   },
+   {
+    "after": 99,
+    "used": 8,
+    "errorKm": 57,
+    "mag": 7.1,
+    "bangkokMmi": 3.5
+   },
+   {
+    "after": 100,
+    "used": 8,
+    "errorKm": 57,
+    "mag": 7.2,
+    "bangkokMmi": 3.5
+   },
+   {
+    "after": 101,
+    "used": 8,
+    "errorKm": 57,
+    "mag": 7.2,
+    "bangkokMmi": 3.6
+   },
+   {
+    "after": 102,
+    "used": 8,
+    "errorKm": 57,
+    "mag": 7.2,
+    "bangkokMmi": 3.6
+   },
+   {
+    "after": 103,
+    "used": 8,
+    "errorKm": 57,
+    "mag": 7.2,
+    "bangkokMmi": 3.6
+   },
+   {
+    "after": 104,
+    "used": 8,
+    "errorKm": 57,
+    "mag": 7.2,
+    "bangkokMmi": 3.6
+   },
+   {
+    "after": 105,
+    "used": 8,
+    "errorKm": 57,
+    "mag": 7.3,
+    "bangkokMmi": 3.7
+   },
+   {
+    "after": 106,
+    "used": 8,
+    "errorKm": 57,
+    "mag": 7.3,
+    "bangkokMmi": 3.7
+   },
+   {
+    "after": 107,
+    "used": 8,
+    "errorKm": 57,
+    "mag": 7.3,
+    "bangkokMmi": 3.7
+   },
+   {
+    "after": 108,
+    "used": 8,
+    "errorKm": 57,
+    "mag": 7.3,
+    "bangkokMmi": 3.7
+   },
+   {
+    "after": 109,
+    "used": 8,
+    "errorKm": 57,
+    "mag": 7.3,
+    "bangkokMmi": 3.7
+   },
+   {
+    "after": 110,
+    "used": 8,
+    "errorKm": 57,
+    "mag": 7.3,
+    "bangkokMmi": 3.7
+   },
+   {
+    "after": 111,
+    "used": 8,
+    "errorKm": 57,
+    "mag": 7.3,
+    "bangkokMmi": 3.7
+   },
+   {
+    "after": 112,
+    "used": 8,
+    "errorKm": 57,
+    "mag": 7.3,
+    "bangkokMmi": 3.7
+   },
+   {
+    "after": 113,
+    "used": 8,
+    "errorKm": 57,
+    "mag": 7.3,
+    "bangkokMmi": 3.7
+   },
+   {
+    "after": 114,
+    "used": 8,
+    "errorKm": 57,
+    "mag": 7.3,
+    "bangkokMmi": 3.7
+   },
+   {
+    "after": 115,
+    "used": 8,
+    "errorKm": 57,
+    "mag": 7.3,
+    "bangkokMmi": 3.7
+   },
+   {
+    "after": 116,
+    "used": 8,
+    "errorKm": 57,
+    "mag": 7.3,
+    "bangkokMmi": 3.7
+   },
+   {
+    "after": 117,
+    "used": 8,
+    "errorKm": 57,
+    "mag": 7.3,
+    "bangkokMmi": 3.7
+   },
+   {
+    "after": 118,
+    "used": 8,
+    "errorKm": 57,
+    "mag": 7.3,
+    "bangkokMmi": 3.7
+   },
+   {
+    "after": 119,
+    "used": 8,
+    "errorKm": 57,
+    "mag": 7.3,
+    "bangkokMmi": 3.7
+   },
+   {
+    "after": 120,
+    "used": 8,
+    "errorKm": 57,
+    "mag": 7.3,
+    "bangkokMmi": 3.7
+   },
+   {
+    "after": 121,
+    "used": 8,
+    "errorKm": 57,
+    "mag": 7.3,
+    "bangkokMmi": 3.7
+   },
+   {
+    "after": 122,
+    "used": 8,
+    "errorKm": 57,
+    "mag": 7.3,
+    "bangkokMmi": 3.7
+   },
+   {
+    "after": 123,
+    "used": 8,
+    "errorKm": 57,
+    "mag": 7.3,
+    "bangkokMmi": 3.7
+   },
+   {
+    "after": 124,
+    "used": 8,
+    "errorKm": 57,
+    "mag": 7.3,
+    "bangkokMmi": 3.7
+   },
+   {
+    "after": 125,
+    "used": 8,
+    "errorKm": 57,
+    "mag": 7.3,
+    "bangkokMmi": 3.7
+   },
+   {
+    "after": 126,
+    "used": 8,
+    "errorKm": 57,
+    "mag": 7.3,
+    "bangkokMmi": 3.7
+   },
+   {
+    "after": 127,
+    "used": 8,
+    "errorKm": 57,
+    "mag": 7.3,
+    "bangkokMmi": 3.7
+   },
+   {
+    "after": 128,
+    "used": 8,
+    "errorKm": 57,
+    "mag": 7.3,
+    "bangkokMmi": 3.7
+   },
+   {
+    "after": 129,
+    "used": 8,
+    "errorKm": 57,
+    "mag": 7.3,
+    "bangkokMmi": 3.7
+   },
+   {
+    "after": 130,
+    "used": 8,
+    "errorKm": 57,
+    "mag": 7.3,
+    "bangkokMmi": 3.7
+   },
+   {
+    "after": 131,
+    "used": 8,
+    "errorKm": 57,
+    "mag": 7.3,
+    "bangkokMmi": 3.7
+   },
+   {
+    "after": 132,
+    "used": 8,
+    "errorKm": 57,
+    "mag": 7.3,
+    "bangkokMmi": 3.7
+   },
+   {
+    "after": 133,
+    "used": 8,
+    "errorKm": 57,
+    "mag": 7.3,
+    "bangkokMmi": 3.7
+   },
+   {
+    "after": 134,
+    "used": 8,
+    "errorKm": 57,
+    "mag": 7.3,
+    "bangkokMmi": 3.7
+   },
+   {
+    "after": 135,
+    "used": 8,
+    "errorKm": 57,
+    "mag": 7.3,
+    "bangkokMmi": 3.7
+   },
+   {
+    "after": 136,
+    "used": 8,
+    "errorKm": 57,
+    "mag": 7.3,
+    "bangkokMmi": 3.7
+   },
+   {
+    "after": 137,
+    "used": 8,
+    "errorKm": 57,
+    "mag": 7.3,
+    "bangkokMmi": 3.7
+   },
+   {
+    "after": 138,
+    "used": 8,
+    "errorKm": 57,
+    "mag": 7.3,
+    "bangkokMmi": 3.7
+   },
+   {
+    "after": 139,
+    "used": 8,
+    "errorKm": 57,
+    "mag": 7.4,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 140,
+    "used": 8,
+    "errorKm": 57,
+    "mag": 7.4,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 141,
+    "used": 8,
+    "errorKm": 57,
+    "mag": 7.4,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 142,
+    "used": 8,
+    "errorKm": 57,
+    "mag": 7.4,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 143,
+    "used": 8,
+    "errorKm": 57,
+    "mag": 7.4,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 144,
+    "used": 8,
+    "errorKm": 57,
+    "mag": 7.4,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 145,
+    "used": 8,
+    "errorKm": 57,
+    "mag": 7.4,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 146,
+    "used": 8,
+    "errorKm": 57,
+    "mag": 7.4,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 147,
+    "used": 8,
+    "errorKm": 57,
+    "mag": 7.4,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 148,
+    "used": 8,
+    "errorKm": 57,
+    "mag": 7.4,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 149,
+    "used": 9,
+    "errorKm": 30,
+    "mag": 7.4,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 150,
+    "used": 9,
+    "errorKm": 30,
+    "mag": 7.4,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 151,
+    "used": 9,
+    "errorKm": 30,
+    "mag": 7.4,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 152,
+    "used": 10,
+    "errorKm": 30,
+    "mag": 7.4,
+    "bangkokMmi": 3.7
+   },
+   {
+    "after": 153,
+    "used": 10,
+    "errorKm": 30,
+    "mag": 7.4,
+    "bangkokMmi": 3.7
+   },
+   {
+    "after": 154,
+    "used": 10,
+    "errorKm": 30,
+    "mag": 7.4,
+    "bangkokMmi": 3.7
+   },
+   {
+    "after": 155,
+    "used": 10,
+    "errorKm": 30,
+    "mag": 7.4,
+    "bangkokMmi": 3.7
+   },
+   {
+    "after": 156,
+    "used": 10,
+    "errorKm": 30,
+    "mag": 7.4,
+    "bangkokMmi": 3.7
+   },
+   {
+    "after": 157,
+    "used": 10,
+    "errorKm": 30,
+    "mag": 7.4,
+    "bangkokMmi": 3.7
+   },
+   {
+    "after": 158,
+    "used": 10,
+    "errorKm": 30,
+    "mag": 7.4,
+    "bangkokMmi": 3.7
+   },
+   {
+    "after": 159,
+    "used": 10,
+    "errorKm": 30,
+    "mag": 7.4,
+    "bangkokMmi": 3.7
+   },
+   {
+    "after": 160,
+    "used": 10,
+    "errorKm": 30,
+    "mag": 7.4,
+    "bangkokMmi": 3.7
+   },
+   {
+    "after": 161,
+    "used": 10,
+    "errorKm": 30,
+    "mag": 7.4,
+    "bangkokMmi": 3.7
+   },
+   {
+    "after": 162,
+    "used": 11,
+    "errorKm": 81,
+    "mag": 7.1,
+    "bangkokMmi": 3.5
+   },
+   {
+    "after": 163,
+    "used": 11,
+    "errorKm": 81,
+    "mag": 7.1,
+    "bangkokMmi": 3.5
+   },
+   {
+    "after": 164,
+    "used": 11,
+    "errorKm": 81,
+    "mag": 7.1,
+    "bangkokMmi": 3.5
+   },
+   {
+    "after": 165,
+    "used": 11,
+    "errorKm": 81,
+    "mag": 7.1,
+    "bangkokMmi": 3.5
+   },
+   {
+    "after": 166,
+    "used": 11,
+    "errorKm": 81,
+    "mag": 7.1,
+    "bangkokMmi": 3.5
+   },
+   {
+    "after": 167,
+    "used": 11,
+    "errorKm": 81,
+    "mag": 7.1,
+    "bangkokMmi": 3.5
+   },
+   {
+    "after": 168,
+    "used": 11,
+    "errorKm": 81,
+    "mag": 7.1,
+    "bangkokMmi": 3.5
+   },
+   {
+    "after": 169,
+    "used": 11,
+    "errorKm": 81,
+    "mag": 7.1,
+    "bangkokMmi": 3.5
+   },
+   {
+    "after": 170,
+    "used": 11,
+    "errorKm": 81,
+    "mag": 7.2,
+    "bangkokMmi": 3.6
+   },
+   {
+    "after": 171,
+    "used": 11,
+    "errorKm": 81,
+    "mag": 7.2,
+    "bangkokMmi": 3.6
+   },
+   {
+    "after": 172,
+    "used": 11,
+    "errorKm": 81,
+    "mag": 7.2,
+    "bangkokMmi": 3.6
+   },
+   {
+    "after": 173,
+    "used": 11,
+    "errorKm": 81,
+    "mag": 7.2,
+    "bangkokMmi": 3.6
+   },
+   {
+    "after": 174,
+    "used": 11,
+    "errorKm": 81,
+    "mag": 7.2,
+    "bangkokMmi": 3.6
+   },
+   {
+    "after": 175,
+    "used": 11,
+    "errorKm": 81,
+    "mag": 7.2,
+    "bangkokMmi": 3.6
+   },
+   {
+    "after": 176,
+    "used": 11,
+    "errorKm": 81,
+    "mag": 7.2,
+    "bangkokMmi": 3.6
+   },
+   {
+    "after": 177,
+    "used": 11,
+    "errorKm": 81,
+    "mag": 7.2,
+    "bangkokMmi": 3.6
+   },
+   {
+    "after": 178,
+    "used": 11,
+    "errorKm": 81,
+    "mag": 7.2,
+    "bangkokMmi": 3.6
+   },
+   {
+    "after": 179,
+    "used": 11,
+    "errorKm": 81,
+    "mag": 7.2,
+    "bangkokMmi": 3.6
+   },
+   {
+    "after": 180,
+    "used": 11,
+    "errorKm": 81,
+    "mag": 7.2,
+    "bangkokMmi": 3.6
+   },
+   {
+    "after": 181,
+    "used": 11,
+    "errorKm": 81,
+    "mag": 7.2,
+    "bangkokMmi": 3.6
+   },
+   {
+    "after": 182,
+    "used": 11,
+    "errorKm": 81,
+    "mag": 7.3,
+    "bangkokMmi": 3.6
+   },
+   {
+    "after": 183,
+    "used": 11,
+    "errorKm": 81,
+    "mag": 7.3,
+    "bangkokMmi": 3.6
+   },
+   {
+    "after": 184,
+    "used": 11,
+    "errorKm": 81,
+    "mag": 7.3,
+    "bangkokMmi": 3.6
+   },
+   {
+    "after": 185,
+    "used": 11,
+    "errorKm": 81,
+    "mag": 7.3,
+    "bangkokMmi": 3.6
+   },
+   {
+    "after": 186,
+    "used": 11,
+    "errorKm": 81,
+    "mag": 7.3,
+    "bangkokMmi": 3.6
+   },
+   {
+    "after": 187,
+    "used": 11,
+    "errorKm": 81,
+    "mag": 7.3,
+    "bangkokMmi": 3.6
+   },
+   {
+    "after": 188,
+    "used": 11,
+    "errorKm": 81,
+    "mag": 7.3,
+    "bangkokMmi": 3.6
+   },
+   {
+    "after": 189,
+    "used": 11,
+    "errorKm": 81,
+    "mag": 7.3,
+    "bangkokMmi": 3.6
+   },
+   {
+    "after": 190,
+    "used": 11,
+    "errorKm": 81,
+    "mag": 7.3,
+    "bangkokMmi": 3.6
+   },
+   {
+    "after": 191,
+    "used": 11,
+    "errorKm": 81,
+    "mag": 7.3,
+    "bangkokMmi": 3.6
+   },
+   {
+    "after": 192,
+    "used": 11,
+    "errorKm": 81,
+    "mag": 7.3,
+    "bangkokMmi": 3.6
+   },
+   {
+    "after": 193,
+    "used": 11,
+    "errorKm": 81,
+    "mag": 7.3,
+    "bangkokMmi": 3.6
+   },
+   {
+    "after": 194,
+    "used": 11,
+    "errorKm": 81,
+    "mag": 7.3,
+    "bangkokMmi": 3.6
+   },
+   {
+    "after": 195,
+    "used": 11,
+    "errorKm": 81,
+    "mag": 7.3,
+    "bangkokMmi": 3.6
+   },
+   {
+    "after": 196,
+    "used": 11,
+    "errorKm": 81,
+    "mag": 7.3,
+    "bangkokMmi": 3.6
+   },
+   {
+    "after": 197,
+    "used": 11,
+    "errorKm": 81,
+    "mag": 7.3,
+    "bangkokMmi": 3.6
+   },
+   {
+    "after": 198,
+    "used": 11,
+    "errorKm": 81,
+    "mag": 7.3,
+    "bangkokMmi": 3.7
+   },
+   {
+    "after": 199,
+    "used": 11,
+    "errorKm": 81,
+    "mag": 7.3,
+    "bangkokMmi": 3.7
+   },
+   {
+    "after": 200,
+    "used": 11,
+    "errorKm": 81,
+    "mag": 7.3,
+    "bangkokMmi": 3.7
+   },
+   {
+    "after": 201,
+    "used": 11,
+    "errorKm": 81,
+    "mag": 7.3,
+    "bangkokMmi": 3.7
+   },
+   {
+    "after": 202,
+    "used": 11,
+    "errorKm": 81,
+    "mag": 7.3,
+    "bangkokMmi": 3.7
+   },
+   {
+    "after": 203,
+    "used": 11,
+    "errorKm": 81,
+    "mag": 7.3,
+    "bangkokMmi": 3.7
+   },
+   {
+    "after": 204,
+    "used": 11,
+    "errorKm": 81,
+    "mag": 7.3,
+    "bangkokMmi": 3.7
+   },
+   {
+    "after": 205,
+    "used": 11,
+    "errorKm": 81,
+    "mag": 7.3,
+    "bangkokMmi": 3.7
+   },
+   {
+    "after": 206,
+    "used": 11,
+    "errorKm": 81,
+    "mag": 7.3,
+    "bangkokMmi": 3.7
+   },
+   {
+    "after": 207,
+    "used": 11,
+    "errorKm": 81,
+    "mag": 7.3,
+    "bangkokMmi": 3.7
+   },
+   {
+    "after": 208,
+    "used": 11,
+    "errorKm": 81,
+    "mag": 7.3,
+    "bangkokMmi": 3.7
+   },
+   {
+    "after": 209,
+    "used": 11,
+    "errorKm": 81,
+    "mag": 7.3,
+    "bangkokMmi": 3.7
+   },
+   {
+    "after": 210,
+    "used": 11,
+    "errorKm": 81,
+    "mag": 7.3,
+    "bangkokMmi": 3.7
+   },
+   {
+    "after": 211,
+    "used": 11,
+    "errorKm": 81,
+    "mag": 7.3,
+    "bangkokMmi": 3.7
+   },
+   {
+    "after": 212,
+    "used": 11,
+    "errorKm": 81,
+    "mag": 7.3,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 213,
+    "used": 11,
+    "errorKm": 81,
+    "mag": 7.3,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 214,
+    "used": 12,
+    "errorKm": 81,
+    "mag": 7.3,
+    "bangkokMmi": 3.7
+   },
+   {
+    "after": 215,
+    "used": 12,
+    "errorKm": 81,
+    "mag": 7.3,
+    "bangkokMmi": 3.7
+   },
+   {
+    "after": 216,
+    "used": 12,
+    "errorKm": 81,
+    "mag": 7.3,
+    "bangkokMmi": 3.7
+   },
+   {
+    "after": 217,
+    "used": 12,
+    "errorKm": 81,
+    "mag": 7.3,
+    "bangkokMmi": 3.7
+   },
+   {
+    "after": 218,
+    "used": 12,
+    "errorKm": 81,
+    "mag": 7.3,
+    "bangkokMmi": 3.7
+   },
+   {
+    "after": 219,
+    "used": 12,
+    "errorKm": 81,
+    "mag": 7.3,
+    "bangkokMmi": 3.7
+   },
+   {
+    "after": 220,
+    "used": 12,
+    "errorKm": 81,
+    "mag": 7.3,
+    "bangkokMmi": 3.7
+   },
+   {
+    "after": 221,
+    "used": 12,
+    "errorKm": 81,
+    "mag": 7.4,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 222,
+    "used": 12,
+    "errorKm": 81,
+    "mag": 7.4,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 223,
+    "used": 12,
+    "errorKm": 81,
+    "mag": 7.4,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 224,
+    "used": 12,
+    "errorKm": 81,
+    "mag": 7.4,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 225,
+    "used": 12,
+    "errorKm": 81,
+    "mag": 7.4,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 226,
+    "used": 12,
+    "errorKm": 81,
+    "mag": 7.4,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 227,
+    "used": 12,
+    "errorKm": 81,
+    "mag": 7.4,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 228,
+    "used": 12,
+    "errorKm": 81,
+    "mag": 7.4,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 229,
+    "used": 12,
+    "errorKm": 81,
+    "mag": 7.4,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 230,
+    "used": 12,
+    "errorKm": 81,
+    "mag": 7.4,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 231,
+    "used": 12,
+    "errorKm": 81,
+    "mag": 7.4,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 232,
+    "used": 12,
+    "errorKm": 81,
+    "mag": 7.4,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 233,
+    "used": 12,
+    "errorKm": 81,
+    "mag": 7.4,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 234,
+    "used": 12,
+    "errorKm": 81,
+    "mag": 7.4,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 235,
+    "used": 13,
+    "errorKm": 81,
+    "mag": 7.3,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 236,
+    "used": 13,
+    "errorKm": 81,
+    "mag": 7.3,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 237,
+    "used": 13,
+    "errorKm": 81,
+    "mag": 7.3,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 238,
+    "used": 13,
+    "errorKm": 81,
+    "mag": 7.3,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 239,
+    "used": 13,
+    "errorKm": 81,
+    "mag": 7.3,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 240,
+    "used": 13,
+    "errorKm": 81,
+    "mag": 7.3,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 241,
+    "used": 13,
+    "errorKm": 81,
+    "mag": 7.3,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 242,
+    "used": 13,
+    "errorKm": 81,
+    "mag": 7.4,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 243,
+    "used": 13,
+    "errorKm": 81,
+    "mag": 7.4,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 244,
+    "used": 13,
+    "errorKm": 81,
+    "mag": 7.4,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 245,
+    "used": 13,
+    "errorKm": 81,
+    "mag": 7.4,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 246,
+    "used": 13,
+    "errorKm": 81,
+    "mag": 7.4,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 247,
+    "used": 13,
+    "errorKm": 81,
+    "mag": 7.4,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 248,
+    "used": 13,
+    "errorKm": 81,
+    "mag": 7.4,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 249,
+    "used": 13,
+    "errorKm": 81,
+    "mag": 7.4,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 250,
+    "used": 13,
+    "errorKm": 81,
+    "mag": 7.4,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 251,
+    "used": 13,
+    "errorKm": 81,
+    "mag": 7.4,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 252,
+    "used": 13,
+    "errorKm": 81,
+    "mag": 7.4,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 253,
+    "used": 13,
+    "errorKm": 81,
+    "mag": 7.4,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 254,
+    "used": 13,
+    "errorKm": 81,
+    "mag": 7.4,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 255,
+    "used": 13,
+    "errorKm": 81,
+    "mag": 7.4,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 256,
+    "used": 13,
+    "errorKm": 81,
+    "mag": 7.4,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 257,
+    "used": 13,
+    "errorKm": 81,
+    "mag": 7.4,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 258,
+    "used": 13,
+    "errorKm": 81,
+    "mag": 7.4,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 259,
+    "used": 13,
+    "errorKm": 81,
+    "mag": 7.4,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 260,
+    "used": 13,
+    "errorKm": 81,
+    "mag": 7.4,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 261,
+    "used": 13,
+    "errorKm": 81,
+    "mag": 7.4,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 262,
+    "used": 13,
+    "errorKm": 81,
+    "mag": 7.4,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 263,
+    "used": 13,
+    "errorKm": 81,
+    "mag": 7.4,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 264,
+    "used": 13,
+    "errorKm": 81,
+    "mag": 7.4,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 265,
+    "used": 14,
+    "errorKm": 81,
+    "mag": 7.4,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 266,
+    "used": 14,
+    "errorKm": 81,
+    "mag": 7.4,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 267,
+    "used": 14,
+    "errorKm": 81,
+    "mag": 7.4,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 268,
+    "used": 14,
+    "errorKm": 81,
+    "mag": 7.4,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 269,
+    "used": 14,
+    "errorKm": 81,
+    "mag": 7.4,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 270,
+    "used": 13,
+    "errorKm": 119,
+    "mag": 7.3,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 271,
+    "used": 13,
+    "errorKm": 119,
+    "mag": 7.3,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 272,
+    "used": 13,
+    "errorKm": 119,
+    "mag": 7.3,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 273,
+    "used": 13,
+    "errorKm": 119,
+    "mag": 7.3,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 274,
+    "used": 13,
+    "errorKm": 119,
+    "mag": 7.3,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 275,
+    "used": 13,
+    "errorKm": 119,
+    "mag": 7.3,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 276,
+    "used": 13,
+    "errorKm": 119,
+    "mag": 7.3,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 277,
+    "used": 13,
+    "errorKm": 119,
+    "mag": 7.3,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 278,
+    "used": 13,
+    "errorKm": 119,
+    "mag": 7.3,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 279,
+    "used": 13,
+    "errorKm": 119,
+    "mag": 7.3,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 280,
+    "used": 13,
+    "errorKm": 119,
+    "mag": 7.3,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 281,
+    "used": 13,
+    "errorKm": 119,
+    "mag": 7.3,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 282,
+    "used": 13,
+    "errorKm": 119,
+    "mag": 7.3,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 283,
+    "used": 13,
+    "errorKm": 119,
+    "mag": 7.3,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 284,
+    "used": 13,
+    "errorKm": 119,
+    "mag": 7.3,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 285,
+    "used": 13,
+    "errorKm": 119,
+    "mag": 7.3,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 286,
+    "used": 13,
+    "errorKm": 119,
+    "mag": 7.3,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 287,
+    "used": 13,
+    "errorKm": 119,
+    "mag": 7.3,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 288,
+    "used": 13,
+    "errorKm": 119,
+    "mag": 7.3,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 289,
+    "used": 13,
+    "errorKm": 119,
+    "mag": 7.3,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 290,
+    "used": 13,
+    "errorKm": 119,
+    "mag": 7.3,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 291,
+    "used": 13,
+    "errorKm": 119,
+    "mag": 7.3,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 292,
+    "used": 13,
+    "errorKm": 119,
+    "mag": 7.3,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 293,
+    "used": 12,
+    "errorKm": 119,
+    "mag": 7.4,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 294,
+    "used": 12,
+    "errorKm": 119,
+    "mag": 7.4,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 295,
+    "used": 12,
+    "errorKm": 119,
+    "mag": 7.4,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 296,
+    "used": 12,
+    "errorKm": 119,
+    "mag": 7.4,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 297,
+    "used": 12,
+    "errorKm": 119,
+    "mag": 7.4,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 298,
+    "used": 12,
+    "errorKm": 119,
+    "mag": 7.4,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 299,
+    "used": 11,
+    "errorKm": 119,
+    "mag": 7.4,
+    "bangkokMmi": 3.9
+   },
+   {
+    "after": 300,
+    "used": 11,
+    "errorKm": 119,
+    "mag": 7.4,
+    "bangkokMmi": 3.9
+   },
+   {
+    "after": 301,
+    "used": 11,
+    "errorKm": 119,
+    "mag": 7.4,
+    "bangkokMmi": 3.9
+   },
+   {
+    "after": 302,
+    "used": 11,
+    "errorKm": 119,
+    "mag": 7.4,
+    "bangkokMmi": 3.9
+   },
+   {
+    "after": 303,
+    "used": 11,
+    "errorKm": 119,
+    "mag": 7.4,
+    "bangkokMmi": 3.9
+   },
+   {
+    "after": 304,
+    "used": 11,
+    "errorKm": 119,
+    "mag": 7.4,
+    "bangkokMmi": 3.9
+   },
+   {
+    "after": 305,
+    "used": 11,
+    "errorKm": 119,
+    "mag": 7.4,
+    "bangkokMmi": 3.9
+   },
+   {
+    "after": 306,
+    "used": 11,
+    "errorKm": 30,
+    "mag": 7.4,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 307,
+    "used": 11,
+    "errorKm": 30,
+    "mag": 7.4,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 308,
+    "used": 11,
+    "errorKm": 30,
+    "mag": 7.4,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 309,
+    "used": 11,
+    "errorKm": 30,
+    "mag": 7.4,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 310,
+    "used": 11,
+    "errorKm": 30,
+    "mag": 7.4,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 311,
+    "used": 11,
+    "errorKm": 30,
+    "mag": 7.4,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 312,
+    "used": 11,
+    "errorKm": 30,
+    "mag": 7.4,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 313,
+    "used": 10,
+    "errorKm": 30,
+    "mag": 7.4,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 314,
+    "used": 10,
+    "errorKm": 30,
+    "mag": 7.4,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 315,
+    "used": 10,
+    "errorKm": 30,
+    "mag": 7.4,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 316,
+    "used": 10,
+    "errorKm": 30,
+    "mag": 7.4,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 317,
+    "used": 10,
+    "errorKm": 30,
+    "mag": 7.4,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 318,
+    "used": 10,
+    "errorKm": 30,
+    "mag": 7.4,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 319,
+    "used": 10,
+    "errorKm": 30,
+    "mag": 7.4,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 320,
+    "used": 10,
+    "errorKm": 30,
+    "mag": 7.4,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 321,
+    "used": 10,
+    "errorKm": 30,
+    "mag": 7.4,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 322,
+    "used": 10,
+    "errorKm": 30,
+    "mag": 7.4,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 323,
+    "used": 10,
+    "errorKm": 30,
+    "mag": 7.4,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 324,
+    "used": 10,
+    "errorKm": 30,
+    "mag": 7.4,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 325,
+    "used": 9,
+    "errorKm": 30,
+    "mag": 7.4,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 326,
+    "used": 9,
+    "errorKm": 30,
+    "mag": 7.4,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 327,
+    "used": 9,
+    "errorKm": 30,
+    "mag": 7.4,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 328,
+    "used": 9,
+    "errorKm": 30,
+    "mag": 7.4,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 329,
+    "used": 9,
+    "errorKm": 30,
+    "mag": 7.4,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 330,
+    "used": 9,
+    "errorKm": 30,
+    "mag": 7.4,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 331,
+    "used": 9,
+    "errorKm": 65,
+    "mag": 7.4,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 332,
+    "used": 9,
+    "errorKm": 65,
+    "mag": 7.4,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 333,
+    "used": 9,
+    "errorKm": 65,
+    "mag": 7.4,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 334,
+    "used": 9,
+    "errorKm": 65,
+    "mag": 7.4,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 335,
+    "used": 9,
+    "errorKm": 65,
+    "mag": 7.4,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 336,
+    "used": 9,
+    "errorKm": 65,
+    "mag": 7.4,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 337,
+    "used": 9,
+    "errorKm": 65,
+    "mag": 7.4,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 338,
+    "used": 9,
+    "errorKm": 65,
+    "mag": 7.4,
+    "bangkokMmi": 3.8
+   },
+   {
+    "after": 339,
+    "used": 9,
+    "errorKm": 164,
+    "mag": 7.4,
+    "bangkokMmi": 3.9
+   },
+   {
+    "after": 340,
+    "used": 9,
+    "errorKm": 164,
+    "mag": 7.4,
+    "bangkokMmi": 3.9
+   },
+   {
+    "after": 341,
+    "used": 9,
+    "errorKm": 164,
+    "mag": 7.4,
+    "bangkokMmi": 3.9
+   },
+   {
+    "after": 342,
+    "used": 9,
+    "errorKm": 164,
+    "mag": 7.4,
+    "bangkokMmi": 3.9
+   },
+   {
+    "after": 343,
+    "used": 9,
+    "errorKm": 164,
+    "mag": 7.4,
+    "bangkokMmi": 3.9
+   },
+   {
+    "after": 344,
+    "used": 9,
+    "errorKm": 164,
+    "mag": 7.4,
+    "bangkokMmi": 3.9
+   },
+   {
+    "after": 345,
+    "used": 9,
+    "errorKm": 164,
+    "mag": 7.4,
+    "bangkokMmi": 3.9
+   },
+   {
+    "after": 346,
+    "used": 9,
+    "errorKm": 164,
+    "mag": 7.4,
+    "bangkokMmi": 3.9
+   },
+   {
+    "after": 347,
+    "used": 9,
+    "errorKm": 164,
+    "mag": 7.4,
+    "bangkokMmi": 3.9
+   },
+   {
+    "after": 348,
+    "used": 9,
+    "errorKm": 164,
+    "mag": 7.4,
+    "bangkokMmi": 3.9
+   },
+   {
+    "after": 349,
+    "used": 9,
+    "errorKm": 164,
+    "mag": 7.4,
+    "bangkokMmi": 3.9
+   },
+   {
+    "after": 350,
+    "used": 9,
+    "errorKm": 164,
+    "mag": 7.4,
+    "bangkokMmi": 3.9
+   },
+   {
+    "after": 351,
+    "used": 9,
+    "errorKm": 164,
+    "mag": 7.4,
+    "bangkokMmi": 3.9
+   },
+   {
+    "after": 352,
+    "used": 9,
+    "errorKm": 164,
+    "mag": 7.4,
+    "bangkokMmi": 3.9
+   },
+   {
+    "after": 353,
+    "used": 9,
+    "errorKm": 164,
+    "mag": 7.4,
+    "bangkokMmi": 3.9
+   },
+   {
+    "after": 354,
+    "used": 9,
+    "errorKm": 164,
+    "mag": 7.4,
+    "bangkokMmi": 3.9
+   },
+   {
+    "after": 355,
+    "used": 9,
+    "errorKm": 164,
+    "mag": 7.4,
+    "bangkokMmi": 3.9
+   },
+   {
+    "after": 356,
+    "used": 9,
+    "errorKm": 164,
+    "mag": 7.4,
+    "bangkokMmi": 3.9
+   },
+   {
+    "after": 357,
+    "used": 9,
+    "errorKm": 164,
+    "mag": 7.4,
+    "bangkokMmi": 3.9
+   },
+   {
+    "after": 358,
+    "used": 9,
+    "errorKm": 164,
+    "mag": 7.4,
+    "bangkokMmi": 3.9
+   },
+   {
+    "after": 359,
+    "used": 9,
+    "errorKm": 164,
+    "mag": 7.4,
+    "bangkokMmi": 3.9
+   },
+   {
+    "after": 360,
+    "used": 8,
+    "errorKm": 680,
+    "mag": 7.4,
+    "bangkokMmi": 5.2
+   },
+   {
+    "after": 361,
+    "used": 8,
+    "errorKm": 680,
+    "mag": 7.4,
+    "bangkokMmi": 5.2
+   },
+   {
+    "after": 362,
+    "used": 8,
+    "errorKm": 680,
+    "mag": 7.4,
+    "bangkokMmi": 5.2
+   },
+   {
+    "after": 363,
+    "used": 9,
+    "errorKm": 216,
+    "mag": 7.3,
+    "bangkokMmi": 3.9
+   },
+   {
+    "after": 364,
+    "used": 9,
+    "errorKm": 216,
+    "mag": 7.3,
+    "bangkokMmi": 3.9
+   },
+   {
+    "after": 365,
+    "used": 9,
+    "errorKm": 216,
+    "mag": 7.3,
+    "bangkokMmi": 3.9
+   },
+   {
+    "after": 366,
+    "used": 9,
+    "errorKm": 216,
+    "mag": 7.3,
+    "bangkokMmi": 3.9
+   },
+   {
+    "after": 367,
+    "used": 9,
+    "errorKm": 216,
+    "mag": 7.3,
+    "bangkokMmi": 3.9
+   },
+   {
+    "after": 368,
+    "used": 9,
+    "errorKm": 216,
+    "mag": 7.3,
+    "bangkokMmi": 3.9
+   },
+   {
+    "after": 369,
+    "used": 9,
+    "errorKm": 216,
+    "mag": 7.3,
+    "bangkokMmi": 3.9
+   },
+   {
+    "after": 370,
+    "used": 9,
+    "errorKm": 216,
+    "mag": 7.3,
+    "bangkokMmi": 3.9
+   },
+   {
+    "after": 371,
+    "used": 9,
+    "errorKm": 216,
+    "mag": 7.3,
+    "bangkokMmi": 3.9
+   },
+   {
+    "after": 372,
+    "used": 9,
+    "errorKm": 216,
+    "mag": 7.3,
+    "bangkokMmi": 3.9
+   },
+   {
+    "after": 373,
+    "used": 9,
+    "errorKm": 216,
+    "mag": 7.3,
+    "bangkokMmi": 3.9
+   },
+   {
+    "after": 374,
+    "used": 9,
+    "errorKm": 216,
+    "mag": 7.3,
+    "bangkokMmi": 3.9
+   },
+   {
+    "after": 375,
+    "used": 9,
+    "errorKm": 216,
+    "mag": 7.3,
+    "bangkokMmi": 3.9
+   },
+   {
+    "after": 376,
+    "used": 9,
+    "errorKm": 216,
+    "mag": 7.3,
+    "bangkokMmi": 3.9
+   },
+   {
+    "after": 377,
+    "used": 8,
+    "errorKm": 314,
+    "mag": 7.4,
+    "bangkokMmi": 4.2
+   },
+   {
+    "after": 378,
+    "used": 6,
+    "errorKm": 152,
+    "mag": 7.5,
+    "bangkokMmi": 4.1
+   },
+   {
+    "after": 379,
+    "used": 6,
+    "errorKm": 152,
+    "mag": 7.5,
+    "bangkokMmi": 4.1
+   },
+   {
+    "after": 380,
+    "used": 6,
+    "errorKm": 152,
+    "mag": 7.5,
+    "bangkokMmi": 4.1
+   },
+   {
+    "after": 381,
+    "used": 6,
+    "errorKm": 152,
+    "mag": 7.5,
+    "bangkokMmi": 4.1
+   },
+   {
+    "after": 382,
+    "used": 6,
+    "errorKm": 152,
+    "mag": 7.5,
+    "bangkokMmi": 4.1
+   },
+   {
+    "after": 383,
+    "used": 6,
+    "errorKm": 152,
+    "mag": 7.5,
+    "bangkokMmi": 4.1
+   },
+   {
+    "after": 384,
+    "used": 6,
+    "errorKm": 152,
+    "mag": 7.5,
+    "bangkokMmi": 4.1
+   },
+   {
+    "after": 385,
+    "used": 6,
+    "errorKm": 152,
+    "mag": 7.5,
+    "bangkokMmi": 4.1
+   },
+   {
+    "after": 386,
+    "used": 6,
+    "errorKm": 152,
+    "mag": 7.5,
+    "bangkokMmi": 4.1
+   },
+   {
+    "after": 387,
+    "used": 6,
+    "errorKm": 152,
+    "mag": 7.5,
+    "bangkokMmi": 4.1
+   },
+   {
+    "after": 388,
+    "used": 6,
+    "errorKm": 152,
+    "mag": 7.5,
+    "bangkokMmi": 4.1
+   },
+   {
+    "after": 389,
+    "used": 6,
+    "errorKm": 152,
+    "mag": 7.5,
+    "bangkokMmi": 4.1
+   },
+   {
+    "after": 390,
+    "used": 6,
+    "errorKm": 152,
+    "mag": 7.5,
+    "bangkokMmi": 4.1
+   },
+   {
+    "after": 391,
+    "used": 5,
+    "errorKm": 1279,
+    "mag": 7.6,
+    "bangkokMmi": 3.9
+   },
+   {
+    "after": 392,
+    "used": 5,
+    "errorKm": 1279,
+    "mag": 7.6,
+    "bangkokMmi": 3.9
+   },
+   {
+    "after": 393,
+    "used": 5,
+    "errorKm": 1279,
+    "mag": 7.6,
+    "bangkokMmi": 3.9
+   },
+   {
+    "after": 394,
+    "used": 5,
+    "errorKm": 1279,
+    "mag": 7.6,
+    "bangkokMmi": 3.9
+   },
+   {
+    "after": 395,
+    "used": 5,
+    "errorKm": 1279,
+    "mag": 7.6,
+    "bangkokMmi": 3.9
+   },
+   {
+    "after": 396,
+    "used": 5,
+    "errorKm": 1279,
+    "mag": 7.6,
+    "bangkokMmi": 3.9
+   },
+   {
+    "after": 397,
+    "used": 5,
+    "errorKm": 1279,
+    "mag": 7.6,
+    "bangkokMmi": 3.9
+   },
+   {
+    "after": 398,
+    "used": 5,
+    "errorKm": 1279,
+    "mag": 7.6,
+    "bangkokMmi": 3.9
+   },
+   {
+    "after": 399,
+    "used": 5,
+    "errorKm": 1279,
+    "mag": 7.6,
+    "bangkokMmi": 3.9
+   },
+   {
+    "after": 400,
+    "used": 5,
+    "errorKm": 1279,
+    "mag": 7.6,
+    "bangkokMmi": 3.9
+   },
+   {
+    "after": 401,
+    "used": 5,
+    "errorKm": 1279,
+    "mag": 7.6,
+    "bangkokMmi": 3.9
+   },
+   {
+    "after": 402,
+    "used": 5,
+    "errorKm": 1279,
+    "mag": 7.6,
+    "bangkokMmi": 3.9
+   },
+   {
+    "after": 403,
+    "used": 5,
+    "errorKm": 1279,
+    "mag": 7.6,
+    "bangkokMmi": 3.9
+   },
+   {
+    "after": 404,
+    "used": 5,
+    "errorKm": 1279,
+    "mag": 7.6,
+    "bangkokMmi": 3.9
+   },
+   {
+    "after": 405,
+    "used": 5,
+    "errorKm": 1279,
+    "mag": 7.6,
+    "bangkokMmi": 3.9
+   },
+   {
+    "after": 406,
+    "used": 5,
+    "errorKm": 1279,
+    "mag": 7.6,
+    "bangkokMmi": 3.9
+   },
+   {
+    "after": 407,
+    "used": 5,
+    "errorKm": 1279,
+    "mag": 7.6,
+    "bangkokMmi": 3.9
+   },
+   {
+    "after": 408,
+    "used": 5,
+    "errorKm": 1279,
+    "mag": 7.6,
+    "bangkokMmi": 3.9
+   },
+   {
+    "after": 409,
+    "used": 5,
+    "errorKm": 1279,
+    "mag": 7.6,
+    "bangkokMmi": 3.9
+   },
+   {
+    "after": 410,
+    "used": 5,
+    "errorKm": 1279,
+    "mag": 7.6,
+    "bangkokMmi": 3.9
+   },
+   {
+    "after": 411,
+    "used": 5,
+    "errorKm": 1279,
+    "mag": 7.6,
+    "bangkokMmi": 3.9
+   },
+   {
+    "after": 412,
+    "used": 5,
+    "errorKm": 1279,
+    "mag": 7.6,
+    "bangkokMmi": 3.9
+   },
+   {
+    "after": 413,
+    "used": 5,
+    "errorKm": 1279,
+    "mag": 7.6,
+    "bangkokMmi": 3.9
+   },
+   {
+    "after": 414,
+    "used": 5,
+    "errorKm": 1279,
+    "mag": 7.6,
+    "bangkokMmi": 3.9
+   },
+   {
+    "after": 415,
+    "used": 5,
+    "errorKm": 1279,
+    "mag": 7.6,
+    "bangkokMmi": 3.9
+   },
+   {
+    "after": 416,
+    "used": 5,
+    "errorKm": 1279,
+    "mag": 7.6,
+    "bangkokMmi": 3.9
+   },
+   {
+    "after": 417,
+    "used": 5,
+    "errorKm": 1279,
+    "mag": 7.6,
+    "bangkokMmi": 3.9
+   },
+   {
+    "after": 418,
+    "used": 5,
+    "errorKm": 1279,
+    "mag": 7.6,
+    "bangkokMmi": 3.9
+   },
+   {
+    "after": 419,
+    "used": 5,
+    "errorKm": 1279,
+    "mag": 7.6,
+    "bangkokMmi": 3.9
+   },
+   {
+    "after": 420,
+    "used": 5,
+    "errorKm": 1279,
+    "mag": 7.6,
+    "bangkokMmi": 3.9
+   },
+   {
+    "after": 421,
+    "used": 5,
+    "errorKm": 1279,
+    "mag": 7.6,
+    "bangkokMmi": 3.9
+   },
+   {
+    "after": 422,
+    "used": 5,
+    "errorKm": 1279,
+    "mag": 7.6,
+    "bangkokMmi": 3.9
+   }
+  ]
+ }
+}

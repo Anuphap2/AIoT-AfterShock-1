@@ -7,8 +7,15 @@ already used when V8 was picked, so the clean confirmation is the live shadow lo
 Reference shaking is the median Allen et al. (2012) MMI of catalogued M>=4 aftershocks,
 not instrument or felt-report data. Units: one alarm per site and sequence; one felt event per
 site and aftershock.
+
+The forecast includes the equation's scatter and the median reference does not, so forecast and
+reference totals differ even for a perfect forecast. "Consistent" figures give each catalogued
+aftershock the same scatter as the forecast. They still are not measured shaking.
+
+The Worker file site_alert.json is only written with --write-worker.
 """
 import json
+import sys
 import time
 
 import numpy as np
@@ -108,7 +115,7 @@ class Period:
         self.dist = np.empty_like(self.main_mmi)
         self.share = np.empty((self.n, len(sites), 2))
         self.stop = np.full(self.n, 2880.)
-        rows = []
+        rows, chances = [], []
         for k, i in enumerate(ids):
             self.dist[k] = distance(f.lat.iloc[i], f.lon.iloc[i], where[:, 0], where[:, 1])
             self.main_mmi[k] = sh.median_mmi(main[k], np.hypot(self.dist[k], zs[k]), offsets)
@@ -120,9 +127,15 @@ class Period:
             for e, at in zip(index, t):
                 if at > self.stop[k]:
                     break
-                mmi = sh.median_mmi(mag[e], np.hypot(distance(lat[e], lon[e], where[:, 0], where[:, 1]), depth[e]), offsets)
+                r_hyp = np.hypot(distance(lat[e], lon[e], where[:, 0], where[:, 1]), depth[e])
+                mmi = sh.median_mmi(mag[e], r_hyp, offsets)
+                chances.append((k, at, sh.upper_tail((np.array([[3.], [4.]]) - mmi) / sh.mmi_sigma(r_hyp))))
                 rows += [(k, s, e, at, mmi[s]) for s in np.flatnonzero(mmi >= 3)]
         self.events = np.array(rows).reshape(-1, 5)
+        # One row per aftershock: sequence, minute, and P(MMI >= 3 or 4) at every site.
+        self.chance_seq = np.array([c[0] for c in chances], int)
+        self.chance_at = np.array([c[1] for c in chances], float)
+        self.chance = np.array([c[2] for c in chances]).reshape(-1, 2, len(sites))
         sub = policy.count_sub_events_at_checkpoints([early[i] for i in ids], MINUTES)
         low, high = np.array(primary["low"]), np.array(primary["high"])
         safe = np.repeat(((main >= 5.8) & (zs < 40))[:, None], len(M), 1)
@@ -162,6 +175,33 @@ class Period:
             out[f"eventsMmi{level}"] = len(events)
             out[f"missedMmi{level}"] = len(events) - len(np.unique(key[use & after]))
         return out
+
+    def any_reach(self, level, use):
+        """P(at least one selected aftershock reaches the level), per sequence and site.
+
+        `use` selects aftershocks, with shape (aftershocks,) or (aftershocks, sites)."""
+        use = np.broadcast_to(np.asarray(use).reshape(len(self.chance_at), -1), (len(self.chance_at), len(self.sites)))
+        quiet = np.zeros((self.n, len(self.sites)))
+        np.add.at(quiet, self.chance_seq, np.log1p(-np.minimum(self.chance[:, level-3], 1-1e-12)) * use)
+        return -np.expm1(quiet)
+
+    def consistent_alarms(self, flags, delay, sites=None):
+        """Alarms and the number expected to be followed by MMI >= 3 or 4, scatter included."""
+        chosen = np.ones(len(self.sites), bool) if sites is None else sites
+        first = self.first(flags, delay)
+        after = self.chance_at[:, None] > first[self.chance_seq]
+        told = np.isfinite(first) & chosen
+        return dict(alarms=int(told.sum()), **{f"expectedFollowedMmi{k}": round(float(self.any_reach(k, after)[told].sum()), 1)
+                                               for k in (3, 4)})
+
+    def consistent_calibration(self, name, level, sites=None):
+        """Expected proper scores when the reference carries the same scatter as the forecast."""
+        near = (self.dist <= 500) & (True if sites is None else sites)
+        prob = np.clip(self.probability(name, level - 3)[near], 1e-9, 1-1e-9)
+        truth = np.stack([self.any_reach(level, (self.chance_at > m) & (self.chance_at <= m + 1440))[near] for m in M], -1)
+        return dict(predicted=float(prob.sum()), expected=float(truth.sum()),
+                    brier=float(np.mean(prob**2 * (1-truth) + (1-prob)**2 * truth)),
+                    logLoss=float(-np.mean(truth*np.log(prob) + (1-truth)*np.log1p(-prob))))
 
     def calibration(self, name, level):
         """Checkpoint-level proper scores against a felt event in the next 24 h."""
@@ -283,7 +323,8 @@ def main():
         for area, chosen in (("asean", np.ones(len(sites), bool)), ("thailand", thai)):
             rows[area] = dict(alarmRatio95=bootstrap(q, new, q.v8, SELECT_DELAY, chosen), delays={
                 str(d): dict(v8=q.score(q.v8, d, chosen), site=q.score(new, d, chosen), watch=q.score(watch, d, chosen))
-                for d in DELAYS})
+                for d in DELAYS}, consistent={str(d): dict(v8=q.consistent_alarms(q.v8, d, chosen),
+                                                           site=q.consistent_alarms(new, d, chosen)) for d in DELAYS})
         return rows
 
     report = dict(
@@ -292,6 +333,8 @@ def main():
                        bestReachable=reachable, soundFrontier=[dict(threshold=t, **r) for t, r in sound_front], result=compare(select)),
         chosen=dict(countModel=model, soundP4=t_sound, watchP3=t_watch, bValue=sh.B_VALUE, magMax=sh.MAG_MAX),
         test=dict(n=test.n, years=round(test.years, 2), calibration={str(k): test.calibration(model, k) for k in (3, 4)},
+                  consistentCalibration={area: {str(k): test.consistent_calibration(model, k, chosen) for k in (3, 4)}
+                                         for area, chosen in (("asean", None), ("thailand", thai))},
                   result=compare(test)),
         sites=dict(thailand=len(THAI), asean=len(ASEAN)),
     )
@@ -306,7 +349,8 @@ def main():
     worker = dict(soundP4=t_sound, watchP3=t_watch, delayMinutes=SELECT_DELAY,
                   sites=[dict(name=n, lat=a, lon=b, region="th" if n in THAI else "asean") for n, (a, b) in sites.items()],
                   v8Timely=timely, testPeriod=dict(n=test.n, years=round(test.years, 2)), test=brief)
-    (p.BACKEND_MODEL_DIR / "site_alert.json").write_text(json.dumps(worker, indent=2, allow_nan=False)+"\n", encoding="utf-8")
+    if "--write-worker" in sys.argv[1:]:
+        (p.BACKEND_MODEL_DIR / "site_alert.json").write_text(json.dumps(worker, indent=2, allow_nan=False)+"\n", encoding="utf-8")
     print("timely", timely)
     for n, c in calibration.items():
         print(n, {k: {a: round(b, 5) for a, b in v.items()} for k, v in c.items()})

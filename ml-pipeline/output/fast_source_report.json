@@ -1,0 +1,259 @@
+{
+  "method": "Would BMKG or GEOFON tell the system about an earthquake sooner than EMSC does?\n\nRun fetch_quake_alerts.py and fetch_fast_sources.py first. Writes output/fast_source_report.json.\n  notice   official BMKG M>=5 notice; the id is the local time of issue\n  first    first BMKG automatic solution with a magnitude, from BMKG's own log\n  geofon   time GEOFON created the event. It publishes later, so this is a lower bound\n  live     data/quake_alerts/first_seen.jsonl from watch_fast_sources.py, what a client really sees\nThe first three are the agencies' own clocks; only live proves public availability.\n",
+  "notice": {
+    "period": [
+      "2026-11-22 07:54:39",
+      "2026-12-27 04:03:09"
+    ],
+    "minutes": {
+      "n": 30,
+      "median": 2.73,
+      "p90": 2.88,
+      "p95": 2.93,
+      "max": 2.97
+    },
+    "errors": {
+      "confirmed": {
+        "found": 30,
+        "of": 30,
+        "pct": 100.0,
+        "low": 88.6,
+        "high": 100.0
+      },
+      "magnitudeBias": 0.21,
+      "magnitude": {
+        "n": 30,
+        "median": 0.25,
+        "p90": 0.6,
+        "p95": 0.6,
+        "max": 0.7
+      },
+      "epicentreKm": {
+        "n": 30,
+        "median": 14.13,
+        "p90": 22.42,
+        "p95": 24.62,
+        "max": 25.93
+      }
+    },
+    "coverageOfUsgsM5": {
+      "indonesia": {
+        "found": 24,
+        "of": 31,
+        "pct": 77.4,
+        "low": 60.2,
+        "high": 88.6
+      },
+      "elsewhere": {
+        "found": 0,
+        "of": 4,
+        "pct": 0.0,
+        "low": 0.0,
+        "high": 49.0
+      },
+      "thailandMyanmarLaos": {
+        "found": 0,
+        "of": 1,
+        "pct": 0.0,
+        "low": 0.0,
+        "high": 79.3
+      }
+    },
+    "ourAlerts": [
+      {
+        "time": "2026-12-26 21:08:37.130000",
+        "ours": 7.3,
+        "ourMag": 5.5,
+        "bmkg": 3.0,
+        "bmkgMag": 5.6
+      },
+      {
+        "time": "2026-12-25 21:52:21.390000",
+        "ours": 8.5,
+        "ourMag": 5.5,
+        "bmkg": 2.9,
+        "bmkgMag": 5.9
+      },
+      {
+        "time": "2026-12-24 14:37:09",
+        "ours": 6.7,
+        "ourMag": 5.6,
+        "bmkg": 2.7,
+        "bmkgMag": 5.6
+      },
+      {
+        "time": "2026-12-22 09:30:17.150000",
+        "ours": 16.6,
+        "ourMag": 5.5,
+        "bmkg": 2.7,
+        "bmkgMag": 5.1
+      }
+    ]
+  },
+  "first": {
+    "all": {
+      "n": 199,
+      "median": 3.03,
+      "p90": 13.61,
+      "p95": 19.57,
+      "max": 110.05
+    },
+    "m4": {
+      "n": 36,
+      "median": 2.07,
+      "p90": 4.47,
+      "p95": 5.87,
+      "max": 20.63
+    },
+    "automatic": {
+      "found": 43,
+      "of": 199,
+      "pct": 21.6,
+      "low": 16.5,
+      "high": 27.8
+    },
+    "errorsM4": {
+      "confirmed": {
+        "found": 33,
+        "of": 36,
+        "pct": 91.7,
+        "low": 78.2,
+        "high": 97.1
+      },
+      "magnitudeBias": -0.02,
+      "magnitude": {
+        "n": 33,
+        "median": 0.14,
+        "p90": 0.36,
+        "p95": 0.44,
+        "max": 0.79
+      },
+      "epicentreKm": {
+        "n": 33,
+        "median": 16.3,
+        "p90": 39.42,
+        "p95": 46.29,
+        "max": 69.82
+      }
+    },
+    "m4NotInOurDatabase": [
+      {
+        "id": "bmg2026zipb",
+        "time": "2026-12-27 11:05:40.906000",
+        "mag": 4.5,
+        "lat": -9.53,
+        "lon": 114.78
+      },
+      {
+        "id": "bmg2026zfhy",
+        "time": "2026-12-25 16:05:31.551000",
+        "mag": 4.5,
+        "lat": -10.8,
+        "lon": 117.13
+      },
+      {
+        "id": "bmg2026zcuv",
+        "time": "2026-12-24 07:11:27.889000",
+        "mag": 4.5,
+        "lat": -5.94,
+        "lon": 130.78
+      }
+    ],
+    "coverageOfEmscM4": {
+      "indonesia": {
+        "found": 25,
+        "of": 25,
+        "pct": 100.0,
+        "low": 86.7,
+        "high": 100.0
+      },
+      "elsewhere": {
+        "found": 1,
+        "of": 8,
+        "pct": 12.5,
+        "low": 2.2,
+        "high": 47.1
+      },
+      "thailandMyanmarLaos": null
+    },
+    "sameEventAsOurReceipts": {
+      "n": 58,
+      "bmkg": {
+        "n": 58,
+        "median": 2.85,
+        "p90": 9.1,
+        "p95": 17.03,
+        "max": 22.7
+      },
+      "ours": {
+        "n": 58,
+        "median": 9.55,
+        "p90": 19.61,
+        "p95": 26.58,
+        "max": 57.7
+      },
+      "bmkgSooner": {
+        "found": 58,
+        "of": 58,
+        "pct": 100.0,
+        "low": 93.8,
+        "high": 100.0
+      }
+    }
+  },
+  "geofon": {
+    "all": {
+      "n": 502,
+      "median": 4.45,
+      "p90": 6.07,
+      "p95": 6.8,
+      "max": 184.46
+    },
+    "thailandMyanmarLaos": {
+      "n": 14,
+      "median": 4.1,
+      "p90": 4.87,
+      "p95": 5.47,
+      "max": 6.24
+    }
+  },
+  "live": {
+    "seen": {
+      "bmkg_confirmed": {
+        "n": 1,
+        "median": 10.15,
+        "p90": 10.15,
+        "p95": 10.15,
+        "max": 10.15
+      },
+      "bmkg_quick": {
+        "n": 9,
+        "median": 4.55,
+        "p90": 6.35,
+        "p95": 7.1,
+        "max": 7.85
+      },
+      "emsc": {
+        "n": 1,
+        "median": 16.67,
+        "p90": 16.67,
+        "p95": 16.67,
+        "max": 16.67
+      }
+    },
+    "sameEvent": [
+      {
+        "source": "bmkg_quick",
+        "mag": 2.8,
+        "minutes": 1.9,
+        "emscMinutes": 16.7
+      },
+      {
+        "source": "bmkg_confirmed",
+        "mag": 2.8,
+        "minutes": 10.2,
+        "emscMinutes": 16.7
+      }
+    ]
+  }
+}

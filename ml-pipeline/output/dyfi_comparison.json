@@ -1,0 +1,403 @@
+{
+  "source": "USGS DYFI 10 km cells, M>=4, at least 10 reports, 2016-12-14..2026-12-14",
+  "events": 683,
+  "cells": 13808,
+  "cellsWith3Reports": 2853,
+  "headline": {
+    "events": 224,
+    "cells": 1386,
+    "bias": -0.3,
+    "bias95": [
+      -0.4,
+      -0.18
+    ],
+    "rms": 1.07,
+    "equationSigma": 0.89,
+    "within1Mmi": 0.639
+  },
+  "withoutSoilTerm": {
+    "events": 224,
+    "cells": 1386,
+    "bias": -0.14,
+    "bias95": [
+      -0.24,
+      -0.02
+    ],
+    "rms": 1.02,
+    "equationSigma": 0.89,
+    "within1Mmi": 0.681
+  },
+  "soilWithinEvent": {
+    "allPredicted": {
+      "events": 382,
+      "slope": -0.09,
+      "slope95": [
+        -0.64,
+        0.49
+      ]
+    },
+    "predicted4": {
+      "events": 138,
+      "slope": -0.29,
+      "slope95": [
+        -0.97,
+        0.34
+      ]
+    }
+  },
+  "byPredictedMmi": {
+    "1-2": {
+      "events": 40,
+      "cells": 86,
+      "bias": 1.34,
+      "bias95": [
+        1.12,
+        1.56
+      ],
+      "rms": 1.53,
+      "equationSigma": 0.83,
+      "within1Mmi": 0.39
+    },
+    "2-3": {
+      "events": 213,
+      "cells": 427,
+      "bias": 0.25,
+      "bias95": [
+        0.17,
+        0.34
+      ],
+      "rms": 0.73,
+      "equationSigma": 0.83,
+      "within1Mmi": 0.881
+    },
+    "3-4": {
+      "events": 295,
+      "cells": 943,
+      "bias": -0.15,
+      "bias95": [
+        -0.22,
+        -0.07
+      ],
+      "rms": 0.77,
+      "equationSigma": 0.84,
+      "within1Mmi": 0.804
+    },
+    "4-5": {
+      "events": 198,
+      "cells": 807,
+      "bias": -0.38,
+      "bias95": [
+        -0.5,
+        -0.27
+      ],
+      "rms": 1.0,
+      "equationSigma": 0.86,
+      "within1Mmi": 0.659
+    },
+    "5-6": {
+      "events": 81,
+      "cells": 374,
+      "bias": -0.26,
+      "bias95": [
+        -0.49,
+        -0.02
+      ],
+      "rms": 1.2,
+      "equationSigma": 0.92,
+      "within1Mmi": 0.573
+    },
+    "6-10": {
+      "events": 43,
+      "cells": 205,
+      "bias": 0.07,
+      "bias95": [
+        -0.31,
+        0.43
+      ],
+      "rms": 1.36,
+      "equationSigma": 0.96,
+      "within1Mmi": 0.522
+    }
+  },
+  "byDistanceKm": {
+    "0-25": {
+      "events": 71,
+      "cells": 123,
+      "bias": -0.15,
+      "bias95": [
+        -0.45,
+        0.14
+      ],
+      "rms": 1.36,
+      "equationSigma": 1.01,
+      "within1Mmi": 0.475
+    },
+    "25-50": {
+      "events": 80,
+      "cells": 148,
+      "bias": -0.06,
+      "bias95": [
+        -0.3,
+        0.2
+      ],
+      "rms": 1.2,
+      "equationSigma": 0.9,
+      "within1Mmi": 0.653
+    },
+    "50-100": {
+      "events": 116,
+      "cells": 396,
+      "bias": -0.17,
+      "bias95": [
+        -0.34,
+        -0.01
+      ],
+      "rms": 1.03,
+      "equationSigma": 0.85,
+      "within1Mmi": 0.679
+    },
+    "100-200": {
+      "events": 92,
+      "cells": 485,
+      "bias": -0.4,
+      "bias95": [
+        -0.54,
+        -0.25
+      ],
+      "rms": 0.94,
+      "equationSigma": 0.83,
+      "within1Mmi": 0.679
+    },
+    "200-800": {
+      "events": 39,
+      "cells": 234,
+      "bias": -0.72,
+      "bias95": [
+        -0.94,
+        -0.5
+      ],
+      "rms": 1.13,
+      "equationSigma": 0.82,
+      "within1Mmi": 0.568
+    }
+  },
+  "byDepthKm": {
+    "0-35": {
+      "events": 162,
+      "cells": 911,
+      "bias": -0.4,
+      "bias95": [
+        -0.53,
+        -0.26
+      ],
+      "rms": 1.11,
+      "equationSigma": 0.91,
+      "within1Mmi": 0.621
+    },
+    "35-70": {
+      "events": 40,
+      "cells": 342,
+      "bias": -0.0,
+      "bias95": [
+        -0.24,
+        0.25
+      ],
+      "rms": 0.96,
+      "equationSigma": 0.84,
+      "within1Mmi": 0.71
+    },
+    "70-150": {
+      "events": 19,
+      "cells": 124,
+      "bias": 0.05,
+      "bias95": [
+        -0.26,
+        0.44
+      ],
+      "rms": 0.96,
+      "equationSigma": 0.83,
+      "within1Mmi": 0.644
+    },
+    "150-700": {
+      "events": 3,
+      "cells": 9,
+      "bias": -0.66
+    }
+  },
+  "byMag": {
+    "4-5": {
+      "events": 27,
+      "cells": 64,
+      "bias": -0.33,
+      "bias95": [
+        -0.65,
+        0.01
+      ],
+      "rms": 1.04,
+      "equationSigma": 1.0,
+      "within1Mmi": 0.609
+    },
+    "5-6": {
+      "events": 88,
+      "cells": 225,
+      "bias": -0.32,
+      "bias95": [
+        -0.53,
+        -0.12
+      ],
+      "rms": 1.07,
+      "equationSigma": 0.9,
+      "within1Mmi": 0.626
+    },
+    "6-7": {
+      "events": 92,
+      "cells": 747,
+      "bias": -0.32,
+      "bias95": [
+        -0.49,
+        -0.13
+      ],
+      "rms": 1.05,
+      "equationSigma": 0.85,
+      "within1Mmi": 0.663
+    },
+    "7-9": {
+      "events": 17,
+      "cells": 350,
+      "bias": 0.0,
+      "bias95": [
+        -0.3,
+        0.29
+      ],
+      "rms": 1.21,
+      "equationSigma": 0.83,
+      "within1Mmi": 0.624
+    }
+  },
+  "bySoilTerm": {
+    "-1-0": {
+      "events": 41,
+      "cells": 71,
+      "bias": 0.25,
+      "bias95": [
+        -0.07,
+        0.6
+      ],
+      "rms": 1.22,
+      "equationSigma": 0.87,
+      "within1Mmi": 0.675
+    },
+    "0-0.2": {
+      "events": 156,
+      "cells": 755,
+      "bias": -0.27,
+      "bias95": [
+        -0.4,
+        -0.13
+      ],
+      "rms": 1.02,
+      "equationSigma": 0.88,
+      "within1Mmi": 0.643
+    },
+    "0.2-0.4": {
+      "events": 139,
+      "cells": 560,
+      "bias": -0.49,
+      "bias95": [
+        -0.63,
+        -0.34
+      ],
+      "rms": 1.08,
+      "equationSigma": 0.88,
+      "within1Mmi": 0.634
+    },
+    "0.4-2": {
+      "events": 0,
+      "cells": 0
+    }
+  },
+  "byPeriod": {
+    "before201912": {
+      "events": 69,
+      "cells": 471,
+      "bias": -0.59,
+      "bias95": [
+        -0.74,
+        -0.43
+      ],
+      "rms": 1.04,
+      "equationSigma": 0.89,
+      "within1Mmi": 0.651
+    },
+    "after201912": {
+      "events": 155,
+      "cells": 915,
+      "bias": -0.17,
+      "bias95": [
+        -0.31,
+        -0.02
+      ],
+      "rms": 1.08,
+      "equationSigma": 0.89,
+      "within1Mmi": 0.633
+    }
+  },
+  "minReports": {
+    "3": {
+      "events": 224,
+      "cells": 1386,
+      "bias": -0.3,
+      "bias95": [
+        -0.4,
+        -0.18
+      ],
+      "rms": 1.07,
+      "equationSigma": 0.89,
+      "within1Mmi": 0.639
+    },
+    "5": {
+      "events": 161,
+      "cells": 734,
+      "bias": -0.32,
+      "bias95": [
+        -0.45,
+        -0.19
+      ],
+      "rms": 1.0,
+      "equationSigma": 0.89,
+      "within1Mmi": 0.671
+    },
+    "10": {
+      "events": 97,
+      "cells": 325,
+      "bias": -0.39,
+      "bias95": [
+        -0.52,
+        -0.26
+      ],
+      "rms": 0.84,
+      "equationSigma": 0.87,
+      "within1Mmi": 0.765
+    }
+  },
+  "nearThaiCities": {
+    "headline": {
+      "events": 3,
+      "cells": 26,
+      "bias": -0.73
+    },
+    "allPredicted": {
+      "events": 13,
+      "cells": 69,
+      "bias": 0.3,
+      "bias95": [
+        -0.01,
+        0.62
+      ],
+      "rms": 0.87,
+      "equationSigma": 0.85,
+      "within1Mmi": 0.824
+    },
+    "maxPredicted": 5.58
+  }
+}

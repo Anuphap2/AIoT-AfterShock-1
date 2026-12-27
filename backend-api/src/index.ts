@@ -4,6 +4,7 @@ import {
   DEFAULT_SAFETY_MARGIN_SEC,
   ELEVATED_FRESH_MS,
   FALLBACK_DOWNSTREAM_LATENCY_SEC,
+  FELT_MMI,
   buildElevatedAlert,
   buildIngestionAlerts,
   compareIoTCandidateRanks,
@@ -367,7 +368,6 @@ function decideIoTAlert(
   return evaluateIoTAlert({
     event,
     estimatedMmi: site.estimatedMmi,
-    epicentralDistKm: site.epicentralDistKm,
     watchLevel: useSite
       ? siteHazard.tier === 'SOUND' ? 'ELEVATED' : siteHazard.tier === 'WATCH' ? 'WATCH' : 'MONITOR'
       : effectiveWatchLevel(forecast),
@@ -1703,10 +1703,8 @@ app.get('/api/iot/status', async (c) => {
         eventTimeMs: row.time_ms, nowMs, userLat: lat, userLon: lon, vs30Grid,
       });
       const rank = rankIoTCandidate({
-        mag: row.mag,
         timeMs: row.time_ms,
         estimatedMmi: impact.estimatedMmi,
-        epicentralDistKm: impact.epicentralDistKm,
         nowMs,
       });
       if (!bestRank || compareIoTCandidateRanks(rank, bestRank) > 0) {
@@ -1717,7 +1715,7 @@ app.get('/api/iot/status', async (c) => {
         row.role === 'mainshock' &&
         row.mag >= 4.8 &&
         nowMs - row.time_ms <= ELEVATED_FRESH_MS &&
-        (impact.epicentralDistKm <= 300 || impact.estimatedMmi >= 3.0)
+        impact.estimatedMmi >= FELT_MMI
       ) {
         scoredNearbyMainshocks.push({ quake: rowToQuake(row), mmi: impact.estimatedMmi });
       }

@@ -18,14 +18,19 @@ const run = (site: object, watchLevel: string, mag = 5) =>
 describe('Simulated device', () => {
   it('shows red with sound only when the shaking or aftershock alert is for this location', () => {
     expect(run({}, 'ELEVATED')).toMatchObject({ led: 'YELLOW', buzzer: 0, alertReason: 'WATCH_SILENT' });
-    expect(run({ epicentralDistKm: 200 }, 'ELEVATED')).toMatchObject({ led: 'RED', buzzer: 2, alertReason: 'AFTERSHOCK_ELEVATED' });
+    expect(run({ epicentralDistKm: 200, estimatedMmi: 3.9 }, 'ELEVATED')).toMatchObject({ led: 'YELLOW', buzzer: 0, alertReason: 'WATCH_SILENT' });
+    expect(run({ epicentralDistKm: 60, estimatedMmi: 4.2, remainingSSec: 0 }, 'ELEVATED')).toMatchObject({ led: 'RED', buzzer: 2, alertReason: 'AFTERSHOCK_ELEVATED' });
     expect(run({ estimatedMmi: 6.2, alertLevel: 3, epicentralDistKm: 40 }, 'MONITOR', 6.3)).toMatchObject({ led: 'RED', buzzer: 3 });
     expect(run({}, 'MONITOR')).toMatchObject({ led: 'GREEN', shouldAlert: false, alertReason: 'NORMAL' });
   });
 
-  it('stays quiet once strong waves have passed, and keeps 24 h and 48 h chances apart', () => {
+  it('sounds for a clearly felt M5+ even after the waves have passed, and keeps 24 h and 48 h chances apart', () => {
     const late = run({ estimatedMmi: 5.5, alertLevel: 2, epicentralDistKm: 20, remainingSSec: 0 }, 'MONITOR');
-    expect(late).toMatchObject({ led: 'ORANGE', buzzer: 0, alertReason: 'SHAKE_POST_ARRIVAL' });
+    expect(late).toMatchObject({ led: 'ORANGE', buzzer: 3, alertReason: 'SHAKE_POST_ARRIVAL' });
+    const small = run({ estimatedMmi: 4.5, alertLevel: 2, epicentralDistKm: 8, remainingSSec: 0 }, 'MONITOR', 4.9);
+    expect(small).toMatchObject({ buzzer: 0, alertReason: 'SHAKE_POST_ARRIVAL' });
+    // Large but not clearly felt here.
+    expect(run({ estimatedMmi: 3.6, alertLevel: 1, epicentralDistKm: 280 }, 'MONITOR', 6.6)).toMatchObject({ buzzer: 0, alertReason: 'NORMAL' });
     expect(late).toMatchObject({ asProb48hM4: 0.6, asProb24hM4: 0.4 });
   });
 });
