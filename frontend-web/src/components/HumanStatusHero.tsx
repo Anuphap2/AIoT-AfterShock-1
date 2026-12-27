@@ -30,11 +30,11 @@ interface HumanStatusHeroProps {
   mobileView?: 'list' | 'map';
 }
 
-const TONE_BORDER = {
-  safe: 'tone-safe-border',
-  watch: 'tone-watch-border',
-  alert: 'tone-alert-border',
-  critical: 'tone-critical-border',
+const TONE_SURFACE = {
+  safe: 'tone-safe-surface',
+  watch: 'tone-watch-surface',
+  alert: 'tone-alert-surface',
+  critical: 'tone-critical-surface',
 } as const;
 
 const TONE_TEXT = {
@@ -180,7 +180,7 @@ export function HumanStatusHero({
 
   return (
     <section
-      className={`obs-panel border-l-4 ${TONE_BORDER[shaking.tone]} overflow-hidden`}
+      className={`obs-panel ${TONE_SURFACE[shaking.tone]} overflow-hidden`}
       aria-live="polite"
     >
       {prediction.simulationMeta?.escalated && prediction.simulationMeta.escalationNote && (
@@ -320,7 +320,7 @@ export function HumanStatusHero({
             </span>
             <div className="flex-1 h-2.5 rounded-full bg-base-200 border border-base-300/60 overflow-hidden" aria-hidden="true">
               <div
-                className={`h-full rounded-full transition-all duration-200 ${
+                className={`h-full rounded-full transition-[width,background-color] duration-200 ${
                   mlComparison.stale ? 'bg-base-content/35' : TONE_BAR[aftershock.tone]
                 }`}
                 style={{ width: `${Math.min(100, Math.max(4, probPct))}%` }}

@@ -205,6 +205,23 @@ p,
   box-shadow: 0 6px 24px -10px rgba(0, 0, 0, 0.6);
 }
 
+.obs-panel.tone-safe-surface {
+  border: 1px solid color-mix(in srgb, var(--obs-safe) 28%, var(--ios-hairline));
+  background-color: color-mix(in srgb, var(--obs-safe) 3.5%, var(--ios-surface));
+}
+.obs-panel.tone-watch-surface {
+  border: 1px solid color-mix(in srgb, var(--obs-watch) 36%, var(--ios-hairline));
+  background-color: color-mix(in srgb, var(--obs-watch) 5%, var(--ios-surface));
+}
+.obs-panel.tone-alert-surface {
+  border: 1px solid color-mix(in srgb, var(--obs-alert) 42%, var(--ios-hairline));
+  background-color: color-mix(in srgb, var(--obs-alert) 6%, var(--ios-surface));
+}
+.obs-panel.tone-critical-surface {
+  border: 1px solid color-mix(in srgb, var(--obs-critical) 50%, var(--ios-hairline));
+  background-color: color-mix(in srgb, var(--obs-critical) 7.5%, var(--ios-surface));
+}
+
 .obs-float {
   background-color: color-mix(in srgb, var(--ios-surface) 94%, transparent);
   backdrop-filter: blur(10px);
@@ -226,7 +243,7 @@ p,
 }
 
 .ios-segmented-item {
-  min-height: 40px;
+  min-height: 44px;
   border-radius: calc(var(--radius-field) - 3px);
   font-size: 12px;
   font-weight: 600;
@@ -434,6 +451,9 @@ body,
 [data-theme="observatory-dark"] .leaflet-control-attribution {
   background-color: rgba(28, 28, 30, 0.82) !important;
   color: #98989f !important;
+}
+[data-theme="observatory-dark"] .leaflet-control-attribution a {
+  color: #7dd3fc !important;
 }
 .leaflet-control-zoom {
   display: flex !important;

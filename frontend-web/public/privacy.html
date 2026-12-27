@@ -3,11 +3,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>นโยบายความเป็นส่วนตัว · เช็กแผ่นดินไหว</title>
+<title>นโยบายความเป็นส่วนตัว · แผ่นดินไหวใกล้ฉัน</title>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@600;700&family=Sarabun:wght@400;600;700&display=swap">
+<script>
+  try {
+    var saved = localStorage.getItem('asean_theme_v1');
+    if (saved === 'observatory-dark') {
+      document.documentElement.dataset.theme = 'dark';
+    } else if (saved === 'observatory-light') {
+      document.documentElement.dataset.theme = 'light';
+    }
+  } catch (e) {}
+</script>
 <style>
   :root {
     color-scheme: light dark;
@@ -21,8 +31,24 @@
     --brand-tint: rgba(212, 32, 21, 0.08);
     --shadow: 0 4px 18px -10px rgba(0, 0, 0, 0.08);
   }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #000000;
+    --surface: #1c1c1e;
+    --surface-subtle: #252528;
+    --ink: #ffffff;
+    --ink-muted: #a6a6ad;
+    --hairline: rgba(235, 235, 245, 0.14);
+    --brand: #ff453a;
+    --brand-tint: rgba(255, 69, 58, 0.14);
+    --shadow: 0 6px 24px -10px rgba(0, 0, 0, 0.6);
+  }
+  :root[data-theme="light"] {
+    color-scheme: light;
+  }
   @media (prefers-color-scheme: dark) {
-    :root {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
       --bg: #000000;
       --surface: #1c1c1e;
       --surface-subtle: #252528;
@@ -147,16 +173,13 @@
   }
   .scroll {
     overflow-x: auto;
-    padding: 2px;
-    border-radius: 14px;
-    border: 1px solid var(--hairline);
-    background: var(--surface);
+    -webkit-overflow-scrolling: touch;
   }
   table {
     border-collapse: collapse;
     width: 100%;
     min-width: 560px;
-    background: var(--surface);
+    background: transparent;
     font-size: 15px;
   }
   th, td {
@@ -170,13 +193,15 @@
     font: 700 13.5px/1.4 "Noto Sans Thai", "Sarabun", sans-serif;
     color: var(--ink-muted);
     background: var(--surface-subtle);
+    border-bottom: 0;
   }
+  th:first-child { border-radius: 10px 0 0 10px; }
+  th:last-child { border-radius: 0 10px 10px 0; }
   @media (max-width: 640px) {
     .topbar-inner { padding: 8px 14px; }
     .brand-tag { display: none; }
     main { padding: 18px 14px 48px; gap: 12px; }
     .card { padding: 18px 16px; border-radius: 20px; }
-    .scroll { border: 0; border-radius: 0; }
     table { min-width: 0; background: transparent; }
     tr {
       display: block;
@@ -200,11 +225,11 @@
   <div class="topbar-inner">
     <a class="back-btn" href="/">
       <span aria-hidden="true">←</span>
-      <span>กลับหน้าเช็กแผ่นดินไหว</span>
+      <span>กลับหน้าแผ่นดินไหวใกล้ฉัน</span>
     </a>
     <span class="brand-tag">
       <span class="brand-dot" aria-hidden="true"></span>
-      <span>ASEAN Seismic &amp; Aftershock Monitor</span>
+      <span>แผ่นดินไหวใกล้ฉัน</span>
     </span>
   </div>
 </header>
@@ -212,7 +237,7 @@
 <main>
   <div class="page-head">
     <h1>นโยบายความเป็นส่วนตัว</h1>
-    <p class="muted">ใช้กับเว็บเช็กแผ่นดินไหวและ LINE OA "แผ่นดินไหวใกล้ฉัน" (@834fwthn) · ฉบับที่ 2 · 27 ธันวาคม 2569</p>
+    <p class="muted">ใช้กับเว็บและ LINE OA "แผ่นดินไหวใกล้ฉัน" (@834fwthn) · ฉบับที่ 2 · 27 ธันวาคม 2569</p>
   </div>
 
   <section class="card">

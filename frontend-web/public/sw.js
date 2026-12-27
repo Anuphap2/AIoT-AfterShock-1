@@ -22,7 +22,7 @@ self.addEventListener('push', (event) => {
   } catch {
     // An unreadable message still has to show something: browsers cancel silent pushes.
   }
-  event.waitUntil(self.registration.showNotification(data.title || 'เช็กแผ่นดินไหว', {
+  event.waitUntil(self.registration.showNotification(data.title || 'แผ่นดินไหวใกล้ฉัน', {
     body: data.body || 'มีข้อมูลแผ่นดินไหวใหม่ แตะเพื่อดูรายละเอียด',
     icon: '/icons/icon-192.png',
     badge: '/icons/badge-96.png',

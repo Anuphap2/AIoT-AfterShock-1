@@ -910,7 +910,7 @@ export function SeismicMap({
             onClick={() => setShowLayersMenu((v) => !v)}
             aria-expanded={showLayersMenu}
             title={pick('ชั้นข้อมูลแผนที่', 'Map Layers', '地图图层')}
-            className={`btn flex-col @lg:flex-row gap-0 @lg:gap-1.5 h-11 px-1.5 @lg:px-3 text-xs shrink-0 whitespace-nowrap ${
+            className={`btn flex-col @lg:flex-row gap-0 @lg:gap-1.5 min-w-11 min-h-11 h-11 px-1.5 @lg:px-3 text-xs shrink-0 whitespace-nowrap ${
               showLayersMenu || showFaults ? 'btn-primary btn-outline' : 'btn-outline border-base-300'
             }`}
           >
@@ -924,7 +924,7 @@ export function SeismicMap({
             onClick={() => onChangeClickMode(clickMode === 'pick-user' ? 'browse' : 'pick-user')}
             aria-pressed={clickMode === 'pick-user'}
             title={pick('ปักตำแหน่งฉัน', 'My Location', '我的位置')}
-            className={`btn flex-col @lg:flex-row gap-0 @lg:gap-1.5 h-11 px-1.5 @lg:px-3 text-xs shrink-0 whitespace-nowrap ${
+            className={`btn flex-col @lg:flex-row gap-0 @lg:gap-1.5 min-w-11 min-h-11 h-11 px-1.5 @lg:px-3 text-xs shrink-0 whitespace-nowrap ${
               clickMode === 'pick-user' ? 'btn-primary' : 'btn-ghost border border-base-300'
             }`}
           >
@@ -948,7 +948,7 @@ export function SeismicMap({
               }}
               aria-expanded={showEpicenterSearch}
               title={pick('ย้ายจุดเกิดเหตุ', 'Move Epicenter', '移动震中')}
-              className={`btn flex-col @lg:flex-row gap-0 @lg:gap-1.5 h-11 px-1.5 @lg:px-3 text-xs shrink-0 whitespace-nowrap ${
+              className={`btn flex-col @lg:flex-row gap-0 @lg:gap-1.5 min-w-11 min-h-11 h-11 px-1.5 @lg:px-3 text-xs shrink-0 whitespace-nowrap ${
                 showEpicenterSearch || clickMode === 'pick-epicenter'
                   ? 'btn-error text-white'
                   : 'btn-ghost border border-base-300'
@@ -1515,7 +1515,7 @@ export function SeismicMap({
                     type="button"
                     data-active={waveSpeed === spd}
                     onClick={() => setWaveSpeed(spd)}
-                    className="ios-segmented-item font-data min-w-9 @lg:min-w-11 min-h-10 px-1 text-xs"
+                    className="ios-segmented-item font-data min-w-11 min-h-11 px-1 text-xs"
                   >
                     {spd}×
                   </button>
@@ -1557,36 +1557,36 @@ export function SeismicMap({
                 setSimElapsedSec(Number(e.target.value));
               }}
               aria-label={pick('เลื่อนเวลาคลื่นแรงสั่นหลัก', 'Main shock wave time', '主震波时间')}
-              className="range range-sm my-2.5 range-primary flex-1 cursor-pointer"
+              className="range range-sm range-primary flex-1 min-h-11 h-11 border-y-[12px] border-solid border-transparent rounded-full cursor-pointer"
             />
           </div>
 
           {/* Row 3: Crisp 3-Column Countdown */}
           <div className="grid grid-cols-3 gap-1.5 @lg:gap-2">
             <div className="rounded-lg @lg:rounded-xl bg-[#0284c7]/10 px-1.5 @lg:px-2 py-1 @lg:py-1.5 flex items-center justify-between gap-1">
-              <span className="text-xs font-semibold text-[#0284c7] leading-tight whitespace-nowrap">
+              <span className="text-xs font-semibold text-[#0369a1] dark:text-[#38bdf8] leading-tight whitespace-nowrap">
                 <span className="@lg:hidden">P</span>
                 <span className="hidden @lg:inline">{pick('คลื่น P', 'P-Wave', 'P波')}</span>
               </span>
-              <strong className="font-data text-xs @lg:text-base font-extrabold text-[#0284c7] tabular-nums leading-tight whitespace-nowrap">
+              <strong className="font-data text-xs @lg:text-base font-extrabold text-[#0369a1] dark:text-[#38bdf8] tabular-nums leading-tight whitespace-nowrap">
                 {pRem > 0 ? formatClockMMSS(pRem) : pick('ถึงแล้ว', 'Here', '已到')}
               </strong>
             </div>
             <div className="rounded-lg @lg:rounded-xl bg-[#dc2626]/12 ring-1 ring-[#dc2626]/25 px-1.5 @lg:px-2 py-1 @lg:py-1.5 flex items-center justify-between gap-1">
-              <span className="text-xs font-semibold text-[#dc2626] leading-tight whitespace-nowrap">
+              <span className="text-xs font-semibold text-[#b91c1c] dark:text-[#fca5a5] leading-tight whitespace-nowrap">
                 <span className="@lg:hidden">S</span>
                 <span className="hidden @lg:inline">{pick('คลื่น S', 'S-Wave', 'S波')}</span>
               </span>
-              <strong className="font-data text-xs @lg:text-base font-extrabold text-[#dc2626] tabular-nums leading-tight whitespace-nowrap">
+              <strong className="font-data text-xs @lg:text-base font-extrabold text-[#b91c1c] dark:text-[#fca5a5] tabular-nums leading-tight whitespace-nowrap">
                 {sRem > 0 ? formatClockMMSS(sRem) : pick('ถึงแล้ว', 'Here', '已到')}
               </strong>
             </div>
             <div className="rounded-lg @lg:rounded-xl bg-[#ea580c]/10 px-1.5 @lg:px-2 py-1 @lg:py-1.5 flex items-center justify-between gap-1">
-              <span className="text-xs font-semibold text-[#c2410c] leading-tight whitespace-nowrap">
+              <span className="text-xs font-semibold text-[#9a3412] dark:text-[#fdba74] leading-tight whitespace-nowrap">
                 <span className="@lg:hidden">{pick('สั่นซ้ำ', 'AS', '余震')}</span>
                 <span className="hidden @lg:inline">{pick('อาฟเตอร์ช็อก', 'Aftershock', '余震')}</span>
               </span>
-              <strong className="font-data text-xs @lg:text-base font-extrabold text-[#c2410c] tabular-nums leading-tight whitespace-nowrap">
+              <strong className="font-data text-xs @lg:text-base font-extrabold text-[#9a3412] dark:text-[#fdba74] tabular-nums leading-tight whitespace-nowrap">
                 {asWaveActive ? (asRem > 0 ? formatClockMMSS(asRem) : pick('ถึงแล้ว', 'Here', '已到')) : formatClockMMSS(asMinS)}
               </strong>
             </div>

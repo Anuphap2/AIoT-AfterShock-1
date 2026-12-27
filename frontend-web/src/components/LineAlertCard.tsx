@@ -51,7 +51,7 @@ export function LineAlertCard({ locationLabel, lat, lon, prediction }: LineAlert
         <div className="flex items-center gap-3 min-w-0">
           {/* Official LINE Brand Rounded Badge */}
           <span
-            className="w-11 h-11 rounded-field bg-[#06C755] text-white flex items-center justify-center shrink-0"
+            className="w-11 h-11 rounded-field bg-[#047a34] text-white flex items-center justify-center shrink-0"
             aria-hidden="true"
           >
             <svg viewBox="0 0 24 24" className="w-6 h-6 fill-current">
@@ -100,7 +100,7 @@ export function LineAlertCard({ locationLabel, lat, lon, prediction }: LineAlert
                   href={`https://line.me/R/ti/p/${encodedId}`}
                   target="_blank"
                   rel="noreferrer"
-                  className="ios-press inline-flex items-center gap-1.5 rounded-full bg-[#06C755] hover:bg-[#05b34c] text-white px-4 py-2 text-xs font-bold"
+                  className="ios-press inline-flex items-center gap-1.5 rounded-full bg-[#047a34] hover:bg-[#03662b] text-white px-4 min-h-11 py-2 text-xs font-bold"
                 >
                   <UserPlus className="w-3.5 h-3.5" />
                   {pick('1. เพิ่มเพื่อน', '1. Add friend', '1. 添加好友')}
@@ -108,7 +108,7 @@ export function LineAlertCard({ locationLabel, lat, lon, prediction }: LineAlert
                 {ON_PHONE && (
                   <a
                     href={`https://line.me/R/oaMessage/${encodedId}/?${encodeURIComponent(setupText)}`}
-                    className="ios-press inline-flex items-center gap-1.5 rounded-full border border-[#06C755] text-[#047A34] dark:text-[#22E06F] px-4 py-2 text-xs font-bold"
+                    className="ios-press inline-flex items-center gap-1.5 rounded-full border border-[#047a34] text-[#047A34] dark:text-[#22E06F] px-4 min-h-11 py-2 text-xs font-bold"
                   >
                     <MapPin className="w-3.5 h-3.5" />
                     {pick('2. ส่งจุดนี้เข้า LINE', '2. Send this location', '2. 发送此位置')}
@@ -167,8 +167,8 @@ export function LineAlertCard({ locationLabel, lat, lon, prediction }: LineAlert
           <div
             className="rounded-2xl overflow-hidden border border-base-300/80 bg-base-200/50"
           >
-            <div className="bg-[#06C755] text-white px-3 py-1.5 flex items-center justify-between text-xs font-bold">
-              <span>LINE · {pick('เช็กแผ่นดินไหว', 'Seismo Monitor', '地震监测')}</span>
+            <div className="bg-[#047a34] text-white px-3 py-1.5 flex items-center justify-between text-xs font-bold">
+              <span>LINE · {pick('แผ่นดินไหวใกล้ฉัน', 'Seismo Monitor', '地震监测')}</span>
               <span className="font-data">MMI {sampleMmi}</span>
             </div>
             <div className="px-3 py-2.5 space-y-1 text-xs">

@@ -519,16 +519,19 @@ export function SimulationParamsPanel({
 
         {/* Compact 1-line Inject Aftershock */}
         <div className="flex items-center gap-1.5">
-          <input
-            type="number"
-            step="0.1"
-            min="2.0"
-            max="9.0"
-            aria-label={pick('ขนาดอาฟเตอร์ช็อกจำลอง', 'Simulated aftershock magnitude', '模拟余震震级')}
-            value={injectMag}
-            onChange={(e) => setInjectMag(e.target.value)}
-            className="input input-bordered font-data w-16 h-11 rounded-xl text-sm bg-base-100 text-center tabular-nums"
-          />
+          <label className="input input-bordered h-11 w-[78px] px-2 rounded-xl bg-base-100 flex items-center gap-1 shrink-0">
+            <span className="font-data text-xs font-bold text-secondary-ink select-none" aria-hidden="true">M</span>
+            <input
+              type="number"
+              step="0.1"
+              min="2.0"
+              max="9.0"
+              aria-label={pick('ขนาดอาฟเตอร์ช็อกจำลอง', 'Simulated aftershock magnitude', '模拟余震震级')}
+              value={injectMag}
+              onChange={(e) => setInjectMag(e.target.value)}
+              className="font-data w-full min-w-0 bg-transparent border-0 p-0 text-sm text-center tabular-nums focus:outline-none"
+            />
+          </label>
           <button
             type="button"
             onClick={() => handleInject(Number(injectMag))}
@@ -546,6 +549,28 @@ export function SimulationParamsPanel({
             {pick('แรงกว่าเหตุหลัก', 'Stronger than main', '强于主震')}
           </button>
         </div>
+
+        {values.injectedAftershocks.length > 0 && (
+          <div className="flex flex-wrap items-center justify-between gap-1.5 rounded-xl bg-base-200/70 px-2.5 py-1.5 text-xs">
+            <span className="font-semibold text-base-content tabular-nums">
+              {pick(
+                `เพิ่มลูกตามแล้ว ${values.injectedAftershocks.length} ลูก:`,
+                `Injected (${values.injectedAftershocks.length}):`,
+                `已添加余震 (${values.injectedAftershocks.length})：`
+              )}{' '}
+              <span className="font-data text-primary">
+                {values.injectedAftershocks.map((m) => `M${m.toFixed(1)}`).join(', ')}
+              </span>
+            </span>
+            <button
+              type="button"
+              onClick={() => applyAndRun({ ...values, injectedAftershocks: [], injectedHours: [] })}
+              className="font-semibold text-secondary-ink hover:text-base-content underline underline-offset-2 cursor-pointer"
+            >
+              {pick('ล้าง', 'Clear', '清除')}
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Primary Action */}

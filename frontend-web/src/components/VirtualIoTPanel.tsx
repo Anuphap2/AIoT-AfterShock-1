@@ -128,7 +128,7 @@ export function VirtualIoTPanel({
         <button
           type="button"
           onClick={onRefreshIoT}
-          className="ios-press inline-flex items-center gap-1.5 rounded-full bg-base-100 border border-base-300/70 px-4 py-2 text-xs font-semibold text-base-content hover:bg-base-200/70 cursor-pointer"
+          className="ios-press inline-flex items-center gap-1.5 rounded-full bg-base-100 border border-base-300/70 px-4 min-h-11 py-2 text-xs font-semibold text-base-content hover:bg-base-200/70 cursor-pointer"
         >
           <RefreshCw className="w-3.5 h-3.5 text-primary" />
           {pick('เช็กสถานะล่าสุด', 'Refresh Status', '刷新状态')}
@@ -165,7 +165,7 @@ export function VirtualIoTPanel({
               <button
                 type="button"
                 onClick={onRefreshIoT}
-                className="ios-press btn btn-sm btn-primary rounded-full px-5 shrink-0"
+                className="ios-press btn btn-outline border-base-300 min-h-11 rounded-full px-5 shrink-0"
               >
                 <RefreshCw className="w-3.5 h-3.5" />
                 {pick('ลองใหม่', 'Try again', '重试')}

@@ -1,6 +1,5 @@
 import {
   CircleHelp,
-  Activity,
   AlertTriangle,
   BarChart3,
   Bell,
@@ -8,7 +7,6 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
-  Clock,
   Cpu,
   FlaskConical,
   LayoutGrid,
@@ -40,10 +38,7 @@ import { SafetyPictogram, UniversalSignTile, type SafetyPose } from './component
 import { SeismicAlertPopup } from './components/SeismicAlertPopup';
 import { SeismicMap, type MapClickMode } from './components/SeismicMap';
 import { SimulationGuideModal } from './components/SimulationGuideModal';
-import {
-  SimulationBanner,
-  SimulationParamsPanel,
-} from './components/SimulationBar';
+import { SimulationParamsPanel } from './components/SimulationBar';
 import { MotionBanner, MotionProvider } from './components/MotionMonitor';
 import { PageBoundary, PageSkeleton } from './components/PageBoundary';
 import { WaveImpactPanel } from './components/WaveImpactPanel';
@@ -695,17 +690,6 @@ export default function App() {
     setSimGuideOpen(false);
   };
 
-  const guideButton = (
-    <button
-      type="button"
-      onClick={() => setSimGuideOpen(true)}
-      className="ios-press shrink-0 inline-flex items-center gap-1.5 rounded-full bg-base-100 border border-base-300/80 px-3 min-h-11 text-xs font-semibold cursor-pointer shadow-sm"
-    >
-      <CircleHelp className="w-4 h-4" />
-      {pick('วิธีใช้', 'How to use', '使用方法')}
-    </button>
-  );
-
   const moreSheetRef = useDialog(moreMenuOpen, () => setMoreMenuOpen(false));
 
   const isNavActive = (key: 'live' | 'forecast' | 'sim' | 'iot' | 'backtest') => {
@@ -807,7 +791,7 @@ export default function App() {
           type="button"
           onClick={toggleSidebarCollapsed}
           aria-label={sidebarCollapsed ? pick('ขยายแถบเมนูด้านข้าง', 'Expand sidebar', '展开侧栏') : pick('พับแถบเมนูด้านข้าง', 'Collapse sidebar', '收起侧栏')}
-          className={`ios-press absolute -right-3.5 top-1/2 -translate-y-1/2 z-40 w-7 h-7 rounded-full border flex items-center justify-center cursor-pointer transition-all duration-200 ${
+          className={`ios-press absolute -right-3.5 top-1/2 -translate-y-1/2 z-40 w-7 h-7 rounded-full border flex items-center justify-center cursor-pointer transition-colors duration-200 ${
             sidebarCollapsed
               ? 'bg-brand border-brand text-white shadow-sm'
               : 'bg-base-100 border-base-300 text-base-content shadow-sm hover:bg-base-200'
@@ -1432,49 +1416,6 @@ export default function App() {
         {activeTab === 'monitor' && mode === 'simulation' && (
           <div className="ios-view-enter flex-1 min-h-0 flex flex-col gap-2 p-2.5 lg:p-3.5 pb-20 short:pb-2.5 lg:pb-3.5 overflow-hidden">
             <h1 className="sr-only">{t('navSim')}</h1>
-            {/* Persistent Simulation Mode Banner + Clean 3-Tab Panel Switcher (Desktop only; merged into bottom map bar on mobile) */}
-            <div className="hidden lg:flex items-center justify-between gap-1.5 shrink-0">
-              <div className="flex items-center gap-2 min-w-0">
-                <SimulationBanner onExitSimulation={() => goTo('monitor', 'live')} />
-                {guideButton}
-              </div>
-              {/* Desktop: full 3-tab panel switcher */}
-              <div className="flex items-center gap-1.5 shrink-0">
-                {(
-                  [
-                    { key: 'params' as const, label: pick('ปรับค่า', 'Settings', '参数'), Icon: FlaskConical },
-                    { key: 'timeline' as const, label: pick('ไทม์ไลน์', 'Timeline', '时间轴'), Icon: Clock },
-                    { key: 'verdict' as const, label: pick('ผลประเมิน', 'Verdict', '评估'), Icon: Activity },
-                  ] as const
-                ).map(({ key, label, Icon }) => {
-                  const active = simPanelOpen && simInspectorTab === key;
-                  return (
-                    <button
-                      key={key}
-                      type="button"
-                      aria-pressed={active}
-                      onClick={() => {
-                        if (active) {
-                          setSimPanelOpen(false);
-                        } else {
-                          setSimInspectorTab(key);
-                          setSimPanelOpen(true);
-                        }
-                        window.setTimeout(() => window.dispatchEvent(new Event('resize')), 60);
-                      }}
-                      className={`ios-press shrink-0 rounded-full px-4 min-h-11 text-xs font-bold shadow-sm inline-flex items-center gap-1 sm:gap-1.5 cursor-pointer border whitespace-nowrap ${
-                        active
-                          ? 'bg-brand text-white border-brand'
-                          : 'bg-base-100 text-base-content border-base-300/80 hover:bg-base-200'
-                      }`}
-                    >
-                      <Icon className="hidden sm:block w-3.5 h-3.5" />
-                      <span>{label}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
 
             {/* Main Wide-Map + Right Panel on Desktop / Floating Zero-Scroll Sheet on Mobile */}
             <div
@@ -1486,29 +1427,78 @@ export default function App() {
               <div className="min-w-0 min-h-0 h-full relative">
                 <SeismicMap
                   toolbarExtra={
-                    <button
-                      type="button"
-                      aria-expanded={simPanelOpen}
-                      onClick={() => {
-                        setSimPanelOpen((prev) => !prev);
-                        window.setTimeout(() => window.dispatchEvent(new Event('resize')), 60);
-                      }}
-                      className={`lg:hidden ios-press shrink-0 ml-auto rounded-full px-3 min-h-11 text-xs font-bold shadow-sm inline-flex items-center gap-1 cursor-pointer border whitespace-nowrap ${
-                        simPanelOpen
-                          ? 'bg-brand text-white border-brand'
-                          : 'bg-base-100 text-base-content border-base-300/80 hover:bg-base-200'
-                      }`}
-                    >
-                      <SlidersHorizontal className="w-3.5 h-3.5" />
-                      <span>
-                        {simInspectorTab === 'params'
-                          ? pick('ปรับค่า', 'Settings', '参数')
-                          : simInspectorTab === 'timeline'
-                            ? pick('ไทม์ไลน์', 'Timeline', '时间轴')
-                            : pick('ผลประเมิน', 'Verdict', '评估')}
-                      </span>
-                      <ChevronDown className={`w-3.5 h-3.5 transition-transform ${simPanelOpen ? 'rotate-180' : ''}`} />
-                    </button>
+                    <>
+                      {/* Desktop: compact simulation status + exit + guide icon tucked cleanly into the map toolbar */}
+                      <div className="hidden lg:flex items-center gap-1.5 ml-auto shrink-0">
+                        <div
+                          role="status"
+                          aria-live="polite"
+                          className="sim-stripe-banner rounded-full pl-2.5 pr-1 py-0.5 inline-flex items-center gap-1.5"
+                        >
+                          <AlertTriangle className="w-3.5 h-3.5 tone-watch-text shrink-0" />
+                          <span className="text-xs font-bold whitespace-nowrap">
+                            {pick('โหมดจำลอง', 'Simulation', '模拟模式')}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => goTo('monitor', 'live')}
+                            className="ios-press inline-flex items-center gap-0.5 px-2.5 h-9 rounded-full bg-base-100 hover:bg-base-200 text-base-content border border-warning/35 text-xs font-bold cursor-pointer whitespace-nowrap"
+                          >
+                            <ChevronLeft className="w-3.5 h-3.5 shrink-0" />
+                            <span>{pick('ออก', 'Exit', '退出')}</span>
+                          </button>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => setSimGuideOpen(true)}
+                          aria-label={pick('วิธีใช้โหมดจำลอง', 'How to use simulation', '模拟使用指南')}
+                          title={pick('วิธีใช้โหมดจำลอง', 'How to use simulation', '模拟使用指南')}
+                          className="ios-press w-11 h-11 rounded-full bg-base-100 hover:bg-base-200 border border-base-300 flex items-center justify-center text-base-content cursor-pointer shrink-0"
+                        >
+                          <CircleHelp className="w-4 h-4" />
+                        </button>
+
+                        {!simPanelOpen && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSimPanelOpen(true);
+                              window.setTimeout(() => window.dispatchEvent(new Event('resize')), 60);
+                            }}
+                            className="ios-press rounded-full px-3.5 min-h-11 text-xs font-bold bg-brand text-white inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                          >
+                            <SlidersHorizontal className="w-3.5 h-3.5" />
+                            <span>{pick('เปิดแผงจำลอง', 'Open Panel', '打开面板')}</span>
+                          </button>
+                        )}
+                      </div>
+
+                      {/* Mobile: toggle floating inspector sheet */}
+                      <button
+                        type="button"
+                        aria-expanded={simPanelOpen}
+                        onClick={() => {
+                          setSimPanelOpen((prev) => !prev);
+                          window.setTimeout(() => window.dispatchEvent(new Event('resize')), 60);
+                        }}
+                        className={`lg:hidden ios-press shrink-0 ml-auto rounded-full px-3 min-h-11 text-xs font-bold shadow-sm inline-flex items-center gap-1 cursor-pointer border whitespace-nowrap ${
+                          simPanelOpen
+                            ? 'bg-brand text-white border-brand'
+                            : 'bg-base-100 text-base-content border-base-300/80 hover:bg-base-200'
+                        }`}
+                      >
+                        <SlidersHorizontal className="w-3.5 h-3.5" />
+                        <span>
+                          {simInspectorTab === 'params'
+                            ? pick('ปรับค่า', 'Settings', '参数')
+                            : simInspectorTab === 'timeline'
+                              ? pick('ไทม์ไลน์', 'Timeline', '时间轴')
+                              : pick('ผลประเมิน', 'Verdict', '评估')}
+                        </span>
+                        <ChevronDown className={`w-3.5 h-3.5 transition-transform ${simPanelOpen ? 'rotate-180' : ''}`} />
+                      </button>
+                    </>
                   }
                   quakes={quakesData?.events ?? []}
                   selectedQuakeId={selectedQuake?.id ?? null}
@@ -1549,9 +1539,9 @@ export default function App() {
                   onMouseDown={() => setSimPanelOpen(false)}
                   className="lg:hidden fixed inset-0 z-30 bg-black/30 backdrop-blur-[2px]"
                 />
-                <div className="fixed inset-x-2.5 bottom-[76px] short:bottom-2 short:left-[84px] z-40 lg:static lg:inset-auto lg:z-auto min-w-0 lg:min-h-0 lg:h-full flex flex-col gap-1.5 lg:gap-2 overflow-hidden">
-                {/* Mobile sheet header: inline 3-tab switcher + clean close button (no blocked tabs or floating X!) */}
-                <div className="lg:hidden obs-panel px-2 py-1.5 flex items-center gap-1.5 shrink-0 shadow-md">
+                <div className="fixed inset-x-2.5 bottom-[96px] short:bottom-2 short:left-[84px] z-40 lg:static lg:inset-auto lg:z-auto min-w-0 lg:min-h-0 lg:h-full flex flex-col gap-1.5 lg:gap-2 overflow-hidden">
+                {/* Panel header: inline 3-tab switcher + clean close button (shared by Desktop & Mobile) */}
+                <div className="obs-panel px-2 py-1.5 flex items-center gap-1.5 shrink-0 shadow-md lg:shadow-none">
                   <div className="ios-segmented flex-1" role="tablist" aria-label={pick('เลือกหน้าแผงจำลอง', 'Simulation panel tabs', '模拟面板标签')}>
                     {(
                       [
@@ -1576,7 +1566,10 @@ export default function App() {
                   <button
                     type="button"
                     aria-label={pick('ปิดแผงจำลอง', 'Close panel', '关闭面板')}
-                    onClick={() => setSimPanelOpen(false)}
+                    onClick={() => {
+                      setSimPanelOpen(false);
+                      window.setTimeout(() => window.dispatchEvent(new Event('resize')), 60);
+                    }}
                     className="w-11 h-11 rounded-full bg-base-200/80 hover:bg-base-300/70 flex items-center justify-center text-base-content shrink-0 cursor-pointer"
                   >
                     <X className="w-3.5 h-3.5" />
@@ -1867,7 +1860,7 @@ export default function App() {
                                 className="w-full h-2.5 rounded-full bg-base-100/90 overflow-hidden"
                               >
                                 <div
-                                  className={`h-full rounded-full transition-all duration-500 ease-out ${probLevel.bar}`}
+                                  className={`h-full rounded-full transition-[width,background-color] duration-500 ease-out ${probLevel.bar}`}
                                   style={{ width: `${Math.min(100, Math.max(4, probPct))}%` }}
                                 />
                               </div>
@@ -2087,12 +2080,12 @@ export default function App() {
           role="dialog"
           aria-modal="true"
           aria-labelledby="more-sheet-title"
-          className="ios-backdrop-enter lg:hidden fixed inset-0 z-40 bg-black/35 backdrop-blur-[4px] flex items-end p-3"
+          className="ios-backdrop-enter lg:hidden fixed inset-0 z-50 bg-black/35 backdrop-blur-[4px] flex items-end px-3 pt-3 pb-[96px] short:pb-3 short:pl-[84px]"
           onMouseDown={(e) => {
             if (e.target === e.currentTarget) setMoreMenuOpen(false);
           }}
         >
-          <div className="ios-sheet-enter obs-float w-full max-h-[96dvh] overflow-y-auto thin-scroll p-4 space-y-3">
+          <div className="ios-sheet-enter obs-panel w-full max-h-[calc(100dvh-116px)] overflow-y-auto thin-scroll p-4 space-y-3 shadow-xl">
             {/* iOS Sheet Grabber + Header */}
             <div className="w-10 h-1 rounded-full bg-base-content/20 mx-auto -mt-1" aria-hidden="true" />
             <div className="flex items-center justify-between px-0.5">
