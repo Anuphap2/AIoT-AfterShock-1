@@ -96,13 +96,17 @@ export function AftershockPanel({ prediction }: AftershockPanelProps) {
   const chartOptions = {
     responsive: true,
     maintainAspectRatio: false,
+    animation: false as const,
+    layout: {
+      padding: { top: 8 },
+    },
     plugins: {
       legend: { position: 'bottom' as const, labels: { boxWidth: 14, font: { size: 12 } } },
     },
     scales: {
       y: {
         beginAtZero: true,
-        title: { display: true, text: pick('ครั้ง / วัน (M ≥ 4.0)', 'Events / day (M ≥ 4.0)', '次 / 天 (M ≥ 4.0)'), font: { size: 12 } },
+        title: { display: true, text: pick('ครั้ง/วัน (M4+)', 'Events/day (M4+)', '次/天 (M4+)'), font: { size: 11 } },
       },
     },
   };
@@ -333,7 +337,7 @@ export function AftershockPanel({ prediction }: AftershockPanelProps) {
             <h4 className="font-medium text-base-content/85 mb-2">
               {pick('กราฟอัตราการเกิดอาฟเตอร์ช็อกตามเวลา (Modified Omori-Utsu)', 'Aftershock rate over time (Modified Omori-Utsu)', '余震频率随时间变化（Modified Omori-Utsu）')}
             </h4>
-            <div className="h-48 w-full bg-base-100 rounded p-2 border border-base-300">
+            <div className="relative h-52 w-full bg-base-100 rounded-xl p-2 border border-base-300">
               <Line
                 data={chartData}
                 options={chartOptions}

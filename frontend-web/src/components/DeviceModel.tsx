@@ -180,7 +180,7 @@ export function DeviceModel({ activeLed }: { activeLed: number }) {
           {parts.slice(0, 3).map(([value, label]) => (
             <button key={value} type="button" aria-pressed={view === value}
               data-active={view === value}
-              className="ios-segmented-item flex-1 text-[12px] font-semibold py-1.5"
+              className="ios-segmented-item flex-1 min-h-11 text-[12px] font-semibold py-1.5"
               onClick={() => select(value)}>{label}</button>
           ))}
         </div>
@@ -254,7 +254,7 @@ export function DeviceModel({ activeLed }: { activeLed: number }) {
           {part === 'Cable_Control' && <span>LED · 25 / 26 / 33 / 27</span>}
         </div>
       )}
-      <a className="inline-flex gap-2 items-center justify-center rounded-xl bg-base-200 text-xs py-2.5 font-semibold hover:text-primary"
+      <a className="inline-flex gap-2 items-center justify-center rounded-xl bg-base-300/70 dark:bg-white/10 text-xs min-h-11 px-3 py-2.5 font-semibold hover:text-primary"
         href="/models/wiring.html" target="_blank" rel="noopener noreferrer">
         <Cable size={16} />{pick('ผังต่อสายและตำแหน่งขา GPIO', 'Wiring and GPIO guide (Thai)', '接线与引脚指南（泰语）')}
       </a>
@@ -266,7 +266,7 @@ export function DeviceModel({ activeLed }: { activeLed: number }) {
         </div>
         {ready && (
           <button type="button" onClick={() => select(part === sensor ? 'assembled' : sensor)}
-            className="ios-press cursor-pointer rounded-full text-xs font-semibold px-3 py-2 bg-base-200 text-base-content">
+            className="ios-press cursor-pointer rounded-full text-xs font-semibold px-3 min-h-11 py-2 bg-base-300/70 dark:bg-white/10 text-base-content">
             {part === sensor ? pick('ดูทั้งเครื่อง', 'Show device', '查看整机') : pick('ดูเซนเซอร์', 'Inspect', '查看传感器')}
           </button>
         )}

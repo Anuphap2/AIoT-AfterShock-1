@@ -154,8 +154,8 @@ export function QuakeFeed({
       {/* Compact Header + Quick Scope Bar (Today / All / Calendar) + Filter Trigger */}
       <div className="px-3.5 pt-3 pb-2.5 border-b border-base-300/70 space-y-2 shrink-0">
         <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-1.5 min-w-0">
-            <h2 className="font-bold text-[15.5px] tracking-[-0.02em] text-base-content leading-tight">
+          <div className="min-w-0">
+            <h2 className="font-bold text-[15.5px] tracking-[-0.02em] text-base-content leading-tight whitespace-nowrap">
               {t('latestQuakes')}
             </h2>
             {data && (
@@ -169,11 +169,11 @@ export function QuakeFeed({
                       )
                     : undefined
                 }
-                className="font-data text-xs font-semibold px-2 py-0.5 rounded-full bg-base-200 text-secondary-ink shrink-0"
+                className="inline-block mt-0.5 font-data text-[11.5px] font-semibold text-secondary-ink tabular-nums"
               >
                 {filteredEvents.length < totalEvents
                   ? `${filteredEvents.length}/${totalEvents} · ${pick('กรองอยู่', 'filtered', '已筛选')}`
-                  : totalEvents}
+                  : `${totalEvents} ${pick('เหตุการณ์', 'events', '次')}`}
               </span>
             )}
           </div>
@@ -232,9 +232,24 @@ export function QuakeFeed({
           </button>
         </div>
 
+        {newEventsCount > 0 && onAckNewEvents && (
+          <button
+            type="button"
+            onClick={onAckNewEvents}
+            className="w-full min-h-11 px-3 rounded-xl bg-primary/12 text-primary text-xs font-semibold flex items-center justify-center gap-1.5 hover:bg-primary/18 transition-colors cursor-pointer"
+          >
+            <RefreshCw className="w-3.5 h-3.5" />
+            {pick(`เหตุใหม่ ${newEventsCount} รายการ`, `${newEventsCount} new events`, `${newEventsCount} 条新地震`)}
+          </button>
+        )}
+      </div>
+
+      {/* Scrollable Expandable Panel (Calendar / Filter) — scrolls cleanly on Mobile & Desktop */}
+      {activePanel !== 'none' && (
+        <div className="flex-1 lg:flex-none lg:max-h-[72%] min-h-0 overflow-y-auto thin-scroll px-3.5 py-2.5 pb-4 border-b border-base-300/70">
         {/* PANEL 1: Dedicated Date & Time Calendar Panel (Separate from Location!) */}
         {activePanel === 'calendar' && (
-          <div className="ios-view-enter border-t border-base-300/60 pt-2.5 space-y-2 text-xs">
+          <div className="ios-view-enter space-y-2 text-xs">
             <SeismicCalendarPicker
               events={data?.events ?? []}
               filter={filter}
@@ -271,10 +286,10 @@ export function QuakeFeed({
 
         {/* PANEL 2: Dedicated Location & Seismic Filter Panel (Separate from Calendar!) */}
         {activePanel === 'filter' && (
-          <div className="ios-view-enter border-t border-base-300/60 pt-2.5 px-1 space-y-3 text-xs">
+          <div className="ios-view-enter px-1 space-y-3 text-xs">
             {/* Spotlight Search Bar (Matches Location Search) */}
             <div className="space-y-1.5">
-              <div className="flex items-center gap-2 h-11 px-3 rounded-xl bg-base-200/70 border border-base-300/70 focus-within:bg-base-100 focus-within:border-primary/50 transition-all">
+              <div className="flex items-center gap-2 h-11 px-3 rounded-xl bg-base-200/70 border border-base-300/70 focus-within:bg-base-100 focus-within:border-primary/50 transition-colors">
                 <Search className="w-3.5 h-3.5 text-secondary-ink shrink-0" />
                 <input
                   type="text"
@@ -440,21 +455,11 @@ export function QuakeFeed({
             )}
           </div>
         )}
-
-        {newEventsCount > 0 && onAckNewEvents && (
-          <button
-            type="button"
-            onClick={onAckNewEvents}
-            className="w-full min-h-11 px-3 rounded-xl bg-primary/12 text-primary text-xs font-semibold flex items-center justify-center gap-1.5 hover:bg-primary/18 transition-colors cursor-pointer"
-          >
-            <RefreshCw className="w-3.5 h-3.5" />
-            {pick(`เหตุใหม่ ${newEventsCount} รายการ`, `${newEventsCount} new events`, `${newEventsCount} 条新地震`)}
-          </button>
-        )}
-      </div>
+        </div>
+      )}
 
       {/* Scrollable List */}
-      <div className="overflow-y-auto flex-1 min-h-0 p-1.5 space-y-1" tabIndex={0} role="region" aria-label={t('latestQuakes')}>
+      <div className={`${activePanel !== 'none' ? 'hidden lg:block' : ''} overflow-y-auto flex-1 min-h-0 p-1.5 space-y-1`} tabIndex={0} role="region" aria-label={t('latestQuakes')}>
         {loading && !data ? (
           <div className="p-2 space-y-2.5" aria-busy="true">
             {[0, 1, 2, 3, 4, 5].map((idx) => (

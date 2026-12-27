@@ -3,7 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>หยุดสั่นแล้ว แต่ยังไม่จบ | ระบบ AIoT เฝ้าระวังอาฟเตอร์ช็อก</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 46'%3E%3Cpath d='M20 2C10.06 2 2 9.94 2 19.74C2 31.2 17.55 43.3 19.16 44.52C19.66 44.9 20.34 44.9 20.84 44.52C22.45 43.3 38 31.2 38 19.74C38 9.94 29.94 2 20 2Z' fill='%23FF2D20'/%3E%3Ccircle cx='20' cy='12' r='3.2' fill='%23FFFFFF'/%3E%3Cpath d='M7 22.5H13.5L16.5 16L20 27.5L23.5 19.5L26.5 22.5H33' fill='none' stroke='%23FFFFFF' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<meta name="theme-color" content="#d42015">
+<title>แผ่นดินไหวใกล้ฉัน · หยุดสั่นแล้ว แต่ยังไม่จบ</title>
 <style>
 /* === FONTS (Anuphan, embedded so the deck works offline) === */
 @font-face {
@@ -186,10 +188,32 @@ p{font-size:36px;line-height:1.5;font-weight:500;white-space:nowrap}
 @keyframes sway{from{transform:rotate(calc(var(--a)*-1))}to{transform:rotate(var(--a))}}
 .sway{transform-origin:0 0;animation:sway var(--t) ease-in-out infinite alternate}
 /* === CHROME outside the stage === */
-#bar{position:fixed;right:18px;bottom:14px;z-index:20;display:flex;gap:4px;align-items:center;background:#FFFDF6;border-radius:3px;padding:3px 6px;font-size:15px;opacity:0;transition:opacity .3s}
-#bar.on,#bar:focus-within{opacity:1}
-#bar button{font:600 15px Anuphan;color:var(--ink);background:none;border:0;min-width:34px;height:34px;padding:0 8px;cursor:pointer}
+#bar{position:fixed;right:18px;bottom:14px;z-index:20;display:flex;gap:4px;align-items:center;background:#FFFDF6;border-radius:6px;padding:4px 8px;font-size:15px;box-shadow:0 8px 24px rgba(23,50,77,.18);opacity:0;pointer-events:none;transform:translateY(8px);transition:opacity .25s,transform .25s}
+#bar.on{opacity:1;pointer-events:auto;transform:none}
+#bar button{font:600 14px Anuphan;color:var(--ink);background:none;border:0;min-width:34px;height:34px;padding:0 8px;border-radius:4px;cursor:pointer}
 #bar button:hover{background:#DDEAE5}#bar button:focus-visible,a:focus-visible{outline:3px solid var(--yel)}
+.deck-viewport.zoomed{cursor:grab}.deck-viewport.zoomed.dragging{cursor:grabbing}
+#overview{position:fixed;inset:0;z-index:30;background:rgba(12,26,40,.94);backdrop-filter:blur(12px);color:#fff;display:flex;flex-direction:column;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .25s,visibility 0s .25s}
+#overview.on{opacity:1;visibility:visible;pointer-events:auto;transition:opacity .25s}
+#overview .ov-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 24px;border-bottom:1px solid rgba(255,255,255,.12);flex-shrink:0}
+#overview .ov-title{font:700 18px Anuphan;letter-spacing:-.01em}#overview .ov-hint{font:400 13.5px Anuphan;opacity:.7;margin-top:2px}
+#overview .ov-close{font:700 16px Anuphan;background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.14);border-radius:999px;width:42px;height:42px;cursor:pointer;flex-shrink:0;transition:background .18s}
+#overview .ov-close:hover{background:rgba(255,255,255,.24)}
+#overview .ov-scroll{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch}
+#overview .ov-grid{padding:24px;display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));grid-auto-rows:max-content;gap:20px}
+@media (max-width:640px){#overview .ov-head{padding:12px 16px}#overview .ov-grid{padding:14px;grid-template-columns:1fr;gap:16px}}
+#overview .ov-card{display:flex;flex-direction:column;height:auto;border:2px solid rgba(255,255,255,.14);border-radius:14px;overflow:hidden;background:#162b40;cursor:pointer;padding:0;text-align:left;transition:transform .2s,border-color .2s,box-shadow .2s}
+#overview .ov-card:hover{transform:translateY(-3px);border-color:var(--yel);box-shadow:0 14px 30px rgba(0,0,0,.4)}
+#overview .ov-card.cur{border-color:var(--red);box-shadow:0 0 0 3px rgba(217,56,30,.45),0 14px 30px rgba(0,0,0,.4)}
+#overview .ov-frame{position:relative;width:100%;aspect-ratio:16/9;flex-shrink:0;overflow:hidden;background:var(--paper)}
+#overview .ov-thumb{position:absolute;top:0;left:0;width:1920px;height:1080px;transform-origin:0 0;pointer-events:none;background:linear-gradient(#0E7C6B2b 1px,transparent 1px) 0 3px/100% 31px,linear-gradient(90deg,#0E7C6B20 1px,transparent 1px) 0 0/31px 100%,var(--paper)}
+#overview .ov-thumb svg.ov-art{position:absolute;inset:0;width:1920px;height:1080px;display:block}
+#overview .ov-thumb .slide{opacity:1!important;pointer-events:none!important}
+#overview .ov-thumb .slide>*{opacity:1!important;transform:none!important;transition:none!important}
+#overview .ov-meta{display:flex;align-items:center;gap:10px;padding:10px 12px;background:rgba(15,32,48,.92);border-top:1px solid rgba(255,255,255,.08)}
+#overview .ov-badge{flex-shrink:0;min-width:28px;height:24px;padding:0 8px;display:inline-flex;align-items:center;justify-content:center;background:rgba(255,255,255,.14);color:#fff;font:700 12px Anuphan;border-radius:999px}
+#overview .ov-card.cur .ov-badge{background:var(--red)}
+#overview .ov-name{font:600 13.5px/1.3 Anuphan;color:rgba(255,255,255,.92);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #notes{position:fixed;left:0;right:0;bottom:0;z-index:19;background:#17324DF2;color:#fff;padding:22px 32px 26px;font-size:20px;line-height:1.65;transform:translateY(101%);visibility:hidden;transition:transform .35s,visibility 0s .35s}
 #notes.on{transform:none;visibility:visible;transition:transform .35s}
 [contenteditable=true]{outline:2px dashed var(--red);outline-offset:6px}
@@ -307,7 +331,14 @@ p{font-size:36px;line-height:1.5;font-weight:500;white-space:nowrap}
 
 </main></div>
 <aside id="notes" aria-live="polite"></aside>
-<nav id="bar" aria-label="ควบคุมสไลด์"><button data-k="prev" aria-label="ย้อนกลับ">←</button><span id="num"></span><button data-k="next" aria-label="ถัดไป">→</button><button data-k="n">โน้ต (N)</button><button data-k="e">แก้ข้อความ (E)</button><button data-k="f">เต็มจอ (F)</button></nav>
+<div id="overview" role="dialog" aria-modal="true" aria-label="ภาพรวมสไลด์ทั้งหมด">
+  <div class="ov-head">
+    <div><div class="ov-title">ภาพรวมสไลด์ทั้งหมด (20 หน้า)</div><div class="ov-hint">คลิกเพื่อข้ามหน้า · กด O หรือ Esc เพื่อปิด</div></div>
+    <button type="button" class="ov-close" id="ov-close" aria-label="ปิดภาพรวม">✕</button>
+  </div>
+  <div class="ov-scroll"><div class="ov-grid" id="ov-grid"></div></div>
+</div>
+<nav id="bar" aria-label="ควบคุมสไลด์"><button data-k="prev" aria-label="ย้อนกลับ">←</button><span id="num"></span><button data-k="next" aria-label="ถัดไป">→</button><button data-k="zout" aria-label="ซูมออก">−</button><button data-k="zreset" id="zpct" aria-label="รีเซ็ตซูม">100%</button><button data-k="zin" aria-label="ซูมเข้า">+</button><button data-k="o">ภาพรวม (O)</button><button data-k="n">โน้ต (N)</button><button data-k="e">แก้ข้อความ (E)</button><button data-k="f">เต็มจอ (F)</button></nav>
 <script>
 /* === PALETTE === */
 const C={ink:'#17324D',red:'#D9381E',org:'#EC8A4A',yel:'#F2BE3C',mint:'#BFE3D8',teal:'#4E9E8E',deep:'#1F6F66',sand:'#EFD6AE',clay:'#C98F4E',white:'#FFFDF6',grey:'#B9C6C9'};
@@ -434,23 +465,44 @@ function morph(n){cancelAnimationFrame(raf);
 /* === PAPER GRAIN === */
 {const g=$('#grain').getContext('2d'),r=rnd(3);for(let i=0;i<26000;i++){g.fillStyle=r()>.5?`rgba(255,255,255,${r()*.4})`:`rgba(23,50,77,${r()*.17})`;g.fillRect(r()*1920,r()*1080,1+r()*1.6,1+r()*1.2)}g.lineWidth=.8;for(let i=0;i<520;i++){const x=r()*1920,y=r()*1080;g.strokeStyle=r()>.4?'rgba(255,255,255,.35)':'rgba(23,50,77,.12)';g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x+r()*18-9,y+r()*18-9,x+r()*34-17,y+r()*34-17);g.stroke()}}
 /* === CONTROLLER === */
-const slides=[...document.querySelectorAll('.slide')],stage=$('#stage'),bar=$('#bar'),notes=$('#notes'),still=/[?&]still/.test(location.search);let cur=-1,editing=false;
-const fit=()=>{const k=Math.min(innerWidth/1920,innerHeight/1080);stage.style.transform=`translate(${(innerWidth-1920*k)/2}px,${(innerHeight-1080*k)/2}px) scale(${k})`};
+const slides=[...document.querySelectorAll('.slide')],vp=$('.deck-viewport'),stage=$('#stage'),bar=$('#bar'),notes=$('#notes'),ov=$('#overview'),ovGrid=$('#ov-grid'),zpct=$('#zpct'),still=/[?&]still/.test(location.search);
+let cur=-1,editing=false,ovOpen=false,zoom=1,panX=0,panY=0;
+const fit=()=>{const k=Math.min(innerWidth/1920,innerHeight/1080),s=k*zoom;if(zoom<=1){panX=0;panY=0}else{const mx=Math.max(0,(1920*s-innerWidth)/2+160),my=Math.max(0,(1080*s-innerHeight)/2+160);panX=Math.max(-mx,Math.min(mx,panX));panY=Math.max(-my,Math.min(my,panY))}stage.style.transform=`translate(${(innerWidth-1920*s)/2+panX}px,${(innerHeight-1080*s)/2+panY}px) scale(${s})`;vp.classList.toggle('zoomed',zoom>1);if(zpct)zpct.textContent=Math.round(zoom*100)+'%'};
+function setZoom(next,cx=innerWidth/2,cy=innerHeight/2){const prev=zoom;zoom=Math.max(1,Math.min(3.5,Math.round(next*100)/100));if(zoom===1){panX=0;panY=0}else if(prev!==zoom){const ratio=zoom/prev,dx=cx-innerWidth/2,dy=cy-innerHeight/2;panX=dx-(dx-panX)*ratio;panY=dy-(dy-panY)*ratio}fit()}
 if(still)document.documentElement.classList.add('still');
-addEventListener('resize',fit);fit();
-function go(n){n=Math.max(0,Math.min(slides.length-1,n));if(n===cur)return;cur=n;slides.forEach((s,i)=>{s.classList.toggle('active',i===n);s.setAttribute('aria-hidden',i!==n)});$('#num').textContent=`${n+1} / ${slides.length}`;notes.textContent=slides[n].dataset.note;history.replaceState(null,'','#'+(n+1));morph(n)}
+addEventListener('resize',()=>{fit();if(ovOpen)scaleThumbs()});fit();
+function renderThumbArt(n){const NS='http://www.w3.org/2000/svg',svg=document.createElementNS(NS,'svg');svg.setAttribute('viewBox','0 0 1920 1080');svg.setAttribute('class','ov-art');order.forEach(a=>{const s=at(a,n);if(!s||s.o<=0.02)return;if(a.t==='p'){const el=document.createElementNS(NS,'path');el.setAttribute('d',pth(s.p,a.j1,s.j||0));el.setAttribute('fill',s.c);el.setAttribute('opacity',s.o);svg.appendChild(el)}else if(a.t==='l'){const el=document.createElementNS(NS,'polyline');el.setAttribute('points',s.p.map(q=>q[0].toFixed(1)+','+q[1].toFixed(1)).join(' '));el.setAttribute('fill','none');el.setAttribute('stroke',s.c);el.setAttribute('stroke-width','5');el.setAttribute('stroke-linecap','round');el.setAttribute('stroke-linejoin','round');el.setAttribute('opacity',s.o);svg.appendChild(el)}else if(a.t==='a'&&s.y<1400){const g=document.createElementNS(NS,'g');g.setAttribute('transform',`translate(${s.x.toFixed(1)},${s.y.toFixed(1)}) rotate(${s.r.toFixed(1)}) scale(${s.s.toFixed(3)})`);g.setAttribute('opacity',s.o);const cl=a.s.cloneNode(true);const cr=cl.querySelector('.crack');cr&&cr.setAttribute('opacity',s.k||0);g.appendChild(cl);svg.appendChild(g)}});return svg}
+function buildOverview(){if(ovGrid.childElementCount)return;slides.forEach((s,i)=>{const heading=s.querySelector('h1,h2');const title=(heading?heading.textContent:'สไลด์ '+(i+1)).replace(/\s+/g,' ').trim();const card=document.createElement('button');card.type='button';card.className='ov-card';card.dataset.i=i;card.innerHTML=`<div class="ov-frame"><div class="ov-thumb"></div></div><div class="ov-meta"><span class="ov-badge">${i+1}</span><span class="ov-name"></span></div>`;card.querySelector('.ov-name').textContent=title;const th=card.querySelector('.ov-thumb');th.appendChild(renderThumbArt(i));const clone=s.cloneNode(true);clone.classList.add('active');clone.removeAttribute('aria-hidden');th.appendChild(clone);card.addEventListener('click',()=>{toggleOverview(false);go(i)});ovGrid.appendChild(card)})}
+function scaleThumbs(){ovGrid.querySelectorAll('.ov-frame').forEach(f=>{const k=f.clientWidth/1920;f.querySelector('.ov-thumb').style.transform=`scale(${k})`})}
+function toggleOverview(force){ovOpen=typeof force==='boolean'?force:!ovOpen;if(ovOpen){buildOverview();ovGrid.querySelectorAll('.ov-card').forEach((c,i)=>c.classList.toggle('cur',i===cur));ov.classList.add('on');requestAnimationFrame(()=>{scaleThumbs();const active=ovGrid.querySelector('.ov-card.cur');active&&active.scrollIntoView({block:'center',behavior:'smooth'})})}else ov.classList.remove('on')}
+$('#ov-close').addEventListener('click',()=>toggleOverview(false));
+ov.addEventListener('click',e=>{if(e.target===ov)toggleOverview(false)});
+function go(n){n=Math.max(0,Math.min(slides.length-1,n));if(n===cur)return;cur=n;zoom=1;panX=0;panY=0;fit();slides.forEach((s,i)=>{s.classList.toggle('active',i===n);s.setAttribute('aria-hidden',i!==n)});$('#num').textContent=`${n+1} / ${slides.length}`;notes.textContent=slides[n].dataset.note;history.replaceState(null,'','#'+(n+1));morph(n)}
 function edit(on=!editing){editing=on;slides.forEach(s=>s.querySelectorAll(':scope>*').forEach(e=>on?e.contentEditable='true':e.removeAttribute('contenteditable')))}
-function save(){edit(false);const d=document.documentElement.cloneNode(true);d.querySelector('#world').innerHTML='';d.querySelectorAll('.slide').forEach(s=>{s.classList.remove('active');s.removeAttribute('aria-hidden')});d.querySelector('#notes').className='';const u=URL.createObjectURL(new Blob(['<!DOCTYPE html>\n'+d.outerHTML],{type:'text/html'})),a=document.createElement('a');a.href=u;a.download='presentation-papercut.html';a.click();setTimeout(()=>URL.revokeObjectURL(u),2000)}
-const act={next:()=>go(cur+1),prev:()=>go(cur-1),n:()=>notes.classList.toggle('on'),e:()=>edit(),f:()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()};
-addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.code==='KeyS'&&editing){e.preventDefault();return save()}if(e.key==='Escape'&&editing)return edit(false);if(editing||e.ctrlKey||e.metaKey||e.altKey)return;
+function save(){edit(false);toggleOverview(false);const d=document.documentElement.cloneNode(true);d.querySelector('#world').innerHTML='';d.querySelector('#ov-grid').innerHTML='';d.querySelector('#overview').className='';d.querySelector('#bar').className='';d.querySelectorAll('.slide').forEach(s=>{s.classList.remove('active');s.removeAttribute('aria-hidden')});d.querySelector('#notes').className='';const u=URL.createObjectURL(new Blob(['<!DOCTYPE html>\n'+d.outerHTML],{type:'text/html'})),a=document.createElement('a');a.href=u;a.download='presentation-papercut.html';a.click();setTimeout(()=>URL.revokeObjectURL(u),2000)}
+const act={next:()=>go(cur+1),prev:()=>go(cur-1),n:()=>notes.classList.toggle('on'),e:()=>edit(),f:()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen(),o:()=>toggleOverview(),t:()=>bar.classList.toggle('on'),zin:()=>setZoom(zoom+.35),zout:()=>setZoom(zoom-.35),zreset:()=>setZoom(1)};
+addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.code==='KeyS'&&editing){e.preventDefault();return save()}if(e.key==='Escape'){if(ovOpen)return toggleOverview(false);if(editing)return edit(false);if(zoom>1)return setZoom(1);if(bar.classList.contains('on'))return bar.classList.remove('on')}if(editing||e.ctrlKey||e.metaKey||e.altKey)return;
+ if(e.code==='KeyO'){e.preventDefault();return act.o()}
+ if(e.code==='KeyT'){e.preventDefault();return act.t()}
+ if(ovOpen)return;
  if(e.target.closest('button,a')&&(e.key===' '||e.key==='Enter'))return;
+ if(e.key==='+'||e.key==='='){e.preventDefault();return act.zin()}
+ if(e.key==='-'||e.key==='_'){e.preventDefault();return act.zout()}
+ if(e.key==='0'){e.preventDefault();return act.zreset()}
  const k={ArrowRight:'next',ArrowDown:'next',PageDown:'next',' ':'next',Enter:'next',ArrowLeft:'prev',ArrowUp:'prev',PageUp:'prev'}[e.key]||{KeyN:'n',KeyE:'e',KeyF:'f'}[e.code];
  if(k){e.preventDefault();act[k]()}else if(e.key==='Home')go(0);else if(e.key==='End')go(99)});
-bar.addEventListener('click',e=>{const b=e.target.closest('button');b&&act[b.dataset.k]()});
-$('.deck-viewport').addEventListener('click',e=>{if(editing||e.target.closest('a')||swiped)return;e.clientX<innerWidth*.3?act.prev():act.next()});
-let tx=0,swiped=false;addEventListener('touchstart',e=>{tx=e.touches[0].clientX;swiped=false},{passive:true});addEventListener('touchend',e=>{const d=e.changedTouches[0].clientX-tx;if(Math.abs(d)>50&&!editing){swiped=true;d<0?act.next():act.prev();setTimeout(()=>swiped=false,400)}});
-let wl=0;addEventListener('wheel',e=>{if(editing||Date.now()-wl<900||Math.abs(e.deltaY)<12)return;wl=Date.now();e.deltaY>0?act.next():act.prev()},{passive:true});
-let ht;addEventListener('mousemove',()=>{bar.classList.add('on');clearTimeout(ht);ht=setTimeout(()=>bar.classList.remove('on'),1800)});
+bar.addEventListener('click',e=>{const b=e.target.closest('button');b&&b.dataset.k&&act[b.dataset.k]()});
+let drag=false,didDrag=false,dsx=0,dsy=0,dpx=0,dpy=0,clickTimer=0;
+vp.addEventListener('mousedown',e=>{if(zoom<=1||editing||ovOpen||e.button!==0)return;drag=true;didDrag=false;dsx=e.clientX;dsy=e.clientY;dpx=panX;dpy=panY;vp.classList.add('dragging')});
+addEventListener('mousemove',e=>{if(!drag)return;const dx=e.clientX-dsx,dy=e.clientY-dsy;if(Math.hypot(dx,dy)>4)didDrag=true;panX=dpx+dx;panY=dpy+dy;fit()});
+addEventListener('mouseup',()=>{if(!drag)return;drag=false;vp.classList.remove('dragging');if(didDrag)setTimeout(()=>didDrag=false,60)});
+vp.addEventListener('dblclick',e=>{if(editing||ovOpen||e.target.closest('a,button'))return;clearTimeout(clickTimer);setZoom(zoom>1?1:2,e.clientX,e.clientY)});
+vp.addEventListener('click',e=>{if(editing||ovOpen||e.target.closest('a,button')||swiped||didDrag||zoom>1)return;const goLeft=e.clientX<innerWidth*.5;clearTimeout(clickTimer);clickTimer=setTimeout(()=>{goLeft?act.prev():act.next()},180)});
+let tx=0,swiped=false,pinchDist=0,pinchZoom=1;
+addEventListener('touchstart',e=>{if(ovOpen)return;if(e.touches.length===2){pinchDist=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);pinchZoom=zoom;swiped=true}else if(e.touches.length===1){tx=e.touches[0].clientX;swiped=false}},{passive:true});
+addEventListener('touchmove',e=>{if(ovOpen||e.touches.length!==2||!pinchDist)return;const d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);setZoom(pinchZoom*(d/pinchDist))},{passive:true});
+addEventListener('touchend',e=>{if(ovOpen||zoom>1)return;if(e.changedTouches.length===1&&!swiped){const d=e.changedTouches[0].clientX-tx;if(Math.abs(d)>50&&!editing){swiped=true;d<0?act.next():act.prev();setTimeout(()=>swiped=false,400)}}});
+let wl=0;addEventListener('wheel',e=>{if(editing||ovOpen)return;if(e.ctrlKey||e.metaKey){e.preventDefault();setZoom(zoom*(e.deltaY<0?1.15:0.87),e.clientX,e.clientY);return}if(zoom>1){e.preventDefault();panX-=e.deltaX;panY-=e.deltaY;fit();return}if(Date.now()-wl<900||Math.abs(e.deltaY)<12)return;wl=Date.now();e.deltaY>0?act.next():act.prev()},{passive:false});
 addEventListener('hashchange',()=>go((parseInt(location.hash.slice(1))||1)-1));
 go((parseInt(location.hash.slice(1))||1)-1);
 

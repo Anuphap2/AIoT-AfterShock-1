@@ -199,7 +199,7 @@ export function SimulationGuideModal({ open, onClose }: SimulationGuideModalProp
               className="w-11 h-11 grid place-items-center cursor-pointer"
             >
               <span
-                className={`h-2 rounded-full transition-all ${
+                className={`h-2 rounded-full transition-[width,background-color] duration-200 ${
                   idx === pageIndex ? 'w-6 bg-primary' : 'w-2 bg-base-content/30'
                 }`}
               />

@@ -1,4 +1,4 @@
-import { MapPin, UserPlus } from 'lucide-react';
+import { Check, Copy, MapPin, UserPlus } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { fetchLineConfig } from '../lib/api';
 import { describeShaking } from '../lib/humanize';
@@ -19,6 +19,7 @@ export function LineAlertCard({ locationLabel, lat, lon, prediction }: LineAlert
   const { lang, pick } = useI18n();
   // undefined = still checking or unreachable, null = the LINE account is not set up yet
   const [accountId, setAccountId] = useState<string | null | undefined>(undefined);
+  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -50,7 +51,7 @@ export function LineAlertCard({ locationLabel, lat, lon, prediction }: LineAlert
         <div className="flex items-center gap-3 min-w-0">
           {/* Official LINE Brand Rounded Badge */}
           <span
-            className="w-11 h-11 rounded-field bg-[#06C755] text-white flex items-center justify-center shrink-0"
+            className="w-11 h-11 rounded-field bg-[#047a34] text-white flex items-center justify-center shrink-0"
             aria-hidden="true"
           >
             <svg viewBox="0 0 24 24" className="w-6 h-6 fill-current">
@@ -99,7 +100,7 @@ export function LineAlertCard({ locationLabel, lat, lon, prediction }: LineAlert
                   href={`https://line.me/R/ti/p/${encodedId}`}
                   target="_blank"
                   rel="noreferrer"
-                  className="ios-press inline-flex items-center gap-1.5 rounded-full bg-[#06C755] hover:bg-[#05b34c] text-white px-4 py-2 text-xs font-bold"
+                  className="ios-press inline-flex items-center gap-1.5 rounded-full bg-[#047a34] hover:bg-[#03662b] text-white px-4 min-h-11 py-2 text-xs font-bold"
                 >
                   <UserPlus className="w-3.5 h-3.5" />
                   {pick('1. เพิ่มเพื่อน', '1. Add friend', '1. 添加好友')}
@@ -107,23 +108,44 @@ export function LineAlertCard({ locationLabel, lat, lon, prediction }: LineAlert
                 {ON_PHONE && (
                   <a
                     href={`https://line.me/R/oaMessage/${encodedId}/?${encodeURIComponent(setupText)}`}
-                    className="ios-press inline-flex items-center gap-1.5 rounded-full border border-[#06C755] text-[#047A34] dark:text-[#22E06F] px-4 py-2 text-xs font-bold"
+                    className="ios-press inline-flex items-center gap-1.5 rounded-full border border-[#047a34] text-[#047A34] dark:text-[#22E06F] px-4 min-h-11 py-2 text-xs font-bold"
                   >
                     <MapPin className="w-3.5 h-3.5" />
                     {pick('2. ส่งจุดนี้เข้า LINE', '2. Send this location', '2. 发送此位置')}
                   </a>
                 )}
               </div>
-              <p className="text-xs text-secondary-ink leading-snug">
-                {ON_PHONE
-                  ? pick(
-                      `LINE จะเปิดแชตพร้อมข้อความตั้งค่าสำหรับ ${locationLabel} กดส่งเพื่อเริ่มรับแจ้งเตือน`,
-                      `LINE opens with a setup message for ${locationLabel}. Send it to start alerts.`,
-                      `LINE 将打开并填好 ${locationLabel} 的设置消息，发送后即可接收提醒。`
-                    )
-                  : pick('2. ส่งข้อความนี้ในแชตเพื่อใช้จุดปัจจุบัน:', '2. Send this in the chat to use the current location:', '2. 在聊天中发送以下内容以使用当前位置：')}
-                {!ON_PHONE && <code className="font-data font-semibold text-base-content select-all ml-1">{setupText}</code>}
-              </p>
+              <div className="flex flex-wrap items-center gap-1.5 text-xs text-secondary-ink leading-snug">
+                <span>
+                  {ON_PHONE
+                    ? pick(
+                        `LINE จะเปิดแชตพร้อมข้อความตั้งค่าสำหรับ ${locationLabel} กดส่งเพื่อเริ่มรับแจ้งเตือน`,
+                        `LINE opens with a setup message for ${locationLabel}. Send it to start alerts.`,
+                        `LINE 将打开并填好 ${locationLabel} 的设置消息，发送后即可接收提醒。`
+                      )
+                    : pick('2. ส่งข้อความนี้ในแชตเพื่อใช้จุดปัจจุบัน:', '2. Send this in the chat to use the current location:', '2. 在聊天中发送以下内容以使用当前位置：')}
+                </span>
+                {!ON_PHONE && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      navigator.clipboard?.writeText(setupText).then(() => {
+                        setCopied(true);
+                        window.setTimeout(() => setCopied(false), 1800);
+                      }).catch(() => {});
+                    }}
+                    className="ios-press inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-base-200 hover:bg-base-300/70 text-base-content font-data font-semibold cursor-pointer transition-colors"
+                    title={pick('คลิกเพื่อคัดลอกคำสั่งตั้งค่า', 'Click to copy setup command', '点击复制设置命令')}
+                  >
+                    <span>{setupText}</span>
+                    {copied ? (
+                      <Check className="w-3.5 h-3.5 text-safe shrink-0" />
+                    ) : (
+                      <Copy className="w-3.5 h-3.5 text-secondary-ink shrink-0" />
+                    )}
+                  </button>
+                )}
+              </div>
               <p className="text-xs text-secondary-ink leading-snug">
                 {pick('บอตจะขอความยินยอมก่อนเก็บตำแหน่ง', 'The bot asks for consent before storing your location.', '机器人会在保存位置前征求您的同意。')}{' '}
                 <a href="/privacy.html" target="_blank" rel="noreferrer" className="underline underline-offset-2 text-base-content">
@@ -145,8 +167,8 @@ export function LineAlertCard({ locationLabel, lat, lon, prediction }: LineAlert
           <div
             className="rounded-2xl overflow-hidden border border-base-300/80 bg-base-200/50"
           >
-            <div className="bg-[#06C755] text-white px-3 py-1.5 flex items-center justify-between text-xs font-bold">
-              <span>LINE · {pick('เช็กแผ่นดินไหว', 'Seismo Monitor', '地震监测')}</span>
+            <div className="bg-[#047a34] text-white px-3 py-1.5 flex items-center justify-between text-xs font-bold">
+              <span>LINE · {pick('แผ่นดินไหวใกล้ฉัน', 'Seismo Monitor', '地震监测')}</span>
               <span className="font-data">MMI {sampleMmi}</span>
             </div>
             <div className="px-3 py-2.5 space-y-1 text-xs">

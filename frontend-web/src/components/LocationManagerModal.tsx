@@ -204,7 +204,7 @@ export function LocationManagerModal({
         </div>
 
         {/* Apple Spotlight-style Search Bar (Zero double-border) */}
-        <div className="shrink-0 flex items-center gap-2.5 h-11 px-3.5 rounded-2xl bg-base-200/85 border border-base-300/60 focus-within:bg-base-100 focus-within:border-primary/45 transition-all">
+        <div className="shrink-0 flex items-center gap-2.5 h-11 px-3.5 rounded-2xl bg-base-200/85 border border-base-300/60 focus-within:bg-base-100 focus-within:border-primary/45 transition-colors">
           <Search className="w-4 h-4 text-secondary-ink shrink-0" />
           <input
             type="text"

@@ -6,7 +6,7 @@ const STORAGE_KEY = 'asean_ui_lang_v1';
 
 const DICT = {
   th: {
-    appName: 'เช็กแผ่นดินไหว',
+    appName: 'แผ่นดินไหวใกล้ฉัน',
     live: 'สด',
     cached: 'ข้อมูลเดิม',
     loading: 'กำลังดึงข้อมูล...',
@@ -200,7 +200,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
         ? 'Seismo Monitor · ASEAN Seismic & Aftershock Monitor'
         : lang === 'zh'
           ? '地震监测 · 东盟地震与余震实时监控'
-          : 'เช็กแผ่นดินไหว · ASEAN Seismic & Aftershock Monitor';
+          : 'แผ่นดินไหวใกล้ฉัน';
   }, [lang]);
 
   const t = (key: I18nKey) => DICT[lang][key];

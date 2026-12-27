@@ -31,7 +31,7 @@ export function IosLiveHud({
     : null;
 
   return (
-    <div className="pointer-events-none absolute inset-x-2 sm:inset-x-3 bottom-9 sm:bottom-11 short:bottom-2 z-20 flex flex-col sm:flex-row items-stretch sm:items-end justify-between gap-2">
+    <div className="pointer-events-none absolute inset-x-2 sm:inset-x-3 bottom-12 sm:bottom-12 short:bottom-2 z-20 flex flex-col sm:flex-row items-stretch sm:items-end justify-between gap-2">
       {/* Floating Liquid Glass Selected-Quake + Status Card */}
       <div
         key={selectedQuake?.id ?? 'empty'}

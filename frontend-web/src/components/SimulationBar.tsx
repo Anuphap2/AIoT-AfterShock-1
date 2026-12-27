@@ -399,7 +399,7 @@ export function SimulationParamsPanel({
             type="button"
             data-active={values.regime === 'crustal'}
             onClick={() => applyAndRun({ ...values, regime: 'crustal' as TectonicRegime })}
-            className={`ios-press rounded-xl border px-2.5 py-1.5 min-h-11 flex items-center justify-center gap-2 cursor-pointer transition-colors ${
+            className={`ios-press rounded-xl border px-2.5 py-2 min-h-12 flex items-center gap-2 cursor-pointer transition-colors text-left ${
               values.regime === 'crustal'
                 ? 'bg-primary/10 border-primary text-base-content'
                 : 'bg-base-200/60 border-transparent text-secondary-ink hover:bg-base-200'
@@ -411,15 +411,20 @@ export function SimulationParamsPanel({
               aria-hidden="true"
               className="w-7 h-7 rounded-lg object-cover shrink-0"
             />
-            <span className="text-[12px] font-bold leading-tight text-left">
-              {pick('บนบก (เปลือกโลก)', 'On Land', '陆地断层')}
+            <span className="min-w-0 leading-tight">
+              <span className="block text-[12px] font-bold truncate">
+                {pick('บนบก', 'On Land', '陆地断层')}
+              </span>
+              <span className="block text-[11px] font-medium text-secondary-ink truncate">
+                {pick('เปลือกโลก', 'Crustal', '浅层地壳')}
+              </span>
             </span>
           </button>
           <button
             type="button"
             data-active={values.regime === 'subduction'}
             onClick={() => applyAndRun({ ...values, regime: 'subduction' as TectonicRegime })}
-            className={`ios-press rounded-xl border px-2.5 py-1.5 min-h-11 flex items-center justify-center gap-2 cursor-pointer transition-colors ${
+            className={`ios-press rounded-xl border px-2.5 py-2 min-h-12 flex items-center gap-2 cursor-pointer transition-colors text-left ${
               values.regime === 'subduction'
                 ? 'bg-primary/10 border-primary text-base-content'
                 : 'bg-base-200/60 border-transparent text-secondary-ink hover:bg-base-200'
@@ -431,8 +436,13 @@ export function SimulationParamsPanel({
               aria-hidden="true"
               className="w-7 h-7 rounded-lg object-cover shrink-0"
             />
-            <span className="text-[12px] font-bold leading-tight text-left">
-              {pick('ในทะเล (มุดตัว)', 'Offshore', '海域俯冲')}
+            <span className="min-w-0 leading-tight">
+              <span className="block text-[12px] font-bold truncate">
+                {pick('ในทะเล', 'Offshore', '海域俯冲')}
+              </span>
+              <span className="block text-[11px] font-medium text-secondary-ink truncate">
+                {pick('มุดตัว', 'Subduction', '板块俯冲')}
+              </span>
             </span>
           </button>
         </div>
@@ -509,16 +519,19 @@ export function SimulationParamsPanel({
 
         {/* Compact 1-line Inject Aftershock */}
         <div className="flex items-center gap-1.5">
-          <input
-            type="number"
-            step="0.1"
-            min="2.0"
-            max="9.0"
-            aria-label={pick('ขนาดอาฟเตอร์ช็อกจำลอง', 'Simulated aftershock magnitude', '模拟余震震级')}
-            value={injectMag}
-            onChange={(e) => setInjectMag(e.target.value)}
-            className="input input-bordered font-data w-16 h-11 rounded-xl text-sm bg-base-100 text-center tabular-nums"
-          />
+          <label className="input input-bordered h-11 w-[78px] px-2 rounded-xl bg-base-100 flex items-center gap-1 shrink-0">
+            <span className="font-data text-xs font-bold text-secondary-ink select-none" aria-hidden="true">M</span>
+            <input
+              type="number"
+              step="0.1"
+              min="2.0"
+              max="9.0"
+              aria-label={pick('ขนาดอาฟเตอร์ช็อกจำลอง', 'Simulated aftershock magnitude', '模拟余震震级')}
+              value={injectMag}
+              onChange={(e) => setInjectMag(e.target.value)}
+              className="font-data w-full min-w-0 bg-transparent border-0 p-0 text-sm text-center tabular-nums focus:outline-none"
+            />
+          </label>
           <button
             type="button"
             onClick={() => handleInject(Number(injectMag))}
@@ -536,6 +549,28 @@ export function SimulationParamsPanel({
             {pick('แรงกว่าเหตุหลัก', 'Stronger than main', '强于主震')}
           </button>
         </div>
+
+        {values.injectedAftershocks.length > 0 && (
+          <div className="flex flex-wrap items-center justify-between gap-1.5 rounded-xl bg-base-200/70 px-2.5 py-1.5 text-xs">
+            <span className="font-semibold text-base-content tabular-nums">
+              {pick(
+                `เพิ่มลูกตามแล้ว ${values.injectedAftershocks.length} ลูก:`,
+                `Injected (${values.injectedAftershocks.length}):`,
+                `已添加余震 (${values.injectedAftershocks.length})：`
+              )}{' '}
+              <span className="font-data text-primary">
+                {values.injectedAftershocks.map((m) => `M${m.toFixed(1)}`).join(', ')}
+              </span>
+            </span>
+            <button
+              type="button"
+              onClick={() => applyAndRun({ ...values, injectedAftershocks: [], injectedHours: [] })}
+              className="font-semibold text-secondary-ink hover:text-base-content underline underline-offset-2 cursor-pointer"
+            >
+              {pick('ล้าง', 'Clear', '清除')}
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Primary Action */}

@@ -67,6 +67,8 @@ function triggerVibration(urgent: boolean) {
 
 function stopVibration() {
   if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+    const userActivation = (navigator as Navigator & { userActivation?: { hasBeenActive: boolean } }).userActivation;
+    if (userActivation && !userActivation.hasBeenActive) return;
     try {
       navigator.vibrate(0);
     } catch {
@@ -387,7 +389,7 @@ export function SeismicAlertPopup({
                   isPlaying ? 'bg-yellow-300 animate-ping' : 'bg-white/40'
                 }`}
               />
-              <Vibrate className={`w-3.5 h-3.5 ${isPlaying ? 'animate-bounce' : 'opacity-60'}`} />
+              <Vibrate className={`w-3.5 h-3.5 ${isPlaying ? 'animate-pulse' : 'opacity-60'}`} />
               <span>
                 {audioBlocked
                   ? pick('เบราว์เซอร์ปิดเสียงไว้ แตะ "เปิดเสียง" เพื่อฟัง', 'Audio blocked. Tap Sound to enable.', '浏览器已静音，请点击“开启警报”。')
