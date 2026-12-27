@@ -3,7 +3,21 @@ import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [
+    react(),
+    tailwindcss(),
+    {
+      name: 'presentation-route',
+      configureServer(server) {
+        server.middlewares.use((req, _res, next) => {
+          if (req.url === '/presentation' || req.url === '/presentation/') {
+            req.url = '/presentation/index.html';
+          }
+          next();
+        });
+      },
+    },
+  ],
   build: {
     rollupOptions: {
       output: {
