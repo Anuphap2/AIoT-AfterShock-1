@@ -1,3 +1,4 @@
+import { ResearchSources } from './ResearchSources';
 import { SiteAlertResults } from './SiteAlertResults';
 import { WatchResults } from './WatchResults';
 import { useI18n } from '../lib/i18n';
@@ -45,6 +46,7 @@ export function BacktestView({ metrics, failed, onRetry }: BacktestViewProps) {
       <div className="space-y-4">
         <WatchResults report={metrics.primaryReport} legacyMetrics={metrics} />
         {metrics.siteAlertReport && <SiteAlertResults report={metrics.siteAlertReport} />}
+        <ResearchSources />
       </div>
     );
   }
