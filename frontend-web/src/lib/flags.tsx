@@ -14,6 +14,9 @@ const COUNTRY_NAMES: Record<string, [en: string, zh: string]> = {
   MY: ['Malaysia', '马来西亚'],
   VN: ['Vietnam', '越南'],
   LA: ['Laos', '老挝'],
+  KH: ['Cambodia', '柬埔寨'],
+  BN: ['Brunei', '文莱'],
+  SG: ['Singapore', '新加坡'],
   TL: ['Timor-Leste', '东帝汶'],
   PG: ['Papua New Guinea', '巴布亚新几内亚'],
   TW: ['Taiwan', '台湾'],
@@ -27,12 +30,30 @@ export function countryName(region: RegionFlagInfo, lang: UiLang): string {
   return lang === 'th' ? region.countryTh : COUNTRY_NAMES[region.code][lang === 'en' ? 0 : 1];
 }
 
+const ASEAN_CODES = new Set(['TH', 'ID', 'PH', 'MM', 'MY', 'VN', 'LA', 'KH', 'BN', 'SG', 'TL', 'ASEAN']);
+
+export function isAseanRegion(place: string, lat?: number, lon?: number): boolean {
+  const region = detectRegion(place, lat, lon);
+  if (!ASEAN_CODES.has(region.code)) return false;
+  if (typeof lat === 'number' && typeof lon === 'number') {
+    if (lat > 28.5 || lat < -11.0 || lon < 92.0 || lon > 141.0) return false;
+    if (lat > 23.5 && lon > 105.5) return false;
+    if (lat > 21.5 && lon > 119.0) return false;
+    if (lat > 21.5 && lon < 95.0) return false;
+    if (lat >= 6.0 && lat <= 14.5 && lon < 94.5) return false;
+  }
+  return true;
+}
+
 export function detectRegion(place: string, lat?: number, lon?: number): RegionFlagInfo {
   const p = (place ?? '').toUpperCase();
   if (p.includes('THAILAND') || p.includes('ไทย') || p.includes('เชียง') || p.includes('แม่ฮ่องสอน') || p.includes('ตาก') || p.includes('กาญจนบุรี') || p.includes('ภูเก็ต') || p.includes('พังงา')) {
     return { code: 'TH', countryTh: 'ไทย' };
   }
-  if (p.includes('INDONESIA') || p.includes('SUMATRA') || p.includes('JAVA') || p.includes('SULAWESI') || p.includes('HALMAHERA') || p.includes('MOLUCCA') || p.includes('BANDA') || p.includes('FLORES') || p.includes('SAVU') || p.includes('PAPUA') || p.includes('SERAM') || p.includes('TIMOR') || p.includes('BALI') || p.includes('LOMBOK') || p.includes('SUMBAWA') || p.includes('SUMBA') || p.includes('NIAS') || p.includes('MENTAWAI') || p.includes('SUNDA') || p.includes('KEPULAUAN') || p.includes('KALIMANTAN') || p.includes('ACEH') || p.includes('MINAHASSA') || p.includes('TALAUD')) {
+  if (p.includes('PAPUA NEW GUINEA') || p.includes('NEW BRITAIN') || p.includes('BOUGAINVILLE')) {
+    return { code: 'PG', countryTh: 'ปาปัวนิวกินี' };
+  }
+  if (p.includes('INDONESIA') || p.includes('SUMATRA') || p.includes('JAVA') || p.includes('SULAWESI') || p.includes('HALMAHERA') || p.includes('MOLUCCA') || p.includes('BANDA') || p.includes('FLORES') || p.includes('SAVU') || p.includes('PAPUA') || p.includes('SERAM') || p.includes('CERAM') || p.includes('TIMOR') || p.includes('BALI') || p.includes('LOMBOK') || p.includes('SUMBAWA') || p.includes('SUMBA') || p.includes('NIAS') || p.includes('MENTAWAI') || p.includes('SUNDA') || p.includes('KEPULAUAN') || p.includes('KALIMANTAN') || p.includes('ACEH') || p.includes('MINAHASSA') || p.includes('MINAHASA') || p.includes('TALAUD') || p.includes('CELEBES')) {
     return { code: 'ID', countryTh: 'อินโดนีเซีย' };
   }
   if (p.includes('PHILIPPINES') || p.includes('LUZON') || p.includes('MINDANAO') || p.includes('MINDORO') || p.includes('VISAYAS') || p.includes('SAMAR') || p.includes('LEYTE') || p.includes('NEGROS') || p.includes('PANAY') || p.includes('PALAWAN') || p.includes('BABUYAN')) {

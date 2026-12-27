@@ -58,7 +58,7 @@ import {
   isDuplicateEvent,
   shouldReplaceDuplicateFields,
 } from './services/dedup';
-import { fetchAllFeeds } from './services/fetcher';
+import { fetchAllFeeds, isInAseanRegion } from './services/fetcher';
 import { backtestMetrics, modelParams, runHybridPrediction, vs30Grid } from './services/mlInference';
 import type { QuakeSource, SequenceRecord, StoredQuake, TectonicRegime } from './types';
 
@@ -1385,7 +1385,9 @@ app.get('/api/quakes', async (c) => {
     }
   }
 
-  const events = (rows.results ?? []).map(rowToQuake);
+  const events = (rows.results ?? [])
+    .map(rowToQuake)
+    .filter((e) => isInAseanRegion(e.lat, e.lon, e.place));
   const last24hMs = Date.now() - 24 * 3_600_000;
   const recent24h = events.filter((e) => e.timeMs >= last24hMs);
 
@@ -1698,6 +1700,7 @@ app.get('/api/iot/status', async (c) => {
     let bestRank: ReturnType<typeof rankIoTCandidate> | null = null;
     const scoredNearbyMainshocks: Array<{ quake: StoredQuake; mmi: number }> = [];
     for (const row of uniqueRows.values()) {
+      if (!isInAseanRegion(row.lat, row.lon, row.place)) continue;
       const impact = computeSiteImpact({
         eventLat: row.lat, eventLon: row.lon, eventDepthKm: row.depth, eventMag: row.mag,
         eventTimeMs: row.time_ms, nowMs, userLat: lat, userLon: lon, vs30Grid,

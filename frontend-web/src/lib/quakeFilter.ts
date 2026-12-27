@@ -1,5 +1,5 @@
 import type { StoredQuake } from '../types';
-import { detectRegion } from './flags';
+import { detectRegion, isAseanRegion } from './flags';
 import { haversineKmClient } from './humanize';
 
 export type DateFilterMode = 'today' | 'all' | '24h' | 'single' | 'range';
@@ -127,6 +127,7 @@ export function filterQuakeEvents(
   }
 
   return events.filter((ev) => {
+    if (!isAseanRegion(ev.place, ev.lat, ev.lon)) return false;
     // 1. Date / Time filter
     if (filter.dateMode === 'today') {
       if (!isTodayLocal(ev.timeMs, now)) return false;

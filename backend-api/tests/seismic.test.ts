@@ -4,7 +4,7 @@ import {
   deduplicateIncoming,
   shouldReplaceDuplicateFields,
 } from '../src/services/dedup';
-import { parseEmscGeoJson, parseTmdRssXml, parseUsgsGeoJson } from '../src/services/fetcher';
+import { isInAseanRegion, parseEmscGeoJson, parseTmdRssXml, parseUsgsGeoJson } from '../src/services/fetcher';
 import { runHybridPrediction, vs30Grid } from '../src/services/mlInference';
 import {
   DEFAULT_RJ_PARAMS,
@@ -364,6 +364,23 @@ describe('Deduplication, Feed Parsers, and Sequence Escalation', () => {
     expect(tmd).toHaveLength(1);
     expect(tmd[0].source).toBe('TMD');
     expect(tmd[0].mag).toBeCloseTo(3.2, 2);
+  });
+
+  it('keeps only ASEAN earthquakes and excludes India, China, Taiwan, Japan, and PNG', () => {
+    expect(isInAseanRegion(19.75, 99.72, 'อ.แม่ลาว จ.เชียงราย')).toBe(true);
+    expect(isInAseanRegion(-5.9, 122.9, '190 km SSE of Baubau, Indonesia')).toBe(true);
+    expect(isInAseanRegion(13.2, 120.8, 'MINDORO, PHILIPPINES')).toBe(true);
+    expect(isInAseanRegion(21.9, 96.1, 'MYANMAR')).toBe(true);
+    expect(isInAseanRegion(-7.5, 127.6, '147 km NNE of Lospalos, Timor Leste')).toBe(true);
+    expect(isInAseanRegion(24.0, 98.5, 'Myanmar - China Border Region')).toBe(true);
+
+    expect(isInAseanRegion(27.5, 94.5, 'ARUNACHAL PRADESH-ASSAM, INDIA')).toBe(false);
+    expect(isInAseanRegion(12.2, 93.0, 'Andaman Islands, India Region')).toBe(false);
+    expect(isInAseanRegion(25.0, 102.0, 'มณฑลยูนนาน, ประเทศจีน (Yunnan, China)')).toBe(false);
+    expect(isInAseanRegion(28.2, 103.5, 'WESTERN SICHUAN, CHINA')).toBe(false);
+    expect(isInAseanRegion(23.8, 121.5, 'TAIWAN REGION')).toBe(false);
+    expect(isInAseanRegion(26.5, 128.0, 'RYUKYU ISLANDS, JAPAN')).toBe(false);
+    expect(isInAseanRegion(-5.0, 140.5, 'PAPUA NEW GUINEA')).toBe(false);
   });
 
   it('replaces preliminary duplicate fields on higher-priority agency or newer same-source revision only', () => {

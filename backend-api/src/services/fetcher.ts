@@ -25,6 +25,30 @@ export function inAseanBbox(lat: number, lon: number): boolean {
   );
 }
 
+const ASEAN_MEMBER_NAME_RE =
+  /\b(THAILAND|INDONESIA|PHILIPPINES|MYANMAR|BURMA|MALAYSIA|VIETNAM|LAOS|CAMBODIA|BRUNEI|SINGAPORE|TIMOR[- ]?LESTE|EAST TIMOR)\b|ไทย|อินโดนีเซีย|ฟิลิปปินส์|เมียนมา|พม่า|มาเลเซีย|เวียดนาม|ลาว|กัมพูชา|บรูไน|สิงคโปร์|ติมอร์/i;
+
+const NON_ASEAN_PLACE_RE =
+  /\b(INDIA|ASSAM|ARUNACHAL|MANIPUR|MIZORAM|MEGHALAYA|NAGALAND|TRIPURA|ANDAMAN|NICOBAR|TAIWAN|JAPAN|RYUKYU|OKINAWA|KYUSHU|BONIN|IZU|PAPUA NEW GUINEA|NEW BRITAIN|BOUGAINVILLE|NEW IRELAND|BISMARCK|BANGLADESH|BHUTAN|NEPAL|AUSTRALIA|PALAU|MARIANA|GUAM|MICRONESIA|SOLOMON|CHINA|YUNNAN|SICHUAN|TIBET|XIZANG|GUANGXI|GUANGDONG|HAINAN|QINGHAI|GUIZHOU|HONG KONG|MACAU)\b|อินเดีย|อันดามัน|ไต้หวัน|ญี่ปุ่น|ปาปัวนิวกินี|ประเทศจีน|ยูนนาน|เสฉวน|บังกลาเทศ|ออสเตรเลีย/i;
+
+export function isInAseanRegion(lat: number, lon: number, place?: string): boolean {
+  if (!inAseanBbox(lat, lon)) return false;
+
+  const text = (place ?? '').trim();
+  if (text && NON_ASEAN_PLACE_RE.test(text) && !ASEAN_MEMBER_NAME_RE.test(text)) {
+    return false;
+  }
+
+  // Geographic trim for non-ASEAN corners inside ASEAN_BBOX
+  if (lat > 28.5) return false;
+  if (lat > 23.5 && lon > 105.5) return false; // Southern China / Taiwan / Japan
+  if (lat > 21.5 && lon > 119.0) return false; // Taiwan / Ryukyu north of Luzon
+  if (lat > 21.5 && lon < 95.0) return false;  // Northeast India / Bangladesh
+  if (lat >= 6.0 && lat <= 14.5 && lon < 94.5) return false; // Andaman & Nicobar Islands (India)
+
+  return true;
+}
+
 interface UsgsFeature {
   id?: string;
   properties?: {
@@ -51,7 +75,8 @@ export function parseUsgsGeoJson(payload: { features?: UsgsFeature[] }): RawQuak
     const depth = Math.max(0, Number(coords[2] ?? 10));
     const mag = Number(props.mag);
     const timeMs = Number(props.time);
-    if (!Number.isFinite(mag) || !Number.isFinite(timeMs) || !inAseanBbox(lat, lon)) continue;
+    const place = String(props.place || 'ASEAN Region');
+    if (!Number.isFinite(mag) || !Number.isFinite(timeMs) || !isInAseanRegion(lat, lon, place)) continue;
 
     out.push({
       id: `usgs_${feat.id ?? `${timeMs}_${lat.toFixed(2)}`}`,
@@ -61,7 +86,7 @@ export function parseUsgsGeoJson(payload: { features?: UsgsFeature[] }): RawQuak
       lat,
       lon,
       depth: Number.isFinite(depth) ? depth : 10,
-      place: String(props.place || 'ASEAN Region'),
+      place,
       timeMs,
       sourceUpdatedMs: props.updated ?? undefined,
       updatedMs: Number.isFinite(Number(props.updated)) ? Number(props.updated) : Date.now(),
@@ -98,7 +123,8 @@ export function parseEmscGeoJson(payload: { features?: EmscFeature[] }): RawQuak
     const depth = Math.max(0, Math.abs(Number(props.depth ?? coords[2] ?? 10)));
     const mag = Number(props.mag);
     const timeMs = Date.parse(props.time);
-    if (!Number.isFinite(mag) || !Number.isFinite(timeMs) || !inAseanBbox(lat, lon)) continue;
+    const place = String(props.flynn_region || 'ASEAN Region');
+    if (!Number.isFinite(mag) || !Number.isFinite(timeMs) || !isInAseanRegion(lat, lon, place)) continue;
 
     const updatedMs = props.lastupdate ? Date.parse(props.lastupdate) : Date.now();
     const unid = feat.id ?? props.unid ?? `${timeMs}_${lat.toFixed(2)}`;
@@ -110,7 +136,7 @@ export function parseEmscGeoJson(payload: { features?: EmscFeature[] }): RawQuak
       lat,
       lon,
       depth: Number.isFinite(depth) ? depth : 10,
-      place: String(props.flynn_region || 'ASEAN Region'),
+      place,
       timeMs,
       sourceUpdatedMs: props.lastupdate && Number.isFinite(updatedMs) ? updatedMs : undefined,
       updatedMs: Number.isFinite(updatedMs) ? updatedMs : Date.now(),
@@ -171,11 +197,11 @@ export function parseTmdRssXml(xml: string): RawQuakeEvent[] {
       timeMs = Date.parse(pubDate);
     }
 
-    if (!Number.isFinite(mag) || !Number.isFinite(timeMs) || !inAseanBbox(lat, lon)) {
+    const cleanPlace = title.replace(/\s*\(M\s*\d+(?:\.\d+)?\)\s*/i, '').trim() || 'Thailand Region';
+    if (!Number.isFinite(mag) || !Number.isFinite(timeMs) || !isInAseanRegion(lat, lon, cleanPlace)) {
       continue;
     }
 
-    const cleanPlace = title.replace(/\s*\(M\s*\d+(?:\.\d+)?\)\s*/i, '').trim() || 'Thailand Region';
     out.push({
       id: `tmd_${timeMs}_${lat.toFixed(3)}_${lon.toFixed(3)}`,
       source: 'TMD',
