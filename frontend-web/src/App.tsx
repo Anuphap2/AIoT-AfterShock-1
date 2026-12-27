@@ -253,9 +253,7 @@ export default function App() {
     const key = `${prediction.mode}_${prediction.event.id}_${prediction.event.mag}_${prediction.siteImpact.estimatedMmi.toFixed(1)}`;
     if (lastAutoAlertKeyRef.current === key) return;
     const isImportantLive =
-      prediction.mode === 'live' &&
-      (prediction.siteImpact.estimatedMmi >= 4.0 ||
-        prediction.mlComparison.watch?.level === 'ELEVATED');
+      prediction.mode === 'live' && prediction.siteImpact.estimatedMmi >= 4.0;
     if (isImportantLive) {
       lastAutoAlertKeyRef.current = key;
       setAlertPopupPreview(false);

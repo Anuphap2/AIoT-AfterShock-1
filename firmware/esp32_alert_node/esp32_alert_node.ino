@@ -320,8 +320,10 @@ void setAlertOutputs(
                   ledYellow ? Alarm::yellow : Alarm::green;
 
   // Strict 3-tier safety rule: WATCH tier is ALWAYS silent (yellow LED only, buzzer off).
-  // Buzzer fires ONLY for ELEVATED tier or verified PRE_ARRIVAL shaking.
-  bool allowBuzzer = shouldAlert && (isElevatedTier || strcmp(deliveryPhase, "PRE_ARRIVAL") == 0);
+  // Buzzer fires ONLY for ELEVATED tier or a mainshock clearly felt here. The server sets shouldAlert
+  // after the shaking (POST_ARRIVAL) only for M5+, with the same alertId so it never sounds twice.
+  bool allowBuzzer = shouldAlert && (isElevatedTier || strcmp(deliveryPhase, "PRE_ARRIVAL") == 0 ||
+                                     strcmp(deliveryPhase, "POST_ARRIVAL") == 0);
 
   if (allowBuzzer && alertId.length() > 0 && alertId != lastAlertId) {
     // Critical path: trigger buzzer IMMEDIATELY before any ACK HTTP POST!

@@ -13,7 +13,7 @@ export function SiteAlertResults({ report }: { report: SiteAlertReport }) {
     ['asean', pick('อาเซียน (รวมไทย)', 'ASEAN (incl. Thailand)', '东盟（含泰国）')],
   ] as const;
   const policies = [
-    ['v8', pick('เกณฑ์ที่ใช้อยู่', 'Current policy', '现行标准')],
+    ['v8', pick('เกณฑ์เดิม (300 กม.)', 'Previous rule (300 km)', '旧标准（300 公里）')],
     ['site', pick('เกณฑ์ใหม่ (กำลังทดลอง)', 'New policy (on trial)', '新标准（试运行）')],
   ] as const;
   return (
@@ -24,9 +24,9 @@ export function SiteAlertResults({ report }: { report: SiteAlertReport }) {
         </h3>
         <p className="text-xs text-secondary-ink mt-1">
           {pick(
-            `เกณฑ์ที่ใช้อยู่เตือน ${v8Timely.alarms} ครั้ง มีอาฟเตอร์ช็อกขนาด 4 ขึ้นไปตามมาหลังเสียงเตือนจริง ${v8Timely.followed} ครั้ง (${share(v8Timely.followed, v8Timely.alarms)}) แต่ไม่ได้แปลว่าผู้ใช้จะรู้สึก ตารางนี้จึงวัดที่จุดของผู้ใช้`,
-            `The current policy raised ${v8Timely.alarms} alarms; an M4+ aftershock followed ${v8Timely.followed} of them (${share(v8Timely.followed, v8Timely.alarms)}), but that does not mean anyone felt it, so this table measures shaking at the user’s location.`,
-            `现行标准共报警 ${v8Timely.alarms} 次，其中 ${v8Timely.followed} 次（${share(v8Timely.followed, v8Timely.alarms)}）之后发生 4 级以上余震，但这并不代表用户有感，因此下表按用户所在地点衡量。`
+            `เกณฑ์เดิมก่อน 28 ธ.ค. 2026 เตือน ${v8Timely.alarms} ครั้ง มีอาฟเตอร์ช็อกขนาด 4 ขึ้นไปตามมาหลังเสียงเตือนจริง ${v8Timely.followed} ครั้ง (${share(v8Timely.followed, v8Timely.alarms)}) แต่ไม่ได้แปลว่าผู้ใช้จะรู้สึก ตารางนี้จึงวัดที่จุดของผู้ใช้ ตอนนี้เสียงดังเฉพาะจุดที่เหตุหลักสั่นชัด (MMI 4+) ซึ่งยังไม่อยู่ในตารางนี้`,
+            `The rule used before 28 Dec 2026 raised ${v8Timely.alarms} alarms; an M4+ aftershock followed ${v8Timely.followed} of them (${share(v8Timely.followed, v8Timely.alarms)}), but that does not mean anyone felt it, so this table measures shaking at the user’s location. Alarms now sound only where the mainshock was clearly felt (MMI 4+); that rule is not in this table yet.`,
+            `2026 年 12 月 28 日之前的旧标准共报警 ${v8Timely.alarms} 次，其中 ${v8Timely.followed} 次（${share(v8Timely.followed, v8Timely.alarms)}）之后发生 4 级以上余震，但这并不代表用户有感，因此下表按用户所在地点衡量。现在仅在主震明显有感（MMI 4+）的地点鸣响，该规则尚未列入此表。`
           )}
         </p>
       </div>
