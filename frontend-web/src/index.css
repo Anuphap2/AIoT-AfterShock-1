@@ -94,7 +94,7 @@
   --obs-alert: #d70015;
   --obs-critical: #d42015;
   --ios-spring: cubic-bezier(0.32, 0.72, 0, 1);
-  --ios-spring-bounce: cubic-bezier(0.34, 1.38, 0.64, 1);
+  --ios-spring-bounce: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 [data-theme="observatory-dark"] {
@@ -492,6 +492,18 @@ body,
 ::selection {
   background: color-mix(in srgb, var(--color-primary) 18%, transparent);
   color: var(--color-base-content);
+}
+
+input,
+textarea {
+  caret-color: var(--color-brand);
+}
+
+.leaflet-control-attribution {
+  font-size: 10px !important;
+  line-height: 1.4 !important;
+  padding: 1px 6px !important;
+  border-top-left-radius: 6px;
 }
 
 :focus-visible {

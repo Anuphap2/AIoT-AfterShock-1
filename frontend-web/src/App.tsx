@@ -1032,42 +1032,95 @@ export default function App() {
 
       {/* ======================== MOBILE TOP GLASS BAR (< lg) ======================== */}
       <header className="lg:hidden shrink-0 px-3 pt-2.5 pb-1.5 short:pl-[86px] short:pt-1.5 short:pb-0 z-30 bg-base-200/80 backdrop-blur-md">
-        <div className="liquid-glass rounded-full pl-3 pr-1.5 py-0.5 flex items-center justify-between gap-2">
-          <button
-            type="button"
-            onClick={() => setLocationPickerOpen(true)}
-            className="flex items-center gap-2 min-w-0 min-h-11 cursor-pointer"
+        {mode === 'simulation' ? (
+          <div
+            role="status"
+            aria-live="polite"
+            className="sim-stripe-banner rounded-full px-1.5 py-0.5 flex items-center justify-between gap-1.5 shadow-sm"
           >
-            <img src="/favicon.svg" alt="" className="w-6 h-7 shrink-0" />
-            <span className="text-xs font-bold truncate">{locationLabel}</span>
-            <ChevronDown className="w-3 h-3 text-secondary-ink shrink-0" />
-          </button>
+            <button
+              type="button"
+              onClick={() => goTo('monitor', 'live')}
+              className="ios-press inline-flex items-center gap-1 min-h-11 px-3 rounded-full bg-base-100 text-base-content border border-warning/35 text-xs font-bold shrink-0 cursor-pointer"
+            >
+              <ChevronLeft className="w-3.5 h-3.5 shrink-0" />
+              <span>{pick('ออก', 'Exit', '退出')}</span>
+            </button>
 
-          <div className="flex items-center gap-1.5 shrink-0">
-            <LanguageSwitcher compact />
             <button
               type="button"
-              onClick={() =>
-                setTheme((t) =>
-                  t === 'observatory-light' ? 'observatory-dark' : 'observatory-light'
-                )
-              }
-              aria-label={themeToggleLabel}
-              className="w-11 h-11 rounded-full bg-base-200/80 flex items-center justify-center text-base-content cursor-pointer"
+              onClick={() => setLocationPickerOpen(true)}
+              className="flex items-center justify-center gap-1.5 min-w-0 flex-1 min-h-11 px-1 cursor-pointer"
             >
-              {theme === 'observatory-light' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
+              <AlertTriangle className="w-3.5 h-3.5 tone-watch-text shrink-0" />
+              <span className="text-xs font-bold truncate">
+                {pick('จำลอง', 'Sim', '模拟')} · {locationLabel}
+              </span>
+              <ChevronDown className="w-3 h-3 text-secondary-ink shrink-0" />
             </button>
-            <button
-              type="button"
-              onClick={handleManualSync}
-              disabled={syncing}
-              aria-label={t('syncTitle')}
-              className="w-11 h-11 rounded-full bg-base-200/80 flex items-center justify-center text-base-content cursor-pointer"
-            >
-              <RefreshCw className={`w-3.5 h-3.5 ${syncing ? 'animate-spin' : ''}`} />
-            </button>
+
+            <div className="flex items-center gap-1 shrink-0">
+              <button
+                type="button"
+                onClick={() => setSimGuideOpen(true)}
+                aria-label={pick('วิธีใช้โหมดจำลอง', 'How to use simulation', '模拟使用指南')}
+                title={pick('วิธีใช้โหมดจำลอง', 'How to use simulation', '模拟使用指南')}
+                className="ios-press w-11 h-11 rounded-full bg-base-100/90 border border-warning/30 flex items-center justify-center text-base-content cursor-pointer"
+              >
+                <CircleHelp className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  setTheme((t) =>
+                    t === 'observatory-light' ? 'observatory-dark' : 'observatory-light'
+                  )
+                }
+                aria-label={themeToggleLabel}
+                className="w-11 h-11 rounded-full bg-base-100/80 flex items-center justify-center text-base-content cursor-pointer"
+              >
+                {theme === 'observatory-light' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
+              </button>
+            </div>
           </div>
-        </div>
+        ) : (
+          <div className="liquid-glass rounded-full pl-3 pr-1.5 py-0.5 flex items-center justify-between gap-2">
+            <button
+              type="button"
+              onClick={() => setLocationPickerOpen(true)}
+              className="flex items-center gap-2 min-w-0 min-h-11 cursor-pointer"
+            >
+              <img src="/favicon.svg" alt="" className="w-6 h-7 shrink-0" />
+              <span className="text-xs font-bold truncate">{locationLabel}</span>
+              <ChevronDown className="w-3 h-3 text-secondary-ink shrink-0" />
+            </button>
+
+            <div className="flex items-center gap-1.5 shrink-0">
+              <LanguageSwitcher compact />
+              <button
+                type="button"
+                onClick={() =>
+                  setTheme((t) =>
+                    t === 'observatory-light' ? 'observatory-dark' : 'observatory-light'
+                  )
+                }
+                aria-label={themeToggleLabel}
+                className="w-11 h-11 rounded-full bg-base-200/80 flex items-center justify-center text-base-content cursor-pointer"
+              >
+                {theme === 'observatory-light' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
+              </button>
+              <button
+                type="button"
+                onClick={handleManualSync}
+                disabled={syncing}
+                aria-label={t('syncTitle')}
+                className="w-11 h-11 rounded-full bg-base-200/80 flex items-center justify-center text-base-content cursor-pointer"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${syncing ? 'animate-spin' : ''}`} />
+              </button>
+            </div>
+          </div>
+        )}
       </header>
 
       {/* ======================== MAIN ZERO-SCROLL WORKSPACE ======================== */}
@@ -1431,11 +1484,6 @@ export default function App() {
             >
               {/* Left: Wide Simulation Map + Wave Playback (100% full-height on mobile, zero scroll!) */}
               <div className="min-w-0 min-h-0 h-full relative">
-                {/* Mobile SimulationBanner badge: tucked neatly beneath the horizontal zoom controls */}
-                <div className="lg:hidden absolute left-2.5 top-[118px] short:top-auto short:bottom-7 z-20 flex items-center gap-1.5">
-                  <SimulationBanner onExitSimulation={() => goTo('monitor', 'live')} />
-                  {guideButton}
-                </div>
                 <SeismicMap
                   toolbarExtra={
                     <button
@@ -1919,7 +1967,7 @@ export default function App() {
 
         {/* 4. IoT SUB-PAGE */}
         {activeTab === 'iot' && (
-          <div className="ios-view-enter flex-1 min-h-0 overflow-y-auto thin-scroll p-3.5 lg:p-6 pb-24 lg:pb-6 space-y-4">
+          <div className="ios-view-enter flex-1 min-h-0 overflow-y-auto thin-scroll p-3.5 lg:p-6 pb-28 lg:pb-6 space-y-4">
             <PageBoundary><Suspense fallback={<PageSkeleton />}>
             <VirtualIoTPanel
               iotStatus={iotStatus}
@@ -1939,7 +1987,7 @@ export default function App() {
 
         {/* 5. BACK-TEST SUB-PAGE */}
         {activeTab === 'backtest' && (
-          <div className="ios-view-enter flex-1 min-h-0 overflow-y-auto thin-scroll p-3.5 lg:p-6 pb-24 lg:pb-6">
+          <div className="ios-view-enter flex-1 min-h-0 overflow-y-auto thin-scroll p-3.5 lg:p-6 pb-28 lg:pb-6">
             <PageBoundary><Suspense fallback={<PageSkeleton />}>
               <BacktestView metrics={backtest} failed={backtestFailed} onRetry={loadBacktest} />
             </Suspense></PageBoundary>
@@ -1947,6 +1995,12 @@ export default function App() {
         )}
       </main>
       </MotionProvider>
+
+      {/* Bottom scrim on mobile so scrolled cards fade cleanly behind the floating pill nav */}
+      <div
+        aria-hidden="true"
+        className="lg:hidden short:hidden pointer-events-none fixed inset-x-0 bottom-0 h-24 z-20 bg-gradient-to-t from-[var(--ios-bg)] via-[var(--ios-bg)]/85 to-transparent"
+      />
 
       {/* ======================== MOBILE FLOATING LIQUID GLASS TAB BAR (< lg) ======================== */}
       <nav
@@ -1960,9 +2014,9 @@ export default function App() {
               goTo('monitor', 'live');
               setMobileView('map');
             }}
-            className={`flex flex-col items-center justify-center gap-0.5 min-h-11 rounded-2xl text-xs font-semibold cursor-pointer ${
+            className={`flex flex-col items-center justify-center gap-0.5 min-h-11 rounded-2xl text-xs font-semibold transition-colors cursor-pointer ${
               activeTab === 'monitor' && mode === 'live' && mobileView === 'map'
-                ? 'text-primary'
+                ? 'bg-primary/10 text-primary'
                 : 'text-secondary-ink'
             }`}
           >
@@ -1976,9 +2030,9 @@ export default function App() {
               goTo('monitor', 'live');
               setMobileView('list');
             }}
-            className={`flex flex-col items-center justify-center gap-0.5 min-h-11 rounded-2xl text-xs font-semibold cursor-pointer ${
+            className={`flex flex-col items-center justify-center gap-0.5 min-h-11 rounded-2xl text-xs font-semibold transition-colors cursor-pointer ${
               activeTab === 'monitor' && mode === 'live' && mobileView === 'list'
-                ? 'text-primary'
+                ? 'bg-primary/10 text-primary'
                 : 'text-secondary-ink'
             }`}
           >
@@ -2003,8 +2057,8 @@ export default function App() {
           <button
             type="button"
             onClick={() => goTo('forecast', 'live')}
-            className={`flex flex-col items-center justify-center gap-0.5 min-h-11 rounded-2xl text-xs font-semibold cursor-pointer ${
-              activeTab === 'forecast' ? 'text-primary' : 'text-secondary-ink'
+            className={`flex flex-col items-center justify-center gap-0.5 min-h-11 rounded-2xl text-xs font-semibold transition-colors cursor-pointer ${
+              activeTab === 'forecast' ? 'bg-primary/10 text-primary' : 'text-secondary-ink'
             }`}
           >
             <TrendingUp className="w-[18px] h-[18px]" />
@@ -2014,9 +2068,9 @@ export default function App() {
           <button
             type="button"
             onClick={() => setMoreMenuOpen((v) => !v)}
-            className={`flex flex-col items-center justify-center gap-0.5 min-h-11 rounded-2xl text-xs font-semibold cursor-pointer ${
+            className={`flex flex-col items-center justify-center gap-0.5 min-h-11 rounded-2xl text-xs font-semibold transition-colors cursor-pointer ${
               moreMenuOpen || activeTab === 'iot' || activeTab === 'backtest' || mode === 'simulation'
-                ? 'text-primary'
+                ? 'bg-primary/10 text-primary'
                 : 'text-secondary-ink'
             }`}
           >

@@ -1,4 +1,4 @@
-import { MapPin, UserPlus } from 'lucide-react';
+import { Check, Copy, MapPin, UserPlus } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { fetchLineConfig } from '../lib/api';
 import { describeShaking } from '../lib/humanize';
@@ -19,6 +19,7 @@ export function LineAlertCard({ locationLabel, lat, lon, prediction }: LineAlert
   const { lang, pick } = useI18n();
   // undefined = still checking or unreachable, null = the LINE account is not set up yet
   const [accountId, setAccountId] = useState<string | null | undefined>(undefined);
+  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -114,16 +115,37 @@ export function LineAlertCard({ locationLabel, lat, lon, prediction }: LineAlert
                   </a>
                 )}
               </div>
-              <p className="text-xs text-secondary-ink leading-snug">
-                {ON_PHONE
-                  ? pick(
-                      `LINE จะเปิดแชตพร้อมข้อความตั้งค่าสำหรับ ${locationLabel} กดส่งเพื่อเริ่มรับแจ้งเตือน`,
-                      `LINE opens with a setup message for ${locationLabel}. Send it to start alerts.`,
-                      `LINE 将打开并填好 ${locationLabel} 的设置消息，发送后即可接收提醒。`
-                    )
-                  : pick('2. ส่งข้อความนี้ในแชตเพื่อใช้จุดปัจจุบัน:', '2. Send this in the chat to use the current location:', '2. 在聊天中发送以下内容以使用当前位置：')}
-                {!ON_PHONE && <code className="font-data font-semibold text-base-content select-all ml-1">{setupText}</code>}
-              </p>
+              <div className="flex flex-wrap items-center gap-1.5 text-xs text-secondary-ink leading-snug">
+                <span>
+                  {ON_PHONE
+                    ? pick(
+                        `LINE จะเปิดแชตพร้อมข้อความตั้งค่าสำหรับ ${locationLabel} กดส่งเพื่อเริ่มรับแจ้งเตือน`,
+                        `LINE opens with a setup message for ${locationLabel}. Send it to start alerts.`,
+                        `LINE 将打开并填好 ${locationLabel} 的设置消息，发送后即可接收提醒。`
+                      )
+                    : pick('2. ส่งข้อความนี้ในแชตเพื่อใช้จุดปัจจุบัน:', '2. Send this in the chat to use the current location:', '2. 在聊天中发送以下内容以使用当前位置：')}
+                </span>
+                {!ON_PHONE && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      navigator.clipboard?.writeText(setupText).then(() => {
+                        setCopied(true);
+                        window.setTimeout(() => setCopied(false), 1800);
+                      }).catch(() => {});
+                    }}
+                    className="ios-press inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-base-200 hover:bg-base-300/70 text-base-content font-data font-semibold cursor-pointer transition-colors"
+                    title={pick('คลิกเพื่อคัดลอกคำสั่งตั้งค่า', 'Click to copy setup command', '点击复制设置命令')}
+                  >
+                    <span>{setupText}</span>
+                    {copied ? (
+                      <Check className="w-3.5 h-3.5 text-safe shrink-0" />
+                    ) : (
+                      <Copy className="w-3.5 h-3.5 text-secondary-ink shrink-0" />
+                    )}
+                  </button>
+                )}
+              </div>
               <p className="text-xs text-secondary-ink leading-snug">
                 {pick('บอตจะขอความยินยอมก่อนเก็บตำแหน่ง', 'The bot asks for consent before storing your location.', '机器人会在保存位置前征求您的同意。')}{' '}
                 <a href="/privacy.html" target="_blank" rel="noreferrer" className="underline underline-offset-2 text-base-content">

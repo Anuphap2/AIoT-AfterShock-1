@@ -1583,7 +1583,7 @@ export function SeismicMap({
             </div>
             <div className="rounded-lg @lg:rounded-xl bg-[#ea580c]/10 px-1.5 @lg:px-2 py-1 @lg:py-1.5 flex items-center justify-between gap-1">
               <span className="text-xs font-semibold text-[#c2410c] leading-tight whitespace-nowrap">
-                <span className="@lg:hidden">{pick('ตาม', 'AS', '余震')}</span>
+                <span className="@lg:hidden">{pick('สั่นซ้ำ', 'AS', '余震')}</span>
                 <span className="hidden @lg:inline">{pick('อาฟเตอร์ช็อก', 'Aftershock', '余震')}</span>
               </span>
               <strong className="font-data text-xs @lg:text-base font-extrabold text-[#c2410c] tabular-nums leading-tight whitespace-nowrap">

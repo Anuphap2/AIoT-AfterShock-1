@@ -399,7 +399,7 @@ export function SimulationParamsPanel({
             type="button"
             data-active={values.regime === 'crustal'}
             onClick={() => applyAndRun({ ...values, regime: 'crustal' as TectonicRegime })}
-            className={`ios-press rounded-xl border px-2.5 py-1.5 min-h-11 flex items-center justify-center gap-2 cursor-pointer transition-colors ${
+            className={`ios-press rounded-xl border px-2.5 py-2 min-h-12 flex items-center gap-2 cursor-pointer transition-colors text-left ${
               values.regime === 'crustal'
                 ? 'bg-primary/10 border-primary text-base-content'
                 : 'bg-base-200/60 border-transparent text-secondary-ink hover:bg-base-200'
@@ -411,15 +411,20 @@ export function SimulationParamsPanel({
               aria-hidden="true"
               className="w-7 h-7 rounded-lg object-cover shrink-0"
             />
-            <span className="text-[12px] font-bold leading-tight text-left">
-              {pick('บนบก (เปลือกโลก)', 'On Land', '陆地断层')}
+            <span className="min-w-0 leading-tight">
+              <span className="block text-[12px] font-bold truncate">
+                {pick('บนบก', 'On Land', '陆地断层')}
+              </span>
+              <span className="block text-[11px] font-medium text-secondary-ink truncate">
+                {pick('เปลือกโลก', 'Crustal', '浅层地壳')}
+              </span>
             </span>
           </button>
           <button
             type="button"
             data-active={values.regime === 'subduction'}
             onClick={() => applyAndRun({ ...values, regime: 'subduction' as TectonicRegime })}
-            className={`ios-press rounded-xl border px-2.5 py-1.5 min-h-11 flex items-center justify-center gap-2 cursor-pointer transition-colors ${
+            className={`ios-press rounded-xl border px-2.5 py-2 min-h-12 flex items-center gap-2 cursor-pointer transition-colors text-left ${
               values.regime === 'subduction'
                 ? 'bg-primary/10 border-primary text-base-content'
                 : 'bg-base-200/60 border-transparent text-secondary-ink hover:bg-base-200'
@@ -431,8 +436,13 @@ export function SimulationParamsPanel({
               aria-hidden="true"
               className="w-7 h-7 rounded-lg object-cover shrink-0"
             />
-            <span className="text-[12px] font-bold leading-tight text-left">
-              {pick('ในทะเล (มุดตัว)', 'Offshore', '海域俯冲')}
+            <span className="min-w-0 leading-tight">
+              <span className="block text-[12px] font-bold truncate">
+                {pick('ในทะเล', 'Offshore', '海域俯冲')}
+              </span>
+              <span className="block text-[11px] font-medium text-secondary-ink truncate">
+                {pick('มุดตัว', 'Subduction', '板块俯冲')}
+              </span>
             </span>
           </button>
         </div>

@@ -9,7 +9,7 @@ import {
   Tooltip,
 } from 'chart.js';
 import { Calculator, ChevronDown, Layers, Target } from 'lucide-react';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Bar, Line } from 'react-chartjs-2';
 import { timeLabel } from '../lib/checkpoints';
 import { useI18n } from '../lib/i18n';
@@ -93,39 +93,71 @@ export function WatchResults({ report, legacyMetrics }: WatchResultsProps) {
   const activeLegacyModels = legacyMetrics?.byHour[legacyHour] ?? null;
   const hasLegacyModels = Boolean(activeLegacyModels && Object.keys(activeLegacyModels).length > 0);
   const brierLabels = hasLegacyModels
-    ? Object.keys(activeLegacyModels!)
+    ? Object.keys(activeLegacyModels!).map((m) => m.replace(/_/g, ' '))
     : (['LogReg-55', 'XGBoost', 'LightGBM'] as const);
   const secondSeriesLabel = hasLegacyModels
     ? pick('F1 (สูงดีกว่า)', 'F1 (higher is better)', 'F1（越高越好）')
     : pick('Precision (สูงดีกว่า)', 'Precision (higher is better)', 'Precision（越高越好）');
-  const brierChart = {
-    labels: [...brierLabels],
-    datasets: [
-      {
-        label: pick('Brier (ต่ำดีกว่า)', 'Brier (lower is better)', 'Brier（越低越好）'),
-        data: hasLegacyModels
-          ? Object.keys(activeLegacyModels!).map((m) => activeLegacyModels![m].brier_score)
-          : (['rf', 'xgb', 'lgb'] as const).map(
-              (k) =>
-                comparison[k].rounds.reduce((s, row) => s + row.brier, 0) /
-                Math.max(1, comparison[k].rounds.length)
-            ),
-        backgroundColor: '#d42015',
-        borderRadius: 6,
+  const brierLabelText = pick('Brier (ต่ำดีกว่า)', 'Brier (lower is better)', 'Brier（越低越好）');
+  const brierChart = useMemo(
+    () => ({
+      labels: [...brierLabels],
+      datasets: [
+        {
+          label: brierLabelText,
+          data: hasLegacyModels
+            ? Object.keys(activeLegacyModels!).map((m) => activeLegacyModels![m].brier_score)
+            : (['rf', 'xgb', 'lgb'] as const).map(
+                (k) =>
+                  comparison[k].rounds.reduce((s, row) => s + row.brier, 0) /
+                  Math.max(1, comparison[k].rounds.length)
+              ),
+          backgroundColor: '#d42015',
+          borderRadius: 6,
+          maxBarThickness: 28,
+        },
+        {
+          label: secondSeriesLabel,
+          data: hasLegacyModels
+            ? Object.keys(activeLegacyModels!).map((m) => activeLegacyModels![m].f1)
+            : (['rf', 'xgb', 'lgb'] as const).map((k) => {
+                const c = comparison[k].delays[delay].confusion;
+                return c.tp + c.fp > 0 ? c.tp / (c.tp + c.fp) : 0;
+              }),
+          backgroundColor: '#8e8e93',
+          borderRadius: 6,
+          maxBarThickness: 28,
+        },
+      ],
+    }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [hasLegacyModels, activeLegacyModels, comparison, delay, brierLabelText, secondSeriesLabel]
+  );
+
+  const brierOptions = useMemo(
+    () => ({
+      responsive: true,
+      maintainAspectRatio: false,
+      animation: false as const,
+      plugins: {
+        legend: {
+          position: 'bottom' as const,
+          labels: { boxWidth: 14, padding: 14, usePointStyle: true, pointStyle: 'rectRounded' },
+        },
       },
-      {
-        label: secondSeriesLabel,
-        data: hasLegacyModels
-          ? Object.keys(activeLegacyModels!).map((m) => activeLegacyModels![m].f1)
-          : (['rf', 'xgb', 'lgb'] as const).map((k) => {
-              const c = comparison[k].delays[delay].confusion;
-              return (c.tp + c.fp) > 0 ? c.tp / (c.tp + c.fp) : 0;
-            }),
-        backgroundColor: '#a1a1a8',
-        borderRadius: 6,
+      scales: {
+        y: {
+          beginAtZero: true,
+          suggestedMax: 0.6,
+          grid: { color: 'rgba(142, 142, 147, 0.16)' },
+        },
+        x: {
+          grid: { display: false },
+        },
       },
-    ],
-  };
+    }),
+    []
+  );
 
   const selectedBins =
     hasLegacyModels && legacyMetrics?.selectedModel
@@ -144,27 +176,64 @@ export function WatchResults({ report, legacyMetrics }: WatchResultsProps) {
   const rfF1 =
     rfPrecision + rfRecall > 0 ? (2 * rfPrecision * rfRecall) / (rfPrecision + rfRecall) : 0;
   const binLabels = selectedBins.map((b) => b.bin);
-  const calibrationChart = {
-    labels: binLabels,
-    datasets: [
-      {
-        label: pick('ความถี่ที่เกิดจริง', 'Observed frequency', '实际发生频率'),
-        data: selectedBins.map((b) => b.obs_rate),
-        borderColor: '#d42015',
-        backgroundColor: '#d42015',
-        tension: 0.25,
-        pointRadius: 3.5,
+  const obsFreqLabel = pick('ความถี่ที่เกิดจริง', 'Observed frequency', '实际发生频率');
+  const idealLineLabel = pick('เส้นอ้างอิงอุดมคติ', 'Ideal reference line', '理想参考线');
+  const predProbAxisLabel = pick('ช่วงความน่าจะเป็นที่ทำนาย', 'Predicted probability', '预测概率区间');
+  const calibrationChart = useMemo(
+    () => ({
+      labels: binLabels,
+      datasets: [
+        {
+          label: obsFreqLabel,
+          data: selectedBins.map((b) => b.obs_rate),
+          borderColor: '#d42015',
+          backgroundColor: '#d42015',
+          borderWidth: 2.5,
+          tension: 0.25,
+          pointRadius: 4,
+          pointHoverRadius: 6,
+        },
+        {
+          label: idealLineLabel,
+          data: selectedBins.map((b) => b.mean_pred),
+          borderColor: '#8e8e93',
+          borderWidth: 2,
+          borderDash: [5, 5],
+          tension: 0,
+          pointRadius: 0,
+        },
+      ],
+    }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [selectedBins, obsFreqLabel, idealLineLabel]
+  );
+
+  const calibrationOptions = useMemo(
+    () => ({
+      responsive: true,
+      maintainAspectRatio: false,
+      animation: false as const,
+      plugins: {
+        legend: {
+          position: 'bottom' as const,
+          labels: { boxWidth: 14, padding: 14 },
+        },
       },
-      {
-        label: pick('เส้นอ้างอิงอุดมคติ', 'Ideal reference line', '理想参考线'),
-        data: selectedBins.map((b) => b.mean_pred),
-        borderColor: '#8e8e93',
-        borderDash: [5, 5],
-        tension: 0,
-        pointRadius: 0,
+      scales: {
+        y: {
+          min: 0,
+          max: 1,
+          grid: { color: 'rgba(142, 142, 147, 0.16)' },
+          title: { display: true, text: obsFreqLabel },
+        },
+        x: {
+          grid: { color: 'rgba(142, 142, 147, 0.12)' },
+          title: { display: true, text: predProbAxisLabel },
+        },
       },
-    ],
-  };
+    }),
+    [obsFreqLabel, predProbAxisLabel]
+  );
 
   const perDay = pick('ครั้ง/วัน', 'per day', '次/天');
   const times = pick('ครั้ง', 'events', '次');
@@ -344,15 +413,11 @@ export function WatchResults({ report, legacyMetrics }: WatchResultsProps) {
                 : pick('แท่งซ้ายต่ำดี (Brier) · แท่งขวาสูงดี (Precision)', 'Lower Brier · Higher Precision', 'Brier 越低越好 · Precision 越高越好')}
             </span>
           </div>
-          <div className="h-56">
+          <div className="relative w-full h-56">
             <Bar
               aria-label={pick('กราฟเทียบคะแนนความแม่นของแต่ละโมเดล', 'Chart comparing model scores', '各模型得分对比图')}
               data={brierChart}
-              options={{
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: { legend: { position: 'bottom' } },
-              }}
+              options={brierOptions}
             />
           </div>
         </section>
@@ -362,20 +427,12 @@ export function WatchResults({ report, legacyMetrics }: WatchResultsProps) {
             <h3 className="font-bold text-sm text-base-content">{pick('ความตรงของเปอร์เซ็นต์ทำนาย', 'Probability Calibration', '预测概率准确度曲线')}</h3>
             <span className="text-xs text-secondary-ink">{pick('เส้นทึบใกล้เส้นประ = แม่นยำ', 'Closer to dashed line = accurate', '越贴近虚线越准确')}</span>
           </div>
-          <div className="h-56">
+          <div className="relative w-full h-56">
             {binLabels.length > 0 ? (
               <Line
                 aria-label={pick('กราฟความตรงของเปอร์เซ็นต์ทำนาย', 'Probability calibration chart', '预测概率校准图')}
                 data={calibrationChart}
-                options={{
-                  responsive: true,
-                  maintainAspectRatio: false,
-                  plugins: { legend: { position: 'bottom' } },
-                  scales: {
-                    y: { min: 0, max: 1, title: { display: true, text: pick('ความถี่ที่เกิดจริง', 'Observed frequency', '实际发生频率') } },
-                    x: { title: { display: true, text: pick('ช่วงความน่าจะเป็นที่ทำนาย', 'Predicted probability', '预测概率区间') } },
-                  },
-                }}
+                options={calibrationOptions}
               />
             ) : (
               <div className="h-full flex items-center justify-center text-xs text-secondary-ink">

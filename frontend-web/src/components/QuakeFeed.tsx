@@ -154,8 +154,8 @@ export function QuakeFeed({
       {/* Compact Header + Quick Scope Bar (Today / All / Calendar) + Filter Trigger */}
       <div className="px-3.5 pt-3 pb-2.5 border-b border-base-300/70 space-y-2 shrink-0">
         <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-1.5 min-w-0">
-            <h2 className="font-bold text-[15.5px] tracking-[-0.02em] text-base-content leading-tight">
+          <div className="min-w-0">
+            <h2 className="font-bold text-[15.5px] tracking-[-0.02em] text-base-content leading-tight whitespace-nowrap">
               {t('latestQuakes')}
             </h2>
             {data && (
@@ -169,11 +169,11 @@ export function QuakeFeed({
                       )
                     : undefined
                 }
-                className="font-data text-xs font-semibold px-2 py-0.5 rounded-full bg-base-200 text-secondary-ink shrink-0"
+                className="inline-block mt-0.5 font-data text-[11.5px] font-semibold text-secondary-ink tabular-nums"
               >
                 {filteredEvents.length < totalEvents
                   ? `${filteredEvents.length}/${totalEvents} · ${pick('กรองอยู่', 'filtered', '已筛选')}`
-                  : totalEvents}
+                  : `${totalEvents} ${pick('เหตุการณ์', 'events', '次')}`}
               </span>
             )}
           </div>
