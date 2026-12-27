@@ -21,6 +21,18 @@ import {
 } from './services/notifier';
 import { DELIVERY_KEEP_MS, handleLineEvents, lineConfigured, pushLineAlerts, verifyLineSignature, type LineEnv, type LineWebhookEvent } from './services/lineBot';
 import {
+  MAX_TEST_DELAY_SEC,
+  isPushEndpoint,
+  parseSubscription,
+  pushWebAlerts,
+  removeSubscription,
+  replaceSubscription,
+  saveSubscription,
+  sendTestPush,
+  webPushConfigured,
+  type WebPushEnv,
+} from './services/webPush';
+import {
   MIN_P95_SAMPLES,
   classifyReceipt,
   estimateDownstreamLatencyP95Sec,
@@ -163,6 +175,61 @@ function rowToSequence(row: SequenceRow): SequenceRecord {
     escalationHistory: Array.isArray(history) ? history : [],
   };
 }
+
+/** The key a browser needs to subscribe; null while web push is not set up on this Worker. */
+app.get('/api/push/config', (c) => {
+  const env = c.env as unknown as WebPushEnv;
+  return c.json({ publicKey: webPushConfigured(env) ? env.VAPID_PUBLIC_KEY!.trim() : null });
+});
+
+app.post('/api/push/subscribe', async (c) => {
+  if (!webPushConfigured(c.env as unknown as WebPushEnv)) return c.json({ error: 'Web push is not configured' }, 503);
+  const body = await c.req.json().catch(() => null) as Record<string, unknown> | null;
+  const sub = parseSubscription(body?.subscription);
+  if (!body || !sub) return c.json({ error: 'Invalid push subscription' }, 400);
+  if (body.oldEndpoint !== undefined) {
+    // Sent by the service worker, which does not know the location.
+    const moved = isPushEndpoint(body.oldEndpoint) && await replaceSubscription(c.env.DB, body.oldEndpoint, sub, Date.now());
+    return moved ? c.json({ ok: true }) : c.json({ error: 'Unknown subscription' }, 404);
+  }
+  const lat = toNumber(body.lat);
+  const lon = toNumber(body.lon);
+  const error = validateLatLon(lat, lon);
+  if (error) return c.json({ error }, 400);
+  const lang = body.lang === 'en' || body.lang === 'zh' ? body.lang : 'th';
+  await saveSubscription(c.env.DB, sub, lat, lon, lang, Date.now());
+  return c.json({ ok: true });
+});
+
+app.post('/api/push/unsubscribe', async (c) => {
+  const body = await c.req.json().catch(() => null) as { endpoint?: unknown } | null;
+  if (!isPushEndpoint(body?.endpoint)) return c.json({ error: 'Invalid endpoint' }, 400);
+  await removeSubscription(c.env.DB, body.endpoint);
+  return c.json({ ok: true });
+});
+
+/** Notifies the browser that asks. delaySec leaves time to close the page first. */
+app.post('/api/push/test', async (c) => {
+  const env = c.env as unknown as WebPushEnv;
+  if (!webPushConfigured(env)) return c.json({ error: 'Web push is not configured' }, 503);
+  const body = await c.req.json().catch(() => null) as { subscription?: unknown; delaySec?: unknown } | null;
+  const sub = parseSubscription(body?.subscription);
+  const delaySec = toNumber(body?.delaySec, 0);
+  if (!sub || !(delaySec >= 0 && delaySec <= MAX_TEST_DELAY_SEC)) {
+    return c.json({ error: `A subscription and a delaySec from 0 to ${MAX_TEST_DELAY_SEC} are required` }, 400);
+  }
+  const test = await sendTestPush(c.env.DB, sub.endpoint, sub.auth, env, Date.now(), delaySec);
+  if (test.status === 'unknown') return c.json({ error: 'This browser is not subscribed' }, 404);
+  if (test.status === 'too_soon') return c.json({ error: 'Wait a few seconds before testing again' }, 429);
+  if (delaySec > 0) {
+    c.executionCtx.waitUntil(test.run.then((res) => {
+      if (res.result !== 'sent') logJson('error', { message: 'web_push_test_failed', ...res });
+    }));
+    return c.json({ ok: true, delaySec }, 202);
+  }
+  const res = await test.run;
+  return res.result === 'sent' ? c.json({ ok: true }) : c.json({ error: `Push service refused: ${res.error}` }, 502);
+});
 
 const LATENCY_WINDOW_DAYS = 7;
 
@@ -419,12 +486,13 @@ async function writeIngestionRunHeartbeat(
     .run();
 
   const nowUtc = new Date(nowMs);
-  // The privacy notice promises LINE delivery history is kept 7 days, so check every hour.
+  // The privacy notice promises delivery history is kept 7 days, so check every hour.
   if (nowUtc.getUTCMinutes() === 0) {
     try {
       await db.prepare('DELETE FROM line_deliveries WHERE sent_ms < ?').bind(nowMs - DELIVERY_KEEP_MS).run();
+      await db.prepare('DELETE FROM push_deliveries WHERE sent_ms < ?').bind(nowMs - DELIVERY_KEEP_MS).run();
     } catch (err) {
-      logJson('error', { message: 'line_deliveries_prune_failed', error: err instanceof Error ? err.message : String(err) });
+      logJson('error', { message: 'deliveries_prune_failed', error: err instanceof Error ? err.message : String(err) });
     }
   }
   // Keep ingestion_runs bounded (30-day retention) once daily at 03:00 UTC.
@@ -764,6 +832,20 @@ export async function runIngestionCycle(
     logJson('error', { message: 'line_push_failed', error: err instanceof Error ? err.message : String(err) });
   }
 
+  // Browser notifications, judged by shaking at each subscriber's own location.
+  let pushUnfinished = false;
+  try {
+    const push = await pushWebAlerts(
+      env.DB, existingRecent, alertsToDispatch.filter((a) => a.alertType === 'AFTERSHOCK_ELEVATED'),
+      env as unknown as WebPushEnv, vs30Grid, nowMs
+    );
+    pushUnfinished = push.remaining > 0;
+    if (push.sent || push.removed || push.failed) logJson(push.failed ? 'error' : 'info', { message: 'web_push', ...push });
+  } catch (err) {
+    pushUnfinished = true;
+    logJson('error', { message: 'web_push_failed', error: err instanceof Error ? err.message : String(err) });
+  }
+
   // Prospective append-only Moment Tensor availability logging (M >= 5.6; strictly observational).
   try {
     const mtRes = await recordProspectiveMtObservations(
@@ -791,7 +873,7 @@ export async function runIngestionCycle(
   ingestionCacheByDb.set(env.DB as unknown as object, {
     fingerprint,
     status,
-    lastFullRunMs: lineFailed ? 0 : nowMs, // a failed push must be retried on the next cycle
+    lastFullRunMs: lineFailed || pushUnfinished ? 0 : nowMs, // a failed or unfinished push continues on the next cycle
   });
 
   logJson('info', {

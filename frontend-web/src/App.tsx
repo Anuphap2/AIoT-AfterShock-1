@@ -3,6 +3,7 @@ import {
   Activity,
   AlertTriangle,
   BarChart3,
+  Bell,
   BellRing,
   ChevronDown,
   ChevronLeft,
@@ -30,6 +31,7 @@ import { FeltReportModal } from './components/FeltReportModal';
 import { HumanStatusHero } from './components/HumanStatusHero';
 import { IosLiveHud } from './components/IosLiveHud';
 import { LineAlertCard } from './components/LineAlertCard';
+import { PushAlertCard } from './components/PushAlertCard';
 import { LiquidThemeSwitcher, type AppThemeMode } from './components/LiquidThemeSwitcher';
 import { LocationManagerModal } from './components/LocationManagerModal';
 import { LocationPermissionModal } from './components/LocationPermissionModal';
@@ -56,7 +58,7 @@ import {
 } from './lib/api';
 import { hours, timeLabel } from './lib/checkpoints';
 import { friendlyError, type LocalizedText } from './lib/errors';
-import { describeShaking, primaryAftershockProb, shakeLevel } from './lib/humanize';
+import { describeAftershockChance, describeShaking, primaryAftershockProb, shakeLevel } from './lib/humanize';
 import { LanguageSwitcher, useI18n } from './lib/i18n';
 import {
   createDefaultQuakeFilter,
@@ -66,6 +68,7 @@ import {
 } from './lib/quakeFilter';
 import { placeName } from './lib/places';
 import { loadLocation, loadTheme, readFlag, saveLocation, saveTheme, setFlag } from './lib/preferences';
+import { syncPush, usePushStatus } from './lib/push';
 import { useDialog } from './lib/useDialog';
 import { SIMULATION_PRESETS, validateSimulationInputs } from './lib/validation';
 import type {
@@ -337,6 +340,43 @@ export default function App() {
   };
 
   const refresh = () => setRevision((r) => r + 1);
+
+  // An alert opens the site as /?event=<id>, or sends the id to a page that is already open.
+  const [requestedEvent, setRequestedEvent] = useState<string | null>(() =>
+    new URLSearchParams(window.location.search).get('event')
+  );
+  useEffect(() => {
+    if (!('serviceWorker' in navigator)) return;
+    const onMessage = (e: MessageEvent) => {
+      if (e.data?.type !== 'open-event' || typeof e.data.id !== 'string') return;
+      setRequestedEvent(e.data.id);
+      void loadQuakes(false);
+    };
+    navigator.serviceWorker.addEventListener('message', onMessage);
+    return () => navigator.serviceWorker.removeEventListener('message', onMessage);
+  }, [loadQuakes]);
+  useEffect(() => {
+    if (!requestedEvent || !quakesData) return;
+    const found = quakesData.events.find((q) => q.id === requestedEvent);
+    if (!found) return;
+    setRequestedEvent(null);
+    goTo('forecast', 'live');
+    setSelectedQuake(found);
+    window.history.replaceState(null, '', '/forecast');
+  }, [requestedEvent, quakesData]);
+
+  const pushStatus = usePushStatus();
+  useEffect(() => {
+    void syncPush({ lat: userLat, lon: userLon, lang });
+  }, [userLat, userLon, lang]);
+  const alertSettingsLabel =
+    pushStatus === 'on'
+      ? pick('แจ้งเตือนเปิดอยู่', 'Alerts are on', '通知已开启')
+      : pick('เปิดรับการแจ้งเตือน', 'Turn on alerts', '开启通知');
+  const openAlertSettings = () => {
+    goTo('forecast', 'live');
+    window.setTimeout(() => document.getElementById('push-alerts')?.scrollIntoView({ block: 'center' }), 80);
+  };
 
   useEffect(() => {
     void loadQuakes(false);
@@ -757,7 +797,7 @@ export default function App() {
       {/* ======================== DESKTOP FLOATING COLLAPSIBLE iOS SIDEBAR (lg+) ======================== */}
       <aside
         aria-label={pick('เมนูหลัก', 'Main menu', '主菜单')}
-        className={`relative hidden lg:flex shrink-0 flex-col justify-between my-3 ml-3 rounded-[26px] bg-base-100/95 backdrop-blur-xl border border-base-300/70 shadow-[0_14px_38px_-12px_rgba(0,0,0,0.16)] z-30 transition-[width,padding] duration-300 ${
+        className={`relative hidden lg:flex shrink-0 flex-col justify-between my-3 ml-3 rounded-box bg-base-100/95 backdrop-blur-xl border border-base-300/70 shadow-sm z-30 transition-[width,padding] duration-300 ${
           sidebarCollapsed ? 'lg:w-[74px] px-2.5 py-4' : 'lg:w-[252px] p-4'
         }`}
         style={{ transitionTimingFunction: 'cubic-bezier(0.32, 0.72, 0, 1)' }}
@@ -769,8 +809,8 @@ export default function App() {
           aria-label={sidebarCollapsed ? pick('ขยายแถบเมนูด้านข้าง', 'Expand sidebar', '展开侧栏') : pick('พับแถบเมนูด้านข้าง', 'Collapse sidebar', '收起侧栏')}
           className={`ios-press absolute -right-3.5 top-1/2 -translate-y-1/2 z-40 w-7 h-7 rounded-full border flex items-center justify-center cursor-pointer transition-all duration-200 ${
             sidebarCollapsed
-              ? 'bg-brand border-brand text-white shadow-[0_4px_14px_rgba(255,45,32,0.42)] hover:bg-white hover:border-brand hover:text-primary active:bg-white active:border-[#D92318] active:text-[#D92318]'
-              : 'bg-base-100 border-base-300/80 text-base-content shadow-[0_4px_12px_rgba(0,0,0,0.14)] hover:bg-brand hover:border-brand hover:text-white hover:shadow-[0_4px_14px_rgba(255,45,32,0.38)] active:bg-[#D92318] active:border-[#D92318] active:text-white'
+              ? 'bg-brand border-brand text-white shadow-sm'
+              : 'bg-base-100 border-base-300 text-base-content shadow-sm hover:bg-base-200'
           }`}
         >
           {sidebarCollapsed ? (
@@ -791,7 +831,7 @@ export default function App() {
             }`}
           >
             {/* Red Seismic Pin Logo SVG */}
-            <svg viewBox="0 0 40 46" className="w-9 h-10 shrink-0 drop-shadow-[0_4px_10px_rgba(255,45,32,0.35)]" aria-hidden="true">
+            <svg viewBox="0 0 40 46" className="w-9 h-10 shrink-0" aria-hidden="true">
               <path
                 d="M20 2C10.06 2 2 9.94 2 19.74C2 31.2 17.55 43.3 19.16 44.52C19.66 44.9 20.34 44.9 20.84 44.52C22.45 43.3 38 31.2 38 19.74C38 9.94 29.94 2 20 2Z"
                 fill="#FF2D20"
@@ -842,11 +882,11 @@ export default function App() {
                   aria-label={sidebarCollapsed ? label : undefined}
                   aria-current={active ? 'page' : undefined}
                   onClick={onClick}
-                  className={`ios-press w-full flex items-center rounded-[16px] text-left cursor-pointer ${
+                  className={`ios-press w-full flex items-center rounded-field text-left cursor-pointer ${
                     sidebarCollapsed ? 'justify-center p-2.5' : 'gap-3 px-3 py-2.5'
                   } ${
                     active
-                      ? 'bg-brand text-white shadow-[0_8px_20px_-6px_rgba(255,45,32,0.55)]'
+                      ? 'bg-brand text-white'
                       : 'text-base-content hover:bg-base-200/80'
                   }`}
                 >
@@ -903,6 +943,15 @@ export default function App() {
               <LanguageSwitcher compact />
               <button
                 type="button"
+                title={alertSettingsLabel}
+                aria-label={alertSettingsLabel}
+                onClick={openAlertSettings}
+                className="ios-press w-11 h-11 rounded-xl hover:bg-base-200 flex items-center justify-center text-primary cursor-pointer"
+              >
+                {pushStatus === 'on' ? <BellRing className="w-5 h-5" /> : <Bell className="w-5 h-5" />}
+              </button>
+              <button
+                type="button"
                 title={t('feltThis')}
                 aria-label={t('feltThis')}
                 onClick={() => setFeltReportOpen(true)}
@@ -924,11 +973,12 @@ export default function App() {
           ) : (
             <>
               {/* Location Selector: Flag | Divider | City | Chevron */}
+              <div className="flex items-center gap-2">
               <button
                 ref={locationBtnRef}
                 type="button"
                 onClick={() => setLocationPickerOpen((v) => !v)}
-                className="ios-press w-full flex items-center justify-between gap-2 px-3 min-h-11 rounded-[14px] bg-base-100 border border-base-300/80 hover:bg-base-200/60 cursor-pointer"
+                className="ios-press flex-1 min-w-0 flex items-center justify-between gap-2 px-3 min-h-11 rounded-field bg-base-100 border border-base-300/80 hover:bg-base-200/60 cursor-pointer"
               >
                 <span className="flex items-center gap-2.5 min-w-0">
                   <MapPin className="w-4 h-4 text-primary shrink-0" />
@@ -937,6 +987,16 @@ export default function App() {
                 </span>
                 <ChevronDown className="w-4 h-4 text-secondary-ink shrink-0" />
               </button>
+              <button
+                type="button"
+                onClick={openAlertSettings}
+                title={alertSettingsLabel}
+                aria-label={alertSettingsLabel}
+                className="ios-press w-11 h-11 rounded-field bg-base-100 border border-base-300/80 flex items-center justify-center text-primary hover:bg-base-200/70 cursor-pointer shrink-0"
+              >
+                {pushStatus === 'on' ? <BellRing className="w-4 h-4" /> : <Bell className="w-4 h-4" />}
+              </button>
+              </div>
 
               {/* Language Switcher (TH / EN / 中文) */}
               <LanguageSwitcher />
@@ -949,7 +1009,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => setFeltReportOpen(true)}
-                  className="ios-press flex-1 rounded-[14px] min-h-11 px-3 bg-base-100 border border-brand/60 hover:bg-brand/[0.06] inline-flex items-center justify-center gap-1.5 text-[13px] font-bold text-primary cursor-pointer"
+                  className="ios-press flex-1 rounded-field min-h-11 px-3 bg-base-100 border border-brand/60 hover:bg-brand/[0.06] inline-flex items-center justify-center gap-1.5 text-[13px] font-bold text-primary cursor-pointer"
                 >
                   <Plus className="w-4 h-4 stroke-[2.5]" />
                   <span>{t('feltThis')}</span>
@@ -960,7 +1020,7 @@ export default function App() {
                   disabled={syncing}
                   title={t('syncTitle')}
                   aria-label={t('syncTitle')}
-                  className="ios-press w-11 h-11 rounded-[14px] bg-base-100 border border-base-300/80 flex items-center justify-center text-primary hover:bg-base-200/70 cursor-pointer shrink-0"
+                  className="ios-press w-11 h-11 rounded-field bg-base-100 border border-base-300/80 flex items-center justify-center text-primary hover:bg-base-200/70 cursor-pointer shrink-0"
                 >
                   <RefreshCw className={`w-4 h-4 ${syncing ? 'animate-spin' : ''}`} />
                 </button>
@@ -1115,7 +1175,7 @@ export default function App() {
                 <h1 className="text-xl lg:text-2xl font-bold tracking-[-0.02em]">
                   {t('forecastPageTitle')}
                 </h1>
-                <p className="text-xs text-secondary-ink">
+                <p className="text-sm text-secondary-ink mt-0.5">
                   {livePrediction
                     ? pick(
                         `กำลังดูเหตุขนาด ${livePrediction.event.mag.toFixed(1)} ที่ ${eventPlace} (เทียบกับตำแหน่งของคุณที่ ${locationLabel})`,
@@ -1137,7 +1197,7 @@ export default function App() {
                       setAlertPopupPreview(true);
                       setAlertPopupOpen(true);
                     }}
-                    className="ios-press btn min-h-11 rounded-full bg-brand hover:bg-[#d92318] text-white border-0 gap-1.5"
+                    className="ios-press btn min-h-11 rounded-full bg-brand text-white border-0 gap-1.5"
                   >
                     <BellRing className="w-3.5 h-3.5" />
                     {t('alertSoundBtn')}
@@ -1181,10 +1241,10 @@ export default function App() {
                   const level = shakeLevel(mmi);
                   const levelTag =
                     level === 3
-                      ? { label: pick('สั่นแรง · ต้องรีบป้องกันตัว', 'Strong Shaking · Take Cover', '强烈震感 · 立即避险'), badge: 'bg-[#FF3B30]/15 text-[#D70015] dark:text-[#FF6961]', numBg: 'bg-[#FF3B30]' }
+                      ? { label: pick('สั่นแรง · ต้องรีบป้องกันตัว', 'Strong Shaking · Take Cover', '强烈震感 · 立即避险'), badge: 'bg-critical/15 text-critical', numBg: 'bg-critical' }
                       : level >= 1
-                        ? { label: level === 2 ? pick('สั่นชัดเจน · ควรระวังตัว', 'Noticeable Shaking · Stay Alert', '明显震感 · 注意安全') : pick('สั่นเบา ๆ · ตั้งสติไว้', 'Light Shaking · Stay Calm', '轻微震感 · 保持冷静'), badge: 'bg-[#FF9500]/16 text-[#B25000] dark:text-[#FF9F0A]', numBg: 'bg-[#FF9500]' }
-                        : { label: pick('ไม่รู้สึกสั่น · ใช้ชีวิตได้ตามปกติ', 'Not Felt · Carry On as Normal', '无震感 · 正常生活'), badge: 'bg-[#34C759]/16 text-[#1E7E34] dark:text-[#30D158]', numBg: 'bg-[#34C759]' };
+                        ? { label: level === 2 ? pick('สั่นชัดเจน · ควรระวังตัว', 'Noticeable Shaking · Stay Alert', '明显震感 · 注意安全') : pick('สั่นเบา ๆ · ตั้งสติไว้', 'Light Shaking · Stay Calm', '轻微震感 · 保持冷静'), badge: 'bg-watch/16 text-watch', numBg: 'bg-watch' }
+                        : { label: pick('ไม่รู้สึกสั่น · ใช้ชีวิตได้ตามปกติ', 'Not Felt · Carry On as Normal', '无震感 · 正常生活'), badge: 'bg-safe/16 text-safe', numBg: 'bg-safe' };
 
                   const measures: Array<{ code: string; pose: SafetyPose; title: string; desc: string }> =
                     level === 3
@@ -1271,17 +1331,18 @@ export default function App() {
                           : lang === 'zh'
                             ? w.windowLabel.replace('h', ' 小时').replace('d', ' 天')
                             : (WINDOW_SHORT_THAI[w.windowLabel] ?? w.windowLabel);
+                      const tone = describeAftershockChance(w.probabilities.m4, null, lang).tone;
                       return (
                         <div key={w.windowLabel} className="py-2.5 sm:py-1 sm:px-4 first:sm:pl-0 last:sm:pr-0 space-y-1.5">
                           <div className="text-xs text-secondary-ink font-medium">
                             {winLabel}
                           </div>
-                          <div className="font-data text-2xl font-bold text-primary leading-none tabular-nums">
+                          <div className="font-data text-2xl font-bold text-base-content leading-none tabular-nums">
                             {pctLabel}
                           </div>
                           <div className="w-full h-1.5 rounded-full bg-base-300 overflow-hidden">
                             <div
-                              className="h-full rounded-full bg-primary"
+                              className={`h-full rounded-full tone-${tone}-bar`}
                               style={{ width: `${Math.min(100, Math.max(4, rawPct))}%` }}
                             />
                           </div>
@@ -1291,10 +1352,18 @@ export default function App() {
                   </div>
                 </section>
 
-                {/* 4. LINE Alert Notification Card */}
+              </>
+            )}
+
+            {/* 4. Alerts on this device; shown even before an event is chosen */}
+            <PushAlertCard locationLabel={locationLabel} lat={userLat} lon={userLon} />
+
+            {livePrediction && (
+              <>
+                {/* 5. LINE Alert Notification Card */}
                 <LineAlertCard locationLabel={locationLabel} lat={userLat} lon={userLon} prediction={livePrediction} />
 
-                {/* 5. Deep Analytics: Wave Impact (Left/Top priority) + Aftershock Trends */}
+                {/* 6. Deep Analytics: Wave Impact (Left/Top priority) + Aftershock Trends */}
                 <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 items-stretch">
                   <WaveImpactPanel prediction={livePrediction} />
                   <PageBoundary><Suspense fallback={<PageSkeleton />}>
@@ -1606,7 +1675,7 @@ export default function App() {
                                   onClick={() => setActiveSimAftershockId(item.id)}
                                   className={`ios-press px-3 min-h-11 rounded-full font-data text-xs font-bold border cursor-pointer ${
                                     active
-                                      ? 'bg-[#B25000] text-white border-[#B25000]'
+                                      ? 'bg-brand text-white border-brand'
                                       : 'bg-base-200/80 text-base-content border-base-300/70 hover:bg-base-200'
                                   }`}
                                 >
@@ -1630,29 +1699,29 @@ export default function App() {
                         const probLevel =
                           probPct >= 50
                             ? {
-                                bar: 'bg-[#DC2626]',
-                                text: 'text-[#B91C1C] dark:text-[#FF5A52]',
-                                bg: 'bg-[#DC2626]/8 border-[#DC2626]/25',
+                                bar: 'bg-critical',
+                                text: 'text-critical',
+                                bg: 'bg-critical/8 border-critical/25',
                                 label: pick('ความน่าจะเป็นสูง', 'High probability', '高概率'),
                               }
                             : probPct >= 15
                               ? {
-                                  bar: 'bg-[#D97706]',
-                                  text: 'text-[#B45309] dark:text-[#FBBF24]',
-                                  bg: 'bg-[#D97706]/8 border-[#D97706]/25',
+                                  bar: 'bg-watch',
+                                  text: 'text-watch',
+                                  bg: 'bg-watch/8 border-watch/25',
                                   label: pick('เฝ้าระวังปานกลาง', 'Moderate watch', '中等关注'),
                                 }
                               : {
-                                  bar: 'bg-[#059669]',
-                                  text: 'text-[#047857] dark:text-[#34D399]',
-                                  bg: 'bg-[#059669]/8 border-[#059669]/25',
+                                  bar: 'bg-safe',
+                                  text: 'text-safe',
+                                  bg: 'bg-safe/8 border-safe/25',
                                   label: pick('ความน่าจะเป็นต่ำ', 'Low probability', '低概率'),
                                 };
                         const statusTone = isEmergency
-                          ? { dot: 'bg-[#DC2626]', badge: 'bg-[#DC2626]/12 text-[#B91C1C] dark:text-[#FF5A52]', label: shaking.shortLabel }
+                          ? { dot: 'bg-critical', badge: 'bg-critical/12 text-critical', label: shaking.shortLabel }
                           : level >= 1
-                            ? { dot: 'bg-[#D97706]', badge: 'bg-[#D97706]/12 text-[#92400E] dark:text-[#FBBF24]', label: shaking.shortLabel }
-                            : { dot: 'bg-[#059669]', badge: 'bg-[#059669]/12 text-[#047857] dark:text-[#34D399]', label: shaking.shortLabel };
+                            ? { dot: 'bg-watch', badge: 'bg-watch/12 text-watch', label: shaking.shortLabel }
+                            : { dot: 'bg-safe', badge: 'bg-safe/12 text-safe', label: shaking.shortLabel };
 
                         const humanImpact =
                           mmi >= 7.0
@@ -1802,7 +1871,7 @@ export default function App() {
                             </div>
 
                             {simPrediction.siteImpact.inBangkokBasin && (
-                              <div className="rounded-xl bg-[#D97706]/10 border border-[#D97706]/25 px-3 py-2 text-xs font-medium text-base-content">
+                              <div className="rounded-xl bg-watch/10 border border-watch/25 px-3 py-2 text-xs font-medium text-base-content">
                                 {pick(
                                   'พื้นที่แอ่งดินอ่อนกรุงเทพฯ อาจรู้สึกโยกบนตึกสูงมากกว่าพื้นดินปกติ',
                                   'Bangkok soft-soil basin may amplify swaying on upper floors.',
@@ -1819,7 +1888,7 @@ export default function App() {
                               }}
                               className={`ios-press mt-auto w-full py-3 px-4 rounded-2xl text-[13.5px] font-extrabold flex items-center justify-center gap-2 cursor-pointer transition-colors ${
                                 isEmergency
-                                  ? 'bg-[#DC2626] text-white hover:bg-[#B91C1C]'
+                                  ? 'bg-brand text-white'
                                   : 'bg-base-content text-base-100 hover:opacity-90'
                               }`}
                             >
@@ -1922,11 +1991,11 @@ export default function App() {
               type="button"
               onClick={() => setFeltReportOpen(true)}
               aria-label={t('feltThis')}
-              className="w-11 h-11 rounded-full bg-gradient-to-br from-[#FF453A] to-[#D70015] text-white flex items-center justify-center shadow-[0_8px_20px_-4px_rgba(255,59,48,0.6)] ring-4 ring-base-100 active:scale-95 transition-transform cursor-pointer"
+              className="w-11 h-11 rounded-full bg-brand text-white flex items-center justify-center ring-4 ring-base-100 active:scale-95 transition-transform cursor-pointer"
             >
               <Plus className="w-5 h-5" />
             </button>
-            <span className="text-xs font-bold text-[#D70015] dark:text-[#FF6961] leading-tight mt-0.5 whitespace-nowrap">
+            <span className="text-xs font-bold text-critical leading-tight mt-0.5 whitespace-nowrap">
               {pick('รู้สึกสั่น', 'Felt', '震感')}
             </span>
           </div>
@@ -1992,14 +2061,14 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => goTo('monitor', 'simulation')}
-                className={`ios-press col-span-2 text-left p-3.5 rounded-[22px] border flex items-center justify-between gap-3 cursor-pointer transition-colors ${
+                className={`ios-press col-span-2 text-left p-3.5 rounded-2xl border flex items-center justify-between gap-3 cursor-pointer transition-colors ${
                   mode === 'simulation'
                     ? 'bg-primary/12 border-primary/40 ring-1 ring-primary/25'
                     : 'bg-base-200/65 hover:bg-base-200 border-base-300/60'
                 }`}
               >
                 <div className="flex items-center gap-3 min-w-0">
-                  <span className="w-11 h-11 rounded-[14px] bg-gradient-to-br from-[#FF453A] to-[#D70015] text-white flex items-center justify-center shadow-[0_6px_14px_-4px_rgba(255,59,48,0.5)] shrink-0">
+                  <span className="icon-tile">
                     <FlaskConical className="w-5 h-5" />
                   </span>
                   <div className="min-w-0">
@@ -2012,18 +2081,38 @@ export default function App() {
                 <ChevronRight className="w-4 h-4 text-secondary-ink shrink-0" />
               </button>
 
+              {/* Full-width row: alerts on this device */}
+              <button
+                type="button"
+                onClick={openAlertSettings}
+                className="ios-press col-span-2 text-left p-3.5 rounded-2xl border flex items-center justify-between gap-3 cursor-pointer transition-colors bg-base-200/65 hover:bg-base-200 border-base-300/60"
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <span className="icon-tile">
+                    {pushStatus === 'on' ? <BellRing className="w-5 h-5" /> : <Bell className="w-5 h-5" />}
+                  </span>
+                  <div className="min-w-0">
+                    <div className="font-bold text-sm text-base-content truncate">{alertSettingsLabel}</div>
+                    <div className="text-xs text-secondary-ink truncate">
+                      {pick('เด้งเตือนบนเครื่องนี้แม้ปิดเว็บ', 'Alerts on this device, even with the site closed', '关闭网站后仍可在此设备收到通知')}
+                    </div>
+                  </div>
+                </div>
+                <ChevronRight className="w-4 h-4 text-secondary-ink shrink-0" />
+              </button>
+
               {/* Square Tile Left: IoT ESP32 */}
               <button
                 type="button"
                 onClick={() => goTo('iot')}
-                className={`ios-press text-left p-3.5 rounded-[22px] border flex flex-col justify-between gap-3 min-h-[112px] cursor-pointer transition-colors ${
+                className={`ios-press text-left p-3.5 rounded-2xl border flex flex-col justify-between gap-3 min-h-[112px] cursor-pointer transition-colors ${
                   activeTab === 'iot'
-                    ? 'bg-[#007AFF]/12 border-[#007AFF]/40 ring-1 ring-[#007AFF]/25'
+                    ? 'bg-primary/12 border-primary/40 ring-1 ring-primary/25'
                     : 'bg-base-200/65 hover:bg-base-200 border-base-300/60'
                 }`}
               >
                 <div className="flex items-center justify-between w-full">
-                  <span className="w-10 h-10 rounded-[13px] bg-[#007AFF]/15 text-secondary flex items-center justify-center">
+                  <span className="icon-tile">
                     <Cpu className="w-5 h-5" />
                   </span>
                   <ChevronRight className="w-4 h-4 text-secondary-ink" />
@@ -2040,14 +2129,14 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => goTo('backtest')}
-                className={`ios-press text-left p-3.5 rounded-[22px] border flex flex-col justify-between gap-3 min-h-[112px] cursor-pointer transition-colors ${
+                className={`ios-press text-left p-3.5 rounded-2xl border flex flex-col justify-between gap-3 min-h-[112px] cursor-pointer transition-colors ${
                   activeTab === 'backtest'
-                    ? 'bg-[#34C759]/12 border-[#34C759]/40 ring-1 ring-[#34C759]/25'
+                    ? 'bg-primary/12 border-primary/40 ring-1 ring-primary/25'
                     : 'bg-base-200/65 hover:bg-base-200 border-base-300/60'
                 }`}
               >
                 <div className="flex items-center justify-between w-full">
-                  <span className="w-10 h-10 rounded-[13px] bg-[#34C759]/15 text-[#248A3D] dark:text-[#30D158] flex items-center justify-center">
+                  <span className="icon-tile">
                     <BarChart3 className="w-5 h-5" />
                   </span>
                   <ChevronRight className="w-4 h-4 text-secondary-ink" />

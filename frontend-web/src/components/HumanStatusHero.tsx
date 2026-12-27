@@ -45,10 +45,10 @@ const TONE_TEXT = {
 } as const;
 
 const TONE_BAR = {
-  safe: 'bg-primary',
-  watch: 'bg-accent',
-  alert: 'bg-warning',
-  critical: 'bg-error',
+  safe: 'tone-safe-bar',
+  watch: 'tone-watch-bar',
+  alert: 'tone-alert-bar',
+  critical: 'tone-critical-bar',
 } as const;
 
 export function HumanStatusHero({
@@ -214,7 +214,7 @@ export function HumanStatusHero({
             <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm text-secondary-ink">
               <span>{pick(`พื้นที่ที่เลือก · ${locationLabel}`, `Selected Area · ${locationLabel}`, `已选区域 · ${locationLabel}`)}</span>
               {!isSim && (!apiOnline || mlComparison.stale) && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-warning/15 text-[#B25000] dark:text-[#FF9F0A] px-2 py-0.5 text-xs font-bold">
+                <span className="inline-flex items-center gap-1 rounded-full bg-warning/15 text-watch px-2 py-0.5 text-xs font-bold">
                   {pick(
                     `ข้อมูลเดิม${lastUpdatedMs ? ` · อัปเดตล่าสุด ${new Date(lastUpdatedMs).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })} น.` : ''}`,
                     `Cached data${lastUpdatedMs ? ` · Updated ${new Date(lastUpdatedMs).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}` : ''}`,
@@ -315,7 +315,7 @@ export function HumanStatusHero({
           </div>
 
           <div className="flex items-center gap-3.5">
-            <span className="font-data text-[28px] sm:text-[32px] font-bold text-primary leading-none tabular-nums shrink-0">
+            <span className="font-data text-[28px] sm:text-[32px] font-bold text-base-content leading-none tabular-nums shrink-0">
               {mlComparison.stale ? `~${probPct.toFixed(0)}%` : `${probPct.toFixed(1)}%`}
             </span>
             <div className="flex-1 h-2.5 rounded-full bg-base-200 border border-base-300/60 overflow-hidden" aria-hidden="true">

@@ -5,7 +5,6 @@ import {
   ChevronDown,
   Code2,
   Copy,
-  Cpu,
   MapPin,
   Radio,
   RefreshCw,
@@ -43,10 +42,10 @@ const ALERT_REASON: Record<string, [th: string, en: string, zh: string]> = {
 };
 
 const LED_BADGE_MAP: Record<string, { label: [string, string, string]; cls: string }> = {
-  GREEN: { label: ['ไฟเขียว · ปกติ', 'Green · Normal', '绿灯 · 正常'], cls: 'bg-[#34C759]/15 text-[#1E7E34] dark:text-[#30D158]' },
+  GREEN: { label: ['ไฟเขียว · ปกติ', 'Green · Normal', '绿灯 · 正常'], cls: 'bg-safe/15 text-safe' },
   YELLOW: { label: ['ไฟเหลือง · เฝ้าระวัง', 'Yellow · Watch', '黄灯 · 关注'], cls: 'bg-[#FFCC00]/22 text-[#8A5A00] dark:text-[#FFD60A]' },
-  ORANGE: { label: ['ไฟส้ม · เตือนภัย', 'Orange · Alert', '橙灯 · 预警'], cls: 'bg-[#FF9500]/18 text-[#B25000] dark:text-[#FF9F0A]' },
-  RED: { label: ['ไฟแดง · อันตราย', 'Red · Danger', '红灯 · 危险'], cls: 'bg-[#FF3B30]/16 text-[#D70015] dark:text-[#FF6961]' },
+  ORANGE: { label: ['ไฟส้ม · เตือนภัย', 'Orange · Alert', '橙灯 · 预警'], cls: 'bg-watch/18 text-watch' },
+  RED: { label: ['ไฟแดง · อันตราย', 'Red · Danger', '红灯 · 危险'], cls: 'bg-critical/16 text-critical' },
 };
 
 export function VirtualIoTPanel({
@@ -104,9 +103,6 @@ export function VirtualIoTPanel({
       {/* Compact Apple-style Title Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <span className="w-11 h-11 rounded-[14px] bg-gradient-to-br from-[#FF453A] to-[#D70015] text-white flex items-center justify-center shadow-[0_8px_18px_-6px_rgba(255,59,48,0.5)] shrink-0">
-            <Cpu className="w-5 h-5" />
-          </span>
           <div>
             <div className="flex items-center gap-2">
               <h1 className="text-xl lg:text-2xl font-bold tracking-[-0.02em] text-base-content">
@@ -118,7 +114,7 @@ export function VirtualIoTPanel({
                   : pick('API · ทุก 15 วิ', 'Live · 15s Poll', '实时 · 每15秒')}
               </span>
             </div>
-            <p className="text-xs text-secondary-ink">
+            <p className="text-sm text-secondary-ink mt-0.5">
               {pick(
                 'ต้นแบบอุปกรณ์เตือน AIoT (โมเดล 3 มิติ + เซนเซอร์ ADXL345 + ไฟเตือน 4 ระดับ)',
                 'AIoT alert prototype (3D model · ADXL345 sensor · 4-level LEDs · piezo buzzer)',
@@ -196,7 +192,7 @@ export function VirtualIoTPanel({
                   </div>
                   <div>
                     <div className="text-xs text-secondary-ink">{pick('ระดับสั่น (MMI)', 'Shaking (MMI)', '震感 (MMI)')}</div>
-                    <div className="font-data text-base font-bold text-primary">{effectivePayload.mmi.toFixed(1)}</div>
+                    <div className="font-data text-base font-bold text-base-content">{effectivePayload.mmi.toFixed(1)}</div>
                   </div>
                   <div>
                     <div className="text-xs text-secondary-ink">{pick('ระยะห่าง', 'Distance', '距离')}</div>
@@ -210,7 +206,7 @@ export function VirtualIoTPanel({
                     <span
                       className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 ${
                         effectivePayload.shouldAlert
-                          ? 'bg-[#FF3B30]/15 text-[#FF3B30]'
+                          ? 'bg-critical/15 text-[#FF3B30]'
                           : 'bg-base-200 text-secondary-ink'
                       }`}
                     >
@@ -244,8 +240,8 @@ export function VirtualIoTPanel({
                 <details className="group border-t border-base-300/70 bg-base-200/35">
                   <summary className="cursor-pointer select-none px-4 py-2.5 text-xs font-semibold text-secondary-ink flex items-center justify-between gap-2 list-none hover:text-base-content">
                     <span className="inline-flex items-center gap-2 min-w-0">
-                      <Code2 className="w-3.5 h-3.5 text-secondary shrink-0" />
-                      <span className="truncate font-data">{mode === 'simulation' ? 'POST' : 'GET'} {endpointUrl}</span>
+                      <Code2 className="w-3.5 h-3.5 text-secondary-ink shrink-0" />
+                      <span className="truncate font-mono">{mode === 'simulation' ? 'POST' : 'GET'} {endpointUrl}</span>
                     </span>
                     <ChevronDown className="w-4 h-4 transition-transform group-open:rotate-180 shrink-0" />
                   </summary>
@@ -263,10 +259,10 @@ export function VirtualIoTPanel({
               {/* Feature 1: Auto-Polling */}
               <div className="obs-panel p-4 flex flex-col justify-between gap-3">
                 <div className="flex items-center justify-between">
-                  <span className="w-10 h-10 rounded-[13px] bg-[#007AFF]/14 text-secondary flex items-center justify-center">
+                  <span className="icon-tile">
                     <Radio className="w-5 h-5" />
                   </span>
-                  <span className="font-data text-xs font-bold px-2 py-0.5 rounded-full bg-[#007AFF]/12 text-secondary">
+                  <span className="font-data text-xs font-bold px-2 py-0.5 rounded-full bg-base-200 text-base-content">
                     {pick('15 วิ', '15 s', '15 秒')}
                   </span>
                 </div>
@@ -281,10 +277,10 @@ export function VirtualIoTPanel({
               {/* Feature 2: Smart Anti-Spam Buzzer */}
               <div className="obs-panel p-4 flex flex-col justify-between gap-3">
                 <div className="flex items-center justify-between">
-                  <span className="w-10 h-10 rounded-[13px] bg-[#AF52DE]/14 text-[#8A2FB8] dark:text-[#D8A2F0] flex items-center justify-center">
+                  <span className="icon-tile">
                     <Zap className="w-5 h-5" />
                   </span>
-                  <span className="font-data text-xs font-bold px-2 py-0.5 rounded-full bg-[#AF52DE]/12 text-[#8A2FB8] dark:text-[#D8A2F0]">
+                  <span className="font-data text-xs font-bold px-2 py-0.5 rounded-full bg-base-200 text-base-content">
                     {pick('1× / เหตุ', '1× / event', '1× / 次')}
                   </span>
                 </div>
@@ -299,10 +295,10 @@ export function VirtualIoTPanel({
               {/* Feature 3: Site-Specific MMI */}
               <div className="obs-panel p-4 flex flex-col justify-between gap-3">
                 <div className="flex items-center justify-between">
-                  <span className="w-10 h-10 rounded-[13px] bg-[#FF9500]/14 text-[#FF9500] flex items-center justify-center">
+                  <span className="icon-tile">
                     <MapPin className="w-5 h-5" />
                   </span>
-                  <span className="font-data text-xs font-bold px-2 py-0.5 rounded-full bg-[#FF9500]/14 text-[#B25000] dark:text-[#FF9F0A]">
+                  <span className="font-data text-xs font-bold px-2 py-0.5 rounded-full bg-base-200 text-base-content">
                     MMI {effectivePayload.mmi.toFixed(1)}
                   </span>
                 </div>
@@ -322,10 +318,10 @@ export function VirtualIoTPanel({
               {/* Feature 4: Fail-Safe Guard */}
               <div className="obs-panel p-4 flex flex-col justify-between gap-3">
                 <div className="flex items-center justify-between">
-                  <span className="w-10 h-10 rounded-[13px] bg-[#34C759]/14 text-[#248A3D] dark:text-[#30D158] flex items-center justify-center">
+                  <span className="icon-tile">
                     <ShieldCheck className="w-5 h-5" />
                   </span>
-                  <span className="font-data text-xs font-bold px-2 py-0.5 rounded-full bg-[#34C759]/14 text-[#248A3D] dark:text-[#30D158]">
+                  <span className="font-data text-xs font-bold px-2 py-0.5 rounded-full bg-base-200 text-base-content">
                     {effectivePayload.shouldAlert ? pick('ส่งเสียง', 'Sounding', '鸣响') : pick('เงียบ', 'Silent', '静音')}
                   </span>
                 </div>

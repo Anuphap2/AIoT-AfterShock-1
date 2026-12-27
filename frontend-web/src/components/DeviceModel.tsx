@@ -1,10 +1,10 @@
-import { Box, Check, ChevronDown, Cable, Maximize, Minimize, Minus, Plus, RotateCcw, Rotate3D, Waves } from 'lucide-react';
+import { Check, ChevronDown, Cable, Maximize, Minimize, Minus, Plus, RotateCcw, Rotate3D, Waves } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useI18n } from '../lib/i18n';
 import type { createDeviceViewer } from '../lib/deviceViewer';
 
 const sensor = 'ADXL345_Sensor';
-const iconButton = 'ios-press grid place-items-center w-11 h-11 cursor-pointer rounded-full bg-base-100/90 text-base-content shadow-sm hover:text-secondary';
+const iconButton = 'ios-press grid place-items-center w-11 h-11 cursor-pointer rounded-full bg-base-100/90 text-base-content shadow-sm hover:text-primary';
 
 const startWith3d = () =>
   window.matchMedia('(min-width: 768px)').matches &&
@@ -117,10 +117,7 @@ export function DeviceModel({ activeLed }: { activeLed: number }) {
   return (
     <section ref={panel} className="obs-panel @container min-w-0 flex flex-col gap-3 p-4 sm:p-5 fullscreen:rounded-none fullscreen:overflow-auto">
       <div className="flex items-center justify-between gap-2">
-        <h2 className="flex items-center gap-2 text-sm font-bold">
-          <span className="grid place-items-center w-7 h-7 rounded-lg bg-secondary/15 text-secondary">
-            <Box size={17} />
-          </span>
+        <h2 className="flex items-center gap-2 text-base font-bold">
           {pick('โมเดล 3 มิติ', '3D prototype', '3D 原型')}
         </h2>
         {status !== 'fallback' && (
@@ -132,7 +129,7 @@ export function DeviceModel({ activeLed }: { activeLed: number }) {
               onClick={() => setMenuOpen(open => !open)}
               className={`ios-press flex items-center gap-1.5 rounded-full cursor-pointer pl-3 pr-2.5 min-h-11 max-w-[160px] transition-colors border ${
                 activePartLabel
-                  ? 'bg-secondary/10 border-secondary/30 text-secondary'
+                  ? 'bg-primary/10 border-primary/30 text-primary'
                   : 'bg-base-200/80 border-base-300/60 text-base-content hover:bg-base-200'
               }`}
             >
@@ -163,7 +160,7 @@ export function DeviceModel({ activeLed }: { activeLed: number }) {
                         onClick={() => select(value)}
                         className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left text-xs transition-colors ${
                           selected
-                            ? 'bg-secondary/12 font-semibold text-secondary'
+                            ? 'bg-primary/10 font-semibold text-primary'
                             : 'font-medium text-base-content hover:bg-base-200/80'
                         }`}
                       >
@@ -188,12 +185,12 @@ export function DeviceModel({ activeLed }: { activeLed: number }) {
           ))}
         </div>
       )}
-      <div className="relative flex-1 min-h-[335px] sm:min-h-[390px] @min-[720px]:min-h-[min(52vh,570px)] rounded-2xl overflow-hidden bg-[radial-gradient(ellipse_at_center,#fafbfe,#e1e7ef)] dark:bg-[radial-gradient(ellipse_at_center,#404955,#212732)]">
+      <div className="relative flex-1 min-h-[335px] sm:min-h-[390px] @min-[720px]:min-h-[min(52vh,570px)] rounded-2xl overflow-hidden bg-base-200 dark:bg-base-300">
         {ready && wiring && (
           <div className="absolute z-10 inset-x-1 top-2 flex justify-center gap-1 pr-8 text-xs">
             {bundles.map(([key, label]) => (
               <button key={key} type="button" aria-pressed={key === part} onClick={() => select(key)}
-                className={`px-2.5 py-2 cursor-pointer rounded-full font-semibold shadow-sm ${key === part ? 'bg-secondary text-white' : 'bg-base-100'}`}>
+                className={`px-2.5 py-2 cursor-pointer rounded-full font-semibold shadow-sm ${key === part ? 'bg-brand text-white' : 'bg-base-100'}`}>
                 {label}
               </button>
             ))}
@@ -211,14 +208,14 @@ export function DeviceModel({ activeLed }: { activeLed: number }) {
           <button
             type="button"
             onClick={() => setWanted(true)}
-            className="ios-press absolute inset-x-0 bottom-4 mx-auto w-fit inline-flex items-center gap-2 rounded-full bg-[#0062cc] text-white px-5 min-h-11 text-sm font-semibold shadow-lg cursor-pointer"
+            className="ios-press absolute inset-x-0 bottom-4 mx-auto w-fit inline-flex items-center gap-2 rounded-full bg-brand text-white px-5 min-h-11 text-sm font-semibold cursor-pointer"
           >
             <Rotate3D size={18} />
             {pick('เปิดโมเดล 3 มิติ (ราว 3 MB)', 'Open 3D model (about 3 MB)', '打开 3D 模型（约 3 MB）')}
           </button>
         )}
         {wanted && status === 'loading' && (
-          <span role="status" className="absolute bottom-3 inset-x-0 text-center text-xs text-slate-600 dark:text-slate-200">
+          <span role="status" className="absolute bottom-3 inset-x-0 text-center text-xs text-secondary-ink">
             {pick('กำลังโหลดโมเดล...', 'Loading model...', '正在加载模型...')}
           </span>
         )}
@@ -240,14 +237,14 @@ export function DeviceModel({ activeLed }: { activeLed: number }) {
               <button type="button" className={iconButton} aria-label={pick('ขยาย', 'Zoom in', '放大')} onClick={() => viewer.current?.zoom(1.25)}><Plus size={18} /></button>
               <button type="button" className={iconButton} aria-label={pick('ย่อ', 'Zoom out', '缩小')} onClick={() => viewer.current?.zoom(.8)}><Minus size={18} /></button>
             </div>
-            <span className="pointer-events-none absolute bottom-3 left-3 flex gap-1 items-center text-xs text-slate-600 dark:text-slate-200">
+            <span className="pointer-events-none absolute bottom-3 left-3 flex gap-1 items-center text-xs text-secondary-ink">
               <Rotate3D size={15} />{pick('ลากเพื่อหมุน', 'Drag to rotate', '拖动旋转')}
             </span>
           </>
         )}
       </div>
       {ready && wiring && (
-        <div className="flex flex-wrap justify-center items-center gap-x-3 gap-y-1 text-xs font-data">
+        <div className="flex flex-wrap justify-center items-center gap-x-3 gap-y-1 text-xs">
           {wireKey.filter(([group]) => part === 'Wiring' || part === group).map(([, color, name]) => (
             <span key={name} className="inline-flex items-center gap-1.5">
               <span className="rounded-full h-1 w-4 ring-1 ring-base-content/15" style={{ backgroundColor: color }} />
@@ -257,19 +254,19 @@ export function DeviceModel({ activeLed }: { activeLed: number }) {
           {part === 'Cable_Control' && <span>LED · 25 / 26 / 33 / 27</span>}
         </div>
       )}
-      <a className="inline-flex gap-2 items-center justify-center rounded-xl bg-base-200 text-xs py-2.5 font-semibold hover:text-secondary"
+      <a className="inline-flex gap-2 items-center justify-center rounded-xl bg-base-200 text-xs py-2.5 font-semibold hover:text-primary"
         href="/models/wiring.html" target="_blank" rel="noopener noreferrer">
         <Cable size={16} />{pick('ผังต่อสายและตำแหน่งขา GPIO', 'Wiring and GPIO guide (Thai)', '接线与引脚指南（泰语）')}
       </a>
       <div className="flex items-center gap-2.5">
-        <span className="grid place-items-center rounded-xl size-9 bg-teal-500/15 text-teal-600 dark:text-teal-300 shrink-0"><Waves size={19} /></span>
+        <span className="icon-tile"><Waves size={19} /></span>
         <div className="flex-1">
           <h3 className="text-xs font-bold">{pick('เซนเซอร์วัดแรงสั่น 3 แกน', '3-axis accelerometer', '三轴加速度计')} ADXL345</h3>
           <p className="text-xs text-secondary-ink">{pick('วัดแรงสั่นในพื้นที่และส่งค่าจากบอร์ดผ่าน Wi-Fi', 'Local measurements over Wi-Fi.', '在设备 OLED 和串口查看数据。')}</p>
         </div>
         {ready && (
           <button type="button" onClick={() => select(part === sensor ? 'assembled' : sensor)}
-            className="ios-press cursor-pointer rounded-full text-xs font-semibold px-3 py-2 bg-secondary/10 text-secondary">
+            className="ios-press cursor-pointer rounded-full text-xs font-semibold px-3 py-2 bg-base-200 text-base-content">
             {part === sensor ? pick('ดูทั้งเครื่อง', 'Show device', '查看整机') : pick('ดูเซนเซอร์', 'Inspect', '查看传感器')}
           </button>
         )}

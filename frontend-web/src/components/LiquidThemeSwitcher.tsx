@@ -15,26 +15,15 @@ export function LiquidThemeSwitcher({ theme, onChange }: LiquidThemeSwitcherProp
     <div
       role="radiogroup"
       aria-label={pick('เลือกธีมกลางวันหรือกลางคืน', 'Choose day or night theme', '选择日间或夜间主题')}
-      className="relative grid grid-cols-2 items-center w-full h-11 p-1 rounded-full overflow-hidden bg-base-content/[0.08] border border-base-content/10"
+      className="ios-segmented w-full"
     >
-      {/* Pixel-perfect sliding thumb */}
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute top-1 bottom-1 left-1 w-[calc(50%-4px)] rounded-full bg-base-100 shadow-[0_2px_8px_rgba(0,0,0,0.16)] transition-transform duration-300"
-        style={{
-          transitionTimingFunction: 'cubic-bezier(0.34, 1.38, 0.64, 1)',
-          transform: isDark ? 'translateX(100%)' : 'translateX(0%)',
-        }}
-      />
-
       <button
         type="button"
         role="radio"
         aria-checked={!isDark}
+        data-active={!isDark}
         onClick={() => onChange('observatory-light')}
-        className={`relative z-10 flex items-center justify-center gap-1.5 h-full rounded-full text-xs font-semibold transition-colors cursor-pointer ${
-          !isDark ? 'text-base-content' : 'text-secondary-ink hover:text-base-content'
-        }`}
+        className="ios-segmented-item flex-1 inline-flex items-center justify-center gap-1.5"
       >
         <svg className="w-4 h-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 36 36">
           <path
@@ -55,10 +44,9 @@ export function LiquidThemeSwitcher({ theme, onChange }: LiquidThemeSwitcherProp
         type="button"
         role="radio"
         aria-checked={isDark}
+        data-active={isDark}
         onClick={() => onChange('observatory-dark')}
-        className={`relative z-10 flex items-center justify-center gap-1.5 h-full rounded-full text-xs font-semibold transition-colors cursor-pointer ${
-          isDark ? 'text-base-content' : 'text-secondary-ink hover:text-base-content'
-        }`}
+        className="ios-segmented-item flex-1 inline-flex items-center justify-center gap-1.5"
       >
         <svg className="w-4 h-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 36 36">
           <path

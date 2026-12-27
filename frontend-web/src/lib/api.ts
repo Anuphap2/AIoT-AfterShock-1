@@ -80,3 +80,23 @@ export function fetchBacktestMetrics(): Promise<BacktestMetrics> {
 export function fetchLineConfig(): Promise<{ accountId: string | null }> {
   return apiJson('/api/line/config');
 }
+
+/** null until the Worker has its web push keys. */
+export async function fetchPushKey(): Promise<string | null> {
+  return (await apiJson<{ publicKey: string | null }>('/api/push/config')).publicKey;
+}
+
+export function subscribePush(subscription: PushSubscriptionJSON, lat: number, lon: number, lang: string): Promise<unknown> {
+  return apiJson('/api/push/subscribe', {
+    method: 'POST',
+    body: JSON.stringify({ subscription, lat: coarse(lat), lon: coarse(lon), lang }),
+  });
+}
+
+export function unsubscribePush(endpoint: string): Promise<unknown> {
+  return apiJson('/api/push/unsubscribe', { method: 'POST', body: JSON.stringify({ endpoint }) });
+}
+
+export function sendPushTest(subscription: PushSubscriptionJSON, delaySec: number): Promise<unknown> {
+  return apiJson('/api/push/test', { method: 'POST', body: JSON.stringify({ subscription, delaySec }) });
+}

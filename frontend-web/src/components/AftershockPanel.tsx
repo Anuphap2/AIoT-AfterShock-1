@@ -8,7 +8,7 @@ import {
   PointElement,
   Tooltip,
 } from 'chart.js';
-import { Activity, ChevronDown, Clock, Info } from 'lucide-react';
+import { ChevronDown, Clock, Info } from 'lucide-react';
 import { Line } from 'react-chartjs-2';
 import { hours, timeLabel, watchLabels } from '../lib/checkpoints';
 import { useI18n } from '../lib/i18n';
@@ -16,6 +16,9 @@ import { formatWaitHoursThai, localeOf } from '../lib/timeFormat';
 import type { PredictionResult } from '../types';
 
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Tooltip, Legend, Filler);
+// Readable on both the light and the dark theme.
+ChartJS.defaults.color = '#8e8e93';
+ChartJS.defaults.borderColor = 'rgba(142, 142, 147, 0.22)';
 
 interface AftershockPanelProps {
   prediction: PredictionResult | null;
@@ -44,7 +47,7 @@ export function AftershockPanel({ prediction }: AftershockPanelProps) {
   const { lang, pick } = useI18n();
   if (!prediction) {
     return (
-      <section className="bg-base-100 border border-base-300 rounded-box p-5 text-sm text-base-content/70">
+      <section className="obs-panel p-5 text-sm text-base-content/70">
         {pick(
           'เลือกแผ่นดินไหวจากรายการด้านบน หรือเปิดโหมดจำลองเพื่อดูแนวโน้มอาฟเตอร์ช็อก',
           'Select an earthquake or switch to Simulation to view aftershock trends.',
@@ -72,8 +75,8 @@ export function AftershockPanel({ prediction }: AftershockPanelProps) {
       {
         label: pick('อัตราคาดหมายหลังปรับข้อมูลจริง (M ≥ 4.0 / วัน)', 'Expected rate after observed data (M ≥ 4.0 / day)', '结合实测后的预期频率（M ≥ 4.0 / 天）'),
         data: decayCurve.map((d) => d.posteriorRateM4),
-        borderColor: '#0f5c63',
-        backgroundColor: 'rgba(15, 92, 99, 0.12)',
+        borderColor: '#d42015',
+        backgroundColor: 'rgba(212, 32, 21, 0.08)',
         fill: true,
         tension: 0.25,
         pointRadius: 3,
@@ -81,7 +84,7 @@ export function AftershockPanel({ prediction }: AftershockPanelProps) {
       {
         label: pick('ค่าฐานก่อนปรับข้อมูลจริง (RJ89)', 'Baseline before observed data (RJ89)', '结合实测前的基准（RJ89）'),
         data: decayCurve.map((d) => d.priorRateM4),
-        borderColor: '#64748b',
+        borderColor: '#8e8e93',
         borderDash: [5, 5],
         fill: false,
         tension: 0.25,
@@ -109,12 +112,11 @@ export function AftershockPanel({ prediction }: AftershockPanelProps) {
   const aShift = bayesian.posteriorA - bayesian.priorA;
 
   return (
-    <section className="bg-base-100 border border-base-300 rounded-box p-4 sm:p-5 space-y-4">
+    <section className="obs-panel p-4 sm:p-5 space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-2 border-b border-base-300 pb-3">
         <div>
-          <div className="flex items-center gap-2">
-            <Activity className="w-4 h-4 text-primary" />
-            <h2 className="font-semibold text-base">{pick('แนวโน้มอาฟเตอร์ช็อกในวันข้างหน้า', 'Upcoming Aftershock Outlook', '未来余震趋势预测')}</h2>
+          <div>
+            <h2 className="font-bold text-base text-base-content">{pick('แนวโน้มอาฟเตอร์ช็อกในวันข้างหน้า', 'Upcoming Aftershock Outlook', '未来余震趋势预测')}</h2>
           </div>
           <p className="text-xs text-base-content/70 mt-0.5">
             {pick(
@@ -139,7 +141,7 @@ export function AftershockPanel({ prediction }: AftershockPanelProps) {
               ? pick('โอกาสอาฟเตอร์ช็อก M4+ (48 ชม. หลังเหตุ)', 'M4+ Aftershock (48h)', '震后 48h M4+ 余震概率')
               : pick('โอกาสเกิด M4+ ใน 24 ชม.', 'M4+ Chance (24h)', '24h M4+ 发生概率')}
           </div>
-          <div className="font-data text-2xl font-bold text-primary mt-0.5">
+          <div className="font-data text-2xl font-bold mt-0.5">
             {mlComparison.stale ? '—' : pct(watch?.probability ?? mlComparison.bayesianProb24hM4)}
           </div>
           <div className="text-xs text-base-content/70 mt-1">
@@ -191,9 +193,9 @@ export function AftershockPanel({ prediction }: AftershockPanelProps) {
                         : (WINDOW_THAI[w.windowLabel] ?? w.windowLabel)}
                   </td>
                   <td className="text-right">{pct(w.probabilities.m3)}</td>
-                  <td className="text-right font-semibold text-primary">{pct(w.probabilities.m4)}</td>
+                  <td className="text-right font-semibold">{pct(w.probabilities.m4)}</td>
                   <td className="text-right">{pct(w.probabilities.m5)}</td>
-                  <td className="text-right text-warning font-semibold">
+                  <td className="text-right">
                     {pct(w.probabilities.largerThanMainshock)}
                   </td>
                 </tr>
@@ -217,7 +219,7 @@ export function AftershockPanel({ prediction }: AftershockPanelProps) {
           <div className="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-base-300/60 font-data">
             <div className="py-1.5 sm:pr-4 flex items-center justify-between">
               <span className="font-sans text-base-content/75">{pick('เวลารอโดยเฉลี่ย (ลูกแรง M4+):', 'Typical wait (Strong M4+):', '平均等待时间 (强余震 M4+):')}</span>
-              <strong className="text-primary">{formatWaitHoursThai(aftershockTiming.medianWaitHoursM4, lang)}</strong>
+              <strong>{formatWaitHoursThai(aftershockTiming.medianWaitHoursM4, lang)}</strong>
             </div>
             <div className="py-1.5 sm:pl-4 flex items-center justify-between">
               <span className="font-sans text-base-content/75">{pick('เวลารอโดยเฉลี่ย (ลูกเบา M3+):', 'Typical wait (Light M3+):', '平均等待时间 (轻余震 M3+):')}</span>

@@ -86,7 +86,7 @@ function webUrl(env: LineEnv): string {
   return (env.PUBLIC_WEB_URL ?? DEFAULT_WEB_URL).replace(/\/$/, '');
 }
 
-function mmiAt(q: LineQuake, lat: number, lon: number, grid: Vs30GridData, nowMs: number): number {
+export function mmiAt(q: LineQuake, lat: number, lon: number, grid: Vs30GridData, nowMs: number): number {
   return computeSiteImpact({
     eventLat: q.lat, eventLon: q.lon, eventDepthKm: q.depth, eventMag: q.mag, eventTimeMs: q.timeMs,
     nowMs, userLat: lat, userLon: lon, vs30Grid: grid,

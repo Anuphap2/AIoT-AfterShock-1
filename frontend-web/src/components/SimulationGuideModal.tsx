@@ -13,7 +13,7 @@ function SlideAnimation({ step }: { step: 1 | 2 | 3 }) {
   const { pick } = useI18n();
   if (step === 1) {
     return (
-      <div className="h-36 rounded-[22px] bg-base-200/80 border border-base-300/60 flex items-center justify-center p-4 overflow-hidden">
+      <div className="h-36 rounded-2xl bg-base-200/80 border border-base-300/60 flex items-center justify-center p-4 overflow-hidden">
         <svg viewBox="0 0 240 110" className="w-full h-full max-w-[230px]" aria-hidden="true">
           {/* Mini map grid */}
           <rect x="8" y="10" width="128" height="90" rx="14" fill="#E8F1F5" className="dark:fill-[#1A242D]" />
@@ -39,7 +39,7 @@ function SlideAnimation({ step }: { step: 1 | 2 | 3 }) {
 
   if (step === 2) {
     return (
-      <div className="h-36 rounded-[22px] bg-base-200/80 border border-base-300/60 flex flex-col items-center justify-center gap-2.5 p-4 overflow-hidden">
+      <div className="h-36 rounded-2xl bg-base-200/80 border border-base-300/60 flex flex-col items-center justify-center gap-2.5 p-4 overflow-hidden">
         <svg viewBox="0 0 240 84" className="w-full h-24 max-w-[230px]" aria-hidden="true">
           {/* Expanding Blue P-Wave & Red S-Wave */}
           <circle
@@ -66,7 +66,7 @@ function SlideAnimation({ step }: { step: 1 | 2 | 3 }) {
           />
           <circle cx="74" cy="42" r="6" fill="#FF3B30" stroke="#FFFFFF" strokeWidth="2" />
           {/* Dashed travel path to user */}
-          <line x1="82" y1="42" x2="178" y2="42" stroke="#0f5c63" strokeWidth="1.8" strokeDasharray="4 4" />
+          <line x1="82" y1="42" x2="178" y2="42" stroke="#8e8e93" strokeWidth="1.8" strokeDasharray="4 4" />
           {/* User Pin */}
           <circle cx="186" cy="42" r="7" fill="#34C759" stroke="#FFFFFF" strokeWidth="2.5" />
           <text x="186" y="64" textAnchor="middle" fill="currentColor" fontSize="12" fontWeight="700">
@@ -84,7 +84,7 @@ function SlideAnimation({ step }: { step: 1 | 2 | 3 }) {
   }
 
   return (
-    <div className="h-36 rounded-[22px] bg-base-200/80 border border-base-300/60 flex items-center justify-center gap-4 p-4">
+    <div className="h-36 rounded-2xl bg-base-200/80 border border-base-300/60 flex items-center justify-center gap-4 p-4">
       <SafetyPictogram pose="drop" className="w-16 h-16" />
       <SafetyPictogram pose="stay-away" className="w-16 h-16" />
       <SafetyPictogram pose="calm" className="w-16 h-16" />
@@ -148,11 +148,11 @@ export function SimulationGuideModal({ open, onClose }: SimulationGuideModalProp
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="ios-sheet-enter obs-float w-full sm:max-w-[400px] rounded-t-[28px] sm:rounded-[28px] max-h-[96dvh] overflow-y-auto thin-scroll p-5 sm:p-6 space-y-4 bg-base-100">
+      <div className="ios-sheet-enter obs-float w-full sm:max-w-[400px] rounded-t-box sm:rounded-box max-h-[96dvh] overflow-y-auto thin-scroll p-5 sm:p-6 space-y-4 bg-base-100">
         {/* Header */}
         <div className="flex items-start justify-between gap-2">
           <div className="flex items-center gap-2.5">
-            <span className="w-9 h-9 rounded-xl bg-[#FF9500]/15 text-[#FF9500] flex items-center justify-center shrink-0">
+            <span className="w-9 h-9 rounded-xl bg-watch/15 text-watch flex items-center justify-center shrink-0">
               <FlaskConical className="w-5 h-5" />
             </span>
             <div>
@@ -213,7 +213,7 @@ export function SimulationGuideModal({ open, onClose }: SimulationGuideModalProp
             <button
               type="button"
               onClick={onClose}
-              className="ios-press min-h-11 px-4 rounded-2xl bg-base-200 hover:bg-base-300/70 text-xs font-semibold text-secondary-ink cursor-pointer"
+              className="ios-press min-h-11 px-4 rounded-full bg-base-200 hover:bg-base-300/70 text-xs font-semibold text-secondary-ink cursor-pointer"
             >
               {pick('ข้าม', 'Skip', '跳过')}
             </button>
@@ -221,7 +221,7 @@ export function SimulationGuideModal({ open, onClose }: SimulationGuideModalProp
             <button
               type="button"
               onClick={() => setPageIndex((i) => Math.max(0, i - 1))}
-              className="ios-press min-h-11 px-3.5 rounded-2xl bg-base-200 hover:bg-base-300/70 text-xs font-semibold text-base-content inline-flex items-center gap-1 cursor-pointer"
+              className="ios-press min-h-11 px-3.5 rounded-full bg-base-200 hover:bg-base-300/70 text-xs font-semibold text-base-content inline-flex items-center gap-1 cursor-pointer"
             >
               <ChevronLeft className="w-4 h-4" />
               {pick('ย้อนกลับ', 'Back', '上一步')}
@@ -232,7 +232,7 @@ export function SimulationGuideModal({ open, onClose }: SimulationGuideModalProp
             <button
               type="button"
               onClick={onClose}
-              className="ios-press flex-1 min-h-11 px-4 rounded-2xl bg-brand text-white text-sm font-bold shadow-[0_8px_20px_-6px_rgba(255,59,48,0.5)] cursor-pointer"
+              className="ios-press flex-1 min-h-11 px-4 rounded-full bg-brand text-white text-sm font-bold cursor-pointer"
             >
               {pick('เริ่มทดลองจำลองเลย', 'Start Simulating', '开始模拟')}
             </button>
@@ -240,7 +240,7 @@ export function SimulationGuideModal({ open, onClose }: SimulationGuideModalProp
             <button
               type="button"
               onClick={() => setPageIndex((i) => Math.min(slides.length - 1, i + 1))}
-              className="ios-press flex-1 min-h-11 px-4 rounded-2xl bg-brand text-white text-sm font-bold inline-flex items-center justify-center gap-1 shadow-[0_8px_20px_-6px_rgba(255,59,48,0.45)] cursor-pointer"
+              className="ios-press flex-1 min-h-11 px-4 rounded-full bg-brand text-white text-sm font-bold inline-flex items-center justify-center gap-1 cursor-pointer"
             >
               <span>{pick('ถัดไป', 'Next', '下一步')}</span>
               <ChevronRight className="w-4 h-4" />

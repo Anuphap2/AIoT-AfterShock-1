@@ -308,10 +308,10 @@ export function SeismicAlertPopup({
   const isUrgentSound = wakeUpBoost || shaking.level >= 2;
 
   const accentBg = isCritical
-    ? 'from-[#FF3B30] to-[#B91C1C]'
+    ? 'bg-brand'
     : isModerate
-      ? 'from-[#FF9500] to-[#D97706]'
-      : 'from-[#34C759] to-[#1E7E34]';
+      ? 'bg-watch-fill'
+      : 'bg-safe-fill';
 
   return (
     <div
@@ -325,12 +325,12 @@ export function SeismicAlertPopup({
       }}
     >
       <div
-        className={`ios-sheet-enter obs-float w-full sm:max-w-[460px] rounded-t-[28px] sm:rounded-[28px] max-h-[96dvh] overflow-y-auto thin-scroll ${
-          isPlaying && isUrgentSound ? 'alarm-urgent-shake ring-4 ring-[#FF3B30]/55' : ''
+        className={`ios-sheet-enter obs-float w-full sm:max-w-[460px] rounded-t-box sm:rounded-box max-h-[96dvh] overflow-y-auto thin-scroll ${
+          isPlaying && isUrgentSound ? 'alarm-urgent-shake ring-4 ring-brand/55' : ''
         }`}
       >
         {/* Top Animated Alert Header */}
-        <div className={`relative bg-gradient-to-br ${accentBg} text-white p-5 space-y-3`}>
+        <div className={`relative ${accentBg} text-white p-5 space-y-3`}>
           <div className="flex items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-black/25 backdrop-blur-sm px-3 py-1 text-xs font-bold tracking-wide">
               {isSim ? (
@@ -409,7 +409,7 @@ export function SeismicAlertPopup({
                 }}
                 className={`px-3 min-h-11 rounded-full text-xs font-bold cursor-pointer transition-colors ${
                   wakeUpBoost
-                    ? 'bg-white text-[#D92D20]'
+                    ? 'bg-white text-brand'
                     : 'bg-white/20 hover:bg-white/30 text-white'
                 }`}
               >
@@ -497,7 +497,7 @@ export function SeismicAlertPopup({
             <button
               type="button"
               onClick={handleClose}
-              className="ios-press flex-1 py-2.5 px-4 rounded-2xl bg-brand hover:bg-[#d92318] text-white text-sm font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+              className="ios-press flex-1 py-2.5 px-4 min-h-11 rounded-full bg-brand text-white text-sm font-bold flex items-center justify-center gap-1.5 cursor-pointer"
             >
               <CheckCircle2 className="w-4 h-4" />
               {pick('รับทราบ · หยุดเสียงเตือน', 'Acknowledge · Stop Alarm', '知道了 · 停止警报')}
@@ -508,7 +508,7 @@ export function SeismicAlertPopup({
                 handleClose();
                 onOpenForecast();
               }}
-              className="ios-press py-2.5 px-4 rounded-2xl bg-base-200 hover:bg-base-300/70 text-base-content text-sm font-semibold cursor-pointer"
+              className="ios-press py-2.5 px-4 min-h-11 rounded-full bg-base-200 hover:bg-base-300/70 text-base-content text-sm font-semibold cursor-pointer"
             >
               {pick('ดูแผนรับมือ', 'Safety Plan', '应对方案')}
             </button>

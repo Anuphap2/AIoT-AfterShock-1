@@ -8,7 +8,7 @@ import {
   PointElement,
   Tooltip,
 } from 'chart.js';
-import { Bell, Calculator, ChevronDown, Layers, Target } from 'lucide-react';
+import { Calculator, ChevronDown, Layers, Target } from 'lucide-react';
 import { useState } from 'react';
 import { Bar, Line } from 'react-chartjs-2';
 import { timeLabel } from '../lib/checkpoints';
@@ -17,6 +17,9 @@ import type { BacktestMetrics, Counts, PrimaryReport } from '../types';
 import { MathTex } from './MathTex';
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, PointElement, LineElement, Tooltip, Legend);
+// Readable on both the light and the dark theme.
+ChartJS.defaults.color = '#8e8e93';
+ChartJS.defaults.borderColor = 'rgba(142, 142, 147, 0.22)';
 
 const pct = (x: number) => `${(x * 100).toFixed(2)}%`;
 
@@ -107,7 +110,7 @@ export function WatchResults({ report, legacyMetrics }: WatchResultsProps) {
                 comparison[k].rounds.reduce((s, row) => s + row.brier, 0) /
                 Math.max(1, comparison[k].rounds.length)
             ),
-        backgroundColor: '#0b5d63',
+        backgroundColor: '#d42015',
         borderRadius: 6,
       },
       {
@@ -118,7 +121,7 @@ export function WatchResults({ report, legacyMetrics }: WatchResultsProps) {
               const c = comparison[k].delays[delay].confusion;
               return (c.tp + c.fp) > 0 ? c.tp / (c.tp + c.fp) : 0;
             }),
-        backgroundColor: '#f59e0b',
+        backgroundColor: '#a1a1a8',
         borderRadius: 6,
       },
     ],
@@ -147,15 +150,15 @@ export function WatchResults({ report, legacyMetrics }: WatchResultsProps) {
       {
         label: pick('ความถี่ที่เกิดจริง', 'Observed frequency', '实际发生频率'),
         data: selectedBins.map((b) => b.obs_rate),
-        borderColor: '#0b5d63',
-        backgroundColor: '#0b5d63',
+        borderColor: '#d42015',
+        backgroundColor: '#d42015',
         tension: 0.25,
         pointRadius: 3.5,
       },
       {
         label: pick('เส้นอ้างอิงอุดมคติ', 'Ideal reference line', '理想参考线'),
         data: selectedBins.map((b) => b.mean_pred),
-        borderColor: '#64748b',
+        borderColor: '#8e8e93',
         borderDash: [5, 5],
         tension: 0,
         pointRadius: 0,
@@ -181,14 +184,11 @@ export function WatchResults({ report, legacyMetrics }: WatchResultsProps) {
   return (
     <div className="space-y-4">
       {/* Header Bar with Test Controls right beside Title */}
-      <section className="obs-panel p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
+      <header className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <div className="w-11 h-11 rounded-full bg-primary/10 text-primary flex items-center justify-center shrink-0">
-            <Target className="w-5 h-5" />
-          </div>
           <div>
-            <h1 className="text-xl font-bold text-base-content">{pick('ความแม่นยำระบบ', 'Model Accuracy & Backtest', '模型准确度与历史回测')}</h1>
-            <p className="text-xs text-secondary-ink">
+            <h1 className="text-xl lg:text-2xl font-bold tracking-[-0.02em] text-base-content">{pick('ความแม่นยำระบบ', 'Model Accuracy & Backtest', '模型准确度与历史回测')}</h1>
+            <p className="text-sm text-secondary-ink mt-0.5">
               {pick(
                 `ทดสอบย้อนหลัง ${report.n.toLocaleString()} ลำดับเหตุการณ์ในอาเซียน (ฝึกจากข้อมูลย้อนหลัง ${report.trainingYears ?? 10} ปี)`,
                 `Backtested across ${report.n.toLocaleString()} ASEAN sequences (${report.trainingYears ?? 10}-year training history)`,
@@ -202,7 +202,7 @@ export function WatchResults({ report, legacyMetrics }: WatchResultsProps) {
           <label className="sr-only" htmlFor="bt-mode-select">{pick('วิธีทดสอบ', 'Test method', '测试方法')}</label>
           <select
             id="bt-mode-select"
-            className="select select-bordered h-11 text-sm"
+            className="select select-bordered h-11 w-auto text-sm"
             value={mode}
             onChange={(e) => setMode(e.target.value === 'fixed' ? 'fixed' : 'walk')}
           >
@@ -213,7 +213,7 @@ export function WatchResults({ report, legacyMetrics }: WatchResultsProps) {
           <label className="sr-only" htmlFor="bt-delay-select">{pick('หน่วงเวลา', 'Delay', '延迟')}</label>
           <select
             id="bt-delay-select"
-            className="select select-bordered h-11 text-sm"
+            className="select select-bordered h-11 w-auto text-sm"
             value={delay}
             onChange={(e) => setDelay(Number(e.target.value))}
           >
@@ -224,7 +224,7 @@ export function WatchResults({ report, legacyMetrics }: WatchResultsProps) {
             ))}
           </select>
         </div>
-      </section>
+      </header>
 
       {/* 1-line Plain-Thai Takeaway for Non-Technical Visitors */}
       <div className="obs-panel px-4 py-3 text-xs sm:text-[13px] text-base-content bg-primary/[0.04] border border-primary/20 leading-relaxed">
@@ -244,9 +244,6 @@ export function WatchResults({ report, legacyMetrics }: WatchResultsProps) {
       {/* 3 Crisp KPI Cards */}
       <section className="grid grid-cols-1 sm:grid-cols-3 gap-4" aria-live="polite">
         <div className="obs-panel p-5 flex items-center gap-4">
-          <div className="w-11 h-11 rounded-full bg-primary/10 text-primary flex items-center justify-center shrink-0">
-            <Bell className="w-5 h-5" />
-          </div>
           <div className="min-w-0">
             <div className="text-xs text-secondary-ink">{pick('จากเหตุที่เกิดจริง ระบบเฝ้าทันกี่ครั้ง', 'Of real aftershocks, how many caught?', '实际余震中及时监测比例')}</div>
             <div className="font-data text-3xl font-bold text-base-content tabular-nums leading-tight">
@@ -263,9 +260,6 @@ export function WatchResults({ report, legacyMetrics }: WatchResultsProps) {
         </div>
 
         <div className="obs-panel p-5 flex items-center gap-4">
-          <div className="w-11 h-11 rounded-full bg-primary/10 text-primary flex items-center justify-center shrink-0">
-            <Target className="w-5 h-5" />
-          </div>
           <div className="min-w-0">
             <div className="text-xs text-secondary-ink">{pick('จากการเตือนระดับสูง เกิดจริงกี่ครั้ง', 'Of high alerts, how many occurred?', '高风险预警实际发生率')}</div>
             <div className="font-data text-3xl font-bold text-base-content tabular-nums leading-tight">
@@ -278,9 +272,6 @@ export function WatchResults({ report, legacyMetrics }: WatchResultsProps) {
         </div>
 
         <div className="obs-panel p-5 flex items-center gap-4">
-          <div className="w-11 h-11 rounded-full bg-primary/10 text-primary flex items-center justify-center shrink-0">
-            <Layers className="w-5 h-5" />
-          </div>
           <div className="min-w-0">
             <div className="text-xs text-secondary-ink">{pick('ความคลาดเคลื่อนของเปอร์เซ็นต์', 'Probability Error (ECE)', '概率误差 (ECE)')}</div>
             <div className="font-data text-3xl font-bold text-base-content tabular-nums leading-tight">
@@ -620,7 +611,7 @@ export function WatchResults({ report, legacyMetrics }: WatchResultsProps) {
           <div className="flex flex-wrap items-center gap-2">
             <select
               aria-label={pick('เลือกโมเดล', 'Choose model', '选择模型')}
-              className="select select-bordered h-11 text-sm"
+              className="select select-bordered h-11 w-auto text-sm"
               value={detail}
               onChange={(e) => setDetail(e.target.value as typeof detail)}
             >
@@ -630,7 +621,7 @@ export function WatchResults({ report, legacyMetrics }: WatchResultsProps) {
                 </option>
               ))}
             </select>
-            <div className="join border border-base-300 rounded-lg">
+            <div className="join border border-base-300 rounded-field">
               {(['watch', 'elevated'] as const).map((t) => (
                 <button
                   key={t}

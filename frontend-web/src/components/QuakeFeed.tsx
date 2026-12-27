@@ -63,10 +63,10 @@ function formatThaiClock(ms: number, lang: 'th' | 'en' | 'zh' = 'th'): string {
 }
 
 function magPillStyle(mag: number): string {
-  if (mag >= 6.0) return 'bg-[#FF3B30]/15 text-[#D70015] dark:bg-[#FF453A]/20 dark:text-[#FF6961]';
-  if (mag >= 5.0) return 'bg-[#FF9500]/16 text-[#B25000] dark:bg-[#FF9F0A]/22 dark:text-[#FFB340]';
+  if (mag >= 6.0) return 'bg-critical/15 text-critical';
+  if (mag >= 5.0) return 'bg-watch/16 text-watch';
   if (mag >= 4.0) return 'bg-[#FFCC00]/20 text-[#8A5A00] dark:bg-[#FFD60A]/18 dark:text-[#FFD60A]';
-  return 'bg-[#34C759]/14 text-[#1E7E34] dark:bg-[#30D158]/18 dark:text-[#30D158]';
+  return 'bg-base-content/8 text-secondary-ink';
 }
 
 export function QuakeFeed({
@@ -155,7 +155,7 @@ export function QuakeFeed({
       <div className="px-3.5 pt-3 pb-2.5 border-b border-base-300/70 space-y-2 shrink-0">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5 min-w-0">
-            <h2 className="font-bold text-[15.5px] tracking-[-0.02em] text-base-content leading-tight truncate">
+            <h2 className="font-bold text-[15.5px] tracking-[-0.02em] text-base-content leading-tight">
               {t('latestQuakes')}
             </h2>
             {data && (
@@ -373,7 +373,7 @@ export function QuakeFeed({
                 <span className="font-semibold text-base-content">
                   {t('radiusAround')} {filter.anchorPlace ? filter.anchorPlace.name : t('you')}
                 </span>
-                <span className="font-data font-bold text-secondary">
+                <span className="font-data font-bold text-primary">
                   {filter.maxDistKm === 0 ? t('unlimited') : `≤ ${filter.maxDistKm.toLocaleString()} ${pick('กม.', 'km', 'km')}`}
                 </span>
               </div>
@@ -385,7 +385,7 @@ export function QuakeFeed({
                 value={filter.maxDistKm}
                 onChange={(e) => onChangeFilter({ ...filter, maxDistKm: Number(e.target.value) })}
                 aria-label={pick('กรองระยะห่างสูงสุด', 'Maximum distance', '最大距离')}
-                className="range range-sm my-2 range-secondary w-full cursor-pointer"
+                className="range range-sm my-2 range-primary w-full cursor-pointer"
               />
             </div>
 

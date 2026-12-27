@@ -156,7 +156,7 @@ export function FeltReportModal({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="ios-sheet-enter obs-float w-full sm:max-w-md rounded-t-[28px] sm:rounded-[28px] bg-base-100 p-5 sm:p-6 space-y-4 max-h-[90dvh] overflow-y-auto thin-scroll">
+      <div className="ios-sheet-enter obs-float w-full sm:max-w-md rounded-t-box sm:rounded-box bg-base-100 p-5 sm:p-6 space-y-4 max-h-[90dvh] overflow-y-auto thin-scroll">
         {/* Header */}
         <div className="flex items-start justify-between gap-3">
           <div>
@@ -184,10 +184,10 @@ export function FeltReportModal({
         </div>
 
         {submitted ? (
-          <div className="rounded-[20px] bg-[#E8F5E9] border border-[#2E7D32]/20 p-5 text-center space-y-3">
-            <CheckCircle2 className="w-11 h-11 text-[#2E7D32] mx-auto" />
+          <div className="rounded-2xl bg-safe/10 border border-safe/25 p-5 text-center space-y-3">
+            <CheckCircle2 className="w-11 h-11 text-safe mx-auto" />
             <div>
-              <p className="font-bold text-[#1B5E20]">
+              <p className="font-bold text-base-content">
                 {pick(
                   `บันทึกระดับ ${options.find((o) => o.level === submitted.level)?.title} แล้ว`,
                   `Recorded: ${options.find((o) => o.level === submitted.level)?.title}`,
@@ -198,7 +198,7 @@ export function FeltReportModal({
             <button
               type="button"
               onClick={onClose}
-              className="btn min-h-11 rounded-full bg-[#2E7D32] hover:bg-[#1B5E20] text-white border-none px-6"
+              className="btn min-h-11 btn-primary rounded-full px-6"
             >
               {pick('เสร็จสิ้น', 'Done', '完成')}
             </button>
@@ -210,7 +210,7 @@ export function FeltReportModal({
                 key={opt.level}
                 type="button"
                 onClick={() => handleSubmit(opt.level)}
-                className="ios-press-sm w-full text-left rounded-[20px] px-4 py-2 flex items-center justify-between gap-3 cursor-pointer border border-base-300 bg-base-100 hover:border-primary hover:bg-primary/[0.04]"
+                className="ios-press-sm w-full text-left rounded-2xl px-4 py-2 flex items-center justify-between gap-3 cursor-pointer border border-base-300 bg-base-100 hover:border-primary hover:bg-primary/[0.04]"
               >
                 <span className="min-w-0">
                   <span className="block font-bold text-base text-base-content">{opt.title}</span>

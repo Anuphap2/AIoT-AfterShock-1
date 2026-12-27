@@ -41,7 +41,7 @@ export function IosLiveHud({
           <button
             type="button"
             onClick={onChangeLocation}
-            className="inline-flex items-center gap-1.5 min-h-11 -my-2 text-xs font-semibold text-base-content hover:text-secondary transition-colors cursor-pointer min-w-0"
+            className="inline-flex items-center gap-1.5 min-h-11 -my-2 text-xs font-semibold text-base-content hover:text-primary transition-colors cursor-pointer min-w-0"
           >
             <span className="text-xs font-medium text-secondary-ink shrink-0">
               {pick('คุณอยู่ที่:', 'You:', '您位于:')}
@@ -55,10 +55,10 @@ export function IosLiveHud({
               !shaking
                 ? 'bg-base-content/10 text-base-content'
                 : shaking.tone === 'safe'
-                ? 'bg-[#34C759]/16 text-[#1E7E34] dark:bg-[#30D158]/22 dark:text-[#30D158]'
+                ? 'bg-safe/16 text-safe'
                 : shaking.tone === 'critical'
-                  ? 'bg-[#FF3B30]/16 text-[#D70015] dark:bg-[#FF453A]/22 dark:text-[#FF6961]'
-                  : 'bg-[#FF9500]/16 text-[#B25000] dark:bg-[#FF9F0A]/22 dark:text-[#FFB340]'
+                  ? 'bg-critical/16 text-critical'
+                  : 'bg-watch/16 text-watch'
             }`}
           >
             {!shaking ? (
@@ -113,7 +113,7 @@ export function IosLiveHud({
                   type="button"
                   onClick={onOpenForecast}
                   className={`ios-press rounded-2xl text-white hover:opacity-92 px-3.5 py-2 text-center cursor-pointer flex flex-col items-center justify-center min-w-[104px] sm:min-w-[116px] ${
-                    probPct >= 45 ? 'bg-[#DC2626]' : probPct >= 15 ? 'bg-[#B45309]' : 'bg-[#15803D]'
+                    probPct >= 45 ? 'bg-brand' : probPct >= 15 ? 'bg-watch-fill' : 'bg-safe-fill'
                   }`}
                 >
                   <div className="font-data text-base sm:text-lg font-extrabold leading-none tabular-nums">

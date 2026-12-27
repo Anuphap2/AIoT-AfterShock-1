@@ -94,17 +94,17 @@ export function SimulationScenarioStrip({
               onClick={() => onSelectPreset(preset.values)}
               className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-full border text-sm font-medium whitespace-nowrap min-h-[40px] transition-colors cursor-pointer shrink-0 ${
                 isActive
-                  ? 'bg-accent/12 border-accent text-base-content font-semibold'
+                  ? 'bg-primary/10 border-primary text-base-content font-semibold'
                   : 'bg-base-100 border-base-300 text-secondary-ink hover:bg-base-200 hover:text-base-content'
               }`}
             >
               <span
                 className={`w-3.5 h-3.5 rounded-full border-2 flex items-center justify-center shrink-0 ${
-                  isActive ? 'border-accent' : 'border-base-300'
+                  isActive ? 'border-primary' : 'border-base-300'
                 }`}
                 aria-hidden="true"
               >
-                {isActive && <span className="w-1.5 h-1.5 rounded-full bg-accent" />}
+                {isActive && <span className="w-1.5 h-1.5 rounded-full bg-primary" />}
               </span>
               {placeName(SHORT_PRESET_LABELS[preset.key] ?? preset.label, lang)}
             </button>
@@ -245,7 +245,7 @@ export function SimulationParamsPanel({
                   onClick={() => onSelectPreset(preset.values)}
                   className={`ios-press px-2 min-h-11 rounded-xl border text-xs font-semibold text-center cursor-pointer transition-colors ${
                     isActive
-                      ? 'bg-accent/15 border-accent text-base-content'
+                      ? 'bg-primary/10 border-primary text-base-content'
                       : 'bg-base-100 border-base-300/80 text-secondary-ink hover:bg-base-200 hover:text-base-content'
                   }`}
                 >
@@ -401,7 +401,7 @@ export function SimulationParamsPanel({
             onClick={() => applyAndRun({ ...values, regime: 'crustal' as TectonicRegime })}
             className={`ios-press rounded-xl border px-2.5 py-1.5 min-h-11 flex items-center justify-center gap-2 cursor-pointer transition-colors ${
               values.regime === 'crustal'
-                ? 'bg-warning/12 border-warning/60 text-base-content shadow-sm'
+                ? 'bg-primary/10 border-primary text-base-content'
                 : 'bg-base-200/60 border-transparent text-secondary-ink hover:bg-base-200'
             }`}
           >
@@ -421,7 +421,7 @@ export function SimulationParamsPanel({
             onClick={() => applyAndRun({ ...values, regime: 'subduction' as TectonicRegime })}
             className={`ios-press rounded-xl border px-2.5 py-1.5 min-h-11 flex items-center justify-center gap-2 cursor-pointer transition-colors ${
               values.regime === 'subduction'
-                ? 'bg-info/12 border-info/60 text-base-content shadow-sm'
+                ? 'bg-primary/10 border-primary text-base-content'
                 : 'bg-base-200/60 border-transparent text-secondary-ink hover:bg-base-200'
             }`}
           >
@@ -709,7 +709,7 @@ export function SimulationTimelineBar({
                   type="button"
                   onClick={() => onSelectSimAftershock(item)}
                   className={`btn min-h-11 text-xs font-data shrink-0 ${
-                    active ? 'btn-accent' : 'btn-outline border-base-300'
+                    active ? 'btn-primary' : 'btn-outline border-base-300'
                   }`}
                   title={pick('คลิกเพื่อปล่อยคลื่นจากลูกนี้บนแผนที่', 'Click to animate waves from this aftershock', '点击在地图上释放此次余震波')}
                 >

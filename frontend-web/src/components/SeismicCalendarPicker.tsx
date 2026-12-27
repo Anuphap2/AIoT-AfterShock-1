@@ -296,10 +296,10 @@ export function SeismicCalendarPicker({
             const dotColor = !stat
               ? ''
               : stat.maxMag >= 5.0
-                ? 'bg-[#FF3B30]'
+                ? 'bg-critical'
                 : stat.maxMag >= 4.0
-                  ? 'bg-[#FF9500]'
-                  : 'bg-[#34C759]';
+                  ? 'bg-watch'
+                  : 'bg-base-content/40';
 
             return (
               <button
@@ -317,7 +317,7 @@ export function SeismicCalendarPicker({
                     : isInRange
                       ? 'bg-brand/15 text-base-content font-semibold rounded-none'
                       : isToday
-                        ? 'ring-1 ring-[#FF2D20]/60 text-primary font-bold rounded-full hover:bg-base-300/60'
+                        ? 'ring-1 ring-primary/60 text-primary font-bold rounded-full hover:bg-base-300/60'
                         : stat
                           ? 'text-base-content font-semibold rounded-full hover:bg-base-300/70'
                           : 'text-secondary-ink/55 rounded-full hover:bg-base-300/40'
@@ -344,7 +344,7 @@ export function SeismicCalendarPicker({
               : pick('แตะ 1 ครั้งดูวันเดียว · แตะ 2 วันดูช่วง', 'Tap 1 day or 2 days for range', '点1次看单日 · 点2天选范围')}
           </span>
           <span className="inline-flex items-center gap-1 shrink-0">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#FF3B30]" />
+            <span className="w-1.5 h-1.5 rounded-full bg-critical" />
             {pick('มีเหตุ', 'Quakes', '有震情')}
           </span>
         </div>

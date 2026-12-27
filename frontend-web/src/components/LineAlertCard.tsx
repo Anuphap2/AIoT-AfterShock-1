@@ -50,7 +50,7 @@ export function LineAlertCard({ locationLabel, lat, lon, prediction }: LineAlert
         <div className="flex items-center gap-3 min-w-0">
           {/* Official LINE Brand Rounded Badge */}
           <span
-            className="w-11 h-11 rounded-[14px] bg-[#06C755] text-white flex items-center justify-center shadow-[0_8px_18px_-6px_rgba(6,199,85,0.55)] shrink-0"
+            className="w-11 h-11 rounded-field bg-[#06C755] text-white flex items-center justify-center shrink-0"
             aria-hidden="true"
           >
             <svg viewBox="0 0 24 24" className="w-6 h-6 fill-current">

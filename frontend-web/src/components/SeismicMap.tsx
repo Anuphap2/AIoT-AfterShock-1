@@ -79,10 +79,10 @@ function makeUserPinIcon(label: string, prefix = 'คุณอยู่ที่
     iconAnchor: [90, 36],
     html: `
       <div style="width:180px;display:flex;flex-direction:column;align-items:center;pointer-events:auto;cursor:grab;">
-        <div style="background:#0f5c63;color:#ffffff;font-family:'IBM Plex Sans Thai',sans-serif;font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;border:2px solid #ffffff;box-shadow:0 2px 8px rgba(0,0,0,0.28);white-space:nowrap;">
+        <div style="background:#1c1c1e;color:#ffffff;font-family:'Noto Sans Thai',system-ui,sans-serif;font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;border:2px solid #ffffff;box-shadow:0 2px 8px rgba(0,0,0,0.28);white-space:nowrap;">
           ${prefix} (${escapeHtml(label)})
         </div>
-        <div style="width:14px;height:14px;border-radius:999px;background:#0f5c63;border:3px solid #ffffff;box-shadow:0 0 0 3px rgba(15,92,99,0.32),0 2px 6px rgba(0,0,0,0.35);margin-top:2px;"></div>
+        <div style="width:14px;height:14px;border-radius:999px;background:#1c1c1e;border:3px solid #ffffff;box-shadow:0 0 0 3px rgba(28,28,30,0.28),0 2px 6px rgba(0,0,0,0.35);margin-top:2px;"></div>
       </div>
     `,
   });
@@ -96,7 +96,7 @@ function makeEpicenterPinIcon(magText: string, prefix = 'จุดเกิด�
     html: `
       <div style="width:140px;display:flex;flex-direction:column;align-items:center;pointer-events:none;">
         <div style="width:18px;height:18px;border-radius:999px;background:#b91c1c;border:3px solid #ffffff;box-shadow:0 0 0 4px rgba(185,28,28,0.3);"></div>
-        <div style="margin-top:3px;background:#991b1b;color:#ffffff;font-family:'IBM Plex Sans Thai',sans-serif;font-size:12px;font-weight:700;padding:2px 7px;border-radius:4px;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,0.28);">
+        <div style="margin-top:3px;background:#991b1b;color:#ffffff;font-family:'Noto Sans Thai',system-ui,sans-serif;font-size:12px;font-weight:700;padding:2px 7px;border-radius:4px;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,0.28);">
           ${prefix} ${magText}
         </div>
       </div>
@@ -316,8 +316,8 @@ export function SeismicMap({
       setHoverCoords([lat, lon]);
 
       const isUserPick = mode === 'pick-user';
-      const color = isUserPick ? '#0f5c63' : '#dc2626';
-      const fillColor = isUserPick ? '#14b8a6' : '#ef4444';
+      const color = isUserPick ? '#1c1c1e' : '#dc2626';
+      const fillColor = isUserPick ? '#3a3a3c' : '#ef4444';
       const radiusM = isUserPick ? 28_000 : Math.max(20, aftershockZoneKmRef.current) * 1000;
 
       if (!hoverRingRef.current) {
@@ -631,7 +631,7 @@ export function SeismicMap({
 
     L.circle([lat, lon], {
       radius: aftershockZoneKm * 1000,
-      color: '#0f5c63',
+      color: 'var(--color-base-content)',
       weight: 2,
       dashArray: '6 6',
       fill: false,
@@ -644,7 +644,7 @@ export function SeismicMap({
         [userLat, userLon],
       ],
       {
-        color: '#0f5c63',
+        color: 'var(--color-base-content)',
         weight: 1.8,
         dashArray: '5 6',
         opacity: 0.72,
@@ -835,10 +835,10 @@ export function SeismicMap({
     } else {
       userHaloRef.current = L.circle([userLat, userLon], {
         radius: 30_000,
-        color: '#0f5c63',
+        color: 'var(--color-base-content)',
         weight: 2,
         dashArray: '4 4',
-        fillColor: '#14b8a6',
+        fillColor: '#3a3a3c',
         fillOpacity: 0.16,
         interactive: false,
       }).addTo(group);
@@ -1209,7 +1209,7 @@ export function SeismicMap({
                   onUseGps();
                   onChangeClickMode('browse');
                 }}
-                className="ios-press btn min-h-11 text-xs rounded-full bg-[#0066D6] hover:bg-[#0055B3] text-white border-0 gap-1"
+                className="ios-press btn min-h-11 text-xs rounded-full btn-primary gap-1"
               >
                 <LocateFixed className="w-3 h-3" />
                 {pick('ใช้ตำแหน่งจริง (GPS)', 'Use GPS', '使用 GPS')}
@@ -1383,7 +1383,7 @@ export function SeismicMap({
                     )}
                     <div className="flex items-center justify-between gap-2 px-1.5 py-0.5">
                       <span className="inline-flex items-center gap-1.5">
-                        <span className="w-3 border-t-2 border-dashed border-[#0f5c63] shrink-0" />
+                        <span className="w-3 border-t-2 border-dashed border-base-content shrink-0" />
                         {pick('พื้นที่อาจสั่นซ้ำ', 'Aftershock zone', '可能余震区')}
                       </span>
                       <span className="font-data tabular-nums">≤ {Math.round(aftershockZoneKm)} {pick('กม.', 'km', 'km')}</span>
@@ -1458,8 +1458,8 @@ export function SeismicMap({
               <span className="w-2.5 h-2.5 rounded-full bg-[#64748b] inline-block shrink-0" />
               {pick('เบา <4', '<M4', '<4级')}
             </span>
-            <span className="inline-flex items-center gap-1.5 ml-auto text-[#0f5c63] dark:text-[#29bfc7] font-bold whitespace-nowrap shrink-0">
-              <span className="w-2.5 h-2.5 rounded-full bg-[#0f5c63] dark:bg-[#29bfc7] ring-2 ring-[#0f5c63]/30 dark:ring-[#29bfc7]/30 inline-block shrink-0" />
+            <span className="inline-flex items-center gap-1.5 ml-auto text-base-content font-bold whitespace-nowrap shrink-0">
+              <span className="w-2.5 h-2.5 rounded-full bg-[#1c1c1e] ring-2 ring-white inline-block shrink-0" />
               <span className="sm:hidden">{pick('คุณ', 'You', '您')}</span>
               <span className="hidden sm:inline">{pick('ตำแหน่งคุณ', 'You', '您的位置')}</span>
             </span>
@@ -1531,9 +1531,9 @@ export function SeismicMap({
                 setAsWaveActive(true);
                 setWavePlaying(true);
               }}
-              className="ios-press btn btn-outline border-accent/50 text-base-content h-11 text-xs px-2.5 @lg:px-3 rounded-full shrink-0"
+              className="ios-press btn btn-outline border-base-300 text-base-content h-11 text-xs px-2.5 @lg:px-3 rounded-full shrink-0"
             >
-              <Waves className="w-3 h-3 @lg:w-3.5 @lg:h-3.5 text-accent" />
+              <Waves className="w-3 h-3 @lg:w-3.5 @lg:h-3.5 text-primary" />
               <span>{pick('อาฟเตอร์ช็อก', 'Aftershock', '余震波')}</span>
             </button>
           </div>

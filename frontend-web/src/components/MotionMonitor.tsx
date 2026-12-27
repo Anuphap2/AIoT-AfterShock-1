@@ -1,4 +1,4 @@
-import { Activity, BellRing, Radio, RadioTower } from 'lucide-react';
+import { BellRing, Radio, RadioTower } from 'lucide-react';
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { API_BASE } from '../lib/api';
 import { useI18n } from '../lib/i18n';
@@ -87,7 +87,7 @@ export function MotionBanner({ onInspect }: { onInspect: () => void }) {
   const { pick } = useI18n();
   if (!latest?.alert) return null;
   return (
-    <div role="alert" className="mx-3 mt-2 rounded-xl bg-orange-100 text-orange-950 px-4 py-2 flex gap-3 items-center text-xs shrink-0">
+    <div role="alert" className="mx-3 mt-2 rounded-field bg-watch/15 text-base-content px-4 py-2 flex gap-3 items-center text-xs shrink-0">
       <BellRing size={19} className="shrink-0" />
       <span className="flex-1 font-semibold">
         {pick('ตรวจพบแรงสั่นที่เครื่อง', 'Vibration at device', '设备检测到振动')} {latest.deviceId}
@@ -108,16 +108,15 @@ export function MotionPanel() {
   const points = readings.map(r =>
     [396 - (latest!.measuredMs - r.measuredMs) / 30000 * 392, y(r.rmsMg)].join(',')
   ).join(' ');
-  const color = latest?.alert ? '#c2410c' : '#0f766e';
+  const color = latest?.alert ? 'var(--obs-critical)' : 'var(--color-base-content)';
 
   return (
     <section className="obs-panel p-5 flex flex-col gap-3 min-w-0" aria-label="ADXL345">
       <div className="flex items-center justify-between gap-2">
-        <h2 className="flex items-center gap-2 text-sm font-bold">
-          <Activity size={19} className="text-teal-600" />
+        <h2 className="flex items-center gap-2 text-base font-bold">
           {pick('แรงสั่นที่ตัวเครื่อง', 'Local vibration', '设备振动')}
         </h2>
-        <span className={`inline-flex items-center gap-1 text-xs font-semibold rounded-full px-2.5 py-1 ${latest ? 'text-teal-700 bg-teal-100' : 'text-secondary-ink bg-base-200'}`}>
+        <span className={`inline-flex items-center gap-1 text-xs font-semibold rounded-full px-2.5 py-1 ${latest ? 'text-safe bg-safe/12' : 'text-secondary-ink bg-base-200'}`}>
           <Radio size={14} />{latest ? pick('สด · 1 วิ', 'Live · 1s', '实时 · 1秒') :
             connected ? pick('รอเซนเซอร์', 'Waiting for sensor', '等待传感器') : pick('กำลังเชื่อมต่อ', 'Connecting', '正在连接')}
         </span>
@@ -139,7 +138,7 @@ export function MotionPanel() {
           <svg viewBox="0 0 400 115" preserveAspectRatio="none" className="w-full h-32" role="img" aria-label={pick('ค่า RMS ย้อนหลัง 30 วินาที','30 second RMS history','最近30秒 RMS')}>
             {[10,34,58,82,106].map(v => <path key={v} d={`M0 ${v}h400`} stroke="currentColor" opacity=".09" />)}
             {latest && <>
-              <path d={`M0 ${y(threshold)}h400`} stroke="#f97316" strokeDasharray="5 4" />
+              <path d={`M0 ${y(threshold)}h400`} stroke="var(--obs-watch)" strokeDasharray="5 4" />
               <polyline points={points} stroke={color} strokeWidth="2.5" fill="none" strokeLinejoin="round" />
               <circle cx={396} cy={y(latest.rmsMg)} r="3.5" fill={color} />
             </>}
@@ -151,7 +150,7 @@ export function MotionPanel() {
         </div>
         <div className="flex justify-between text-xs text-secondary-ink mt-1">
           <span>{pick('30 วิที่แล้ว', '−30 s', '30秒前')}</span>
-          {latest && <span className="text-orange-600 dark:text-orange-400">{pick('เส้นเตือนสั่น', 'Alert line', '预警线')} {threshold} mg</span>}
+          {latest && <span className="text-watch">{pick('เส้นเตือนสั่น', 'Alert line', '预警线')} {threshold} mg</span>}
           <span>{pick('ตอนนี้', 'Now', '现在')}</span>
         </div>
       </div>
@@ -161,7 +160,7 @@ export function MotionPanel() {
           <div className="font-data text-sm font-semibold">{latest?.[axis].toFixed(1) ?? '—'}</div>
         </div>)}
       </div>
-      {latest?.alert && <div role="alert" className="text-sm font-bold rounded-xl bg-orange-100 text-orange-900 px-3 py-2">
+      {latest?.alert && <div role="alert" className="text-sm font-bold rounded-xl bg-watch/15 text-base-content px-3 py-2">
         {pick('ตรวจพบแรงสั่นต่อเนื่องที่เครื่อง ยังไม่ยืนยันว่าเป็นแผ่นดินไหว', 'Sustained vibration at device. Earthquake not confirmed.', '检测到持续振动，尚未确认地震。')}
       </div>}
       <p className="text-xs text-secondary-ink leading-relaxed">

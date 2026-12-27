@@ -1,0 +1,20 @@
+{
+  "id": "/",
+  "name": "เช็กแผ่นดินไหว",
+  "short_name": "เช็กแผ่นดินไหว",
+  "description": "แผ่นดินไหวและอาฟเตอร์ช็อกใกล้คุณ พร้อมแจ้งเตือน",
+  "lang": "th",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f2f2f7",
+  "theme_color": "#d42015",
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "พยากรณ์อาฟเตอร์ช็อก", "short_name": "พยากรณ์", "url": "/forecast", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] }
+  ]
+}

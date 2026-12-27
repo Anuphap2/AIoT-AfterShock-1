@@ -35,7 +35,7 @@ export function LocationPermissionModal({
         if (e.target === e.currentTarget) onDismiss();
       }}
     >
-      <div className="ios-sheet-enter obs-float w-full sm:max-w-[360px] rounded-t-[28px] sm:rounded-[28px] max-h-[96dvh] overflow-y-auto thin-scroll p-6 text-center space-y-4">
+      <div className="ios-sheet-enter obs-float w-full sm:max-w-[360px] rounded-t-box sm:rounded-box max-h-[96dvh] overflow-y-auto thin-scroll p-6 text-center space-y-4">
         <div className="flex justify-end -mt-2 -mr-2">
           <button
             type="button"
@@ -47,10 +47,9 @@ export function LocationPermissionModal({
           </button>
         </div>
 
-        {/* Apple-style pulsing Location Icon */}
+        {/* Location icon */}
         <div className="relative mx-auto w-16 h-16 flex items-center justify-center -mt-3">
-          <span className="seismic-pulse-ring absolute inset-0 rounded-full bg-[#007AFF]/20" />
-          <span className="relative w-14 h-14 rounded-2xl bg-gradient-to-br from-[#0A84FF] to-[#0055D4] text-white flex items-center justify-center shadow-[0_10px_24px_-6px_rgba(0,122,255,0.55)]">
+          <span className="w-14 h-14 rounded-2xl bg-brand text-white flex items-center justify-center">
             <Navigation className="w-7 h-7 fill-current" />
           </span>
         </div>
@@ -68,9 +67,9 @@ export function LocationPermissionModal({
           </p>
           <p className="text-xs text-secondary-ink leading-relaxed">
             {pick(
-              'ตำแหน่งละเอียดอยู่ในเครื่องของคุณ ระบบรับเฉพาะพิกัดปัดเศษราว 1 กม. เพื่อคำนวณ ไม่บันทึกลงฐานข้อมูล',
-              'Your exact position stays on this device. We receive it rounded to about 1 km for the calculation and do not save it to our database.',
-              '精确位置仅保留在您的设备上。系统只接收约 1 公里精度的坐标用于计算，不会存入数据库。'
+              'ตำแหน่งละเอียดอยู่ในเครื่องของคุณ ระบบรับเฉพาะพิกัดปัดเศษราว 1 กม. เพื่อคำนวณ และบันทึกเฉพาะเมื่อคุณเปิดรับแจ้งเตือน',
+              'Your exact position stays on this device. We receive it rounded to about 1 km for the calculation and save it only if you turn on alerts.',
+              '精确位置仅保留在您的设备上。系统只接收约 1 公里精度的坐标用于计算，仅在您开启通知时才会保存。'
             )}{' '}
             <a href="/privacy.html" target="_blank" rel="noreferrer" className="underline underline-offset-2 text-base-content">
               {pick('นโยบายความเป็นส่วนตัว', 'Privacy policy', '隐私政策')}
@@ -92,7 +91,7 @@ export function LocationPermissionModal({
             type="button"
             disabled={locating}
             onClick={onAllowGps}
-            className="ios-press w-full py-3 px-4 rounded-2xl bg-[#0066D6] hover:bg-[#0055B3] text-white text-sm font-semibold flex items-center justify-center gap-2 shadow-[0_8px_20px_-6px_rgba(0,122,255,0.55)] cursor-pointer disabled:opacity-60"
+            className="ios-press w-full py-3 px-4 rounded-full bg-brand text-white text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
           >
             <LocateFixed className={`w-4 h-4 ${locating ? 'animate-spin' : ''}`} />
             <span>{locating ? pick('กำลังค้นหาตำแหน่ง GPS...', 'Locating GPS...', '正在获取 GPS...') : pick('อนุญาตขณะใช้งาน (GPS)', 'Allow While Using (GPS)', '使用时允许 (GPS)')}</span>
@@ -101,7 +100,7 @@ export function LocationPermissionModal({
           <button
             type="button"
             onClick={onChooseManually}
-            className="ios-press w-full min-h-11 py-2.5 px-4 rounded-2xl bg-base-200/90 hover:bg-base-200 text-base-content text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
+            className="ios-press w-full min-h-11 py-2.5 px-4 rounded-full bg-base-200/90 hover:bg-base-200 text-base-content text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
           >
             <MapPin className="w-3.5 h-3.5 text-primary" />
             <span>{pick('เลือกจังหวัดหรือกรอกพิกัดเอง', 'Search City or Enter Coordinates', '手动搜索城市或输入坐标')}</span>
@@ -110,7 +109,7 @@ export function LocationPermissionModal({
           <button
             type="button"
             onClick={onDismiss}
-            className="ios-press w-full min-h-11 py-2 px-4 rounded-2xl text-xs font-medium text-secondary-ink hover:text-base-content flex items-center justify-center gap-1.5 cursor-pointer"
+            className="ios-press w-full min-h-11 py-2 px-4 rounded-full text-xs font-medium text-secondary-ink hover:text-base-content flex items-center justify-center gap-1.5 cursor-pointer"
           >
             <CountryFlag code="TH" className="w-4 h-3" />
             <span>{pick('ใช้กรุงเทพฯ ไปก่อน', 'Use Bangkok for now', '暂用曼谷作为默认位置')}</span>

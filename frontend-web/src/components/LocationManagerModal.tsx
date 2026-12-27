@@ -177,7 +177,7 @@ export function LocationManagerModal({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="ios-sheet-enter obs-float w-full sm:max-w-[440px] max-h-[88dvh] rounded-t-[28px] sm:rounded-[28px] bg-base-100 p-5 flex flex-col gap-3.5 overflow-hidden text-sm">
+      <div className="ios-sheet-enter obs-float w-full sm:max-w-[440px] max-h-[88dvh] rounded-t-box sm:rounded-box bg-base-100 p-5 flex flex-col gap-3.5 overflow-hidden text-sm">
         {/* Header */}
         <div className="flex items-center justify-between gap-2 shrink-0">
           <div className="flex items-center gap-2 min-w-0">
@@ -204,7 +204,7 @@ export function LocationManagerModal({
         </div>
 
         {/* Apple Spotlight-style Search Bar (Zero double-border) */}
-        <div className="shrink-0 flex items-center gap-2.5 h-11 px-3.5 rounded-2xl bg-base-200/85 border border-base-300/60 focus-within:bg-base-100 focus-within:border-primary/45 focus-within:shadow-[0_0_0_3px_rgba(255,59,48,0.12)] transition-all">
+        <div className="shrink-0 flex items-center gap-2.5 h-11 px-3.5 rounded-2xl bg-base-200/85 border border-base-300/60 focus-within:bg-base-100 focus-within:border-primary/45 transition-all">
           <Search className="w-4 h-4 text-secondary-ink shrink-0" />
           <input
             type="text"
@@ -378,7 +378,7 @@ export function LocationManagerModal({
             <button
               type="button"
               onClick={onUseGps}
-              className="ios-press btn min-h-11 rounded-2xl bg-[#007AFF]/12 hover:bg-[#007AFF]/20 text-secondary border-0 text-xs"
+              className="ios-press btn min-h-11 rounded-full bg-base-200 hover:bg-base-300/70 border-0 text-xs"
             >
               <LocateFixed className="w-3.5 h-3.5" />
               {pick('ตำแหน่งจริง (GPS)', 'My location (GPS)', '我的位置 (GPS)')}
@@ -386,7 +386,7 @@ export function LocationManagerModal({
             <button
               type="button"
               onClick={onPickOnMap}
-              className="ios-press btn min-h-11 rounded-2xl bg-base-200 hover:bg-base-300/70 border-0 text-xs"
+              className="ios-press btn min-h-11 rounded-full bg-base-200 hover:bg-base-300/70 border-0 text-xs"
             >
               <MapPin className="w-3.5 h-3.5 text-primary" />
               {pick('ปักบนแผนที่เอง', 'Pick on the map', '在地图上选择')}
