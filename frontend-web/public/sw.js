@@ -1,10 +1,27 @@
 // Shows earthquake alerts while the site is closed, and keeps the page itself available offline.
 // The page registers this file as /sw.js?api=<API address> (src/lib/push.ts).
 const API = (new URL(self.location.href).searchParams.get('api') || '').replace(/\/$/, '');
-const CACHE = 'quake-shell-v1';
+const CACHE = 'quake-shell-v2';
 const MAX_ASSETS = 60;
+// The privacy page, the slides and the wiring page are separate documents, not the app.
+const isAppPage = (path) => /^\/(simulation|sim|forecast|iot|accuracy|backtest)?\/?$/.test(path);
 
-self.addEventListener('install', () => self.skipWaiting());
+// Saves the page and the files it starts with, so the app opens offline after a single visit.
+async function saveShell() {
+  const page = await fetch('/', { cache: 'no-cache' });
+  if (!page.ok) return;
+  const html = await page.clone().text();
+  const files = [...new Set(html.match(/\/assets\/[^"']+/g))];
+  const cache = await caches.open(CACHE);
+  await cache.addAll(files);
+  await cache.put('/', page);
+}
+
+self.addEventListener('install', (event) => {
+  self.skipWaiting();
+  // Alerts matter more than offline use, so a failed download must not stop the installation.
+  event.waitUntil(saveShell().catch(() => {}));
+});
 
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
@@ -40,8 +57,8 @@ self.addEventListener('notificationclick', (event) => {
   if (url.origin !== self.location.origin) return;
   event.waitUntil((async () => {
     const pages = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
-    // The privacy page and the slides cannot show an event; only the app listens for this message.
-    const app = pages.find((page) => /^\/(simulation|sim|forecast|iot|accuracy|backtest)?\/?$/.test(new URL(page.url).pathname));
+    // Only the app listens for this message.
+    const app = pages.find((page) => isAppPage(new URL(page.url).pathname));
     if (!app) return self.clients.openWindow(url.href);
     app.postMessage({ type: 'open-event', id: url.searchParams.get('event') });
     return app.focus();
@@ -78,7 +95,7 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET' || url.origin !== self.location.origin || url.pathname.startsWith('/api/')) return;
 
   if (request.mode === 'navigate') {
-    if (/\.html$|^\/presentation/.test(url.pathname)) return;
+    if (!isAppPage(url.pathname)) return;
     event.respondWith((async () => {
       const cache = await caches.open(CACHE);
       try {
@@ -98,7 +115,8 @@ self.addEventListener('fetch', (event) => {
   if (url.pathname.startsWith('/assets/')) {
     event.respondWith((async () => {
       const cache = await caches.open(CACHE);
-      const saved = await cache.match(request);
+      // saveShell() asks without an Origin header and the page asks with one; the file is the same.
+      const saved = await cache.match(request, { ignoreVary: true });
       if (saved) return saved;
       const fresh = await fetch(request);
       // A missing file is answered with the page itself (single-page app), which must not be saved as an asset.

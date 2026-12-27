@@ -1,7 +1,8 @@
-import { Bell, BellOff, BellRing } from 'lucide-react';
+import { Bell, BellOff, BellRing, Download } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { friendlyError, type LocalizedText } from '../lib/errors';
 import { useI18n } from '../lib/i18n';
+import { installApp, useCanInstall } from '../lib/install';
 import { disablePush, enablePush, TEST_DELAY_SEC, testPush, usePushStatus } from '../lib/push';
 
 interface PushAlertCardProps {
@@ -14,6 +15,7 @@ interface PushAlertCardProps {
 export function PushAlertCard({ locationLabel, lat, lon }: PushAlertCardProps) {
   const { lang, pick } = useI18n();
   const status = usePushStatus();
+  const canInstall = useCanInstall();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<LocalizedText | null>(null);
   const [testIn, setTestIn] = useState<number | null>(null);
@@ -168,6 +170,25 @@ export function PushAlertCard({ locationLabel, lat, lon }: PushAlertCardProps) {
             )}
       </p>
       {error && <p role="alert" className="text-sm font-semibold tone-critical-text mt-2 sm:pl-14">{pick(...error)}</p>}
+      {canInstall && (
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 mt-4 pt-4 border-t border-base-300/70 sm:pl-14">
+          <p className="text-sm text-secondary-ink leading-relaxed min-w-0 flex-1 basis-60">
+            {pick(
+              'ติดตั้งเป็นแอป เปิดจากหน้าจอหลักได้โดยไม่ต้องเข้าเบราว์เซอร์',
+              'Install it as an app and open it from your home screen.',
+              '安装为应用，可直接从主屏幕打开。'
+            )}
+          </p>
+          <button
+            type="button"
+            onClick={() => void installApp().catch(() => {})}
+            className="ios-press btn min-h-11 rounded-full px-5 bg-base-200 border-0 max-sm:w-full"
+          >
+            <Download className="w-4 h-4" aria-hidden="true" />
+            {pick('ติดตั้งแอป', 'Install app', '安装应用')}
+          </button>
+        </div>
+      )}
     </section>
   );
 }

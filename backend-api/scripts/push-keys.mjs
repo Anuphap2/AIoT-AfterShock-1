@@ -1,4 +1,4 @@
-// Makes a free VAPID key pair for web push and saves it in .dev.vars, which wrangler reads and Git ignores.
+// Makes a free VAPID key pair for web push and saves it where `wrangler dev` reads its secrets. Git ignores both files.
 // Keeps keys that are already there: new keys would silently cut off every browser that subscribed with the old ones.
 // `npm run push:keys -- --remote` also stores the same three values on the deployed Worker.
 import { spawnSync } from 'node:child_process';
@@ -8,22 +8,24 @@ import { parseEnv } from 'node:util';
 import { generateVAPIDKeys } from 'web-push';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
-const file = `${root}/.dev.vars`;
+// Wrangler ignores .env as soon as .dev.vars exists, so creating one would switch off the LINE values kept in .env.
+const name = !existsSync(`${root}/.dev.vars`) && existsSync(`${root}/.env`) ? '.env' : '.dev.vars';
+const file = `${root}/${name}`;
 const NAMES = ['VAPID_PUBLIC_KEY', 'VAPID_PRIVATE_KEY', 'VAPID_SUBJECT'];
 const DEFAULT_SUBJECT = 'https://asean-aftershock-web.syncspace-api.workers.dev';
 
 const text = existsSync(file) ? readFileSync(file, 'utf8') : '';
 let env = parseEnv(text);
 if (env.VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_KEY) {
-  console.log('✓ มีกุญแจใน backend-api/.dev.vars อยู่แล้ว ใช้ชุดเดิม');
+  console.log(`✓ มีกุญแจใน backend-api/${name} อยู่แล้ว ใช้ชุดเดิม`);
 } else if (NAMES.some((name) => name in env)) {
-  console.error('✗ .dev.vars มีค่า VAPID ไม่ครบ ลบบรรทัด VAPID_ ออกก่อน แล้วรันใหม่');
+  console.error(`✗ ${name} มีค่า VAPID ไม่ครบ ลบบรรทัด VAPID_ ออกก่อน แล้วรันใหม่`);
   process.exit(1);
 } else {
   const keys = generateVAPIDKeys();
   appendFileSync(file, `${text && !text.endsWith('\n') ? '\n' : ''}VAPID_PUBLIC_KEY=${keys.publicKey}\nVAPID_PRIVATE_KEY=${keys.privateKey}\nVAPID_SUBJECT=${DEFAULT_SUBJECT}\n`);
   env = parseEnv(readFileSync(file, 'utf8'));
-  console.log('✓ สร้างกุญแจใหม่ไว้ใน backend-api/.dev.vars แล้ว (ไฟล์นี้ไม่ขึ้น Git ห้ามส่งให้ใคร)');
+  console.log(`✓ สร้างกุญแจใหม่ไว้ใน backend-api/${name} แล้ว (ไฟล์นี้ไม่ขึ้น Git ห้ามส่งให้ใคร)`);
 }
 console.log(`  กุญแจสาธารณะ: ${env.VAPID_PUBLIC_KEY}`);
 
